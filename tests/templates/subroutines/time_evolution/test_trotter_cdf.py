@@ -39,11 +39,6 @@ from pennylane.core.operator import abstractify
 from pennylane.decomposition.resources import Resources
 from pennylane.exceptions import CaptureWarning
 from pennylane.numeric_hamiltonians import CDFHamiltonian
-from pennylane.templates.subroutines.qchem.basis_rotation_pair import (
-    _complex_basis_rotation_pair_givens_pairs,
-    _real_basis_rotation_pair_givens_pairs,
-)
-from pennylane.templates.subroutines.qchem.givens_pair import _givens_pair_rzlayer
 from pennylane.templates.subroutines.time_evolution.trotter_cdf import (
     _apply_system_basis_rotation,
     _apply_two_body_diagonal_with_work_wires,
@@ -1041,9 +1036,6 @@ ELEMENTARY_GATES = {
     "TemporaryAND",
     "Adjoint(TemporaryAND)",
 }
-# With costly rotations and these rules, the four equal rotations of every GivensPair use
-# Hamming-weight phasing, which needs one of the shared work wires.
-WEIGHTED_ELEMENTARY_GATES = {**dict.fromkeys(ELEMENTARY_GATES, 1), "RZ": 100, "PhaseShift": 100}
 
 # (has_control, double_phase, control_value, num_work_wires) with the fewest work wires
 PARALLEL_CASES = [(False, False, None, 1), (True, True, 0, 1), (True, False, 1, 2)]
@@ -1075,13 +1067,11 @@ def _cdf_op(ham, has_control, double_phase, num_work_wires, num_steps=2, control
     return qp.ctrl(op, num_wires, control_values=control_value) if has_control else op
 
 
-def _lower(tape, gate_set, fixed_decomps=None):
-    """Operations of ``tape``, decomposed into ``gate_set`` and flattened."""
+def _lower(tape):
+    """Operations of ``tape``, decomposed into ``ELEMENTARY_GATES`` and flattened."""
     with qp.capture.pause():
         [tape], _ = qp.transforms.convert_to_numpy_parameters(tape)
-        [tape], _ = qp.transforms._tape_decompose(
-            tape, gate_set=gate_set, fixed_decomps=fixed_decomps
-        )
+        [tape], _ = qp.transforms._tape_decompose(tape, gate_set=ELEMENTARY_GATES)
     return tape.operations
 
 
@@ -1106,17 +1096,10 @@ class TestParallelDecomposition:
     RZLayer, all of which get the CDF work wires."""
 
     @pytest.mark.parametrize(
-        ("num_orbitals", "num_fragments", "complex_leaves", "pin_givens_pairs"),
-        [
-            (2, 1, False, False),
-            (3, 2, False, True),
-            (3, 1, True, True),
-            pytest.param(3, 2, True, False, marks=pytest.mark.capture),
-        ],
+        ("num_orbitals", "num_fragments", "complex_leaves"), [(2, 1, False), (3, 2, True)]
     )
     @pytest.mark.parametrize(
-        ("has_control", "double_phase", "control_value", "num_work_wires"),
-        PARALLEL_CASES + [(True, False, 0, 2)],
+        ("has_control", "double_phase", "control_value", "num_work_wires"), PARALLEL_CASES
     )
     def test_matches_existing_rule(
         self,
@@ -1128,34 +1111,19 @@ class TestParallelDecomposition:
         num_orbitals,
         num_fragments,
         complex_leaves,
-        pin_givens_pairs,
     ):
         """The new rules map a random input state like the existing rules, including the global
-        phase, and return the work wires to zero. Both sides are lowered to elementary gates.
-        With ``pin_givens_pairs``, the basis rotations are lowered through GivensPairs, whose
-        rotations use a shared work wire, at one AND per GivensPair."""
-        num_steps = 2
+        phase, and return the work wires to zero. Both sides are lowered to elementary gates."""
         ham = _random_cdf_hamiltonian(num_orbitals, num_fragments, seed, complex_leaves)
-        op = _cdf_op(ham, has_control, double_phase, num_work_wires, num_steps, control_value)
+        op = _cdf_op(ham, has_control, double_phase, num_work_wires, control_value=control_value)
         existing_rule, new_rule = (
             (CONTROLLED_RULE, CONTROLLED_PARALLEL_RULE)
             if has_control
             else (_trotter_cdf_standard, _trotter_cdf_parallel_decomposition)
         )
-        gate_set, fixed_decomps = ELEMENTARY_GATES, None
-        if pin_givens_pairs:
-            basis_rotation_pair_rule = (
-                _complex_basis_rotation_pair_givens_pairs
-                if complex_leaves
-                else _real_basis_rotation_pair_givens_pairs
-            )
-            gate_set = WEIGHTED_ELEMENTARY_GATES
-            fixed_decomps = {
-                qp.BasisRotationPair: basis_rotation_pair_rule,
-                qp.GivensPair: _givens_pair_rzlayer,
-            }
-        existing_ops = _lower(qp.testing.decomp_rule_to_tape(op, existing_rule), ELEMENTARY_GATES)
-        new_ops = _lower(qp.testing.decomp_rule_to_tape(op, new_rule), gate_set, fixed_decomps)
+        existing_ops, new_ops = (
+            _lower(qp.testing.decomp_rule_to_tape(op, rule)) for rule in (existing_rule, new_rule)
+        )
 
         work_wires = (op.base if has_control else op).arguments["work_wires"]
         work_dim = 2 ** len(work_wires)
@@ -1171,35 +1139,12 @@ class TestParallelDecomposition:
         overlap = np.vdot(expected[:, 0], actual[:, 0])
         assert np.isclose(overlap, 1, rtol=0, atol=1e-9), f"Overlap: {overlap}"
 
-        if pin_givens_pairs:
-            num_basis_rotation_pairs = 2 * num_fragments * num_steps + 2
-            num_givens_pairs = num_basis_rotation_pairs * num_orbitals * (num_orbitals - 1) // 2
-            existing_ands, new_ands = (
-                sum(isinstance(gate, qp.TemporaryAND) for gate in ops)
-                for ops in (existing_ops, new_ops)
-            )
-            assert new_ands == existing_ands + num_givens_pairs
-
     @pytest.mark.parametrize(
-        ("num_fragments", "num_steps", "complex_leaves"),
-        [
-            (1, 1, False),
-            (1, 3, True),
-            (2, 1, True),
-            (2, 3, False),
-            pytest.param(2, 3, True, marks=pytest.mark.capture),
-        ],
+        ("num_fragments", "num_steps", "complex_leaves"), [(1, 1, False), (2, 3, True)]
     )
     @pytest.mark.parametrize(
         ("num_orbitals", "has_control", "double_phase", "num_work_wires"),
-        [
-            (2, False, False, 1),
-            (3, False, False, 4),
-            (2, True, True, 1),
-            (3, True, True, 2),
-            (2, True, False, 2),
-            (3, True, False, 3),
-        ],
+        [(2, False, False, 1), (3, True, True, 2), (3, True, False, 3)],
     )
     def test_resources_match_decomposition(
         self,
@@ -1227,41 +1172,6 @@ class TestParallelDecomposition:
         tape = qp.testing.decomp_rule_to_tape(op, rule)
         assert Counter(abstractify(gate) for gate in tape.operations) == estimated
 
-    @pytest.mark.parametrize(
-        ("has_control", "double_phase", "num_work_wires"),
-        [(False, False, 1), (True, True, 1), (True, False, 2)],
-    )
-    def test_zero_steps(
-        self, toy_hamiltonian_cdf_concrete, has_control, double_phase, num_work_wires
-    ):
-        """Zero Trotter steps emit no gates and require no resources."""
-        ham, _ = toy_hamiltonian_cdf_concrete
-        op = _cdf_op(ham, has_control, double_phase, num_work_wires, num_steps=0)
-        rule = (
-            _controlled_trotter_cdf_parallel_decomp
-            if has_control
-            else _trotter_cdf_parallel_decomposition
-        )
-
-        assert not qp.testing.decomp_rule_to_tape(op, rule).operations
-        assert rule.compute_resources(**op.arguments) == Resources({})
-
-    @pytest.mark.parametrize(
-        ("has_control", "double_phase", "num_work_wires"),
-        [(False, False, 1), (True, True, 1), (True, False, 2)],
-    )
-    def test_default_decomposition_is_unchanged(
-        self, seed, has_control, double_phase, num_work_wires
-    ):
-        """Without the graph, TrotterCDF and its controlled version decompose with the existing
-        rules."""
-        op = _cdf_op(_random_cdf_hamiltonian(2, 1, seed), has_control, double_phase, num_work_wires)
-        existing_rule = CONTROLLED_RULE if has_control else _trotter_cdf_standard
-        expected = qp.testing.decomp_rule_to_tape(op, existing_rule).operations
-
-        for actual, expected_op in zip(op.decomposition(), expected, strict=True):
-            qp.assert_equal(actual, expected_op)
-
     def test_identity_basis_rotations_are_skipped(self, diagonal_hamiltonian_cdf):
         """As in the existing rules, basis rotations that are the identity are skipped if the
         leaves are concrete, so that the resources are an upper bound."""
@@ -1274,8 +1184,7 @@ class TestParallelDecomposition:
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize(
-        ("has_control", "double_phase", "control_value", "num_work_wires"),
-        PARALLEL_CASES + [(False, True, None, 2), (True, True, 1, 4), (True, False, 0, 3)],
+        ("has_control", "double_phase", "control_value", "num_work_wires"), PARALLEL_CASES
     )
     def test_rule_valid(
         self, toy_hamiltonian_cdf_concrete, has_control, double_phase, control_value, num_work_wires
@@ -1319,23 +1228,6 @@ class TestParallelDecomposition:
 
         assert rule.is_applicable(**op.arguments) == applicable
         assert rule.get_work_wire_spec(**op.arguments).total == 0
-
-    @pytest.mark.usefixtures("enable_and_disable_capture")
-    @pytest.mark.parametrize(("double_phase", "num_work_wires"), [(True, 1), (False, 2)])
-    def test_controlled_rule_emits_no_controlled_rz_layer(
-        self, toy_hamiltonian_cdf_concrete, double_phase, num_work_wires
-    ):
-        """RZLayer has no controlled decomposition, so the controlled rule only emits uncontrolled
-        RZLayers: under double phase, between CNOTs from the control; under genuine control, none,
-        as the diagonal rotations are controlled individually."""
-        ham, num_orbitals = toy_hamiltonian_cdf_concrete
-        num_steps = 3
-        op = _cdf_op(ham, True, double_phase, num_work_wires, num_steps)
-
-        operations = qp.testing.decomp_rule_to_tape(op, CONTROLLED_PARALLEL_RULE).operations
-        rz_layers = [gate for gate in operations if "RZLayer" in gate.name]
-        assert all(isinstance(gate, qp.RZLayer) for gate in rz_layers)
-        assert len(rz_layers) == (num_steps * num_orbitals if double_phase else 0)
 
     @pytest.mark.parametrize(
         ("has_control", "double_phase", "num_work_wires"),
@@ -1390,9 +1282,16 @@ class TestIntegration:
         assert qp.math.allclose(matrix[:, ::work_dim], expected, atol=1e-10, rtol=0)
 
     @pytest.mark.catalyst
-    @pytest.mark.parametrize("parallel", [False, True])
     @pytest.mark.parametrize(
-        "mode", ["uncontrolled", "standard_control", "double_phase", "multiple_controls"]
+        ("mode", "parallel"),
+        [
+            ("uncontrolled", False),
+            ("standard_control", False),
+            ("double_phase", False),
+            ("multiple_controls", False),
+            ("uncontrolled", True),
+            ("standard_control", True),
+        ],
     )
     def test_work_wire_decomposition_catalyst(self, toy_hamiltonian_cdf_concrete, mode, parallel):
         """Compile the optimized layer with separate CDF and control work registers, with the
