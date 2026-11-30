@@ -29,7 +29,6 @@ from scipy.linalg import block_diag
 import pennylane as qp
 from pennylane import math
 from pennylane.core.operator import Operator
-from pennylane.decomposition.utils import _to_op_list
 from pennylane.ops.op_math.controlled2 import (
     Controlled2,
     _setup_control_values,
@@ -1470,44 +1469,6 @@ class MultiControlledX(Controlled2):
         padding_left = sum(2**i * int(v) for i, v in enumerate(reversed(ctrl_vals))) * 2
         padding_right = 2 ** (len(control_wires) + 1) - 2 - padding_left
         return block_diag(np.eye(padding_left), qp.X.compute_matrix(), np.eye(padding_right))
-
-    @classmethod
-    @override
-    def compute_decomposition(
-        cls,
-        wires: WiresLike,
-        control_values: int | bool | Sequence[int | bool] | None = None,
-        work_wires: WiresLike | None = None,
-        work_wire_type: Literal["zeroed", "borrowed"] = "borrowed",
-    ):
-        """Chooses the best decomposition rule for MCX."""
-
-        # pylint: disable-next=import-outside-toplevel
-        from pennylane.decomposition_rules.op_math.multi_controlled_x import (
-            mcx_many_work_wires,
-            mcx_no_work_wires,
-            mcx_one_work_wire,
-            mcx_to_cnot_or_toffoli,
-            mcx_two_work_wires,
-        )
-
-        arguments = _setup_inputs_mcx(wires, control_values, work_wires, work_wire_type)
-
-        if len(arguments["wires"]) <= 3:
-            return _to_op_list(mcx_to_cnot_or_toffoli)(**arguments)
-
-        n_ctrl_wires = len(arguments["wires"]) - 1
-
-        if len(arguments["work_wires"]) >= n_ctrl_wires - 2:
-            return _to_op_list(mcx_many_work_wires)(**arguments)
-
-        if len(arguments["work_wires"]) >= 2:
-            return _to_op_list(mcx_two_work_wires)(**arguments)
-
-        if len(arguments["work_wires"]) == 1:
-            return _to_op_list(mcx_one_work_wire)(**arguments)
-
-        return _to_op_list(mcx_no_work_wires)(**arguments)
 
 
 def _setup_inputs_mcx(

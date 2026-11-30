@@ -466,10 +466,10 @@ def _mcx_no_work_wires_resources(wires, *_, **__):
 
 # pylint: disable-next=unused-argument
 def _mcx_no_worker_condition(wires, control_values, work_wires, **_):
-    # With work wires present, one of the one-, two- or many-worker rules always applies, which
-    # matches ``MultiControlledX.compute_decomposition``. Offering this rule as well pulls
-    # ``C(GlobalPhase)`` and ``C(PhaseShift)`` with every number of controls into the
-    # decomposition graph, and ``qjit(capture=True)`` traces and compiles all of them.
+    # With work wires present, one of the one-, two- or many-worker rules always applies.
+    # Offering this rule as well pulls ``C(GlobalPhase)`` and ``C(PhaseShift)`` with every
+    # number of controls into the decomposition graph, and ``qjit(capture=True)`` traces and
+    # compiles all of them.
     return len(wires) > 3 and len(work_wires) == 0
 
 
