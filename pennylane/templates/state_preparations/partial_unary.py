@@ -14,7 +14,9 @@
 r"""Contains the PartialUnaryStatePreparation template."""
 
 from collections import Counter, defaultdict
+from functools import lru_cache
 from numbers import Integral
+from types import MappingProxyType
 
 import numpy as np
 
@@ -328,7 +330,10 @@ class PUIsometryFinder:  # pylint: disable=too-many-instance-attributes
         # indices exceed int64 for n >= 64 and are already stored in an object array).
         self.tableau = np.array([int(x) for x in basis_states], dtype=self._packed_dtype)
         self.circuit = []  # Forward circuit realizing the isometry _to_ densified basis sates
-        self.fanout_bits = []  # Bit strings to use for Fanout operations in the circuit
+        # Bit strings to use for Fanout operations in the circuit, one row per Fanout. Each basis
+        # state is mapped by at most one Fanout, so ``find_isometry`` trims the unused rows.
+        self.fanout_bits = np.zeros((num_entries, self.n - 1), dtype=np.int8)
+        self._num_fanouts = 0
 
         # m is the maximal batch size for the partial unary iteration batches.
         # It is the largest power of 2 less than or equal to n_r, the remainder register size, but
@@ -410,8 +415,9 @@ class PUIsometryFinder:  # pylint: disable=too-many-instance-attributes
         column (per row), while the ``control`` column is left unchanged.
         """
         # Pad with zeros to allow for array casting later
-        self.circuit.append((1, control, len(self.fanout_bits), 0, 0))
-        self.fanout_bits.append(np.delete(bits, control))
+        self.circuit.append((1, control, self._num_fanouts, 0, 0))
+        self.fanout_bits[self._num_fanouts] = np.delete(bits, control)
+        self._num_fanouts += 1
 
         # Packed flip mask: all set bits of ``bits`` except the control bit.
         flip_mask = self._zero
@@ -563,6 +569,7 @@ class PUIsometryFinder:  # pylint: disable=too-many-instance-attributes
         # Forward circuit realizing the isometry _to_ densified basis states. Separates out the
         # bit strings used for fanout operations.
         if self.m == 0:
+            self.fanout_bits = self.fanout_bits[:0].copy()
             return (
                 self.circuit,
                 self.fanout_bits,
@@ -643,6 +650,8 @@ class PUIsometryFinder:  # pylint: disable=too-many-instance-attributes
             # so we exactly set all other states that we did not take care of yet with this.
             bijection.setdefault(i, int(val))
 
+        # Copy to release the preallocated rows that were not used.
+        self.fanout_bits = self.fanout_bits[: self._num_fanouts].copy()
         return self.circuit, self.fanout_bits, bijection
 
 
@@ -965,16 +974,26 @@ def _partial_unary_state_prep_standard_resources(coefficients, wires, indices, w
     return resources
 
 
+@lru_cache(maxsize=1)
 def _select_isometry(indices, num_wires, n_subspace):
-    """Select the Clifford-only affine isometry when available, or use the generic finder."""
+    """Select the Clifford-only affine isometry when available, or use the generic finder.
+
+    The result is cached because the decomposition of the same operator is often traced repeatedly,
+    e.g., for the operator and its adjoint, or once per compilation of a workflow. As the cached
+    result is shared between callers, it is returned in read-only form.
+    """
     affine_isometry = _find_affine_subspace_isometry(indices, num_wires, n_subspace)
     if affine_isometry is not None:
         circuit, bijection = affine_isometry
-        return circuit, [], bijection, True
+        fanout_bits = np.zeros((0, num_wires - 1), dtype=np.int8)
+        is_affine = True
+    else:
+        iso_finder = PUIsometryFinder(np.array(indices), num_wires)
+        circuit, fanout_bits, bijection = iso_finder.find_isometry()
+        is_affine = False
 
-    iso_finder = PUIsometryFinder(np.array(indices), num_wires)
-    circuit, fanout_bits, bijection = iso_finder.find_isometry()
-    return circuit, fanout_bits, bijection, False
+    fanout_bits.flags.writeable = False
+    return tuple(circuit), fanout_bits, MappingProxyType(bijection), is_affine
 
 
 def _apply_affine_isometry(circuit, wires):

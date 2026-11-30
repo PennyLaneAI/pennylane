@@ -33,6 +33,7 @@ from pennylane.templates.state_preparations.partial_unary import (
     _partial_unary_dense_state,
     _partial_unary_state_prep_core,
     _partial_unary_state_prep_standard_resources,
+    _select_isometry,
 )
 from pennylane.testing import assert_valid, assert_valid_decomp_rule
 from pennylane.typing import Complex, Float, Wire
@@ -261,7 +262,7 @@ class TestPUIsometryFinder:
         circuit, fanout_bits, bijection = iso_finder.find_isometry()
 
         assert circuit == []
-        assert fanout_bits == []
+        assert fanout_bits.shape == (0, 1)
         assert bijection == {0: 2, 1: 0, 2: 1}
 
     def test_toffoli_may_use_subspace_control(self):
@@ -497,6 +498,33 @@ class TestPartialUnaryStatePreparation:
         target = np.zeros(32, dtype=complex)
         target[list(indices)] = coefficients
         assert np.allclose(circuit()[::4], target)
+
+    def test_isometry_is_cached(self):
+        """Test that the isometry is found only once when the decomposition of the same
+        operator is applied repeatedly, and found again for a different operator."""
+        coefficients, indices = np.ones(5) / np.sqrt(5), (0, 3, 7, 17, 25)
+        [rule] = list_decomps(PartialUnaryStatePreparation)
+        _select_isometry.cache_clear()
+
+        queues = []
+        for _ in range(2):
+            with qp.queuing.AnnotatedQueue() as q:
+                rule(coefficients, wires=range(5), indices=indices, work_wires=[5, 6])
+            queues.append(q.queue)
+
+        info = _select_isometry.cache_info()
+        assert (info.misses, info.hits) == (1, 1)
+        assert len(queues[0]) == len(queues[1])
+        assert all(qp.equal(op0, op1) for op0, op1 in zip(*queues))
+
+        rule(coefficients, wires=range(5), indices=(0, 3, 7, 17, 26), work_wires=[5, 6])
+        assert _select_isometry.cache_info().misses == 2
+
+        circuit, fanout_bits, bijection, _ = _select_isometry(indices, 5, 3)
+        assert isinstance(circuit, tuple)
+        assert not fanout_bits.flags.writeable
+        with pytest.raises(TypeError):
+            bijection[0] = 0
 
     @pytest.mark.parametrize(
         "coefficients, state_type",
