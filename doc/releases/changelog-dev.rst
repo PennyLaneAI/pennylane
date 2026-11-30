@@ -1025,7 +1025,7 @@ Improvements 🛠
   outside of :func:`~.qjit`. For example, ``qp.grad(lambda x: x**2)(jax.numpy.array(2.0))``
   returns a JAX gradient. As within :func:`~.qjit`, JAX inputs follow JAX's ``argnums``
   convention: by default, only the first positional argument is differentiated.
-  :class:`~.GradientDescentOptimizer` and its subclasses raise an error for JAX parameters
+  ``GradientDescentOptimizer`` and its subclasses raise an error for JAX parameters
   and point to native JAX optimizers such as Optax.
   `(#10560) <https://github.com/PennyLaneAI/pennylane/pull/10560>`__
 
@@ -2114,6 +2114,18 @@ Breaking changes 💔
 * ``qp.BooleanFn``, the ``pennylane.boolean_fn`` module, and ``qp.operation.is_trainable``
   have been removed. Legacy device stopping conditions are now ordinary callables.
   `(#10601) <https://github.com/PennyLaneAI/pennylane/pull/10601>`__
+
+* The ``pennylane.optimize`` module has been removed, together with all PennyLane optimizers
+  exported at the top level (``GradientDescentOptimizer``, ``AdamOptimizer``,
+  ``AdagradOptimizer``, ``MomentumOptimizer``, ``NesterovMomentumOptimizer``,
+  ``RMSPropOptimizer``, ``AdaptiveOptimizer``, ``QNGOptimizer``, ``MomentumQNGOptimizer``,
+  ``QNSPSAOptimizer``, ``RiemannianGradientOptimizer``, ``RotosolveOptimizer``,
+  ``RotoselectOptimizer``, ``ShotAdaptiveOptimizer``, ``SPSAOptimizer``,
+  ``QNGOptimizerQJIT`` and ``MomentumQNGOptimizerQJIT``) and ``qp.reconstruct``.
+  Use the native optimizers of your interface instead, such as
+  `Optax <https://optax.readthedocs.io>`__ with JAX and :func:`~.qjit`, or
+  `torch.optim <https://pytorch.org/docs/stable/optim.html>`__ with PyTorch.
+  `(#10626) <https://github.com/PennyLaneAI/pennylane/pull/10626>`__
 
 Deprecations 👋
 ~~~~~~~~~~~~~~~
