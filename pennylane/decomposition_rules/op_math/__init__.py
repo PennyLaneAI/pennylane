@@ -14,4 +14,4 @@
 
 """Decomposition rules for operator arithmetic."""
 
-from . import controlled_qubit_unitary, controlled_ops, multi_controlled_x, controlled
+from . import controlled_qubit_unitary, controlled_ops, multi_controlled_x
