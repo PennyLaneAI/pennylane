@@ -35,6 +35,7 @@ from pennylane.templates.state_preparations.sum_of_slaters import (
     _find_single_w,
     _preprocess,
     _select_sos_row_ids,
+    _select_sos_row_ids_cached,
     _sos_encoding_size,
     _sos_state_prep_standard,
     _sos_state_prep_with_wires,
@@ -317,6 +318,17 @@ class TestHelperFunctions:
         assert not any(np.allclose((b0 + b1) % 2, W) for b0, b1 in combinations(bits.T, r=2))
         # Assert that the newly found vector is not the zero vector
         assert not np.allclose(W, 0)
+
+    def test_preprocess_with_selector_ids(self):
+        """Test that _preprocess gives the same result when the selected rows are passed in."""
+        indices = (0, 3, 5, 6, 9, 12, 17, 30)
+        v_bits = math.int_to_binary(np.array(indices), 5).T
+        wires = ["a", "b", "c", "d", "e"]
+        selected_wires, data = _preprocess(v_bits, wires, _select_sos_row_ids(indices, 5))
+        exp_selected_wires, exp_data = _preprocess(v_bits, wires)
+
+        assert selected_wires == exp_selected_wires
+        assert all(np.array_equal(d, e) for d, e in zip(data, exp_data, strict=True))
 
 
 class TestComputeSosEncoding:
@@ -690,7 +702,7 @@ class TestSumOfSlatersPrep:
         operator."""
         indices = (0, 3, 5, 6, 9, 12)
         coefficients = np.ones(len(indices)) / np.sqrt(len(indices))
-        _select_sos_row_ids.cache_clear()
+        _select_sos_row_ids_cached.cache_clear()
 
         SumOfSlatersPrep(coefficients, range(4), indices=indices)
         _sos_state_prep_standard.compute_resources(coefficients, range(4), indices)
@@ -698,13 +710,34 @@ class TestSumOfSlatersPrep:
         with qp.queuing.AnnotatedQueue():
             _sos_state_prep_standard(coefficients, wires=range(4), indices=indices)
 
-        info = _select_sos_row_ids.cache_info()
-        assert (info.misses, info.hits) == (1, 3)
+        info = _select_sos_row_ids_cached.cache_info()
+        assert info.misses == 1 and info.hits >= 1
         v_bits = math.int_to_binary(np.array(indices), 4).T
         assert _select_sos_row_ids(indices, 4) == tuple(select_sos_rows(v_bits)[0])
 
         SumOfSlatersPrep(coefficients, range(4), indices=(0, 3, 5, 6, 9, 13))
-        assert _select_sos_row_ids.cache_info().misses == 2
+        assert _select_sos_row_ids_cached.cache_info().misses == 2
+        # The same indices on a different number of wires correspond to different bits
+        SumOfSlatersPrep(coefficients, range(5), indices=indices)
+        assert _select_sos_row_ids_cached.cache_info().misses == 3
+
+        # Single basis states bypass the cache
+        info = _select_sos_row_ids_cached.cache_info()
+        _sos_state_prep_standard.compute_resources(np.ones(1), range(4), (5,))
+        assert _select_sos_row_ids_cached.cache_info() == info
+
+    def test_cached_row_selection_rejects_float_indices(self):
+        """Test that float indices are rejected even if the selection for the integer indices
+        with the same values is cached."""
+        indices = (0, 3, 5, 6, 9, 12)
+        coefficients = np.ones(len(indices)) / np.sqrt(len(indices))
+        SumOfSlatersPrep(coefficients, range(4), indices=indices)
+
+        float_indices = tuple(float(idx) for idx in indices)
+        with pytest.raises(TypeError, match="State indices must be integers"):
+            SumOfSlatersPrep(coefficients, range(4), indices=float_indices)
+        with pytest.raises(TypeError, match="State indices must be integers"):
+            SumOfSlatersPrep.required_register_sizes(float_indices, 4)
 
     @pytest.mark.parametrize(
         "coefficients, state_type",

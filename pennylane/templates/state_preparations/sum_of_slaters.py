@@ -16,6 +16,7 @@ r"""Contains the SumOfSlatersPrep template."""
 from collections import defaultdict, namedtuple
 from functools import lru_cache
 from itertools import combinations, product
+from numbers import Integral
 
 import numpy as np
 
@@ -1003,7 +1004,7 @@ class SumOfSlatersPrep(Operator2):
         num_entries = coefficients.shape[0]
 
         if num_entries != 1 and indices is not None:
-            num_bits = len(_select_sos_row_ids(tuple(indices), n))
+            num_bits = len(_select_sos_row_ids(indices, n))
             sizes = self._required_register_sizes_from_nums(num_entries, num_bits, n)
 
             if len(enumeration_wires) > 0 and len(enumeration_wires) != sizes["enumeration_wires"]:
@@ -1068,7 +1069,7 @@ class SumOfSlatersPrep(Operator2):
         if isinstance(indices, AbstractArray):
             return SumOfSlatersPrep._required_register_sizes_abstract(len(indices), num_wires)
 
-        num_bits = len(_select_sos_row_ids(tuple(indices), num_wires))
+        num_bits = len(_select_sos_row_ids(indices, num_wires))
         return SumOfSlatersPrep._required_register_sizes_from_nums(
             len(indices), num_bits, num_wires
         )
@@ -1161,7 +1162,7 @@ def _sos_state_prep_standard_resources(coefficients, wires, indices, **_):
 
     n = 1 if isinstance(wires, int) else len(wires)
     num_entries = len(indices)
-    num_bits = len(_select_sos_row_ids(tuple(indices), n))
+    num_bits = len(_select_sos_row_ids(indices, n))
     num_wires = n
 
     if num_entries == 1:
@@ -1227,7 +1228,7 @@ def _sos_state_prep_standard_work_wires(  # pylint: disable=too-many-arguments,u
         return {}
     n = 1 if isinstance(wires, int) else len(wires)
     num_entries = len(indices)
-    num_bits = len(_select_sos_row_ids(tuple(indices), n))
+    num_bits = len(_select_sos_row_ids(indices, n))
     num_wires = n
 
     num_enum, num_id, num_qrom, num_mcx = (
@@ -1242,16 +1243,31 @@ def _sos_state_prep_standard_work_wires(  # pylint: disable=too-many-arguments,u
     return {"zeroed": sum(sizes.values()) - num_wires - num_enum - num_id - num_qrom - num_mcx}
 
 
-@lru_cache(maxsize=1)
 def _select_sos_row_ids(indices, num_wires):
     """Compute the row indices that ``select_sos_rows`` selects from the bitstrings of the
     computational basis states ``indices`` on ``num_wires`` wires.
 
-    The most recent result is cached, because the row selection is required by the operator
-    validation, the resource and work wire functions, and the decomposition rule, which are
-    evaluated repeatedly during compilation. Only one result is cached, so processing two operators
-    with different ``indices`` in alternation selects their rows again each time. To keep
-    the cache small, only the row indices are cached, as a tuple, and not the reduced bit array."""
+    The results for multiple ``indices`` are cached, see ``_select_sos_row_ids_cached``."""
+    indices = tuple(indices)
+    # Integers and floats with equal values have the same hash, so floats need to be rejected
+    # before accessing the cache.
+    if any(isinstance(index, bool) or not isinstance(index, Integral) for index in indices):
+        raise TypeError("State indices must be integers.")
+    if len(indices) == 1:
+        # Bypass the cache to not evict the results for other operators.
+        return (0,)
+    return _select_sos_row_ids_cached(indices, num_wires)
+
+
+@lru_cache(maxsize=16)
+def _select_sos_row_ids_cached(indices, num_wires):
+    """Cached core of ``_select_sos_row_ids``.
+
+    The results are cached because the row selection is required by the operator validation,
+    the resource and work wire functions, and the decomposition rule, which are evaluated
+    repeatedly during compilation. Only the row indices are cached, as a tuple of a few integers,
+    and not the reduced bit array, so that the results for up to 16 different ``indices`` can be
+    kept at a small memory cost."""
     v_bits = math.int_to_binary(np.array(indices), num_wires).T
     selector_ids, _ = select_sos_rows(v_bits)
     return tuple(int(idx) for idx in selector_ids)
@@ -1453,7 +1469,7 @@ def _sos_state_prep_standard(  # pylint: disable=too-many-arguments
         return
     assert v_bits.shape == (n, num_entries)
 
-    selected_wires, data = _preprocess(v_bits, wires, _select_sos_row_ids(tuple(indices), n))
+    selected_wires, data = _preprocess(v_bits, wires, _select_sos_row_ids(indices, n))
     # pylint: disable-next=protected-access
     sizes = SumOfSlatersPrep._required_register_sizes_from_nums(num_entries, data.r, n)
     all_allocate_wires = sum(sizes.values()) - n - num_enum - num_id - num_qrom - num_mcx

@@ -987,17 +987,20 @@ def _partial_unary_state_prep_standard_resources(coefficients, wires, indices, w
     return resources
 
 
-@lru_cache(maxsize=1)
+@lru_cache(maxsize=2)
 def _select_isometry(indices, num_wires, n_subspace):
     """Select the Clifford-only affine isometry when available, or use the generic finder.
 
-    The most recent result is cached because the decomposition of an operator is often traced
-    repeatedly, e.g., for the operator and its adjoint. Only one result is cached, so decomposing
-    two operators with different ``indices`` in alternation finds their isometries again each time.
+    The two most recent results are cached because the decomposition of an operator is often traced
+    repeatedly, e.g., for the operator and its adjoint. As a single result may take tens of MiB, at
+    most two are cached, so decomposing three or more operators with different ``indices`` in
+    alternation finds their isometries again each time.
     As the cached result is shared between callers, it is returned in read-only form. To save
     memory, the circuit of the generic finder is returned as an integer array of shape
     ``(num_ops, 5)``, and the bijection as an integer array whose entry at position ``i`` is the
-    subspace state that the basis state ``indices[i]`` is mapped to.
+    subspace state that the basis state ``indices[i]`` is mapped to. The circuit of the affine
+    isometry is returned as a tuple of gates, each being a tuple of the gate name (``"X"``,
+    ``"CNOT"`` or ``"SWAP"``) and its wire indices.
     """
     affine_isometry = _find_affine_subspace_isometry(indices, num_wires, n_subspace)
     if affine_isometry is not None:
@@ -1008,7 +1011,7 @@ def _select_isometry(indices, num_wires, n_subspace):
     else:
         iso_finder = PUIsometryFinder(np.array(indices), num_wires)
         circuit, fanout_bits, bijection = iso_finder.find_isometry()
-        circuit = np.array(circuit or np.zeros((0, 5)), dtype=np.int64)
+        circuit = np.array(circuit, dtype=np.int64).reshape(-1, 5)
         circuit.flags.writeable = False
         is_affine = False
 

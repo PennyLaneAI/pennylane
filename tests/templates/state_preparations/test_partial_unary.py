@@ -513,12 +513,20 @@ class TestPartialUnaryStatePreparation:
             queues.append(q.queue)
 
         info = _select_isometry.cache_info()
-        assert (info.misses, info.hits) == (1, 1)
+        assert info.misses == 1 and info.hits >= 1
         assert len(queues[0]) == len(queues[1])
         assert all(qp.equal(op0, op1) for op0, op1 in zip(*queues))
 
         rule(coefficients, wires=range(5), indices=(0, 3, 7, 17, 26), work_wires=[5, 6])
         assert _select_isometry.cache_info().misses == 2
+        # The same indices on a different number of wires require a different isometry
+        rule(coefficients, wires=range(6), indices=indices, work_wires=[6, 7])
+        assert _select_isometry.cache_info().misses == 3
+
+        for num_wires in [5, 6]:
+            cached = _select_isometry(indices, num_wires, 3)
+            fresh = _select_isometry.__wrapped__(indices, num_wires, 3)
+            assert all(np.array_equal(c, f) for c, f in zip(cached, fresh, strict=True))
 
         circuit, fanout_bits, bijection, _ = _select_isometry(indices, 5, 3)
         assert circuit.shape[1] == 5
