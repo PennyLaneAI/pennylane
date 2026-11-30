@@ -18,17 +18,13 @@ import pytest
 
 import pennylane as qp
 from pennylane.core.operator import abstractify
-from pennylane.tape import QuantumScript
 from pennylane.templates.subroutines.qchem.givens_pair import (
     _givens_pair_rzlayer,
     _givens_pair_two_single_excitations,
     _GivensPairFrame,
 )
-from pennylane.transforms import _tape_decompose
 from pennylane.typing import Float, Wire
 from pennylane.wires import Wires
-
-RULES = [_givens_pair_two_single_excitations, _givens_pair_rzlayer]
 
 # (phi, wires, work_wires)
 SMALL_CASES = [
@@ -85,19 +81,20 @@ def test_assert_valid(phi, wires, work_wires):
     qp.testing.assert_valid(qp.GivensPair(phi, wires, work_wires))
 
 
-@pytest.mark.parametrize("phi, wires, work_wires", SMALL_CASES)
-def test_matrix_matches_two_single_excitations(phi, wires, work_wires):
-    """Test that the matrix, including its global phase, is SingleExcitation on ``[p_up, q_up]``
-    times SingleExcitation on ``[p_down, q_down]``, and the identity on the work wires."""
-    wire_order = sorted(wires + work_wires)
-    op = qp.GivensPair(phi, wires, work_wires)
-
-    expected = _two_single_excitations_matrix(phi, wires, wire_order)
-    assert np.allclose(qp.matrix(op, wire_order=wire_order), expected)
-
-
 class TestDecomposition:
     """Tests for the decomposition rules of GivensPair."""
+
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.GivensPair))
+    @pytest.mark.parametrize("phi, wires, work_wires", SMALL_CASES)
+    def test_rule_matrix(self, rule, phi, wires, work_wires):
+        """Test that the matrix of each rule, including its global phase, is SingleExcitation on
+        ``[p_up, q_up]`` times SingleExcitation on ``[p_down, q_down]``, and the identity on the
+        work wires."""
+        wire_order = sorted(wires + work_wires)
+        tape = qp.testing.decomp_rule_to_tape(qp.GivensPair(phi, wires, work_wires), rule)
+
+        expected = _two_single_excitations_matrix(phi, wires, wire_order)
+        assert np.allclose(qp.matrix(tape, wire_order=wire_order), expected)
 
     def test_rzlayer_rule_emits_one_equal_angle_group(self):
         """Test that the rule emits one RZLayer with the single angle ``phi / 2`` on all four
@@ -110,20 +107,6 @@ class TestDecomposition:
         qp.assert_equal(cob.compute_op, _GivensPairFrame(wires))
         qp.assert_equal(cob.target_op, qp.RZLayer(0.2, wires, work_wires))
         qp.assert_equal(cob.uncompute_op, qp.adjoint(_GivensPairFrame(wires)))
-
-    def test_rzlayer_rule_matrix(self):
-        """Test that the frame rule, fully decomposed, equals SingleExcitation on both pairs
-        including the global phase."""
-        phi, wires, work_wires = -1.3, [3, 1, 0, 2], [5, 4]
-        [tape], _ = _tape_decompose(
-            QuantumScript([qp.GivensPair(phi, wires, work_wires)]),
-            gate_set={"PPR_4", "PauliX", "RZ"},
-            fixed_decomps={qp.GivensPair: _givens_pair_rzlayer},
-        )
-
-        wire_order = wires + work_wires
-        expected = _two_single_excitations_matrix(phi, wires, wire_order)
-        assert np.allclose(qp.matrix(tape, wire_order=wire_order), expected)
 
     @pytest.mark.catalyst
     @pytest.mark.parametrize(
