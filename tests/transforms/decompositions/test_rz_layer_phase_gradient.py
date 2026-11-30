@@ -23,23 +23,27 @@ import pennylane as qp
 from pennylane.testing import assert_valid_decomp_rule
 from pennylane.transforms import _tape_decompose
 from pennylane.transforms.decompositions import make_rzlayer_to_phase_gradient_decomp
-from pennylane.transforms.decompositions.rz_layer_phase_gradient import (
-    _Monomials,
-    _RZLayerPhaseGradientCompute,
-    _signed_add,
-)
 from pennylane.typing import Float, Wire
 
-# Bits of the rotation angle, in units of 2π. With two bits, all lookup tables are linear in the
-# bits of the Hamming weight, so that tests of their products use three.
+# Bits of the rotation angle, in units of 2π
 NUM_BITS = 2
 
-GATE_SET = {"CNOT", "PauliX", "TemporaryAND", "Adjoint(TemporaryAND)", "SemiAdder", "GlobalPhase"}
+GATE_SET = {
+    "CNOT",
+    "PauliX",
+    "TemporaryAND",
+    "Adjoint(TemporaryAND)",
+    "SemiAdder",
+    "QROMLoad",
+    "Adjoint(QROMLoad)",
+    "GlobalPhase",
+}
 
 # (num_wires, num_work_wires): num_ands, where the RZLayer provides the work wires the rule needs,
-# and num_ands counts the ANDs on top of the adder. Each of them targets a work wire: 0, 2, 2, 5 and
-# 5 for 2 to 6 wires. The cases cover even and odd numbers of wires, and the RZ rule for one wire.
-CASES = {(2, 0): 0, (4, 2): 2, (6, 5): 5, (3, 2): 2, (5, 5): 5, (1, 0): 0}
+# and num_ands counts the ANDs of the Hamming weight. Each of them targets a work wire: 0, 1, 1, 3
+# and 3 for 2 to 6 wires. The cases cover even and odd numbers of wires, and the RZ rule for one
+# wire.
+CASES = {(2, 0): 0, (4, 1): 1, (6, 3): 3, (3, 1): 1, (5, 3): 3, (1, 0): 0}
 
 
 def _rule_and_op(num_wires, num_work_wires, seed, b=NUM_BITS):
@@ -88,39 +92,6 @@ def test_state(case, seed):
     _check_state(*_rule_and_op(*case, seed), seed)
 
 
-@pytest.mark.parametrize(
-    "num_wires, num_work_wires, angle",
-    [(3, 2, 11 * np.pi / 4), (4, 2, 11 * np.pi / 4), (5, 5, 11 * np.pi / 4), (6, 5, 9 * np.pi / 4)],
-)
-def test_state_with_products(num_wires, num_work_wires, angle, seed):
-    """Test that the rule realizes rotations whose lookup table contains a product of the bits of
-    the Hamming weight, see ``_check_state``. With three bits, the angles ``11π/4`` for three to
-    five wires and ``9π/4`` for six wires, which also lie in ``[2π, 4π)``, have such a table. For
-    five and six wires, the rule skips some of the monomials."""
-    rule, op, registers = _rule_and_op(num_wires, num_work_wires, seed, b=3)
-    op = qp.RZLayer(angle, op.arguments["wires"], op.work_wires)
-    _check_state(rule, op, registers, seed)
-
-
-@pytest.mark.parametrize("max_input", [5, 6, 7])
-def test_signed_add_table(max_input, seed):
-    """Test that ``_signed_add`` adds the entry of a random lookup table over three bits at each
-    input up to ``max_input`` to the phase gradient register in the computational basis, also if it
-    skips the monomials that vanish for all these inputs."""
-    table = np.random.default_rng(seed).integers(0, 8, size=8)
-    var_wires, mono_wires = [0, 1, 2], [3, 4, 5, 6][: max_input - 3]
-    registers = ([7, 8, 9], [10, 11, 12], [13, 14])
-
-    @qp.qnode(qp.device("default.qubit"))
-    def circuit(bits):
-        qp.BasisState(bits, var_wires)
-        _signed_add(table, var_wires, mono_wires, [], registers)
-        return qp.probs(wires=registers[1])
-
-    for v in range(max_input + 1):
-        assert np.isclose(circuit([(v >> j) & 1 for j in range(3)])[table[v]], 1)
-
-
 @pytest.mark.parametrize("num_wires", [3, 4])
 def test_allocates_missing_work_wires(num_wires, seed):
     """Test that the rule allocates the work wires that the RZLayer does not provide and realizes
@@ -146,7 +117,7 @@ def test_uses_spare_work_wires(seed):
     need, together with those of the RZLayer, and that the rule realizes the rotations without
     requesting further work wires. On ``|+>``, ``RZ(a)`` gives ``<X> = cos(a)`` and
     ``<Y> = sin(a)``."""
-    _, op, registers = _rule_and_op(4, 1, seed)
+    _, op, registers = _rule_and_op(4, 0, seed)
     wires, phase_grad_wires = op.arguments["wires"], registers[1]
     spare_wire = registers[2][-1] + 1
     rule = make_rzlayer_to_phase_gradient_decomp(*registers[:2], [*registers[2], spare_wire])
@@ -190,9 +161,10 @@ class TestRule:
 
     @pytest.mark.parametrize("case, num_ands", CASES.items())
     def test_counts(self, case, num_ands, seed):
-        """Test that the rule uses one adder, the number of ANDs on top of it, and that the rule
-        only uses the wires of the RZLayer and the registers if the RZLayer provides enough work
-        wires. With fewer work wires, it requests the missing ones."""
+        """Test that the rule uses one adder, for more than one wire one QROMLoad and its adjoint,
+        and the ANDs of the Hamming weight, and that the rule only uses the wires of the RZLayer
+        and the registers if the RZLayer provides enough work wires. With fewer work wires, it
+        requests the missing ones."""
         rule, op, registers = _rule_and_op(*case, seed)
 
         [tape], _ = _tape_decompose(
@@ -202,29 +174,12 @@ class TestRule:
         counts = Counter(gate.name for gate in tape.operations)
         assert set(counts) <= GATE_SET
         assert counts["SemiAdder"] == 1
+        assert counts["QROMLoad"] == counts["Adjoint(QROMLoad)"] == int(case[0] > 1)
         assert counts["TemporaryAND"] == counts["Adjoint(TemporaryAND)"] == num_ands
         assert set(tape.wires) <= set(op.wires + qp.wires.Wires.all_wires(registers))
         for num_missing in range(len(op.work_wires) + 1):
             fewer = qp.RZLayer(op.angle, op.arguments["wires"], op.work_wires[num_missing:])
             assert rule.get_work_wire_spec(**fewer.arguments).total == num_missing
-
-    @pytest.mark.parametrize(
-        "op",
-        [
-            _Monomials([0, 1, 2], [3, 4, 5, 6]),
-            _Monomials([0, 1, 2], [3, 4]),
-            _RZLayerPhaseGradientCompute(
-                np.array([[0, 1], [1, 1], [1, 0], [0, 0]], dtype=bool),
-                [0, 1, 2],
-                [3],
-                [4, 5],
-                [6, 7],
-            ),
-        ],
-    )
-    def test_subcircuits(self, op):
-        """Test that the resources of the subcircuits match their decompositions."""
-        qp.testing.assert_decomposable(op, check_matrix=False)
 
 
 @pytest.mark.catalyst
@@ -232,9 +187,7 @@ def test_qjit(seed):
     """Test that, compiled with qjit, the rule realizes the rotations on an even and an odd number
     of wires and a single rotation. The RZLayers get all work wires the rule needs, as Catalyst
     does not support the dynamic allocation of missing ones. On ``|+>``, ``RZ(a)`` gives
-    ``<X> = cos(a)`` and ``<Y> = sin(a)``. On the device, the ANDs, including those of the adders,
-    and their adjoints become Toffoli gates: three ANDs for each of the first two RZLayers and one
-    for the single rotation."""
+    ``<X> = cos(a)`` and ``<Y> = sin(a)``."""
     bits = np.random.default_rng(seed).integers(0, 2, size=(3, NUM_BITS + 1))
     angles = bits_to_angles(bits, 4 * np.pi)
     work_wires, registers = [8, 9], [[10, 11], [12, 13], [14]]
@@ -256,5 +209,3 @@ def test_qjit(seed):
 
     expected = np.repeat(angles, [4, 3, 1])
     assert np.allclose(circuit(angles), np.concatenate([np.cos(expected), np.sin(expected)]))
-    counts = qp.analyze(circuit, level="device")(angles).resources.counts
-    assert counts["Toffoli"] == 2 * (3 + 3 + 1)
