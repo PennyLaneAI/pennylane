@@ -36,16 +36,16 @@ def _hamming_weight_resources(wires, **_):
     }
 
 
-@subcircuit(wire_argnames=("wires", "work_wires"))
+@subcircuit(wire_argnames=("wires", "carry_wires"))
 @register_resources(_hamming_weight_resources)
-def _HammingWeight(wires, work_wires):
+def _HammingWeight(wires, carry_wires):
     r"""Compute the Hamming weight of ``wires`` in place.
 
     The bits are summed by their weight :math:`2^j`, starting with all inputs at weight
     :math:`1`. Each full adder adds two bits of weight :math:`2^j` onto the last one and writes
-    their carry, of weight :math:`2^{j+1}`, onto a zeroed work wire. For an even number of bits
+    their carry, of weight :math:`2^{j+1}`, onto a zeroed carry wire. For an even number of bits
     of weight :math:`2^j`, a half adder adds the remaining one. Each adder uses one
-    :class:`~.TemporaryAND`, for a total of :math:`n - \|n\|_H` work wires and ANDs, where
+    :class:`~.TemporaryAND`, for a total of :math:`n - \|n\|_H` carry wires and ANDs, where
     :math:`n` is the number of ``wires`` and :math:`\|n\|_H` its Hamming weight. For example, for
     6 wires we get:
 
@@ -58,10 +58,10 @@ def _HammingWeight(wires, work_wires):
         wires[3]: ────│──│──│──│──│────╰●─╭●─│──╭●─╭●─│──────────────────────────────────────┤
         wires[4]: ────│──│──│──│──│───────│──│──│──│──│────╭●─╭●─────────────────────────────┤
         wires[5]: ────╰X─├●─│──╰X─╰X──────╰X─├●─│──╰X─╰X───├●─╰X─────────────────────────────┤ bit 0
-         work[0]: ───────│──│────────────────│──│──────────╰⊕────────────────╭X─╭●────╭X─╭X──┤ bit 1
-         work[1]: ───────│──│────────────────│──│────────────────────────────│──├⊕─╭X─│──│───┤ bit 2
-         work[2]: ───────╰⊕─╰X───────────────│──│─────────────────────────╭X─│──╰●─│──│──╰●──┤
-         work[3]: ───────────────────────────╰⊕─╰X────────────────────────╰●─╰●────╰●─╰●─────┤
+        carry[0]: ───────│──│────────────────│──│──────────╰⊕────────────────╭X─╭●────╭X─╭X──┤ bit 1
+        carry[1]: ───────│──│────────────────│──│────────────────────────────│──├⊕─╭X─│──│───┤ bit 2
+        carry[2]: ───────╰⊕─╰X───────────────│──│─────────────────────────╭X─│──╰●─│──│──╰●──┤
+        carry[3]: ───────────────────────────╰⊕─╰X────────────────────────╰●─╰●────╰●─╰●─────┤
 
     The gates with a ``⊕`` target are :class:`~.TemporaryAND` gates, all others are
     :class:`~.CNOT` gates.
@@ -71,40 +71,40 @@ def _HammingWeight(wires, work_wires):
     .. code-block:: text
 
         weight  adder  adds                            sum onto          carry onto
-        1       full   wires[0] + wires[1] + wires[5]  wires[5]          work[2]
-        1       full   wires[2] + wires[3] + wires[5]  wires[5]          work[3]
-        1       half   wires[4] + wires[5]             wires[5] = bit 0  work[0]
-        2       full   work[2] + work[3] + work[0]     work[0] = bit 1   work[1] = bit 2
+        1       full   wires[0] + wires[1] + wires[5]  wires[5]          carry[2]
+        1       full   wires[2] + wires[3] + wires[5]  wires[5]          carry[3]
+        1       half   wires[4] + wires[5]             wires[5] = bit 0  carry[0]
+        2       full   carry[2] + carry[3] + carry[0]  carry[0] = bit 1  carry[1] = bit 2
 
     At weight :math:`1`, we add the six input bits onto ``wires[5]``, one or two at a time,
-    so that it holds bit :math:`0` in the end. The three carries ``work[2]``, ``work[3]`` and
-    ``work[0]`` have weight :math:`2` and are raised to the next level, where we add them onto
-    ``work[0]``, which then holds bit :math:`1`. The carry of this last adder has weight
+    so that it holds bit :math:`0` in the end. The three carries ``carry[2]``, ``carry[3]`` and
+    ``carry[0]`` have weight :math:`2` and are raised to the next level, where we add them onto
+    ``carry[0]``, which then holds bit :math:`1`. The carry of this last adder has weight
     :math:`4`, so it is bit :math:`2`, and there is nothing left to add.
 
     Bit :math:`0` of the Hamming weight ends up on ``wires[-1]``, and bit :math:`j>0` on
-    ``work_wires[j - 1]``. All other wires are left in garbage states, so that this helper
+    ``carry_wires[j - 1]``. All other wires are left in garbage states, so that this helper
     method must be used in conjunction with its adjoint to return the system wires to their previous
     state, and only specific operations (e.g. phases) are allowed between ``_HammingWeight``
     and its uncomputation.
 
     Args:
         wires (Sequence): the ``n`` input wires
-        work_wires (Sequence): at least :math:`n - \|n\|_H` work wires in the zero state
+        carry_wires (Sequence): at least :math:`n - \|n\|_H` wires in the zero state
     """
     # Each bit of the Hamming weight above bit 0 needs one level of adders. The last carry of
     # level j goes onto out_wires[j], which ends up holding bit j + 1, and all other carries go
     # onto spare wires
     log_n = len(wires).bit_length() - 1
-    out_wires, spare_wires = work_wires[:log_n], work_wires[log_n:]
+    out_wires, spare_wires = carry_wires[:log_n], carry_wires[log_n:]
     for j in range(log_n):
         # Add all bits of weight 2^j onto the last one, and collect their carries, which are
         # the bits of weight 2^(j+1) for the next level
         *addends, total = wires
         num_adders = len(wires) // 2
-        carry_wires = [*spare_wires[: num_adders - 1], out_wires[j]]
+        carries = [*spare_wires[: num_adders - 1], out_wires[j]]
         spare_wires = spare_wires[num_adders - 1 :]
-        for i, carry in enumerate(carry_wires):
+        for i, carry in enumerate(carries):
             a = addends[2 * i]
             if 2 * i + 1 < len(addends):
                 # Full adder: compute the carry of a + c + total, and leave the sum bit on total
@@ -115,4 +115,4 @@ def _HammingWeight(wires, work_wires):
                 # For an even number of bits, a is left over and only needs a half adder
                 _left_block_zeroed([a, total, carry])
             CNOT([a, total])
-        wires = carry_wires
+        wires = carries
