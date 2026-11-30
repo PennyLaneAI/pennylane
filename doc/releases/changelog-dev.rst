@@ -904,7 +904,7 @@ Improvements 🛠
   traced work wires.
   `(#10418) <https://github.com/PennyLaneAI/pennylane/pull/10418>`__
   `(#10491) <https://github.com/PennyLaneAI/pennylane/pull/10491>`__
-  
+
 * Efficient decomposition rules for :class:`~.ControlledPhaseShift`, :class:`~.OutMultiplier`, and :class:`Adjoint(Incrementer) <~.Incrementer>` have been added.
   `(#10409) <https://github.com/PennyLaneAI/pennylane/pull/10409>`__
 
@@ -917,7 +917,7 @@ Improvements 🛠
   :class:`~.MultiX` gates, realizing the identity :math:`x-1 = \overline{(\overline{x}+1)}`.
 
 * :class:`~.TrotterVibronic` has a new ``branch_probs`` argument, a dictionary with the
-  probabilities for the Hamiltonian terms to be applied rather than skipped for vanishing 
+  probabilities for the Hamiltonian terms to be applied rather than skipped for vanishing
   coefficients. The decomposition uses them as resource hints.
   If ``branch_probs`` is not provided, it is computed from the ``hamiltonian``
   data and the ``evolution_time`` at construction, as long as both are concrete.
@@ -953,7 +953,7 @@ Improvements 🛠
   The reduction in rotations comes at the cost of additional ``TemporaryAND`` and CNOT gates.
   The original decomposition is used when fewer work wires are supplied.
   `(#10380) <https://github.com/PennyLaneAI/pennylane/pull/10380>`__
-  
+
 * Added a new decomposition rule, ``_single_excitation_ppr_crz``, to :class:`~.SingleExcitation`, that
   realizes the Givens rotation with a single arbitrary-angle ``CRZ`` gate and four Clifford operations.
   `(#10358) <https://github.com/PennyLaneAI/pennylane/pull/10358>`__
@@ -2315,13 +2315,14 @@ Internal changes ⚙️
 Documentation 📝
 ~~~~~~~~~~~~~~~~
 
-* The Using PennyLane2 and Development sections have been revamped to include updated information on 
+* The Using PennyLane2 and Development sections have been revamped to include updated information on
   fundamental parts of the PennyLane2 interface and new development standards.
   `(#10466) <https://github.com/PennyLaneAI/pennylane/pull/10466>`__
-  `(#10571) <https://github.com/PennyLaneAI/pennylane/pull/10571>`__ 
-  `(#10475) <https://github.com/PennyLaneAI/pennylane/pull/10475>`__ 
-  `(#10477) <https://github.com/PennyLaneAI/pennylane/pull/10477>`__ 
-  
+  `(#10470) <https://github.com/PennyLaneAI/pennylane/pull/10470>`__
+  `(#10571) <https://github.com/PennyLaneAI/pennylane/pull/10571>`__
+  `(#10475) <https://github.com/PennyLaneAI/pennylane/pull/10475>`__
+  `(#10477) <https://github.com/PennyLaneAI/pennylane/pull/10477>`__
+
 * Updated :class:`~.MPSPrep` documentation to use ``default.qubit`` and explain the
   work wires required for gate-based decomposition, replacing the ``lightning.tensor`` example.
   `(#10505) <https://github.com/PennyLaneAI/pennylane/pull/10505>`__
@@ -2380,7 +2381,7 @@ Documentation 📝
   operator's decomposition rules, with a circuit diagram and the resources the rule uses.
   This change only applies to operators that are subclasses of ``Operator2``.
   The tables are rendered by a new ``decomposition-table`` Sphinx directive, and their diagrams are
-  drawn with :func:`~pennylane.draw_mpl`. Symbolic decomposition rules for operators (i.e., 
+  drawn with :func:`~pennylane.draw_mpl`. Symbolic decomposition rules for operators (i.e.,
   ``"Adjoint(Operator)"``, ``"Controlled(Operator)"``, and ``"Pow(Operator)"``) are also displayed
   and marked by the region type with `:region: adjoint/controlled/pow`.
   `(#10381) <https://github.com/PennyLaneAI/pennylane/pull/10381>`__
@@ -2418,7 +2419,7 @@ Bug fixes 🐛
   their existing behaviour.
   `(#10418) <https://github.com/PennyLaneAI/pennylane/pull/10418>`__
   `(#10491) <https://github.com/PennyLaneAI/pennylane/pull/10491>`__
-  
+
 * Fixed a bug where AutoGraph raised an error for empty ``for`` loops.
   `(#10448) <https://github.com/PennyLaneAI/pennylane/pull/10448>`__
 

@@ -126,6 +126,13 @@ The following operations can be the argument of certain
 
 :html:`</div>`
 
+Unsupported operators
+---------------------
+
+Some operators available in PennyLane Classic (``pennylane<=0.45``) are not yet
+supported in PennyLane2. A complete list of these operators is available in the
+:doc:`coming_from_classic:unsupported_classic_subroutines` documentation page.
+
 .. _intro_ref_ops_funcs:
 
 Operator functions
