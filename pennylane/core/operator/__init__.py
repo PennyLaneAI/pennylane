@@ -10,7 +10,6 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-# pylint: disable=protected-access
 
 r"""
 This module contains the abstract base classes for defining PennyLane
@@ -101,19 +100,6 @@ Utility Functions
     :toctree: api
 
     ~abstractify
-
-Boolean Functions
-~~~~~~~~~~~~~~~~~
-
-:class:`~.BooleanFn`'s are functions of a single object that return ``True`` or ``False``.
-The ``operation`` module provides the following:
-
-.. currentmodule:: pennylane.operation
-
-.. autosummary::
-    :toctree: api
-
-    ~is_trainable
 
 Other
 ~~~~~

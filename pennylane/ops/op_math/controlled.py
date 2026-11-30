@@ -38,7 +38,7 @@ from pennylane.capture.autograph import wraps
 from pennylane.capture.custom_primitives import QpPrimitive
 from pennylane.capture.op_eqns import pop_op_eqns
 from pennylane.compiler import compiler
-from pennylane.core import Operator2
+from pennylane.core import Operator2, queuing
 from pennylane.core.operator import Operation, Operator
 from pennylane.decomposition.resources import resolve_work_wire_type
 from pennylane.exceptions import (
@@ -74,6 +74,8 @@ def ctrl(op, control: Any, control_values=None, work_wires=None, work_wire_type=
     r"""Construct a symbolic controlled operator or a function that applies controlled operators.
     :func:`~.qjit` compatible.
 
+    If the control wires are empty, the operator or callable is returned without adding controls.
+
     .. note::
 
         When used with :func:`~.qjit`, this function only supports the Catalyst compiler.
@@ -88,7 +90,7 @@ def ctrl(op, control: Any, control_values=None, work_wires=None, work_wire_type=
         control (Wires): The control wire(s).
         control_values (bool or int or list[bool or int]): The value(s) the control wire(s)
             should take. Integers other than 0 or 1 will be treated as ``int(bool(x))``.
-        work_wires (Any): Any auxiliary wires that can be used in the decomposition
+        work_wires (Sequence[int] or int): Any auxiliary wires that can be used in the decomposition
         work_wire_type: The type of work wire(s), can be ``"zeroed"`` or ``"borrowed"``. ``"zeroed"``
             indicates that the work wires are in the :math:`|0\rangle` state, whereas ``"borrowed"``
             work wires can be in any arbitrary state. Defaults to ``"borrowed"``.
@@ -160,6 +162,14 @@ def ctrl(op, control: Any, control_values=None, work_wires=None, work_wire_type=
     >>> workflow(jnp.pi/4, 1, 0)
     Array([0.25      , 0.25      , 0.03661165, 0.46338835], dtype=float64)
     """
+
+    control = Wires(control)
+    if len(control) == 0:
+        if isinstance(op, Operator):
+            queuing.remove_from_program(op)
+            return _apply_if_recording(op)
+        if callable(op) or math.is_tracer(op):
+            return op
 
     if (active_jit := compiler.active_compiler()) and not isinstance(op, Operator2):
         available_eps = compiler.AvailableCompilers.names_entrypoints
@@ -320,7 +330,7 @@ def create_controlled_op(op, control, control_values, work_wires, work_wire_type
     return _ctrl_transform(op, control, control_values, work_wires, work_wire_type, one_controlled)
 
 
-# pylint: disable=too-many-arguments
+# pylint: disable-next=too-many-arguments
 def _ctrl_transform(op, control, control_values, work_wires, work_wire_type, one_controlled):
 
     @wraps(op)
@@ -378,24 +388,25 @@ ctrl_transform_prim.multiple_results = True
 ctrl_transform_prim.prim_type = "higher_order"
 
 
-# pylint: disable=too-many-arguments
 @ctrl_transform_prim.def_impl
 def _ctrl_transform_impl(
     *args,
     n_control,
     jaxpr,
-    work_wires,
     n_consts,
+    n_work_wires,
     work_wire_type="borrowed",
 ):
-    # pylint: disable=import-outside-toplevel
+    # pylint: disable-next=import-outside-toplevel
     from pennylane.tape.plxpr_conversion import CollectOpsandMeas
 
-    values_start = len(args) - n_control
+    work_start = len(args) - n_work_wires
+    values_start = work_start - n_control
     controls_start = values_start - n_control
     consts = args[:n_consts]
     control_wires = args[controls_start:values_start]
-    control_values = args[values_start:]
+    control_values = args[values_start:work_start]
+    work_wires = math.array(args[work_start:])
     args = args[n_consts:controls_start]
 
     collector = CollectOpsandMeas()
@@ -420,8 +431,13 @@ def _capture_ctrl_transform(
     work_wires,
     work_wire_type="borrowed",
 ) -> Callable:
-    """Capture compatible way of performing an ctrl transform."""
+    """Capture a callable control.
+
+    Operands are constants, body arguments, control wires, control values, then work wires.
+    """
     # note that this logic is tested in `tests/capture/test_nested_plxpr.py`
+
+    work_wires = qp.wires.Wires([] if work_wires is None else work_wires)
 
     @wraps(qfunc)
     def new_qfunc(*args, **kwargs):
@@ -437,9 +453,10 @@ def _capture_ctrl_transform(
             *flat_args,
             *control_wires,
             *(math.cast(value, dtype=bool) for value in control_values),
+            *work_wires,
             jaxpr=jaxpr.jaxpr,
             n_control=len(control_wires),
-            work_wires=qp.wires.Wires(work_wires) if work_wires is not None else work_wires,
+            n_work_wires=len(work_wires),
             work_wire_type=work_wire_type,
             n_consts=len(jaxpr.consts),
         )
@@ -447,19 +464,18 @@ def _capture_ctrl_transform(
     return new_qfunc
 
 
-# pylint: disable=too-many-arguments, too-many-public-methods
-class Controlled(SymbolicOp):
+class Controlled(SymbolicOp):  # pylint: disable=too-many-public-methods
     r"""Symbolic operator denoting a controlled operator.
 
     Args:
         base (~.operation.Operator): the operator that is controlled
-        control_wires (Any): The wires to control on.
+        control_wires (Sequence[int] or int): The wires to control on.
 
     Keyword Args:
         control_values (Iterable[Bool]): The values to control on. Must be the same
             length as ``control_wires``. Defaults to ``True`` for all control wires.
             Provided values are converted to `Bool` internally.
-        work_wires (Any): Any auxiliary wires that can be used in the decomposition
+        work_wires (Sequence[int] or int): Any auxiliary wires that can be used in the decomposition
         work_wire_type: The type of work wire(s), can be ``"zeroed"`` or ``"borrowed"``. ``"zeroed"``
             indicates that the work wires are in the :math:`|0\rangle` state, whereas ``"borrowed"``
             work wires can be in any arbitrary state. Defaults to ``"borrowed"``.
@@ -503,7 +519,7 @@ class Controlled(SymbolicOp):
     Provided control values are converted to booleans internally, so
     any "truthy" or "falsy" objects work.
 
-    >>> Controlled(base, ("a", "b", "c"), control_values=["", None, 5]).control_values
+    >>> Controlled(base, (4, 5, 6), control_values=["", None, 5]).control_values
     [False, False, True]
 
     Representations for an operator are available if the base class defines them.
@@ -563,9 +579,8 @@ class Controlled(SymbolicOp):
             work_wire_type=metadata[3],
         )
 
-    # pylint: disable=no-self-argument
     @classproperty
-    def __signature__(cls):  # pragma: no cover
+    def __signature__(cls):  # pragma: no cover  # pylint: disable=no-self-argument
         # this method is defined so inspect.signature returns __init__ signature
         # instead of __new__ signature
         # See PEP 362
@@ -585,7 +600,6 @@ class Controlled(SymbolicOp):
             return True
         return NotImplemented
 
-    # pylint: disable=unused-argument
     def __new__(cls, *args, **kwargs):
         """
             Choose the concrete class to allocate for a controlled operator.
@@ -604,9 +618,8 @@ class Controlled(SymbolicOp):
             return object.__new__(ControlledOp)
         return object.__new__(Controlled)
 
-    # pylint: disable=arguments-differ, too-many-positional-arguments
     @classmethod
-    def _primitive_bind_call(
+    def _primitive_bind_call(  # pylint: disable=arguments-differ
         cls,
         base,
         control_wires,
@@ -626,7 +639,6 @@ class Controlled(SymbolicOp):
             work_wire_type=work_wire_type,
         )
 
-    # pylint: disable=too-many-positional-arguments
     def __init__(
         self,
         base,
@@ -699,7 +711,6 @@ class Controlled(SymbolicOp):
             )
         )
 
-    # pylint: disable=arguments-renamed, invalid-overridden-method
     @property
     def has_matrix(self):
         return self.base.has_matrix
@@ -823,7 +834,7 @@ class Controlled(SymbolicOp):
         return math.expand_matrix(canonical_matrix, wires=self.wires, wire_order=wire_order)
 
     @property
-    def has_sparse_matrix(self):
+    def has_sparse_matrix(self):  # pylint: disable=arguments-renamed,invalid-overridden-method
         return self.base.has_sparse_matrix or self.base.has_matrix
 
     def sparse_matrix(self, wire_order=None, format="csr"):
@@ -862,6 +873,7 @@ class Controlled(SymbolicOp):
         return math.concatenate([ones, base_eigvals])
 
     @property
+    # pylint: disable-next=arguments-renamed,invalid-overridden-method
     def has_diagonalizing_gates(self):
         return self.base.has_diagonalizing_gates
 
@@ -921,9 +933,8 @@ class Controlled(SymbolicOp):
         ]
         return d
 
-    # pylint: disable=arguments-renamed, invalid-overridden-method
     @property
-    def has_generator(self):
+    def has_generator(self):  # pylint: disable=arguments-renamed,invalid-overridden-method
         return self.base.has_generator
 
     def generator(self):
@@ -937,7 +948,7 @@ class Controlled(SymbolicOp):
         return qp.prod(*projectors, sub_gen)
 
     @property
-    def has_adjoint(self):
+    def has_adjoint(self):  # pylint: disable=arguments-renamed,invalid-overridden-method
         return self.base.has_adjoint
 
     def adjoint(self):
@@ -999,7 +1010,6 @@ def _is_single_qubit_special_unitary(op):
     return math.allclose(det, 1)
 
 
-# pylint: disable=too-many-return-statements
 def _decompose_custom_ops(op: Controlled) -> list[Operator] | None:
     """Custom handling for decomposing a controlled operation"""
 
@@ -1083,7 +1093,6 @@ class ControlledOp(Controlled, Operation):
         # overrides dispatch behaviour of ``Controlled``
         return object.__new__(cls)
 
-    # pylint: disable=too-many-positional-arguments
     def __init__(
         self,
         base,

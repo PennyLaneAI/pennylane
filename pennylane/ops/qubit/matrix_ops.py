@@ -16,7 +16,9 @@ This submodule contains the discrete-variable quantum operations that
 accept a hermitian or an unitary matrix as a parameter.
 """
 
-# pylint:disable=arguments-differ
+# pylint: disable=arguments-differ
+
+
 import warnings
 
 import numpy as np
@@ -26,21 +28,10 @@ from scipy.sparse import csr_matrix
 
 import pennylane as qp
 from pennylane import math
-from pennylane.core.operator import Operator2, abstractify
-from pennylane.decomposition import add_decomps, register_resources
-from pennylane.decomposition.symbolic_decomposition import is_integer
+from pennylane.core.operator import Operator2
 from pennylane.exceptions import DecompositionUndefinedError
-from pennylane.ops.op_math.decompositions.unitary_decompositions import (
-    multi_qubit_decomp_rule,
-    rot_decomp_rule,
-    two_qubit_decomp_rule,
-    xyx_decomp_rule,
-    xzx_decomp_rule,
-    zxz_decomp_rule,
-    zyz_decomp_rule,
-)
-from pennylane.typing import AbstractArray, Bool, Complex, Float, TensorLike, Wire
-from pennylane.wires import Wires, WiresLike, concatenate_wires
+from pennylane.typing import AbstractArray, Complex, TensorLike, Wire
+from pennylane.wires import Wires, WiresLike
 
 _walsh_hadamard_matrix = np.array([[1, 1], [1, -1]]) / 2
 
@@ -171,7 +162,7 @@ class QubitUnitary(Operator2):
                 :class:`~.Rot` | :math:`1`
                 :class:`~.GlobalPhase` | :math:`1`
 
-            .. decomposition-rule:: two_qubit_decomp_rule
+            .. decomposition-rule:: two_qubit
                 :image: /_static/decomposition_thumbnails/qubit_unitary_two_qubit.svg
                 :requires: a two-qubit matrix
                 :where: the counts are the worst case, a matrix that needs 3 :class:`~.CNOT` gates:
@@ -184,7 +175,7 @@ class QubitUnitary(Operator2):
                 :class:`~.RY` | :math:`2`
                 :class:`~.GlobalPhase` | :math:`1`
 
-            .. decomposition-rule:: multi_qubit_decomp_rule
+            .. decomposition-rule:: multi_qubit
                 :image: /_static/decomposition_thumbnails/qubit_unitary_multi_qubit.svg
                 :requires: a matrix on :math:`n > 2` wires
 
@@ -192,21 +183,21 @@ class QubitUnitary(Operator2):
                 :class:`~.SelectPauliRot` (:math:`Z`) with :math:`n-1` controls | :math:`2`
                 :class:`~.SelectPauliRot` (:math:`Y`) with :math:`n-1` controls | :math:`1`
 
-            .. decomposition-rule:: _adjoint_qubit_unitary
+            .. decomposition-rule:: conjugate_transpose
                 :image: /_static/decomposition_thumbnails/qubit_unitary_adjoint.svg
                 :region: adjoint
                 :where: the adjoint of the input unitary matrix is used
 
                 :class:`~.QubitUnitary` | :math:`1`
 
-            .. decomposition-rule:: _controlled_qubit_unitary
+            .. decomposition-rule:: to_controlled_qubit_unitary
                 :image: /_static/decomposition_thumbnails/qubit_unitary_controlled.svg
                 :region: controlled
                 :where: the circuit shows :math:`c = 2` control wires
 
                 :class:`~.ControlledQubitUnitary` | :math:`1`
 
-            .. decomposition-rule:: _pow_qubit_unitary
+            .. decomposition-rule:: matrix_power
                 :image: /_static/decomposition_thumbnails/qubit_unitary_pow.svg
                 :region: pow
                 :where: the input unitary matrix is raised to the power, :math:`z`
@@ -277,9 +268,8 @@ class QubitUnitary(Operator2):
         return f"QubitUnitary(U={self.U}, wires={self.wires})"
 
     @staticmethod
-    def compute_matrix(
-        U: TensorLike, wires: WiresLike | None = None, unitary_check: bool = False
-    ):  # pylint: disable=unused-argument
+    # pylint: disable-next=unused-argument
+    def compute_matrix(U: TensorLike, wires: WiresLike | None = None, unitary_check: bool = False):
         r"""Representation of the operator as a canonical matrix in the computational basis (static method).
 
         The canonical matrix is the textbook matrix representation that does not consider wires.
@@ -307,9 +297,12 @@ class QubitUnitary(Operator2):
         return U
 
     @staticmethod
-    def compute_sparse_matrix(
-        U: TensorLike, wires: WiresLike | None = None, unitary_check: bool = False, format="csr"
-    ):  # pylint: disable=arguments-differ,unused-argument
+    def compute_sparse_matrix(  # pylint: disable=unused-argument
+        U: TensorLike,
+        wires: WiresLike | None = None,
+        unitary_check: bool = False,
+        format="csr",
+    ):
         r"""Representation of the operator as a sparse matrix.
 
         Args:
@@ -338,21 +331,20 @@ class QubitUnitary(Operator2):
         )
 
     @staticmethod
-    def compute_decomposition(
-        U: TensorLike, wires: WiresLike, unitary_check: bool = False
-    ):  # pylint: disable=unused-argument
+    # pylint: disable-next=unused-argument
+    def compute_decomposition(U: TensorLike, wires: WiresLike, unitary_check: bool = False):
         r"""Representation of the operator as a product of other operators (static method).
 
         .. math:: O = O_1 O_2 \dots O_n.
 
-        See :func:`~.ops.one_qubit_decomposition`, :func:`~.ops.two_qubit_decomposition`
-        and :func:`~.ops.multi_qubit_decomposition` for more information on how the decompositions are computed.
+        See :func:`~.decomposition_rules.one_qubit_decomposition`, :func:`~.decomposition_rules.two_qubit_decomposition`
+        and :func:`~.decomposition_rules.multi_qubit_decomposition` for more information on how the decompositions are computed.
 
         .. seealso:: :meth:`~.QubitUnitary.decomposition`.
 
         Args:
             U (array[complex]): square unitary matrix
-            wires (Iterable[Any] or Wires): the wire(s) the operation acts on
+            wires (Iterable[int] or Wires): the wire(s) the operation acts on
 
         Returns:
             list[Operator]: decomposition of the operator
@@ -369,6 +361,13 @@ class QubitUnitary(Operator2):
          GlobalPhase(-1.570...)]
 
         """
+        # pylint: disable-next=import-outside-toplevel
+        from pennylane.decomposition_rules import (
+            multi_qubit_decomposition,
+            one_qubit_decomposition,
+            two_qubit_decomposition,
+        )
+
         # Decomposes arbitrary single-qubit unitaries as Rot gates (RZ - RY - RZ format),
         # or a single RZ for diagonal matrices.
         shape = math.shape(U)
@@ -377,7 +376,7 @@ class QubitUnitary(Operator2):
         shape_without_batch_dim = shape[1:] if is_batched else shape
 
         if shape_without_batch_dim == (2, 2):
-            return qp.ops.one_qubit_decomposition(U, Wires(wires)[0], return_global_phase=True)
+            return one_qubit_decomposition(U, Wires(wires)[0], return_global_phase=True)
 
         if shape_without_batch_dim == (4, 4):
             # TODO[dwierichs]: Implement decomposition of broadcasted unitary
@@ -390,23 +389,20 @@ class QubitUnitary(Operator2):
                     "The decomposition of a two-qubit sparse QubitUnitary is undefined."
                 )
 
-            return qp.ops.two_qubit_decomposition(U, Wires(wires))
+            return two_qubit_decomposition(U, Wires(wires))
 
-        return qp.ops.op_math.decompositions.multi_qubit_decomposition(U, Wires(wires))
+        return multi_qubit_decomposition(U, Wires(wires))
 
-    # pylint: disable=arguments-renamed, invalid-overridden-method
     @property
-    def has_sparse_matrix(self) -> bool:
+    def has_sparse_matrix(self) -> bool:  # pylint: disable=invalid-overridden-method
         return self._issparse
 
-    # pylint: disable=arguments-renamed, invalid-overridden-method
     @property
-    def has_matrix(self) -> bool:
+    def has_matrix(self) -> bool:  # pylint: disable=invalid-overridden-method
         return not self._issparse
 
-    # pylint: disable=arguments-renamed, invalid-overridden-method
     @property
-    def has_decomposition(self) -> bool:
+    def has_decomposition(self) -> bool:  # pylint: disable=invalid-overridden-method
         # Sparse matrices on more than one wire cannot be decomposed.
         return self.has_matrix or len(self.wires) == 1
 
@@ -443,74 +439,6 @@ class QubitUnitary(Operator2):
         return super().label(decimals=decimals, base_label=base_label or "U", cache=cache)
 
 
-add_decomps(
-    QubitUnitary,
-    zyz_decomp_rule,
-    zxz_decomp_rule,
-    xzx_decomp_rule,
-    xyx_decomp_rule,
-    rot_decomp_rule,
-    two_qubit_decomp_rule,
-    multi_qubit_decomp_rule,
-)
-
-
-@register_resources(lambda base: {abstractify(base): 1})
-def _adjoint_qubit_unitary(base):
-    U = base.U
-    U = U.conjugate().transpose() if sp.sparse.issparse(U) else math.moveaxis(math.conj(U), -2, -1)
-    QubitUnitary(U, wires=base.wires)
-
-
-add_decomps("Adjoint(QubitUnitary)", _adjoint_qubit_unitary)
-
-
-def _matrix_pow(U, z):
-    if sp.sparse.issparse(U):
-        return sp.sparse.linalg.matrix_power(U, z)
-    if is_integer(z):
-        return math.linalg.matrix_power(U, z)
-    eigs, vecs = math.linalg.eig(U)
-    return vecs @ math.diag(eigs**z) @ math.linalg.inv(vecs)
-
-
-@register_resources(lambda base, z: {abstractify(base): 1})
-def _pow_qubit_unitary(base, z):
-    QubitUnitary(_matrix_pow(base.U, z), wires=base.wires)
-
-
-add_decomps("Pow(QubitUnitary)", _pow_qubit_unitary)
-
-
-# pylint: disable-next=unused-argument
-def _ctrl_qubit_unitary_resource(base, control_wires, control_values, work_wires, work_wire_type):
-    num_target_wires = len(base.wires)
-    num_control_wires = len(control_wires)
-    return {
-        qp.ControlledQubitUnitary(
-            Complex[2**num_target_wires, 2**num_target_wires],
-            wires=Wire[num_control_wires + num_target_wires],
-            control_values=Bool[num_control_wires],
-            work_wires=Wire[len(work_wires)],
-            work_wire_type=work_wire_type,
-        ): 1
-    }
-
-
-@register_resources(_ctrl_qubit_unitary_resource)
-def _controlled_qubit_unitary(base, control_wires, control_values, work_wires, work_wire_type):
-    qp.ControlledQubitUnitary(
-        base.U,
-        concatenate_wires(control_wires, base.wires),
-        control_values=control_values,
-        work_wires=work_wires,
-        work_wire_type=work_wire_type,
-    )
-
-
-add_decomps("C(QubitUnitary)", _controlled_qubit_unitary)
-
-
 class DiagonalQubitUnitary(Operator2):
     r"""DiagonalQubitUnitary(D, wires)
     Apply an arbitrary diagonal unitary matrix with a dimension that is a power of two.
@@ -533,7 +461,7 @@ class DiagonalQubitUnitary(Operator2):
             :symbols: :math:`n` wires and :math:`w` work wires
             :example: :math:`n=2`
 
-            .. decomposition-rule:: _diagonal_qu_decomp
+            .. decomposition-rule:: recursive
                 :image: /_static/decomposition_thumbnails/diagonal_qubit_unitary_recursive.svg
                 :where: :math:`[\cdot]` equal to 1 if the condition holds and 0 otherwise
 
@@ -542,20 +470,20 @@ class DiagonalQubitUnitary(Operator2):
                 :class:`~.RZ` | :math:`[n=1]` | 0
                 :class:`~.GlobalPhase` | :math:`[n=1]` | 0
 
-            .. decomposition-rule:: _diagonal_mux_on_aux_decomp
+            .. decomposition-rule:: auxiliary
                 :image: /_static/decomposition_thumbnails/diagonal_qubit_unitary_mux_on_aux.svg
                 :requires: :math:`w \geq 1` work wire
 
                 :class:`~.SelectPauliRot` (:math:`Z`) with :math:`n` controls | :math:`1` | 1
 
-            .. decomposition-rule:: _adjoint_diagonal_unitary
+            .. decomposition-rule:: conjugate_diagonal
                 :image: /_static/decomposition_thumbnails/diagonal_qubit_unitary_adjoint.svg
                 :region: adjoint
                 :where: the adjoint of the diagonal entries is taken
 
                 :class:`~.DiagonalQubitUnitary` | :math:`1`
 
-            .. decomposition-rule:: _pow_diagonal_unitary
+            .. decomposition-rule:: power_diagonal
                 :image: /_static/decomposition_thumbnails/diagonal_qubit_unitary_pow.svg
                 :region: pow
                 :where: diagonal entries are raised to the power, :math:`z`
@@ -564,8 +492,6 @@ class DiagonalQubitUnitary(Operator2):
     """
 
     dynamic_argnames = ("D",)
-
-    wire_sizes = (None,)
 
     arg_specs = {"D": Complex[-1], "wires": Wire[-1]}
 
@@ -584,7 +510,7 @@ class DiagonalQubitUnitary(Operator2):
         super().__init__(D, wires=wires)
 
     @staticmethod
-    # pylint: disable-next=arguments-differ,unused-argument
+    # pylint: disable-next=unused-argument
     def compute_matrix(D: TensorLike, wires: WiresLike = None) -> TensorLike:
         r"""Representation of the operator as a canonical matrix in the computational basis (static method).
 
@@ -617,7 +543,7 @@ class DiagonalQubitUnitary(Operator2):
         return math.diag(D)
 
     @staticmethod
-    # pylint: disable-next=arguments-differ,unused-argument
+    # pylint: disable-next=unused-argument
     def compute_eigvals(D: TensorLike, wires: WiresLike = None) -> TensorLike:
         r"""Eigenvalues of the operator in the computational basis (static method).
 
@@ -666,76 +592,6 @@ class DiagonalQubitUnitary(Operator2):
         return super().label(decimals=decimals, base_label=base_label or "U", cache=cache)
 
 
-# pylint: disable=unused-argument
-def _diagonal_qu_resource(D, wires):
-    num_wires = len(wires)
-    if num_wires == 1:
-        return {qp.RZ: 1, qp.GlobalPhase: 1}
-
-    return {
-        DiagonalQubitUnitary(Complex[2 ** (num_wires - 1)], wires=Wire[num_wires - 1]): 1,
-        qp.SelectPauliRot(
-            Float[2 ** (num_wires - 1)],
-            control_wires=Wire[num_wires - 1],
-            target_wire=Wire[1],
-            rot_axis="Z",
-        ): 1,
-    }
-
-
-@register_resources(_diagonal_qu_resource)
-def _diagonal_qu_decomp(D, wires):
-    angles = math.angle(D)
-    diff = angles[..., 1::2] - angles[..., ::2]
-    mean = (angles[..., ::2] + angles[..., 1::2]) / 2
-    if len(wires) == 1:
-        qp.GlobalPhase(-math.squeeze(mean, axis=-1))
-        qp.RZ(math.squeeze(diff, axis=-1), wires=wires)
-    else:
-        qp.DiagonalQubitUnitary(math.exp(1j * mean), wires=wires[:-1])
-        qp.SelectPauliRot(diff, control_wires=wires[:-1], target_wire=wires[-1])
-
-
-# pylint: disable=unused-argument
-def _diagonal_mux_on_aux_resources(D, wires):
-    num_wires = len(wires)
-    return {
-        qp.SelectPauliRot(
-            Float[2**num_wires],
-            control_wires=Wire[num_wires],
-            target_wire=Wire[1],
-            rot_axis="Z",
-        ): 1
-    }
-
-
-@register_resources(_diagonal_mux_on_aux_resources, work_wires={"zeroed": 1})
-def _diagonal_mux_on_aux_decomp(D, wires, **_):
-    angles = -2 * math.angle(D)
-    with qp.allocate(1, "zero", restored=True) as aux_wire:
-        qp.SelectPauliRot(angles, control_wires=wires, target_wire=aux_wire)
-
-
-add_decomps(DiagonalQubitUnitary, _diagonal_qu_decomp, _diagonal_mux_on_aux_decomp)
-
-
-@register_resources(lambda base: {abstractify(base): 1})
-def _adjoint_diagonal_unitary(base):
-    DiagonalQubitUnitary(math.conj(base.D), wires=base.wires)
-
-
-add_decomps("Adjoint(DiagonalQubitUnitary)", _adjoint_diagonal_unitary)
-
-
-# pylint: disable-next=unused-argument
-@register_resources(lambda base, z: {abstractify(base): 1})
-def _pow_diagonal_unitary(base, z):
-    DiagonalQubitUnitary(math.cast(base.D, np.complex128) ** z, wires=base.wires)
-
-
-add_decomps("Pow(DiagonalQubitUnitary)", _pow_diagonal_unitary)
-
-
 class BlockEncode(Operator2):
     r"""BlockEncode(A, wires)
     Construct a unitary :math:`U(A)` such that an arbitrary matrix :math:`A`
@@ -760,7 +616,7 @@ class BlockEncode(Operator2):
 
     Args:
         A (tensor_like): a general :math:`(n \times m)` matrix to be encoded
-        wires (Iterable[int, str], Wires): the wires the operation acts on
+        wires (Iterable[int] or Wires): the wires the operation acts on
 
     Raises:
         ValueError: if the number of wires doesn't fit the dimensions of the matrix
@@ -837,15 +693,13 @@ class BlockEncode(Operator2):
         self._subspace = subspace
         self._issparse = sp.sparse.issparse(A)
 
-    # pylint: disable=arguments-renamed, invalid-overridden-method
     @property
-    def has_sparse_matrix(self) -> bool:
+    def has_sparse_matrix(self) -> bool:  # pylint: disable=invalid-overridden-method
         """bool: Whether the operator has a sparse matrix representation."""
         return self._issparse
 
-    # pylint: disable=arguments-renamed, invalid-overridden-method
     @property
-    def has_matrix(self) -> bool:
+    def has_matrix(self) -> bool:  # pylint: disable=invalid-overridden-method
         """bool: Whether the operator has a sparse matrix representation."""
         return not self._issparse
 
@@ -907,18 +761,6 @@ class BlockEncode(Operator2):
         return super().label(decimals=decimals, base_label=base_label or "BlockEncode", cache=cache)
 
 
-def _adjoint_block_encode_resources(base):
-    return {abstractify(base.adjoint()): 1}
-
-
-@register_resources(_adjoint_block_encode_resources)
-def _adjoint_block_encode(base):
-    base.adjoint()
-
-
-add_decomps("Adjoint(BlockEncode)", _adjoint_block_encode)
-
-
 def _prepare_blockencode_matrix(A, n_wires):
     """Canonicalize ``A`` to 2D, normalize it, and compute its encoding subspace."""
 
@@ -954,7 +796,7 @@ def _process_blockencode(A, subspace):
 
     sqrtm = math.sqrt_matrix_sparse if sp.sparse.issparse(A) else math.sqrt_matrix
 
-    def _stack(lst, h=False, like=None):
+    def _stack(lst, h=False, like=None):  # pylint: disable=unused-argument
         return math.hstack(lst) if h else math.vstack(lst)
 
     interface = math.get_interface(A)

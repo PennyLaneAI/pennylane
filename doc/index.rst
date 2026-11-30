@@ -199,14 +199,16 @@ PennyLane is **free** and **open source**, released under the Apache License, Ve
    introduction/circuits
    introduction/interfaces
    introduction/operations
+   introduction/subroutines
    introduction/measurements
+   introduction/devices
    introduction/dynamic_quantum_circuits
-   introduction/templates
    introduction/inspecting_circuits
    introduction/compiling_circuits
    introduction/compiling_workflows
    introduction/importing_workflows
    introduction/chemistry
+   introduction/coming_from_classic
    introduction/data
    introduction/logging
 
@@ -240,6 +242,7 @@ PennyLane is **free** and **open source**, released under the Apache License, Ve
    code/qp_compiler
    code/qp_data
    code/qp_decomposition
+   code/qp_decomposition_rules
    code/qp_debugging
    code/qp_drawer
    code/qp_estimator
@@ -250,7 +253,6 @@ PennyLane is **free** and **open source**, released under the Apache License, Ve
    code/qp_liealg
    code/qp_logging
    code/qp_math
-   code/qp_noise
    code/qp_numpy
    code/qp_ops_op_math
    code/qp_pauli

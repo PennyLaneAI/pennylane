@@ -20,12 +20,9 @@ from functools import lru_cache
 from scipy import sparse
 
 import pennylane as qp
-from pennylane.core.operator import Operator2, abstractify
-from pennylane.decomposition import add_decomps, register_resources
-from pennylane.decomposition.decomposition_rule import null_decomp
+from pennylane.core.operator import Operator2
+from pennylane.core.pauli import PauliSentence, PauliWord
 from pennylane.exceptions import SparseMatrixUndefinedError
-from pennylane.ops.op_math.adjoint2 import adjoint_rotation as adjoint_rotation2
-from pennylane.ops.op_math.pow2 import pow_rotation as pow_rotation2
 from pennylane.typing import Float, TensorLike, Wire
 from pennylane.wires import WiresLike
 
@@ -37,7 +34,7 @@ def _identity_matrix(n_wires):
 
 
 @lru_cache
-def _identity_sparse_matrix(n_wires, format):  # pylint: disable=redefined-builtin
+def _identity_sparse_matrix(n_wires, format):
     """Cached sparse identity matrix, keyed on the number of wires rather than the wire labels."""
     return sparse.eye(int(2**n_wires), format=format)
 
@@ -54,7 +51,7 @@ class Identity(Operator2):
     .. seealso:: The equivalent short-form alias :class:`~I`
 
     Args:
-        wires (Iterable[Any] or Any): Wire label(s) that the identity acts on.
+        wires (Iterable[int] or int): Wire label(s) that the identity acts on.
 
     Corresponds to the trace of the quantum state, which in exact
     simulators should always be equal to 1.
@@ -76,7 +73,7 @@ class Identity(Operator2):
 
     def __init__(self, wires: WiresLike = ()):
         super().__init__(wires=wires)
-        self._pauli_rep = qp.pauli.PauliSentence({qp.pauli.PauliWord({}): 1.0})
+        self._pauli_rep = PauliSentence({PauliWord({}): 1.0})
 
     def label(self, decimals=None, base_label=None, cache=None):
         return base_label or "I"
@@ -159,7 +156,7 @@ class Identity(Operator2):
         .. seealso:: :meth:`~.Identity.diagonalizing_gates`.
 
         Args:
-            wires (Iterable[Any], Wires): wires that the operator acts on
+            wires (Iterable[int], Wires): wires that the operator acts on
 
         Returns:
             list[.Operator]: list of diagonalizing gates
@@ -193,16 +190,11 @@ The expectation of this observable
 .. seealso:: The equivalent long-form alias :class:`~Identity`
 
 Args:
-    wires (Iterable[Any] or Any): Wire label(s) that the identity acts on.
+    wires (Iterable[int] or int): Wire label(s) that the identity acts on.
 
 Corresponds to the trace of the quantum state, which in exact
 simulators should always be equal to 1.
 """
-
-add_decomps(Identity, null_decomp)
-add_decomps("Adjoint(Identity)", null_decomp)
-add_decomps("C(Identity)", null_decomp)
-add_decomps("Pow(Identity)", null_decomp)
 
 
 class GlobalPhase(Operator2):
@@ -264,7 +256,7 @@ class GlobalPhase(Operator2):
     wire_argnames = ()
     arg_specs = {"phi": Float}
 
-    def __init__(self, phi):  # pylint: disable=unused-argument
+    def __init__(self, phi):
         super().__init__(phi)
 
     @staticmethod
@@ -335,9 +327,8 @@ class GlobalPhase(Operator2):
         return qp.math.exp(-1j * phi) * sparse.eye(2**n_wires, format=format)
 
     @staticmethod
-    def compute_diagonalizing_gates(
-        phi, wires=()
-    ):  # pylint: disable=arguments-differ,unused-argument
+    # pylint: disable-next=arguments-differ,unused-argument
+    def compute_diagonalizing_gates(phi, wires=()):
         r"""Sequence of gates that diagonalize the operator in the computational basis (static method).
 
         Given the eigendecomposition :math:`O = U \Sigma U^{\dagger}` where
@@ -350,7 +341,7 @@ class GlobalPhase(Operator2):
         .. seealso:: :meth:`~.GlobalPhase.diagonalizing_gates`.
 
         Args:
-            wires (Iterable[Any], Wires): wires that the operator acts on
+            wires (Iterable[int], Wires): wires that the operator acts on
 
         Returns:
             list[.Operator]: list of diagonalizing gates
@@ -381,76 +372,3 @@ class GlobalPhase(Operator2):
         # needs to return a new_opmath instance regardless of whether new_opmath is enabled, because
         # it otherwise can't handle Identity with no wires, see PR #5194
         return qp.s_prod(-1, qp.I())
-
-
-def _controlled_g_phase_resource(
-    base, control_wires, control_values, work_wires, work_wire_type
-):  # pylint: disable=unused-argument
-    num_control_wires = len(control_wires)
-    num_work_wires = len(work_wires)
-
-    resources = {}
-
-    if num_control_wires == 1:  # Worst-case we need a GlobalPhase if control on zero
-        resources[qp.PhaseShift] = 1
-        resources[qp.GlobalPhase] = 1
-        return resources
-
-    # NOTE: Take average case scenario for number of X required for zero control values
-    resources[qp.X] = num_control_wires
-
-    resources[
-        qp.ctrl(
-            abstractify(qp.PhaseShift),
-            control=Wire[num_control_wires - 1],
-            work_wires=Wire[num_work_wires],
-            work_wire_type=work_wire_type,
-        )
-    ] = 1
-
-    return resources
-
-
-@register_resources(_controlled_g_phase_resource, exact=False)
-def _controlled_g_phase_decomp(
-    base,
-    control_wires,
-    control_values,
-    work_wires,
-    work_wire_type,
-):
-    """The decomposition rule for a controlled global phase."""
-
-    if qp.compiler.active() or qp.capture.enabled():
-        control_wires = qp.math.array(control_wires, like="jax")
-        control_values = qp.math.array(control_values, like="jax")
-
-    if len(control_wires) == 1:
-
-        def _true():
-            qp.PhaseShift(-base.phi, wires=control_wires[-1])
-
-        def _false():
-            qp.PhaseShift(base.phi, wires=control_wires[-1])
-            qp.GlobalPhase(base.phi)
-
-        qp.cond(control_values[0], _true, _false)()
-        return
-
-    @qp.for_loop(0, len(control_values))
-    def _x_flips(i):
-        qp.cond(qp.math.logical_not(control_values[i]), qp.X)(control_wires[i])
-
-    _x_flips()  # pylint: disable=no-value-for-parameter
-    qp.ctrl(
-        qp.PhaseShift(-base.phi, wires=control_wires[-1]),
-        control=control_wires[:-1],
-        work_wires=work_wires,
-        work_wire_type=work_wire_type,
-    )
-    _x_flips()  # pylint: disable=no-value-for-parameter
-
-
-add_decomps("Adjoint(GlobalPhase)", adjoint_rotation2)
-add_decomps("Pow(GlobalPhase)", pow_rotation2)
-add_decomps("C(GlobalPhase)", _controlled_g_phase_decomp)
