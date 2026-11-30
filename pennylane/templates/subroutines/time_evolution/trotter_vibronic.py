@@ -955,9 +955,8 @@ def _half_signed_out_multiplier(x_wires, y_wires, output_wires, work_wires):
 
     Computes :math:`|z\rangle \mapsto |(z + xy + \lfloor x/2\rfloor) \bmod 2^k\rangle` on
     ``output_wires``, where ``k = len(output_wires)``, ``x`` is an unsigned integer and ``y`` is a
-    two's-complement signed integer. The offset does not depend on ``y``, so a caller with
-    classical ``x`` subtracts it elsewhere, see :func:`_fold_half_signed_offsets`. This is a
-    specialized primitive used by :class:`~.TrotterVibronic`.
+    two's-complement signed integer. The offset does not depend on ``y``, so
+    :class:`~.TrotterVibronic` subtracts it elsewhere, see :func:`_fold_half_signed_offsets`.
 
     Only the ``n = min(len(y_wires), k)`` least significant bits of ``y`` affect the result
     modulo :math:`2^k`. With :math:`s_i = 2y_i - 1` for the little-endian bits :math:`y_i` of the
@@ -984,20 +983,21 @@ def _half_signed_out_multiplier(x_wires, y_wires, output_wires, work_wires):
         control = [y_wires[n - 1 - i]]
         ctrl(MultiX([1] * len(wires), wires), control=control, control_values=[sub_value])
 
+    def add_with_carry_in(x, wires):
+        # Add ``x`` plus the carry-in bit ``carry`` into ``wires``
+        if len(x) == 0:
+            SemiAdder([carry], wires, adder_work)
+            return
+        # The carry-in flips both least significant input bits and the first carry
+        ctrl(MultiX([1, 1], [x[-1], wires[-1]]), control=carry)
+        _semi_adder_standard(x, wires, adder_work, carry_flip=lambda w: CNOT([carry, w]))
+        ctrl(MultiX([1, 1], [x[-1], wires[-1]]), control=carry)
+
     # s_0 (x' + t), with the carry-in t computed into ``carry``
     t_values = (int(n == 1), 1)
     TemporaryAND([y_wires[-1], x_wires[-1], carry], control_values=t_values)
     flip(0, output_wires)
-    x_high = x_wires[:-1]
-    if len(x_high) == 0:
-        SemiAdder([carry], output_wires, adder_work)
-    else:
-        # The carry-in flips both least significant input bits and the first carry
-        ctrl(MultiX([1, 1], [x_high[-1], output_wires[-1]]), control=carry)
-        _semi_adder_standard(
-            x_high, output_wires, adder_work, carry_flip=lambda w: CNOT([carry, w])
-        )
-        ctrl(MultiX([1, 1], [x_high[-1], output_wires[-1]]), control=carry)
+    add_with_carry_in(x_wires[:-1], output_wires)
     flip(0, output_wires)
     adjoint(TemporaryAND([y_wires[-1], x_wires[-1], carry], control_values=t_values))
 
