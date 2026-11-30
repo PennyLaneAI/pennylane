@@ -34,7 +34,7 @@ from pennylane.wires import concatenate_wires
 from .controlled_qubit_unitary import _ctrl_decomp_bisect_md
 
 
-def wrap_mcx_rule_w_alloc(base_rule, num_work_wires, work_wire_type, name=""):
+def wrap_with_alloc(base_rule, num_work_wires, work_wire_type, name=""):
     """Given a MCX decomposition rule that takes explicit work wires, populate the same
     decomposition rule that uses dynamic work wire allocation instead."""
 
@@ -85,7 +85,7 @@ def _mcx_to_cnot_or_toffoli_resources(wires, *_, **__):
 
 @register_condition(lambda wires, *_, **__: len(wires) <= 3)
 @register_resources(_mcx_to_cnot_or_toffoli_resources, exact=False, name="to_cnot_or_toffoli")
-def mcx_to_cnot_or_toffoli(wires, control_values, *_, **__):
+def to_cnot_or_toffoli(wires, control_values, *_, **__):
     """A decomposition rule that decomposes an MCX to a CNOT or Toffoli"""
 
     if compiler.active() or capture.enabled():
@@ -125,7 +125,7 @@ def _2cx_elbow_explicit_condition(wires, control_values, work_wires, work_wire_t
 
 @register_condition(_2cx_elbow_explicit_condition)
 @register_resources(_mcx_two_controls_elbows_resources, exact=False, name="two_controls_elbows")
-def mcx_two_controls_elbows(wires, control_values, work_wires, **_):
+def two_controls_elbows(wires, control_values, work_wires, **_):
     """A decomposition rule for MCX that uses controlled Elbow."""
 
     if compiler.active() or capture.enabled():
@@ -183,7 +183,7 @@ def _mcx_many_work_wires_resources(wires, control_values, work_wires, work_wire_
 
 @register_condition(_mcx_many_workers_condition)
 @register_resources(_mcx_many_work_wires_resources, exact=False, name="many_work_wires")
-def mcx_many_work_wires(wires, control_values, work_wires, work_wire_type="borrowed"):
+def many_work_wires(wires, control_values, work_wires, work_wire_type="borrowed"):
     """Decomposes the multi-controlled PauliX gate using the approach in Lemma 7.2 of
     https://arxiv.org/abs/quant-ph/9503016, which requires a suitably large register of
     work wires"""
@@ -283,7 +283,7 @@ def _mcx_two_work_wires_resources(wires, control_values, work_wires, work_wire_t
 
 @register_condition(_mcx_two_workers_condition)
 @register_resources(_mcx_two_work_wires_resources, exact=False, name="two_work_wires")
-def mcx_two_work_wires(wires, control_values, work_wires, work_wire_type="borrowed"):
+def two_work_wires(wires, control_values, work_wires, work_wire_type="borrowed"):
     r"""
     Synthesise a multi-controlled X gate with :math:`k` controls using :math:`2` auxiliary qubits.
     It produces a circuit with :math:`2k-3` Toffoli gates and depth :math:`O(\log(k))` if using
@@ -415,7 +415,7 @@ def _mcx_one_worker_no_flips(wires, work_wires, work_wire_type, _skip_toggle_det
 
 @register_condition(_mcx_one_worker_condition)
 @register_resources(_mcx_one_work_wire_resources, exact=False, name="one_work_wire")
-def mcx_one_work_wire(wires, control_values, work_wires, work_wire_type="zeroed"):
+def one_work_wire(wires, control_values, work_wires, work_wire_type="zeroed"):
     r"""
     Synthesise a multi-controlled X gate with :math:`k` controls using :math:`1` auxiliary qubit. It
     produces a circuit with :math:`2k-3` Toffoli gates and depth :math:`O(k)` if the auxiliary is zeroed
@@ -475,7 +475,7 @@ def _mcx_no_worker_condition(wires, control_values, work_wires, **_):
 
 @register_condition(_mcx_no_worker_condition)
 @register_resources(_mcx_no_work_wires_resources, exact=False, name="no_work_wires")
-def mcx_no_work_wires(wires, control_values, *_, **__):
+def no_work_wires(wires, control_values, *_, **__):
     """Use ctrl_decomp_bisect_md to decompose a multi-controlled X gate with no work wires."""
 
     U = ops.RX.compute_matrix(np.pi)
@@ -628,48 +628,43 @@ def _list_mcx_decomps(op: MultiControlledX):
     if not op.work_wires:
         return DecompCollection(_list_mcx_no_work_wire_decomps(op))
     if len(op.wires) == 2:
-        return [mcx_to_cnot_or_toffoli]
+        return [to_cnot_or_toffoli]
     if len(op.wires) == 3:
-        return [mcx_to_cnot_or_toffoli, mcx_two_controls_elbows]
-    return [
-        mcx_many_work_wires,
-        mcx_two_work_wires,
-        mcx_one_work_wire,
-        mcx_no_work_wires,
-    ]
+        return [to_cnot_or_toffoli, two_controls_elbows]
+    return [many_work_wires, two_work_wires, one_work_wire, no_work_wires]
 
 
 def _list_mcx_no_work_wire_decomps(op: MultiControlledX):
 
     if len(op.wires) == 2:
-        return [mcx_to_cnot_or_toffoli]
+        return [to_cnot_or_toffoli]
 
     if len(op.wires) == 3:
-        elbow_rule = wrap_mcx_rule_w_alloc(
-            mcx_two_controls_elbows, 1, "zeroed", name="two_controls_elbows_allocated"
+        elbow_rule = wrap_with_alloc(
+            two_controls_elbows, 1, "zeroed", name="two_controls_elbows_allocated"
         )
-        return [mcx_to_cnot_or_toffoli, elbow_rule]
+        return [to_cnot_or_toffoli, elbow_rule]
 
     capture_compatible_rules = [
-        wrap_mcx_rule_w_alloc(mcx_two_work_wires, 2, "zeroed", "two_zeroed_work_wires"),
-        wrap_mcx_rule_w_alloc(mcx_two_work_wires, 2, "borrowed", "two_borrowed_work_wires"),
-        wrap_mcx_rule_w_alloc(mcx_one_work_wire, 1, "zeroed", "one_zeroed_work_wire"),
-        wrap_mcx_rule_w_alloc(mcx_one_work_wire, 1, "borrowed", "one_borrowed_work_wire"),
-        mcx_no_work_wires,
+        wrap_with_alloc(two_work_wires, 2, "zeroed", "two_zeroed_work_wires"),
+        wrap_with_alloc(two_work_wires, 2, "borrowed", "two_borrowed_work_wires"),
+        wrap_with_alloc(one_work_wire, 1, "zeroed", "one_zeroed_work_wire"),
+        wrap_with_alloc(one_work_wire, 1, "borrowed", "one_borrowed_work_wire"),
+        no_work_wires,
     ]
     if capture.enabled():
         return capture_compatible_rules
 
     # TODO: the following decomposition rules are not capture compatible [sc-129521]
     return [
-        wrap_mcx_rule_w_alloc(
-            mcx_many_work_wires,
+        wrap_with_alloc(
+            many_work_wires,
             len(op.control_wires) - 2,
             "zeroed",
             "many_zeroed_work_wires",
         ),
-        wrap_mcx_rule_w_alloc(
-            mcx_many_work_wires,
+        wrap_with_alloc(
+            many_work_wires,
             len(op.control_wires) - 2,
             "borrowed",
             "many_borrowed_work_wires",
@@ -679,19 +674,17 @@ def _list_mcx_no_work_wire_decomps(op: MultiControlledX):
 
 add_decomps(
     "MultiControlledX",
-    mcx_to_cnot_or_toffoli,
-    mcx_two_controls_elbows,
-    mcx_many_work_wires,
-    mcx_two_work_wires,
-    mcx_one_work_wire,
-    mcx_no_work_wires,
-    wrap_mcx_rule_w_alloc(
-        mcx_two_controls_elbows, 1, "zeroed", name="two_controls_elbows_allocated"
-    ),
-    wrap_mcx_rule_w_alloc(mcx_two_work_wires, 2, "zeroed", "two_zeroed_work_wires"),
-    wrap_mcx_rule_w_alloc(mcx_two_work_wires, 2, "borrowed", "two_borrowed_work_wires"),
-    wrap_mcx_rule_w_alloc(mcx_one_work_wire, 1, "zeroed", "one_zeroed_work_wire"),
-    wrap_mcx_rule_w_alloc(mcx_one_work_wire, 1, "borrowed", "one_borrowed_work_wire"),
+    to_cnot_or_toffoli,
+    two_controls_elbows,
+    many_work_wires,
+    two_work_wires,
+    one_work_wire,
+    no_work_wires,
+    wrap_with_alloc(two_controls_elbows, 1, "zeroed", name="two_controls_elbows_allocated"),
+    wrap_with_alloc(two_work_wires, 2, "zeroed", "two_zeroed_work_wires"),
+    wrap_with_alloc(two_work_wires, 2, "borrowed", "two_borrowed_work_wires"),
+    wrap_with_alloc(one_work_wire, 1, "zeroed", "one_zeroed_work_wire"),
+    wrap_with_alloc(one_work_wire, 1, "borrowed", "one_borrowed_work_wire"),
     # TODO: include the allocation-wrapped versions of _mcx_many_work_wires
     # after we support tracer indexing into allocated wires. [sc-129521]
 )
