@@ -1698,10 +1698,11 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
-* Catalyst (``pennylane-catalyst``) is now a required dependency of PennyLane. Installing
-  PennyLane automatically installs Catalyst and its dependencies.
+* Catalyst (``pennylane-catalyst``) is now a required dependency of PennyLane on supported
+  platforms (Linux ``x86_64``/``aarch64`` and macOS ``arm64``). Installing PennyLane on these
+  platforms automatically installs Catalyst and its dependencies.
   `(#10547) <https://github.com/PennyLaneAI/pennylane/pull/10547>`__
-  
+
 * The public decomposition functions ``one_qubit_decomposition``,
   ``two_qubit_decomposition``, and ``multi_qubit_decomposition`` have moved from
   ``pennylane.ops`` to ``pennylane.decomposition_rules``.

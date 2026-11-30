@@ -45,7 +45,9 @@ jobs:
           # Extract major and minor version numbers from lightning_version
           lightning_major_minor=$(echo "${lightning_version}" | grep -oE '^[0-9]+\.[0-9]+')
 
-          sed -i -E "s/pennylane-lightning>=[0-9.]*/pennylane-lightning>=${lightning_major_minor}/" "pyproject.toml" # Update pyproject.toml
+          # Scope to [project] dependencies so ci-ecosystem pins are left untouched.
+          sed -i -E "/^dependencies = \[/,/^\]/ s/pennylane-lightning>=[0-9.]*/pennylane-lightning>=${lightning_major_minor}/" "pyproject.toml"
+          sed -i -E "/^dependencies = \[/,/^\]/ s/pennylane-catalyst>=[0-9.]*/pennylane-catalyst>=${catalyst_version}/" "pyproject.toml"
           sed -i -E "s/PL_CATALYST_MIN_VERSION = Version\(\"[0-9.]*\"\)/PL_CATALYST_MIN_VERSION = Version(\"${catalyst_version}\")/" "pennylane/compiler/compiler.py"
           sed -i -E "s/[0-9]+\.[0-9]+\.[0-9]+[-A-Za-z0-9]+/${{ inputs.release_version }}/" pennylane/_version.py
 
