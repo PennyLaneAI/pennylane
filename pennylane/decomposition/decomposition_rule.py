@@ -480,7 +480,7 @@ class DecompCollection:
 
         A ``DecompCollection`` returned by :func:`~pennylane.list_decomps` is a **copy** of the
         internally registered rules.  Mutating it (e.g. with :meth:`append` or :meth:`extend`)
-        does **not** update the global decomposition registry.  Use :func:`~pennylane.add_decomps`
+        does **not** update the global decomposition registry.  Use :func:`~pennylane.decomposition.add_decomps`
         to register new decomposition rules globally.
 
     .. seealso::
@@ -488,7 +488,7 @@ class DecompCollection:
         :class:`~.DecompositionRule`,
         :func:`~pennylane.register_resources`,
         :func:`~pennylane.list_decomps`,
-        :func:`~pennylane.add_decomps`,
+        :func:`~pennylane.decomposition.add_decomps`,
         :func:`~pennylane.inspect_decomps`
 
     **Examples**
@@ -732,7 +732,7 @@ def list_decomps(op: type[Operator] | Operator | str) -> DecompCollection:
 
         The returned :class:`~.DecompCollection` is a **copy** of the registered
         rules.  Mutating it does not update the global decomposition registry; use
-        :func:`~pennylane.add_decomps` to register rules globally.
+        :func:`~pennylane.decomposition.add_decomps` to register rules globally.
 
     **Example**
 
