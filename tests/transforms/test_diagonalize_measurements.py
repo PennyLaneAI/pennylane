@@ -275,6 +275,15 @@ class TestDiagonalizeTapeMeasurements:
         out = qp.transforms.diagonalize_measurements(tape)[0][0]
         qp.assert_equal(out.measurements[0], qp.probs())
 
+    def test_mcm_measurements_raise_error(self):
+        """Test that an error is raised if the tape contains measurements of mid-circuit measurements."""
+
+        m0 = qp.measure(0)
+        tape = QuantumScript(m0.measurements, [qp.expval(X(1)), qp.expval(m0)])
+
+        with pytest.raises(ValueError, match="not currently compatible with measurements of mcms"):
+            diagonalize_measurements(tape)
+
     @pytest.mark.parametrize("to_eigvals", [True, False])
     def test_diagonalize_all_measurements(self, to_eigvals):
         """Test that the diagonalize_measurements transform diagonalizes the measurements on the tape"""
