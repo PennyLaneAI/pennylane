@@ -839,8 +839,8 @@ def _diagonalize_vibronic_circuit(fragment_idx, wires, num_fragments, inverse=Fa
             probability hints that assume ``fragment_idx`` to be uniformly distributed over
             ``range(1, num_fragments)``.
     """
-    if num_fragments == 1:
-        # Only have fragment_idx 0, which does not need a circuit.
+    if num_fragments == 1 or (isinstance(fragment_idx, int) and fragment_idx == 0):
+        # Fragment 0 does not need a circuit.
         return
     n = len(wires)
 
@@ -1220,14 +1220,12 @@ def _trotter_fragments(  # pylint: disable=too-many-arguments,too-many-statement
     r"""Return functions that emit the fragment evolutions of a symmetric second-order Trotter
     step with time step ``time``.
 
-    Returns ``(position_terms, position_fragment, kinetic_fragment)``:
+    Returns ``(position_fragments, kinetic_fragment)``:
 
-    * ``position_terms(i, scale=1.0)`` emits the diagonal evolution of position fragment ``i``
-      for ``scale`` times the first-order time step ``time / 2``, without the electronic
-      diagonalization. We iterate over the constant, linear, quadratic and bilinear terms; within
-      each of these we iterate over the modes (or mode pairs) using ``for_loop``\ s.
-    * ``position_fragment(i)`` wraps ``position_terms(i)`` into the electronic diagonalization of
-      position fragment ``i > 0``, which may be a traced value.
+    * ``position_fragments(i, scale=1.0)`` emits the evolution of position fragment ``i`` for
+      ``scale`` times the first-order time step ``time / 2``. Within the fragment we iterate over
+      the linear, quadratic and bilinear terms; within each of these we iterate over the modes (or
+      mode pairs) using ``for_loop``\ s. ``i`` may be a traced value.
     * ``kinetic_fragment()`` emits the kinetic evolution for the time step ``time``.
 
     ``branch_probs`` holds the ``branch-prob`` hints for applying each term, see
@@ -1243,12 +1241,19 @@ def _trotter_fragments(  # pylint: disable=too-many-arguments,too-many-statement
     qrom_wires = _extract_registers(registers, mode_registers, "QROM")
     num_position_fragments = hamiltonian.num_fragments
 
-    def position_terms(i, scale=1.0):
+    def position_fragments(i, scale=1.0):
         # pylint: disable=no-value-for-parameter
         const_coeffs = all_constant[i] * scale
         linear_coeffs = all_linear[i] * scale
         quadratic_coeffs = all_quadratic[i] * scale
         bilinear_coeffs = all_bilinear[i] * scale
+
+        _diagonalize_vibronic_circuit(
+            fragment_idx=i,
+            wires=registers["electronic"],
+            num_fragments=num_position_fragments,
+            inverse=True,
+        )
 
         def constant_term(prev_bitstrings):
             def skip_fn():
@@ -1332,17 +1337,9 @@ def _trotter_fragments(  # pylint: disable=too-many-arguments,too-many-statement
 
         # Finish up the coefficients register by unloading the last loaded coefficients
         QROM(prev_bitstrings, **qrom_wires)
-
-    def position_fragment(i):
-        diagonalize = partial(
-            _diagonalize_vibronic_circuit,
-            fragment_idx=i,
-            wires=registers["electronic"],
-            num_fragments=num_position_fragments,
+        _diagonalize_vibronic_circuit(
+            fragment_idx=i, wires=registers["electronic"], num_fragments=num_position_fragments
         )
-        diagonalize(inverse=True)
-        position_terms(i)
-        diagonalize()
 
     def kinetic_fragment():
         # use ``time``, not ``first_order_time_step`` because the kinetic fragment is the
@@ -1378,7 +1375,7 @@ def _trotter_fragments(  # pylint: disable=too-many-arguments,too-many-statement
 
         kinetic_terms()  # pylint: disable=no-value-for-parameter
 
-    return position_terms, position_fragment, kinetic_fragment
+    return position_fragments, kinetic_fragment
 
 
 def _run_trotter_vibronic(  # pylint: disable=too-many-arguments
@@ -1412,20 +1409,20 @@ def _run_trotter_vibronic(  # pylint: disable=too-many-arguments
         branch_probs=branch_probs,
     )
 
-    position_terms, _, _ = fragments(hamiltonian)
-    position_terms(0)
+    position_fragments, _ = fragments(hamiltonian)
+    position_fragments(0)
 
     def _step(step_idx, hamiltonian):
         # Carry ``hamiltonian`` through the loop for valid traced loop-body inputs.
-        position_terms, position_fragment, kinetic_fragment = fragments(hamiltonian)
+        position_fragments, kinetic_fragment = fragments(hamiltonian)
         # Skip empty fragment loops: zero-iteration ``for_loop``s still trace under capture.
         if num_fragments > 1:
-            for_loop(1, num_fragments)(position_fragment)()
+            for_loop(1, num_fragments)(position_fragments)()
         kinetic_fragment()
         if num_fragments > 1:
-            for_loop(num_fragments - 1, 0, -1)(position_fragment)()
+            for_loop(num_fragments - 1, 0, -1)(position_fragments)()
         # Merged full time step with the next Trotter step, or the final half time step
-        position_terms(0, math.where(step_idx == num_trotter_steps - 1, 1.0, 2.0))
+        position_fragments(0, math.where(step_idx == num_trotter_steps - 1, 1.0, 2.0))
         return hamiltonian
 
     for_loop(num_trotter_steps)(_step)(hamiltonian)
