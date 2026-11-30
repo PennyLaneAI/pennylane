@@ -2114,7 +2114,7 @@ Breaking changes 💔
   Use the native optimizers of your interface instead, such as
   `Optax <https://optax.readthedocs.io>`__ with JAX and :func:`~.qjit`, or
   `torch.optim <https://pytorch.org/docs/stable/optim.html>`__ with PyTorch.
-  `(#XXXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXXX>`__
+  `(#10626) <https://github.com/PennyLaneAI/pennylane/pull/10626>`__
 
 Deprecations 👋
 ~~~~~~~~~~~~~~~
