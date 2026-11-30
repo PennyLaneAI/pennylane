@@ -26,7 +26,12 @@ from pennylane.decomposition_rules.op_math.adjoint import (
     adjoint_negate_angle as adjoint_negate_angle_legacy,
 )
 from pennylane.decomposition_rules.op_math.adjoint2 import adjoint_negate_angle
-from pennylane.decomposition_rules.op_math.controlled2 import flip_zero_control
+from pennylane.decomposition_rules.op_math.controlled2 import (
+    controlled_to_unitary,
+    flip_zero_control,
+    many_zeroed_work_wires,
+    single_work_wire,
+)
 from pennylane.decomposition_rules.op_math.pow import pow_scale_angle
 from pennylane.decomposition_rules.op_math.pow2 import pow_involutory
 from pennylane.decomposition_rules.op_math.symbolicop2 import self_adjoint
@@ -187,3 +192,6 @@ decompositions.get()["Pow(RX)"].append(pow_scale_angle)
 decompositions.get()["Adjoint(CNOT)"].append(self_adjoint)
 decompositions.get()["Adjoint(PhaseShift)"].append(adjoint_negate_angle)
 decompositions.get()["Adjoint(ControlledPhaseShift)"].append(adjoint_negate_angle)
+decompositions.get()["ControlledOp"].extend(
+    [controlled_to_unitary, many_zeroed_work_wires, single_work_wire]
+)
