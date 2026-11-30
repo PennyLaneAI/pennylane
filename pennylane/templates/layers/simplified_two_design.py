@@ -15,12 +15,8 @@ r"""
 Contains the SimplifiedTwoDesign template.
 """
 
-from jax import numpy as jnp
-
-from pennylane import capture, math
-from pennylane.control_flow import for_loop
+from pennylane import math
 from pennylane.core.operator import Operation
-from pennylane.decomposition import add_decomps, register_resources
 from pennylane.ops import CZ, RY
 
 
@@ -154,7 +150,7 @@ class SimplifiedTwoDesign(Operation):
         Args:
             initial_layer_weights (tensor_like): weight tensor for the initial rotation block
             weights (tensor_like): tensor of rotation angles for the layers
-            wires (int or Iterable[int]): wires that the operator acts on
+            wires (Any or Iterable[Any]): wires that the operator acts on
 
         Returns:
             list[.Operator]: decomposition of the operator
@@ -168,24 +164,24 @@ class SimplifiedTwoDesign(Operation):
         >>> weights_layer2 = [[pi, 0.],
         ...                   [pi, 0.]]
         >>> weights = np.array([weights_layer1, weights_layer2])
-        >>> ops = qp.SimplifiedTwoDesign.compute_decomposition(init_weights, weights, wires=[0, 1, 2])
+        >>> ops = qp.SimplifiedTwoDesign.compute_decomposition(init_weights, weights, wires=["a", "b", "c"])
         >>> from pprint import pprint
         >>> pprint(ops)
-        [RY(3.141592653589793, wires=[0]),
-         RY(3.141592653589793, wires=[1]),
-         RY(3.141592653589793, wires=[2]),
-         CZ(wires=[0, 1]),
-         RY(0.0, wires=[0]),
-         RY(3.141592653589793, wires=[1]),
-         CZ(wires=[1, 2]),
-         RY(0.0, wires=[1]),
-         RY(3.141592653589793, wires=[2]),
-         CZ(wires=[0, 1]),
-         RY(3.141592653589793, wires=[0]),
-         RY(0.0, wires=[1]),
-         CZ(wires=[1, 2]),
-         RY(3.141592653589793, wires=[1]),
-         RY(0.0, wires=[2])]
+        [RY(3.141592653589793, wires=['a']),
+         RY(3.141592653589793, wires=['b']),
+         RY(3.141592653589793, wires=['c']),
+         CZ(wires=['a', 'b']),
+         RY(0.0, wires=['a']),
+         RY(3.141592653589793, wires=['b']),
+         CZ(wires=['b', 'c']),
+         RY(0.0, wires=['b']),
+         RY(3.141592653589793, wires=['c']),
+         CZ(wires=['a', 'b']),
+         RY(3.141592653589793, wires=['a']),
+         RY(0.0, wires=['b']),
+         CZ(wires=['b', 'c']),
+         RY(3.141592653589793, wires=['b']),
+         RY(0.0, wires=['c'])]
 
         """
 
@@ -229,54 +225,3 @@ class SimplifiedTwoDesign(Operation):
             return [(n_wires,), (n_layers,)]
 
         return [(n_wires,), (n_layers, n_wires - 1, 2)]
-
-
-def _simplified_two_design_standard_resources(n_layers, num_wires):
-    if num_wires > 1:
-        return {
-            RY: num_wires + (n_layers * num_wires - n_layers) * 2,
-            CZ: n_layers * num_wires - n_layers,
-        }
-    return {RY: num_wires}
-
-
-@register_resources(_simplified_two_design_standard_resources, name="to_ry_cz")
-def _simplified_two_design_standard(initial_layer_weights, weights, wires):
-    n_layers = math.shape(weights)[0]
-
-    if capture.enabled():
-        initial_layer_weights, weights, wires = (
-            jnp.array(initial_layer_weights),
-            jnp.array(weights),
-            jnp.array(wires),
-        )
-
-    # initial rotations
-    @for_loop(len(wires))
-    def initial_rotation_loop(i):
-        RY(initial_layer_weights[i], wires=wires[i])
-
-    initial_rotation_loop()  # pylint: disable=no-value-for-parameter
-
-    @for_loop(n_layers)
-    def layers_loop(layer):
-
-        all_wire_pairs = [wires[i : i + 2] for i in range(0, len(wires) - 1, 2)] + [
-            wires[i : i + 2] for i in range(1, len(wires) - 1, 2)
-        ]
-        if capture.enabled():
-            all_wire_pairs = jnp.array(all_wire_pairs)
-
-        @for_loop(len(all_wire_pairs))
-        def block_loop(i):
-            wire_pair = all_wire_pairs[i]
-            CZ(wires=wire_pair)
-            RY(weights[layer, i, 0], wires=wire_pair[0])
-            RY(weights[layer, i, 1], wires=wire_pair[1])
-
-        block_loop()  # pylint: disable=no-value-for-parameter
-
-    layers_loop()  # pylint: disable=no-value-for-parameter
-
-
-add_decomps(SimplifiedTwoDesign, _simplified_two_design_standard)

@@ -13,11 +13,7 @@
 # limitations under the License.
 """Contains the RZLayer template."""
 
-from pennylane import capture, compiler, math
-from pennylane.control_flow import for_loop
 from pennylane.core.operator import Operator2
-from pennylane.decomposition import add_decomps, register_resources
-from pennylane.ops import RZ
 from pennylane.typing import Float, TensorLike, Wire
 from pennylane.wires import Wires, WiresLike, validate_no_wire_overlaps
 
@@ -85,17 +81,3 @@ class RZLayer(Operator2):
 
     def adjoint(self) -> "RZLayer":
         return RZLayer(-self.angle, **self.wire_args)
-
-
-@register_resources(lambda wires, **_: {RZ: len(wires)}, name="to_rz")
-def _rzlayer_individual(angle, wires, **_):
-    if capture.enabled() or compiler.active():
-        wires = math.array(wires, like="jax")
-
-    def _rz(i):
-        RZ(angle, wires=wires[i])
-
-    for_loop(len(wires))(_rz)()
-
-
-add_decomps(RZLayer, _rzlayer_individual)

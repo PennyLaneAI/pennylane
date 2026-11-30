@@ -23,7 +23,6 @@ from pennylane.core.apply import apply
 from pennylane.core.operator import Operation, Operator
 from pennylane.core.qscript import make_qscript
 from pennylane.core.queuing import QueuingManager
-from pennylane.decomposition import add_decomps, register_resources, resource_rep
 from pennylane.wires import Wires
 
 
@@ -334,9 +333,9 @@ class TrotterProduct(Operation):
         Operators that have trainable components that differ from their ``Operator.data`` must implement their own
         ``_flatten`` methods.
 
-        >>> op = qp.ctrl(qp.U2(3.4, 4.5, wires=4), (2, 3))
+        >>> op = qp.ctrl(qp.U2(3.4, 4.5, wires="a"), ("b", "c") )
         >>> op._flatten()  # doctest: +SKIP
-        ((U2(3.4, 4.5, wires=[4]),), (Wires([2, 3]), (True, True), Wires([]), 'borrowed'))
+        ((U2(3.4, 4.5, wires=['a']),), (Wires(['b', 'c']), (True, True), Wires([]), 'borrowed'))
 
         """
         hamiltonian = self.hyperparameters["base"]
@@ -366,7 +365,7 @@ class TrotterProduct(Operation):
 
         Args:
             *params (list): trainable parameters of the operator, as stored in the ``parameters`` attribute
-            wires (Iterable[int], Wires): wires that the operator acts on
+            wires (Iterable[Any], Wires): wires that the operator acts on
             **hyperparams (dict): non-trainable hyperparameters of the operator, as stored in the ``hyperparameters`` attribute
 
         Returns:
@@ -384,65 +383,6 @@ class TrotterProduct(Operation):
                 apply(op)
 
         return decomp
-
-
-def _trotter_product_standard_resources(n, order, ops):
-    reps = {}
-
-    def _count(op, ops):
-        count = 0
-        for nxt in ops:
-            if nxt == op:
-                count += 1
-        return count
-
-    if order == 1:
-        for op in ops:
-            reps[resource_rep(qp_ops.op_math.Evolution, base=op)] = n * _count(op, ops)
-        return reps
-    if order == 2:
-        for op in ops:
-            reps[resource_rep(qp_ops.op_math.Evolution, base=op)] = n * 2 * _count(op, ops)
-        return reps
-    for op in ops:
-        reps[resource_rep(qp_ops.op_math.Evolution, base=op)] = (
-            n * _count(op, ops) * 2 * 5 * (order - 2) // 2
-        )
-    return reps
-
-
-@register_resources(_trotter_product_standard_resources, name="suzuki_trotter")
-def _trotter_product_standard(*args, **kwargs):
-    time = args[-1]
-    n = kwargs["n"]
-    order = kwargs["order"]
-    ops = kwargs["base"].operands
-
-    def _recursive(x, order, ops):
-        if order == 1:
-            for op in ops[::-1]:
-                qp_ops.Evolution(op, -x)
-            return
-
-        if order == 2:
-            for op in ops + ops[::-1]:
-                qp_ops.Evolution(op, -x * 0.5)
-            return
-
-        scalar_1 = _scalar(order)
-        scalar_2 = 1 - 4 * scalar_1
-
-        for _ in range(2):
-            _recursive(scalar_1 * x, order - 2, ops)
-        _recursive(scalar_2 * x, order - 2, ops)
-        for _ in range(2):
-            _recursive(scalar_1 * x, order - 2, ops)
-
-    for _ in range(n):
-        _recursive(time / n, order, ops)
-
-
-add_decomps(TrotterProduct, _trotter_product_standard)
 
 
 class TrotterizedQfunc(Operation):
@@ -512,11 +452,10 @@ class TrotterizedQfunc(Operation):
 
         def first_order_expansion(time, theta, phi, wires=[0, 1, 2], flip=False):
             "This is the first order expansion (U_1)."
-            qp.RX(time * theta, wires[0])
-            qp.RY(time * phi, wires[1])
+            qp.RX(time*theta, wires[0])
+            qp.RY(time*phi, wires[1])
             if flip:
                 qp.CNOT(wires=wires[:2])
-
 
         @qp.qnode(qp.device("default.qubit"))
         def my_circuit(time, angles, num_trotter_steps):
@@ -526,7 +465,7 @@ class TrotterizedQfunc(Operation):
                 qfunc=first_order_expansion,
                 n=num_trotter_steps,
                 order=2,
-                wires=[0, 1],
+                wires=['a', 'b'],
                 flip=True,
             )
             return qp.state()
@@ -536,12 +475,12 @@ class TrotterizedQfunc(Operation):
     >>> time = 0.1
     >>> angles = (0.12, -3.45)
     >>> print(qp.draw(my_circuit, level="device")(time, angles, num_trotter_steps=1))
-    0: ──RX(0.01)──╭●─╭●──RX(0.01)──┤ ╭State
-    1: ──RY(-0.17)─╰X─╰X──RY(-0.17)─┤ ╰State
+    a: ──RX(0.01)──╭●─╭●──RX(0.01)──┤ ╭State
+    b: ──RY(-0.17)─╰X─╰X──RY(-0.17)─┤ ╰State
     >>>
     >>> print(qp.draw(my_circuit, level="device")(time, angles, num_trotter_steps=3))
-    0: ──RX(0.00)──╭●─╭●──RX(0.00)───RX(0.00)──╭●─╭●──RX(0.00)───RX(0.00)──╭●─╭●──RX(0.00)──┤ ╭State
-    1: ──RY(-0.06)─╰X─╰X──RY(-0.06)──RY(-0.06)─╰X─╰X──RY(-0.06)──RY(-0.06)─╰X─╰X──RY(-0.06)─┤ ╰State
+    a: ──RX(0.00)──╭●─╭●──RX(0.00)───RX(0.00)──╭●─╭●──RX(0.00)───RX(0.00)──╭●─╭●──RX(0.00)──┤ ╭State
+    b: ──RY(-0.06)─╰X─╰X──RY(-0.06)──RY(-0.06)─╰X─╰X──RY(-0.06)──RY(-0.06)─╰X─╰X──RY(-0.06)─┤ ╰State
 
     """
 
@@ -672,11 +611,10 @@ def trotterize(qfunc, n=1, order=2, reverse=False):
 
         def first_order_expansion(time, theta, phi, wires, flip=False):
             "This is the first order expansion (U_1)."
-            qp.RX(time * theta, wires[0])
-            qp.RY(time * phi, wires[1])
+            qp.RX(time*theta, wires[0])
+            qp.RY(time*phi, wires[1])
             if flip:
                 qp.CNOT(wires=wires[:2])
-
 
         @qp.qnode(qp.device("default.qubit"))
         def my_circuit(time, theta, phi, num_trotter_steps):
@@ -684,7 +622,7 @@ def trotterize(qfunc, n=1, order=2, reverse=False):
                 first_order_expansion,
                 n=num_trotter_steps,
                 order=2,
-            )(time, theta, phi, wires=[0, 1], flip=True)
+            )(time, theta, phi, wires=['a', 'b'], flip=True)
             return qp.state()
 
     We can visualize the circuit to see the Suzuki-Trotter product formula being applied:
@@ -693,12 +631,12 @@ def trotterize(qfunc, n=1, order=2, reverse=False):
     >>> theta, phi = (0.12, -3.45)
     >>>
     >>> print(qp.draw(my_circuit, level="device")(time, theta, phi, num_trotter_steps=1))
-    0: ──RX(0.01)──╭●─╭●──RX(0.01)──┤ ╭State
-    1: ──RY(-0.17)─╰X─╰X──RY(-0.17)─┤ ╰State
+    a: ──RX(0.01)──╭●─╭●──RX(0.01)──┤ ╭State
+    b: ──RY(-0.17)─╰X─╰X──RY(-0.17)─┤ ╰State
     >>>
     >>> print(qp.draw(my_circuit, level="device")(time, theta, phi, num_trotter_steps=3))
-    0: ──RX(0.00)──╭●─╭●──RX(0.00)───RX(0.00)──╭●─╭●──RX(0.00)───RX(0.00)──╭●─╭●──RX(0.00)──┤ ╭State
-    1: ──RY(-0.06)─╰X─╰X──RY(-0.06)──RY(-0.06)─╰X─╰X──RY(-0.06)──RY(-0.06)─╰X─╰X──RY(-0.06)─┤ ╰State
+    a: ──RX(0.00)──╭●─╭●──RX(0.00)───RX(0.00)──╭●─╭●──RX(0.00)───RX(0.00)──╭●─╭●──RX(0.00)──┤ ╭State
+    b: ──RY(-0.06)─╰X─╰X──RY(-0.06)──RY(-0.06)─╰X─╰X──RY(-0.06)──RY(-0.06)─╰X─╰X──RY(-0.06)─┤ ╰State
 
     """
 

@@ -15,13 +15,9 @@ r"""
 Contains the hardware-efficient ParticleConservingU2 template.
 """
 
-from pennylane import capture, math
-from pennylane.control_flow import for_loop
+from pennylane import math
 from pennylane.core.operator import Operation
-from pennylane.decomposition import add_decomps, register_resources
 from pennylane.ops import CNOT, CRX, RZ, BasisState
-from pennylane.typing import Bool, Wire
-from pennylane.wires import Wires, WiresLike
 
 
 def u2_ex_gate(phi, wires=None):
@@ -205,7 +201,7 @@ class ParticleConservingU2(Operation):
             weights (tensor_like): Weight tensor of shape ``(D, M)`` where ``D`` is the number of
                 layers and ``M`` = ``2N-1`` is the total number of rotation ``(N)`` and exchange
                 ``(N-1)`` gates per layer.
-            wires (int or Iterable[int]): wires that the operator acts on
+            wires (Any or Iterable[Any]): wires that the operator acts on
             init_state (tensor_like): iterable or shape ``(len(wires),)`` tensor representing the Hartree-Fock state
                 used to initialize the wires.
 
@@ -215,15 +211,15 @@ class ParticleConservingU2(Operation):
         **Example**
 
         >>> weights = torch.tensor([[0.3, 1., 0.2]])
-        >>> ops = qp.ParticleConservingU2.compute_decomposition(weights, wires=[0, 1], init_state=[0, 1])
+        >>> ops = qp.ParticleConservingU2.compute_decomposition(weights, wires=["a", "b"], init_state=[0, 1])
         >>> from pprint import pprint
         >>> pprint(ops)
-        [BasisState([0 1], wires=[0, 1]),
-        RZ(0.3000..., wires=[0]),
-        RZ(1.0, wires=[1]),
-        CNOT(wires=[0, 1]),
-        CRX(0.4000000059604645, wires=[1, 0]),
-        CNOT(wires=[0, 1])]
+        [BasisState([0 1], wires=['a', 'b']),
+        RZ(0.3000..., wires=['a']),
+        RZ(1.0, wires=['b']),
+        CNOT(wires=['a', 'b']),
+        CRX(0.4000000059604645, wires=['b', 'a']),
+        CNOT(wires=['a', 'b'])]
         """
         nm_wires = [wires[l : l + 2] for l in range(0, len(wires) - 1, 2)]
         nm_wires += [wires[l : l + 2] for l in range(1, len(wires) - 1, 2)]
@@ -256,60 +252,3 @@ class ParticleConservingU2(Operation):
                 f"The number of qubits must be greater than one; got 'n_wires' = {n_wires}"
             )
         return n_layers, 2 * n_wires - 1
-
-
-def _particle_conserving_u2_standard_resources(num_wires: int, n_layers: int):
-    num_nm_wires = num_wires - 1  # number of pairs of even-indexed of wires
-    return {
-        BasisState(Bool[num_wires], Wire[num_wires]): 1,
-        RZ: n_layers * num_wires,
-        CNOT: 2 * num_nm_wires * n_layers,
-        CRX: num_nm_wires * n_layers,
-    }
-
-
-@register_resources(_particle_conserving_u2_standard_resources, name="to_rz_crx_cnot")
-def _particle_conserving_u2_standard(weights: list, wires: WiresLike, init_state: tuple[int]):
-    nm_wires = [wires[l : l + 2] for l in range(0, len(wires) - 1, 2)]
-    nm_wires += [wires[l : l + 2] for l in range(1, len(wires) - 1, 2)]
-    n_layers = math.shape(weights)[0]
-
-    if isinstance(wires, Wires):
-        wires = wires.labels
-        # If we are using capture, then it is going to be problematic to use Wires.
-        # Instead, we need to use the wire labels. Here we have a collection of Wires,
-        # and this line goes through each of them and turns them into their labels.
-        nm_wires = list(map(lambda w: w.labels if isinstance(w, Wires) else w, nm_wires))
-
-    if capture.enabled():
-        nm_wires, weights, wires, init_state = (
-            math.array(nm_wires, like="jax"),
-            math.array(weights, like="jax"),
-            math.array(wires, like="jax"),
-            math.array(init_state, like="jax"),
-        )
-
-    BasisState(init_state, wires=wires)
-
-    @for_loop(n_layers)
-    def layers_loop(l):
-        @for_loop(len(wires))
-        def rz_loop(j):
-            wires_ = wires[j]
-            RZ(weights[l, j], wires=wires_)
-
-        rz_loop()  # pylint: disable=no-value-for-parameter
-
-        @for_loop(len(nm_wires))
-        def nm_loop(i):
-            wires_ = nm_wires[i]
-            CNOT(wires=wires_)
-            CRX(2 * weights[l, len(wires) + i], wires=wires_[::-1])
-            CNOT(wires=wires_)
-
-        nm_loop()  # pylint: disable=no-value-for-parameter
-
-    layers_loop()  # pylint: disable=no-value-for-parameter
-
-
-add_decomps(ParticleConservingU2, _particle_conserving_u2_standard)

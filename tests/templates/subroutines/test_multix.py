@@ -32,12 +32,12 @@ class TestInitialization:
     @pytest.mark.parametrize(
         ("bitstring_input", "wires_input"),
         [
-            ([0, 1, 1, 0], (12, 13, 14, 15)),
-            ([False, True, True, False], (12, 13, 14, 15)),
-            ((False, True, False), (12, 13, 14)),
+            ([0, 1, 1, 0], ("a", "b", "c", "d")),
+            ([False, True, True, False], ("a", "b", "c", "d")),
+            ((False, True, False), ("a", "b", "c")),
             ([False, True], (0, 1)),
-            (np.array([0, 0]), [8, 9]),
-            (np.array([False, True]), [8, 9]),
+            (np.array([0, 0]), ["Alice", "Bob"]),
+            (np.array([False, True]), ["Alice", "Bob"]),
             (Int[3], Wire[3]),
             (Bool[2], Wire[2]),
         ],
@@ -66,7 +66,7 @@ class TestInitialization:
     def test_canonicalize_inputs_does_not_validate_or_cast(self):
         """Tests that canonicalization changes input containers but does not validate or cast."""
         bitstring = np.array([0.0, 1.0])
-        wires = (12, 13)
+        wires = ("a", "b")
 
         # pylint: disable-next=protected-access
         canonical_bitstring, canonical_wires = qp.MultiX._canonicalize_inputs(bitstring, wires)
@@ -77,9 +77,9 @@ class TestInitialization:
 
     def test_custom_repr_override(self):
         """Tests that the Boolean bitstring is represented with integer values."""
-        op = qp.MultiX([True, False, True], wires=[12, 13, 14])
+        op = qp.MultiX([True, False, True], wires=["a", "b", "c"])
 
-        assert repr(op) == "MultiX([1 0 1], wires=[12, 13, 14])"
+        assert repr(op) == "MultiX([1 0 1], wires=['a', 'b', 'c'])"
 
 
 class TestValidation:
@@ -94,12 +94,12 @@ class TestValidation:
     @pytest.mark.parametrize(
         ("bitstring", "wires", "error_match"),
         [
-            ([0, 1, 1, 0], [12, 13, 14], "length"),
+            ([0, 1, 1, 0], ["a", "b", "c"], "length"),
             (Int[2], Wire[3], "length"),
-            ([0, 1, 2], [12, 13, 14], "binary"),
-            ([[0, 1, 0]], [12, 13, 14], "dimension"),
+            ([0, 1, 2], ["a", "b", "c"], "binary"),
+            ([[0, 1, 0]], ["a", "b", "c"], "dimension"),
             (Int[1, 3], Wire[1], "dimension"),
-            (np.array([0.0, 1.0]), [12, 13], "boolean"),
+            (np.array([0.0, 1.0]), ["a", "b"], "boolean"),
             (Float[3], Wire[3], "boolean"),
             ([0], [], "wire"),
         ],
@@ -246,7 +246,7 @@ class TestOperatorArithmetic:
 
     def test_adjoint(self):
         """Tests that the adjoint is a distinct, equivalent MultiX instance."""
-        op = qp.MultiX([1, 0, 1], wires=[12, 13, 14])
+        op = qp.MultiX([1, 0, 1], wires=["a", "b", "c"])
 
         adjoint_op = op.adjoint()
 
@@ -257,7 +257,7 @@ class TestOperatorArithmetic:
     @pytest.mark.parametrize("exponent", [-5, -3, -1, 1, 3, 5])
     def test_pow_odd_integer(self, exponent):
         """Tests that MultiX raised to an odd integer is equivalent to itself."""
-        op = qp.MultiX([1, 0, 1], wires=[12, 13, 14])
+        op = qp.MultiX([1, 0, 1], wires=["a", "b", "c"])
         pow_ops = op.pow(exponent)
 
         assert len(pow_ops) == 1
@@ -266,7 +266,7 @@ class TestOperatorArithmetic:
     @pytest.mark.parametrize("exponent", [-6, -4, -2, 0, 2, 4, 6])
     def test_pow_even_integer(self, exponent):
         """Tests that MultiX raised to an even integer is the identity."""
-        op = qp.MultiX([1, 0, 1], wires=[12, 13, 14])
+        op = qp.MultiX([1, 0, 1], wires=["a", "b", "c"])
         pow_ops = op.pow(exponent)
 
         assert len(pow_ops) == 0
@@ -370,13 +370,13 @@ class TestDecomposition:
 
     def test_multix_decomposition_unrolls_for_dynamic_wire(self):
         """``DynamicWire`` handles cannot be stacked for ``for_loop`` indexing, so unroll."""
-        from pennylane.templates.subroutines.multix import _multix_standard
+        from pennylane.decomposition_rules.templates.subroutines.multix import multix_standard
         from pennylane.wires import DynamicWire
 
         qp.capture.disable()
         wires = [DynamicWire() for _ in range(3)]
         with qp.queuing.AnnotatedQueue() as q:
-            _multix_standard([1, 0, 1], wires)
+            multix_standard([1, 0, 1], wires)
         tape = qp.tape.QuantumScript.from_queue(q)
         assert len(tape.operations) == 2
 
@@ -440,7 +440,10 @@ class TestDecomposition:
             control=range(num_controls),
         )
         rules = qp.list_decomps(op)
-        mocker.patch("pennylane.templates.subroutines.multix.compiler.active", return_value=True)
+        mocker.patch(
+            "pennylane.decomposition_rules.templates.subroutines.multix.compiler.active",
+            return_value=True,
+        )
         first_applicable = next(rule for rule in rules if rule.is_applicable(**op.arguments))
         assert first_applicable.name == "controlled_x"
 
@@ -533,7 +536,7 @@ class TestDecomposition:
 
     def test_controlled_multix_ladder_extra_work_wires(self):
         """Tests how many zeroed work wires the ladder decomp requests beyond those supplied."""
-        from pennylane.templates.subroutines.multix import (
+        from pennylane.decomposition_rules.templates.subroutines.multix import (
             _controlled_multix_ladder_standard_work_wires,
         )
 
@@ -549,11 +552,15 @@ class TestDecomposition:
 
     def test_controlled_multix_ladder_with_supplied_work_wires(self, mocker):
         """When enough zeroed work wires are supplied, the ladder decomp does not allocate."""
-        from pennylane.templates.subroutines.multix import _controlled_multix_ladder_standard
+        from pennylane.decomposition_rules.templates.subroutines.multix import (
+            controlled_multix_ladder_standard,
+        )
 
-        fanout = mocker.patch("pennylane.templates.subroutines.multix._multix_ladder_fanout")
+        fanout = mocker.patch(
+            "pennylane.decomposition_rules.templates.subroutines.multix._multix_ladder_fanout"
+        )
         base = qp.MultiX([1, 0, 1], wires=[3, 4, 5])
-        _controlled_multix_ladder_standard(
+        controlled_multix_ladder_standard(
             base=base,
             control_wires=[0, 1, 2],
             work_wires=[6, 7],
@@ -568,7 +575,7 @@ class TestDecomposition:
         import jax
 
         from pennylane.capture.primitives import for_loop_prim
-        from pennylane.templates.subroutines.multix import _multix_ladder_fanout
+        from pennylane.decomposition_rules.templates.subroutines.multix import _multix_ladder_fanout
 
         base = qp.MultiX([1, 0, 1], wires=[3, 4, 5])
         jaxpr = jax.make_jaxpr(
@@ -666,7 +673,7 @@ class TestControlledMultiXLatticeSurgeryPPM:
             return outcome
 
         mocker.patch(
-            "pennylane.templates.subroutines.multix.pauli_measure",
+            "pennylane.decomposition_rules.templates.subroutines.multix.pauli_measure",
             new=measure_branch,
         )
         tape = qp.tape.make_qscript(rule)(**op.arguments)

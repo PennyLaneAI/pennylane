@@ -17,12 +17,8 @@ Contains the Grover Operation template.
 
 import numpy as np
 
-from pennylane import capture, math
-from pennylane.control_flow import for_loop
 from pennylane.core.operator import Operation
-from pennylane.decomposition import add_decomps, register_resources
 from pennylane.ops import GlobalPhase, Hadamard, MultiControlledX, PauliZ
-from pennylane.typing import Wire
 from pennylane.wires import Wires, WiresLike
 
 
@@ -157,8 +153,8 @@ class GroverOperator(Operation):
         .. seealso:: :meth:`~.GroverOperator.decomposition`.
 
         Args:
-            wires (int or Iterable[int]): wires that the operator acts on
-            work_wires (int or Iterable[int]): optional auxiliary wires to assist
+            wires (Any or Iterable[Any]): wires that the operator acts on
+            work_wires (Any or Iterable[Any]): optional auxiliary wires to assist
                 in the decomposition of :class:`~.MultiControlledX`.
 
         Returns:
@@ -201,7 +197,7 @@ class GroverOperator(Operation):
 
         Args:
             n_wires (int): Number of wires the ``GroverOperator`` acts on
-            work_wires (int or Iterable[int]): optional auxiliary wires to assist decompositions.
+            work_wires (Any or Iterable[Any]): optional auxiliary wires to assist decompositions.
                 *Unused argument*.
 
         Returns:
@@ -216,41 +212,3 @@ class GroverOperator(Operation):
         # Grover diffusion operator. Realize the all-ones entry via broadcasting when subtracting
         # the second term.
         return 2 / dim - np.eye(dim)
-
-
-def _grover_standard_resources(num_wires, num_work_wires):
-    return {
-        Hadamard: (num_wires - 1) * 2,
-        PauliZ: 2,
-        GlobalPhase: 1,
-        MultiControlledX(Wire[num_wires], work_wires=Wire[num_work_wires]): 1,
-    }
-
-
-@register_resources(_grover_standard_resources, name="to_h_mcx")
-def _grover_standard(wires, work_wires, n_wires):
-    ctrl_values = [0] * (n_wires - 1)
-
-    if capture.enabled():
-        wires = math.array(wires, like="jax")
-
-    @for_loop(len(wires) - 1)
-    def apply_hadamards(i):
-        Hadamard(wires[i])
-
-    apply_hadamards()  # pylint: disable=no-value-for-parameter
-
-    PauliZ(wires[-1])
-    MultiControlledX(
-        control_values=ctrl_values,
-        wires=wires,
-        work_wires=work_wires,
-    )
-    PauliZ(wires[-1])
-
-    apply_hadamards()  # pylint: disable=no-value-for-parameter
-
-    GlobalPhase(np.pi)
-
-
-add_decomps(GroverOperator, _grover_standard)

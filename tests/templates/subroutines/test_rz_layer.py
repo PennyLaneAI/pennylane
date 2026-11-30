@@ -18,7 +18,7 @@ import pytest
 
 import pennylane as qp
 from pennylane.core.operator import abstractify
-from pennylane.templates.subroutines.rz_layer import _rzlayer_individual
+from pennylane.decomposition_rules.templates.subroutines.rz_layer import rzlayer_individual
 from pennylane.typing import Float, Wire
 from pennylane.wires import Wires
 
@@ -108,10 +108,10 @@ class TestDecomposition:
             "work_wires": Wire[num_work_wires],
         }
 
-        resources = _rzlayer_individual.compute_resources(**abstract_args)
+        resources = rzlayer_individual.compute_resources(**abstract_args)
 
         assert resources.gate_counts == {abstractify(qp.RZ): num_wires}
-        assert _rzlayer_individual.get_work_wire_spec(**abstract_args).total == 0
+        assert rzlayer_individual.get_work_wire_spec(**abstract_args).total == 0
 
     @pytest.mark.catalyst
     @pytest.mark.parametrize("num_wires", [1, 5])

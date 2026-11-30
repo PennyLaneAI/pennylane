@@ -17,10 +17,7 @@ Contains the ArbitraryUnitary template.
 
 from pennylane import math
 from pennylane.core.operator import Operation
-from pennylane.decomposition import add_decomps, register_resources
 from pennylane.ops import PauliRot
-from pennylane.typing import Float, Wire
-from pennylane.wires import WiresLike
 
 _PAULIS = ["I", "X", "Y", "Z"]
 
@@ -129,7 +126,7 @@ class ArbitraryUnitary(Operation):
         Args:
             weights (tensor_like): The angles of the Pauli word rotations, needs to have length :math:`4^n - 1`
                     where :math:`n` is the number of wires the template acts upon.
-            wires (int or Iterable[int]): wires that the operator acts on
+            wires (Any or Iterable[Any]): wires that the operator acts on
 
 
         Returns:
@@ -150,21 +147,3 @@ class ArbitraryUnitary(Operation):
             n_wires (int): number of wires that template acts on
         """
         return (4**n_wires - 1,)
-
-
-def _arbitrary_unitary_standard_resources(num_wires: int) -> dict:
-    resources = {}
-    for pauli_word in _all_pauli_words_but_identity(num_wires):
-        resources[PauliRot(Float, pauli_word=pauli_word, wires=Wire[len(pauli_word)])] = 1
-    return resources
-
-
-@register_resources(_arbitrary_unitary_standard_resources, name="pauli_rotations")
-def _arbitrary_unitary_standard(weights: list, wires: WiresLike, **_):
-    words = list(_all_pauli_words_but_identity(len(wires)))
-
-    for i, word in enumerate(words):
-        PauliRot(weights[..., i], word, wires=wires)
-
-
-add_decomps(ArbitraryUnitary, _arbitrary_unitary_standard)

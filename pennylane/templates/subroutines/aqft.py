@@ -17,14 +17,7 @@ This submodule contains the template for AQFT.
 
 import warnings
 
-import numpy as np
-
-from pennylane import capture, compiler, math
-from pennylane.capture import hint
-from pennylane.control_flow import for_loop
 from pennylane.core.operator import Operator2
-from pennylane.decomposition import add_decomps, register_resources
-from pennylane.ops import SWAP, ControlledPhaseShift, Hadamard
 from pennylane.typing import Wire
 from pennylane.wires import Wires, WiresLike
 
@@ -40,7 +33,7 @@ class AQFT(Operator2):
 
     Args:
         order (int): the order of approximation
-        wires (int or Iterable[int]): the wire(s) the operation acts on
+        wires (int or Iterable[Number, str]]): the wire(s) the operation acts on
 
     **Example**
 
@@ -119,6 +112,7 @@ class AQFT(Operator2):
 
     compilable_argnames = ("order",)
     arg_specs = {"wires": Wire[-1]}
+    wire_sizes = (None,)
 
     def __init__(self, order: int, wires: WiresLike) -> None:
         wires = Wires(wires)
@@ -141,53 +135,3 @@ class AQFT(Operator2):
             order = num_wires - 1
 
         super().__init__(order, wires)
-
-
-def _AQFT_standard_resources(order, wires):
-    num_wires = len(wires)
-    num_ctrl_ps = sum(min(num_wires - 1 - i, order) for i in range(num_wires))
-    return {
-        Hadamard: num_wires,
-        ControlledPhaseShift: num_ctrl_ps,
-        SWAP: num_wires // 2,
-    }
-
-
-@register_resources(_AQFT_standard_resources, name="truncated_controlled_phases")
-def _AQFT_standard(wires, order):
-    num_wires = len(wires)
-    shifts = [2 * np.pi / (2**i) for i in range(2, num_wires + 1)]
-
-    if compiler.active() or capture.enabled():
-        shifts = math.array(shifts, like="jax")
-        wires = math.array(wires, like="jax")
-
-    total_inner_iters = sum(min(num_wires - 1 - i, order) for i in range(num_wires))
-    average_inner_iters = total_inner_iters / num_wires
-
-    @for_loop(num_wires)
-    def wire_loop(i):
-        wire = wires[i]
-        Hadamard(wire)
-
-        @hint({"num-iters": average_inner_iters})
-        @for_loop(math.min(math.array([num_wires - 1 - i, order], like=math.get_interface(i))))
-        def cphase_loop(j):
-            shift = shifts[j]
-            control_wire = wires[i + 1 + j]
-            ControlledPhaseShift(shift, wires=[control_wire, wire])
-
-        cphase_loop()  # pylint: disable=no-value-for-parameter
-
-    wire_loop()  # pylint: disable=no-value-for-parameter
-
-    @for_loop(num_wires // 2)
-    def half_wire_loop(k):
-        wire1 = wires[k]
-        wire2 = wires[-k - 1]
-        SWAP(wires=[wire1, wire2])
-
-    half_wire_loop()  # pylint: disable=no-value-for-parameter
-
-
-add_decomps(AQFT, _AQFT_standard)

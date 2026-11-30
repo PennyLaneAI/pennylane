@@ -15,14 +15,9 @@ r"""
 Contains the ``AngleEmbedding`` template.
 """
 
-from jax import numpy as jnp
-
-from pennylane import capture, math
-from pennylane.control_flow import for_loop
-from pennylane.core.operator import Operation, abstractify
-from pennylane.decomposition import add_decomps, register_resources
+from pennylane import math
+from pennylane.core.operator import Operation
 from pennylane.ops import RX, RY, RZ
-from pennylane.wires import WiresLike
 
 ROT = {"X": RX, "Y": RY, "Z": RZ}
 
@@ -46,7 +41,7 @@ class AngleEmbedding(Operation):
     Args:
         features (tensor_like): input tensor of shape ``(N,)``, where N is the number of input features to embed,
             with :math:`N\leq n`
-        wires (int or Iterable[int]): wires that the template acts on
+        wires (Any or Iterable[Any]): wires that the template acts on
         rotation (str): type of rotations used
 
     Example:
@@ -127,7 +122,7 @@ class AngleEmbedding(Operation):
 
         Args:
             features (tensor_like): input tensor of dimension ``(len(wires),)``
-            wires (int or Iterable[int]): wires that the operator acts on
+            wires (Any or Iterable[Any]): wires that the operator acts on
             rotation (.Operator): rotation gate class
 
         Returns:
@@ -136,8 +131,8 @@ class AngleEmbedding(Operation):
         **Example**
 
         >>> features = torch.tensor([1., 2.])
-        >>> qp.AngleEmbedding.compute_decomposition(features, wires=[0, 1], rotation=qp.RX)
-        [RX(1.0, wires=[0]), RX(2.0, wires=[1])]
+        >>> qp.AngleEmbedding.compute_decomposition(features, wires=["a", "b"], rotation=qp.RX)
+        [RX(1.0, wires=['a']), RX(2.0, wires=['b'])]
         """
         batched = math.ndim(features) > 1
         # We will iterate over the first axis of `features` together with iterating over the wires.
@@ -145,27 +140,3 @@ class AngleEmbedding(Operation):
         features = math.T(features) if batched else features
 
         return [rotation(features[i], wires=wires[i]) for i in range(len(wires))]
-
-
-def _angle_embedding_standard_resources(rotation: Operation, num_wires: int) -> dict:
-    return {abstractify(rotation): num_wires}
-
-
-@register_resources(_angle_embedding_standard_resources, name="single_qubit_rotations")
-def _angle_embedding_standard(features: list, wires: WiresLike, rotation: Operation):
-    batched = math.ndim(features) > 1
-    # We will iterate over the first axis of `features` together with iterating over the wires.
-    # If the leading dimension is a batch dimension, exchange the wire and batching axes.
-    features = math.T(features) if batched else features
-
-    if capture.enabled():
-        features, wires = jnp.array(features), jnp.array(wires)
-
-    @for_loop(len(wires))
-    def rotation_loop(i):
-        rotation(features[i], wires=wires[i])
-
-    rotation_loop()  # pylint: disable=no-value-for-parameter
-
-
-add_decomps(AngleEmbedding, _angle_embedding_standard)

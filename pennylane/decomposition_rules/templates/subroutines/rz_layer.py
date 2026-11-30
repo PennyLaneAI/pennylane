@@ -12,9 +12,27 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Symbolic decomposition rules for templates.subroutines.rz_layer."""
+"""Built-in decomposition rules for templates.subroutines.rz_layer."""
 
-from pennylane.decomposition import add_decomps
+from pennylane import capture, compiler, math
+from pennylane.control_flow import for_loop
+from pennylane.decomposition import add_decomps, register_resources
 from pennylane.decomposition_rules.op_math.adjoint2 import adjoint_negate_angle
+from pennylane.ops import RZ
+from pennylane.templates.subroutines.rz_layer import RZLayer
 
+
+@register_resources(lambda wires, **_: {RZ: len(wires)}, name="to_rz")
+def rzlayer_individual(angle, wires, **_):
+    """Decompose ``RZLayer`` into one ``RZ`` per wire."""
+    if capture.enabled() or compiler.active():
+        wires = math.array(wires, like="jax")
+
+    def _rz(i):
+        RZ(angle, wires=wires[i])
+
+    for_loop(len(wires))(_rz)()
+
+
+add_decomps(RZLayer, rzlayer_individual)
 add_decomps("Adjoint(RZLayer)", adjoint_negate_angle)

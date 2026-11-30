@@ -17,13 +17,9 @@ Contains the IQPEmbedding template.
 
 from itertools import combinations
 
-from pennylane import capture, compiler, math
-from pennylane.control_flow import for_loop
+from pennylane import math
 from pennylane.core.operator import Operator2
-from pennylane.decomposition import add_decomps, register_resources
-from pennylane.ops import RZ, H, MultiRZ
 from pennylane.typing import Float, Int, Wire
-from pennylane.wires import WiresLike
 
 
 class IQPEmbedding(Operator2):
@@ -140,7 +136,7 @@ class IQPEmbedding(Operator2):
         A custom entangler pattern can be used by specifying the ``pattern`` argument. A pattern has to be
         a nested list of dimension ``(K, 2)``, where ``K`` is the number of entanglers to apply.
         Each pair contains indices into ``wires``, not wire labels. For example, with
-        ``wires=[4, 5, 6]``, ``pattern=[[0, 2]]`` entangles ``4`` and ``6``.
+        ``wires=["z", "a", "k"]``, ``pattern=[[0, 2]]`` entangles ``"z"`` and ``"k"``.
 
         .. code-block:: python
 
@@ -216,44 +212,3 @@ class IQPEmbedding(Operator2):
             pattern = math.asarray(pattern, dtype=int)
 
         super().__init__(features, wires, n_repeats, pattern)
-
-
-# pylint: disable-next=unused-argument
-def _iqp_embedding_standard_resources(features, wires, n_repeats, pattern):
-    return {
-        RZ: n_repeats * len(wires),
-        H: n_repeats * len(wires),
-        MultiRZ(Float, Wire[2]): len(pattern) * n_repeats,
-    }
-
-
-@register_resources(_iqp_embedding_standard_resources, exact=False, name="to_h_rz_multirz")
-def _iqp_embedding_standard(features, wires: WiresLike, n_repeats, pattern):
-
-    if capture.enabled() or compiler.active():
-        wires = math.array(wires, like="jax")
-
-    if math.ndim(features) > 1:
-        features = math.T(features)
-
-    @for_loop(n_repeats)
-    def outer_loop(_):
-
-        @for_loop(len(wires))
-        def single_qubit_loop(i):
-            H(wires=wires[i])
-            RZ(features[i], wires=wires[i])
-
-        single_qubit_loop()  # pylint: disable=no-value-for-parameter
-
-        @for_loop(len(pattern))
-        def pattern_loop(j):
-            idx1, idx2 = pattern[j][0], pattern[j][1]
-            MultiRZ(features[idx1] * features[idx2], wires=[wires[idx1], wires[idx2]])
-
-        pattern_loop()  # pylint: disable=no-value-for-parameter
-
-    outer_loop()  # pylint: disable=no-value-for-parameter
-
-
-add_decomps(IQPEmbedding, _iqp_embedding_standard)

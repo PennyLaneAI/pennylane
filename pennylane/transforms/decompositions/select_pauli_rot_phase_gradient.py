@@ -23,7 +23,6 @@ from pennylane.ops.op_math import change_op_basis
 from pennylane.ops.op_math.adjoint2 import _adjoint_abstract
 from pennylane.ops.op_math.change_op_basis2 import _change_op_basis_abstract
 from pennylane.ops.subcircuit import subcircuit
-from pennylane.templates.subroutines.select_pauli_rot import _SelectPauliRotYBasis
 from pennylane.typing import Bool, Wire
 from pennylane.wires import WireError, Wires
 
@@ -74,6 +73,9 @@ def _select_pauli_rot_phase_gradient(  # pylint: disable=too-many-arguments
     """Function that transforms the SelectPauliRot gate to the phase gradient circuit
     The precision is implicitly defined by the length of ``angle_wires``
     """
+    from pennylane.decomposition_rules.templates.subroutines.select_pauli_rot import (
+        _SelectPauliRotYBasis,
+    )
 
     precision = len(angle_wires)
     binary_int = qp.math.cast(qp.math.binary_decimals(phis, precision, unit=4 * np.pi), bool)
@@ -294,6 +296,10 @@ def make_selectpaulirot_to_phase_gradient_decomp(
         return {_resource_rep(num_control_wires, rot_axis, p): 1 for p in precisions - {0}}
 
     def _resource_rep(num_control_wires, rot_axis, p):
+        from pennylane.decomposition_rules.templates.subroutines.select_pauli_rot import (
+            _SelectPauliRotYBasis,
+        )
+
         compute_rep = _SelectPauliRotPhaseGradientCompute(
             bitstrings=Bool[2**num_control_wires, p],
             wires=Wire[num_control_wires + 1],

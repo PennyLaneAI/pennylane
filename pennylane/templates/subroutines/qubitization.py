@@ -17,11 +17,9 @@ This submodule contains the template for Qubitization.
 
 import copy
 
-from pennylane.core.operator import Operation, abstractify
+from pennylane.core.operator import Operation
 from pennylane.core.queuing import QueuingManager
-from pennylane.decomposition import add_decomps, register_resources, resource_rep
 from pennylane.ops import I, prod
-from pennylane.typing import Wire
 from pennylane.wires import Wires
 
 from .prepselprep import PrepSelPrep
@@ -41,7 +39,7 @@ class Qubitization(Operation):
 
     Args:
         hamiltonian (Union[.Hamiltonian, .Sum, .Prod, .SProd, .LinearCombination]): The Hamiltonian written as a linear combination of unitaries.
-        control (Iterable[int], Wires): The control qubits for the Qubitization operator.
+        control (Iterable[Any], Wires): The control qubits for the Qubitization operator.
 
     **Example**
 
@@ -144,7 +142,7 @@ class Qubitization(Operation):
 
         Args:
             *params (list): trainable parameters of the operator, as stored in the ``parameters`` attribute
-            wires (Iterable[int], Wires): wires that the operator acts on
+            wires (Iterable[Any], Wires): wires that the operator acts on
             **hyperparams (dict): non-trainable hyperparameters of the operator, as stored in the ``hyperparameters`` attribute
 
         Returns:
@@ -177,31 +175,3 @@ class Qubitization(Operation):
         context.remove(self.hyperparameters["hamiltonian"])
         context.append(self)
         return self
-
-
-def _qubitization_standard_resources(num_control_wires, hamiltonian):
-    return {
-        resource_rep(
-            Reflection,
-            base_rep=I(Wire[num_control_wires]),
-            num_wires=1,
-            num_reflection_wires=1,
-        ): 1,
-        resource_rep(
-            PrepSelPrep,
-            op_reps=(abstractify(hamiltonian),),
-            num_control=num_control_wires,
-        ): 1,
-    }
-
-
-@register_resources(_qubitization_standard_resources, name="prep_select_reflection")
-def _qubitization_standard(*_, **kwargs):
-    hamiltonian = kwargs["hamiltonian"]
-    control = kwargs["control"]
-
-    Reflection(I(control))
-    PrepSelPrep(hamiltonian, control=control)
-
-
-add_decomps(Qubitization, _qubitization_standard)

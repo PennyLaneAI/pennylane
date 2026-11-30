@@ -379,7 +379,7 @@ class MottonenStatePreparation(Operation):
 
         Args:
             state_vector (tensor_like): Normalized state vector of shape ``(2^len(wires),)``
-            wires (int or Iterable[int]): wires that the operator acts on
+            wires (Any or Iterable[Any]): wires that the operator acts on
 
         Returns:
             list[.Operator]: decomposition of the operator
@@ -387,13 +387,13 @@ class MottonenStatePreparation(Operation):
         **Example**
 
         >>> state_vector = torch.tensor([0.5, 0.5, 0.5, 0.5])
-        >>> ops = qp.MottonenStatePreparation.compute_decomposition(state_vector, wires=[0, 1])
+        >>> ops = qp.MottonenStatePreparation.compute_decomposition(state_vector, wires=["a", "b"])
         >>> from pprint import pprint
         >>> pprint(ops)
-        [RY(1.5707..., wires=[0]),
-         RY(1.5707..., wires=[1]),
-         CNOT(wires=[0, 1]),
-         CNOT(wires=[0, 1])]
+        [RY(1.5707..., wires=['a']),
+         RY(1.5707..., wires=['b']),
+         CNOT(wires=['a', 'b']),
+         CNOT(wires=['a', 'b'])]
 
         """
         omega = qp.math.angle(state_vector)
@@ -440,19 +440,3 @@ class MottonenStatePreparation(Operation):
             op_list.extend([qp.GlobalPhase(global_phase)])
 
         return op_list
-
-
-def _mottonen_resources(num_wires):
-    n = 2**num_wires - 1  # Equal to `sum(2**i for i in range(num_wires))`
-
-    return {qp.GlobalPhase: 1, qp.RY: n, qp.RZ: n, qp.CNOT: 2 * (n - 1)}
-
-
-mottonen_decomp = qp.register_resources(
-    _mottonen_resources,
-    MottonenStatePreparation.compute_decomposition,
-    exact=False,
-    name="standard",
-)
-
-qp.add_decomps(MottonenStatePreparation, mottonen_decomp)

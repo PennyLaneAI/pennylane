@@ -16,15 +16,10 @@ Contains the quantum-number-preserving GateFabric template.
 """
 
 import numpy as np
-from jax import numpy as jnp
 
-from pennylane import capture, math
-from pennylane.control_flow import for_loop
+from pennylane import math
 from pennylane.core.operator import Operation
-from pennylane.decomposition import add_decomps, register_resources
-from pennylane.ops import BasisState, DoubleExcitation, OrbitalRotation, cond
-from pennylane.typing import Bool, Wire
-from pennylane.wires import Wires
+from pennylane.ops import BasisState, DoubleExcitation, OrbitalRotation
 
 
 class GateFabric(Operation):
@@ -255,7 +250,7 @@ class GateFabric(Operation):
             weights (tensor_like): Array of weights of shape ``(D, L, 2)``,
                 where ``D`` is the number of gate fabric layers and ``L = N/2-1``
                 is the number of :math:`\hat{Q}(\theta, \phi)` gates per layer with N being the total number of qubits.
-            wires (int or Iterable[int]): wires that the operator acts on.
+            wires (Any or Iterable[Any]): wires that the operator acts on.
             init_state (tensor_like): iterable of shape ``(len(wires),)``\, representing the input Hartree-Fock state
                 in the Jordan-Wigner representation.
             include_pi (boolean): If ``True``, the optional constant :math:`\hat{\Pi}` gate  is set to :math:`\text{OrbitalRotation}(\pi)`.
@@ -267,10 +262,8 @@ class GateFabric(Operation):
         **Example**
 
         >>> weights = torch.tensor([[[0.3, 1.]]])
-        >>> qp.GateFabric.compute_decomposition(
-        ...     weights, wires=[0, 1, 2, 3], init_state=[0, 1, 0, 1], include_pi=False
-        ... )
-        [BasisState([0 1 0 1], wires=[0, 1, 2, 3]), DoubleExcitation(0.3..., wires=[0, 1, 2, 3]), OrbitalRotation(1.0, wires=[0, 1, 2, 3])]
+        >>> qp.GateFabric.compute_decomposition(weights, wires=["a", "b", "c", "d"], init_state=[0, 1, 0, 1], include_pi=False)
+        [BasisState([0 1 0 1], wires=['a', 'b', 'c', 'd']), DoubleExcitation(0.3..., wires=['a', 'b', 'c', 'd']), OrbitalRotation(1.0, wires=['a', 'b', 'c', 'd'])]
 
         """
         op_list = []
@@ -318,59 +311,3 @@ class GateFabric(Operation):
             )
 
         return n_layers, n_wires // 2 - 1, 2
-
-
-def _gate_fabric_standard_resources(n_layers, num_wires, len_wire_pattern, include_pi):
-    rotation_count = 2 * n_layers * len_wire_pattern if include_pi else n_layers * len_wire_pattern
-    return {
-        BasisState(Bool[num_wires], Wire[num_wires]): 1,
-        DoubleExcitation: n_layers * len_wire_pattern,
-        OrbitalRotation: rotation_count,
-    }
-
-
-@register_resources(_gate_fabric_standard_resources, name="excitation_orbital_layers")
-def _gate_fabric_standard(weights, wires, init_state, include_pi):
-    if isinstance(wires, Wires):
-        wires = wires.labels
-
-    n_layers = math.shape(weights)[0]
-
-    wire_pattern = [wires[i : i + 4] for i in range(0, len(wires), 4) if len(wires[i : i + 4]) == 4]
-    if len(wires) > 4:
-        wire_pattern += [
-            wires[i : i + 4] for i in range(2, len(wires), 4) if len(wires[i : i + 4]) == 4
-        ]
-
-    if capture.enabled():
-        weights, wires, init_state, wire_pattern, n_layers = (
-            jnp.array(weights),
-            jnp.array(wires),
-            jnp.array(init_state),
-            jnp.array(wire_pattern),
-            jnp.array(n_layers),
-        )
-
-    BasisState(init_state, wires=wires)
-
-    @for_loop(n_layers)
-    def layers_loop(layer):
-
-        @for_loop(len(wire_pattern))
-        def wires_loop(idx):
-            wires_ = wire_pattern[idx]
-
-            def true_body():
-                OrbitalRotation(np.pi, wires=wires_)
-
-            cond(include_pi, true_body)()
-
-            DoubleExcitation(weights[layer][idx][0], wires=wires_)
-            OrbitalRotation(weights[layer][idx][1], wires=wires_)
-
-        wires_loop()  # pylint: disable=no-value-for-parameter
-
-    layers_loop()  # pylint: disable=no-value-for-parameter
-
-
-add_decomps(GateFabric, _gate_fabric_standard)
