@@ -1243,15 +1243,28 @@ def _sos_state_prep_standard_work_wires(  # pylint: disable=too-many-arguments,u
     return {"zeroed": sum(sizes.values()) - num_wires - num_enum - num_id - num_qrom - num_mcx}
 
 
+def _are_integers(indices):
+    """Check whether all entries of the tuple ``indices`` are integers, excluding booleans."""
+    kind = np.asarray(indices).dtype.kind
+    if kind == "O":
+        # Python integers that exceed int64, for more than 63 wires, or mixed types
+        return all(isinstance(index, Integral) and not isinstance(index, bool) for index in indices)
+    return kind in "iu"
+
+
 def _select_sos_row_ids(indices, num_wires):
     """Compute the row indices that ``select_sos_rows`` selects from the bitstrings of the
     computational basis states ``indices`` on ``num_wires`` wires.
 
-    The results for multiple ``indices`` are cached, see ``_select_sos_row_ids_cached``."""
-    indices = tuple(indices)
+    Non-tuple ``indices``, such as lists or concrete NumPy or JAX arrays, are converted to a
+    tuple of Python integers. Non-integer ``indices`` raise a ``TypeError``. A single basis state
+    always requires a single bit, i.e., the row ``0``, and is not cached. The results for
+    multiple ``indices`` are cached, see ``_select_sos_row_ids_cached``."""
+    if not isinstance(indices, tuple):
+        indices = tuple(np.asarray(indices).tolist())
     # Integers and floats with equal values have the same hash, so floats need to be rejected
     # before accessing the cache.
-    if any(isinstance(index, bool) or not isinstance(index, Integral) for index in indices):
+    if len(indices) > 0 and not _are_integers(indices):
         raise TypeError("State indices must be integers.")
     if len(indices) == 1:
         # Bypass the cache to not evict the results for other operators.

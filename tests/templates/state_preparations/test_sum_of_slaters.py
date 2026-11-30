@@ -696,49 +696,6 @@ class TestSumOfSlatersPrep:
         # Ensure they are Python integers, not other (NumPy) integers.
         assert all(isinstance(count, int) for count in resources.gate_counts.values())
 
-    def test_row_selection_is_cached(self):
-        """Test that the bits are selected only once when the operator is constructed, its resources
-        and work wires are computed and it is decomposed, and selected again for a different
-        operator."""
-        indices = (0, 3, 5, 6, 9, 12)
-        coefficients = np.ones(len(indices)) / np.sqrt(len(indices))
-        _select_sos_row_ids_cached.cache_clear()
-
-        SumOfSlatersPrep(coefficients, range(4), indices=indices)
-        _sos_state_prep_standard.compute_resources(coefficients, range(4), indices)
-        _sos_state_prep_standard.get_work_wire_spec(coefficients, range(4), indices)
-        with qp.queuing.AnnotatedQueue():
-            _sos_state_prep_standard(coefficients, wires=range(4), indices=indices)
-
-        info = _select_sos_row_ids_cached.cache_info()
-        assert info.misses == 1 and info.hits >= 1
-        v_bits = math.int_to_binary(np.array(indices), 4).T
-        assert _select_sos_row_ids(indices, 4) == tuple(select_sos_rows(v_bits)[0])
-
-        SumOfSlatersPrep(coefficients, range(4), indices=(0, 3, 5, 6, 9, 13))
-        assert _select_sos_row_ids_cached.cache_info().misses == 2
-        # The same indices on a different number of wires correspond to different bits
-        SumOfSlatersPrep(coefficients, range(5), indices=indices)
-        assert _select_sos_row_ids_cached.cache_info().misses == 3
-
-        # Single basis states bypass the cache
-        info = _select_sos_row_ids_cached.cache_info()
-        _sos_state_prep_standard.compute_resources(np.ones(1), range(4), (5,))
-        assert _select_sos_row_ids_cached.cache_info() == info
-
-    def test_cached_row_selection_rejects_float_indices(self):
-        """Test that float indices are rejected even if the selection for the integer indices
-        with the same values is cached."""
-        indices = (0, 3, 5, 6, 9, 12)
-        coefficients = np.ones(len(indices)) / np.sqrt(len(indices))
-        SumOfSlatersPrep(coefficients, range(4), indices=indices)
-
-        float_indices = tuple(float(idx) for idx in indices)
-        with pytest.raises(TypeError, match="State indices must be integers"):
-            SumOfSlatersPrep(coefficients, range(4), indices=float_indices)
-        with pytest.raises(TypeError, match="State indices must be integers"):
-            SumOfSlatersPrep.required_register_sizes(float_indices, 4)
-
     @pytest.mark.parametrize(
         "coefficients, state_type",
         [
@@ -1003,3 +960,61 @@ class TestSumOfSlatersPrep:
         # runs without issue even without valid arguments
         # gets run during inspect_decomps even if rule isn't valid
         assert qp.list_decomps(op)[0].get_work_wire_spec(**op.arguments).total == 0
+
+
+class TestRowSelectionCache:
+    """Tests for the cached selection of bits in SumOfSlatersPrep."""
+
+    indices = (0, 3, 5, 6, 9, 12)
+    coefficients = np.ones(len(indices)) / np.sqrt(len(indices))
+
+    def test_row_selection_is_cached(self):
+        """Test that the bits are selected only once when the operator is constructed, its resources
+        and work wires are computed and it is decomposed, and selected again for a different
+        operator."""
+        indices, coefficients = self.indices, self.coefficients
+        _select_sos_row_ids_cached.cache_clear()
+
+        SumOfSlatersPrep(coefficients, range(4), indices=indices)
+        _sos_state_prep_standard.compute_resources(coefficients, range(4), indices)
+        _sos_state_prep_standard.get_work_wire_spec(coefficients, range(4), indices)
+        with qp.queuing.AnnotatedQueue():
+            _sos_state_prep_standard(coefficients, wires=range(4), indices=indices)
+
+        info = _select_sos_row_ids_cached.cache_info()
+        assert info.misses == 1 and info.hits >= 1
+        v_bits = math.int_to_binary(np.array(indices), 4).T
+        assert _select_sos_row_ids(indices, 4) == tuple(select_sos_rows(v_bits)[0])
+
+        SumOfSlatersPrep(coefficients, range(4), indices=(0, 3, 5, 6, 9, 13))
+        assert _select_sos_row_ids_cached.cache_info().misses == 2
+        # The same indices on a different number of wires correspond to different bits
+        SumOfSlatersPrep(coefficients, range(5), indices=indices)
+        assert _select_sos_row_ids_cached.cache_info().misses == 3
+
+        # Single basis states bypass the cache
+        info = _select_sos_row_ids_cached.cache_info()
+        _sos_state_prep_standard.compute_resources(np.ones(1), range(4), (5,))
+        assert _select_sos_row_ids_cached.cache_info() == info
+
+    def test_cached_row_selection_rejects_float_indices(self):
+        """Test that float indices are rejected even if the selection for the integer indices
+        with the same values is cached."""
+        SumOfSlatersPrep(self.coefficients, range(4), indices=self.indices)
+
+        float_indices = tuple(float(idx) for idx in self.indices)
+        with pytest.raises(TypeError, match="State indices must be integers"):
+            SumOfSlatersPrep(self.coefficients, range(4), indices=float_indices)
+        with pytest.raises(TypeError, match="State indices must be integers"):
+            SumOfSlatersPrep.required_register_sizes(float_indices, 4)
+        with pytest.raises(TypeError, match="State indices must be integers"):
+            SumOfSlatersPrep.required_register_sizes(np.array(float_indices), 4)
+
+    @pytest.mark.jax
+    def test_row_selection_with_jax_array_indices(self):
+        """Test that concrete JAX arrays are supported as indices."""
+        expected = SumOfSlatersPrep.required_register_sizes(self.indices, 4)
+        jax_indices = jnp.array(self.indices)
+
+        assert SumOfSlatersPrep.required_register_sizes(jax_indices, 4) == expected
+        SumOfSlatersPrep(self.coefficients, range(4), indices=jax_indices)
