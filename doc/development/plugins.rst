@@ -303,7 +303,6 @@ All headers and fields are required unless stated otherwise.
     # Observables supported by the QuantumDevice.
     [qjit.operators.observables]
 
-    Sum = { }
 
 
 
