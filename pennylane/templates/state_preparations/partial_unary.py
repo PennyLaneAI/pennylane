@@ -331,7 +331,7 @@ class PUIsometryFinder:  # pylint: disable=too-many-instance-attributes
         self.tableau = np.array([int(x) for x in basis_states], dtype=self._packed_dtype)
         self.circuit = []  # Forward circuit realizing the isometry _to_ densified basis sates
         # Bit strings to use for Fanout operations in the circuit, one row per Fanout. Each basis
-        # state is mapped by at most one Fanout, so ``find_isometry`` trims the unused rows.
+        # state is mapped by at most one Fanout, so we pre-allocate and trim the unused rows later.
         self.fanout_bits = np.zeros((num_entries, self.n - 1), dtype=np.int8)
         self._num_fanouts = 0
 

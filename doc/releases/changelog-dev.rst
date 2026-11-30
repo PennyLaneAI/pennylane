@@ -456,6 +456,7 @@ New features since last release
   `(#10008) <https://github.com/PennyLaneAI/pennylane/pull/10008>`__
   `(#10053) <https://github.com/PennyLaneAI/pennylane/pull/10053>`__
   `(#10414) <https://github.com/PennyLaneAI/pennylane/pull/10414>`__
+  `(#10623) <https://github.com/PennyLaneAI/pennylane/pull/10623>`__
 
   Given the ``amplitudes`` and the computational basis state ``indices`` of the sparse state we
   want to prepare, the template is simple to call. Consider the following example:
@@ -1501,12 +1502,6 @@ Improvements 🛠
 
 * :class:`~.PartialUnaryStatePreparation` now uses a Clifford-only isometry for affine binary supports and avoids oversized PUI batch estimates.
   `(#9947) <https://github.com/PennyLaneAI/pennylane/pull/9947>`__
-
-* The decomposition of :class:`~.PartialUnaryStatePreparation` caches the most recently found
-  isometry, so that decomposing the same operator repeatedly, e.g., together with its adjoint or
-  once per compilation, runs the classical isometry search only once. :class:`~.PUIsometryFinder`
-  now stores the Fanout bit strings in a single array, which reduces the memory of the isometry.
-  `(#10623) <https://github.com/PennyLaneAI/pennylane/pull/10623>`__
 
 * Added the ``MultiX`` template which conditionally applies ``PauliX`` gates across target wires according
   to a bitstring array.
