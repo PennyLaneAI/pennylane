@@ -36,9 +36,6 @@ jax = pytest.importorskip("jax")
 import pennylane as qp
 from pennylane.core.operator import abstractify
 from pennylane.decomposition.resources import Resources
-from pennylane.decomposition_rules.templates.subroutines.time_evolution.trotter_cdf import (
-    trotter_cdf_multi_control,
-)
 from pennylane.exceptions import CaptureWarning
 from pennylane.numeric_hamiltonians import CDFHamiltonian
 from pennylane.templates.subroutines.time_evolution.trotter_cdf import (
@@ -48,6 +45,7 @@ from pennylane.templates.subroutines.time_evolution.trotter_cdf import (
     _controlled_trotter_cdf_standard,
     _energy_shift,
     _merge_leaves,
+    _trotter_cdf_multi_control,
     _trotter_cdf_standard,
 )
 from pennylane.testing import assert_decomposable
@@ -914,7 +912,7 @@ class TestControlledDecomposition:
             work_wires=list(range(7, 7 + num_work_wires)),
             work_wire_type=work_wire_type,
         )
-        assert trotter_cdf_multi_control.is_applicable(**op.arguments) == applicable
+        assert _trotter_cdf_multi_control.is_applicable(**op.arguments) == applicable
 
     @pytest.mark.capture
     def test_multiple_control_rule_capture_resources(self, toy_hamiltonian_cdf_concrete):
@@ -928,7 +926,7 @@ class TestControlledDecomposition:
             work_wires=[7, 8],
             work_wire_type="zeroed",
         )
-        qp.testing.assert_valid_decomp_rule(op, trotter_cdf_multi_control)
+        qp.testing.assert_valid_decomp_rule(op, _trotter_cdf_multi_control)
 
     def test_control_auxiliaries_cannot_overlap_cdf_work_wires(self, toy_hamiltonian_cdf_concrete):
         """Intermediate control auxiliaries must remain distinct from the CDF work register."""

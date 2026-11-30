@@ -14,38 +14,15 @@
 
 """Symbolic decomposition rules for templates.subroutines.time_evolution.trotter_cdf."""
 
-from pennylane.decomposition import add_decomps, register_condition, register_resources
-from pennylane.decomposition_rules.op_math.controlled2 import (
-    flip_zero_control,
-    many_zeroed_work_wires,
-)
+from pennylane.decomposition import add_decomps
+from pennylane.decomposition_rules.op_math.controlled2 import flip_zero_control
 from pennylane.templates.subroutines.time_evolution.trotter_cdf import (
     _controlled_trotter_cdf_standard,
+    _trotter_cdf_multi_control,
 )
-from pennylane.wires import validate_no_wire_overlaps
-
-
-@register_condition(many_zeroed_work_wires.is_applicable)
-@register_condition(lambda base, **_: not base.arguments["double_phase"])
-@register_resources(
-    lambda *args, **kwargs: many_zeroed_work_wires.compute_resources(*args, **kwargs).gate_counts,
-    exact=False,
-    name="multi_control",
-)
-def trotter_cdf_multi_control(base, control_wires, control_values, work_wires, work_wire_type):
-    """Reuse the single-control CDF decomposition after combining multiple controls."""
-    validate_no_wire_overlaps(
-        {
-            "control_wires": control_wires,
-            "control_work_wires": work_wires,
-            "work_wires": base.arguments["work_wires"],
-        }
-    )
-    many_zeroed_work_wires(base, control_wires, control_values, work_wires, work_wire_type)
-
 
 add_decomps(
     "C(TrotterCDF)",
     flip_zero_control(_controlled_trotter_cdf_standard, name="controlled_double_factorized_steps"),
-    trotter_cdf_multi_control,
+    _trotter_cdf_multi_control,
 )

@@ -821,3 +821,35 @@ def _controlled_trotter_cdf_standard(
         **helpers,
     )
     PhaseShift(-phi, control_wires)
+
+
+def _trotter_cdf_multi_control_condition(*args, **kwargs):
+    # pylint: disable-next=import-outside-toplevel
+    from pennylane.decomposition_rules.op_math.controlled2 import many_zeroed_work_wires
+
+    return many_zeroed_work_wires.is_applicable(*args, **kwargs)
+
+
+def _trotter_cdf_multi_control_resources(*args, **kwargs):
+    # pylint: disable-next=import-outside-toplevel
+    from pennylane.decomposition_rules.op_math.controlled2 import many_zeroed_work_wires
+
+    return many_zeroed_work_wires.compute_resources(*args, **kwargs).gate_counts
+
+
+@register_condition(_trotter_cdf_multi_control_condition)
+@register_condition(lambda base, **_: not base.arguments["double_phase"])
+@register_resources(_trotter_cdf_multi_control_resources, exact=False, name="multi_control")
+def _trotter_cdf_multi_control(base, control_wires, control_values, work_wires, work_wire_type):
+    """Reuse the single-control CDF decomposition after combining multiple controls."""
+    # pylint: disable-next=import-outside-toplevel
+    from pennylane.decomposition_rules.op_math.controlled2 import many_zeroed_work_wires
+
+    validate_no_wire_overlaps(
+        {
+            "control_wires": control_wires,
+            "control_work_wires": work_wires,
+            "work_wires": base.arguments["work_wires"],
+        }
+    )
+    many_zeroed_work_wires(base, control_wires, control_values, work_wires, work_wire_type)
