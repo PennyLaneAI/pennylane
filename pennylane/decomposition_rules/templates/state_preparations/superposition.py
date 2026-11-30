@@ -34,7 +34,7 @@ def _permutation_operator_qfunc(basis1, basis2, wires, work_wire):
         basis1 (List): The initial basis state, represented as a list of binary digits.
         basis2 (List): The target basis state, represented as a list of binary digits.
         wires (Sequence[int]): The list of wires that the operator acts on.
-        work_wire (Union[Wires, int, str]): The auxiliary wire used for the permutation.
+        work_wire (Wires or int): The auxiliary wire used for the permutation.
     """
 
     ops.MultiControlledX(concatenate_wires(wires, work_wire), control_values=basis1)

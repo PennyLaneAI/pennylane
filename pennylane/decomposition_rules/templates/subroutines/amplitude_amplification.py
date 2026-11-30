@@ -85,20 +85,30 @@ def amplitude_amplification_standard(
     *_, U, O, iters, fixed_point, work_wire, p_min, reflection_wires, **__
 ):
     """Decompose ``AmplitudeAmplification`` using the ``reflection_iterations`` strategy."""
+    delta = np.sqrt(1 - p_min)
+    gamma = np.cos(np.arccos(1 / delta, dtype=np.complex128) / iters, dtype=np.complex128) ** -1
+
     if fixed_point:
-        alphas, betas = _get_fixed_point_angles(iters, p_min)
+
+        def alpha(it):
+            return np.real(
+                2 * np.arctan(1 / (np.tan(2 * np.pi * it / iters) * np.sqrt(1 - gamma**2)))
+            )
+
+        def beta(it):
+            return -alpha(iters // 2 + 1 - it)
 
         @for_loop(1, iters // 2 + 1)
         def half_iter_loop(it):
             Hadamard(wires=work_wire)
             ctrl(O, control=work_wire)
             Hadamard(wires=work_wire)
-            PhaseShift(betas[it - 1], wires=work_wire)
+            PhaseShift(beta(it), wires=work_wire)
             Hadamard(wires=work_wire)
             ctrl(O, control=work_wire)
             Hadamard(wires=work_wire)
 
-            Reflection(U, -alphas[it - 1], reflection_wires=reflection_wires)
+            Reflection(U, -alpha(it), reflection_wires=reflection_wires)
 
         half_iter_loop()  # pylint: disable=no-value-for-parameter
     else:
