@@ -26,6 +26,7 @@ from pennylane.core.operator import Operator2
 from pennylane.decomposition import add_decomps, register_resources
 from pennylane.numeric_hamiltonians import VibronicHamiltonian
 from pennylane.ops import CNOT, Hadamard, adjoint, cond, ctrl
+from pennylane.ops.subcircuit import subcircuit
 from pennylane.typing import AbstractArray, AbstractWires, Bool, Float, Wire
 from pennylane.wires import Wires, WiresLike
 
@@ -135,10 +136,10 @@ class TrotterVibronic(Operator2):
 
         # decompose into the top-level sub-templates
         gate_set = {
-            "PhaseGradientStatePrep", "QROM", "SemiAdder", "TemporaryAND",
-            "Adjoint(TemporaryAND)", "Hadamard", "CNOT", "C(MultiX)", "MultiX", "AQFT",
-            "Adjoint(AQFT)", "SignedOutSquare", "Adjoint(SignedOutSquare)", "OutMultiplier",
-            "SignedOutMultiplier", "Adjoint(SignedOutMultiplier)",
+            "PhaseGradientStatePrep", "QROM", "SemiAdder", "HalfSignedOutMultiplier",
+            "Hadamard", "CNOT", "MultiX", "AQFT", "Adjoint(AQFT)", "SignedOutSquare",
+            "Adjoint(SignedOutSquare)", "OutMultiplier", "SignedOutMultiplier",
+            "Adjoint(SignedOutMultiplier)",
         }
 
         @qp.qjit(target="mlir")
@@ -157,23 +158,20 @@ class TrotterVibronic(Operator2):
 
     >>> print(qp.analyze(circuit)().resources)  # doctest: +SKIP
     Quantum operations:
-    - Total: 58
-      - 1C(MultiX): 12
+    - Total: 14
       - AQFT: 1
       - Adjoint(AQFT): 1
       - Adjoint(SignedOutSquare): 1
-      - Adjoint(TemporaryAND): 6
-      - CNOT: 20
+      - HalfSignedOutMultiplier: 2
       - MultiX: 2
       - OutMultiplier: 1
       - PhaseGradientStatePrep: 1
       - QROM: 4
-      - SemiAdder: 2
+      - SemiAdder: 0
       - SignedOutSquare: 1
-      - TemporaryAND: 6
     Measurement processes:
     - probs(1 wires): 1
-    Total wires: 19
+    Total wires: 10
     Circuit Depth: Not computed
 
     .. note::
@@ -206,21 +204,15 @@ class TrotterVibronic(Operator2):
             .. decomposition-rule:: vibronic_trotter_steps
                 :image: /_static/decomposition_thumbnails/trotter_vibronic_phase_gradient.svg
                 :where: :math:`P = 2Fr` position-fragment visits and :math:`K = M(M-1)/2` mode
-                    pairs, and :math:`[b > 1]` is 1 if :math:`b > 1` and 0 otherwise.
-                    All counts are upper bounds: terms with zero coefficients are
+                    pairs. All counts are upper bounds: terms with zero coefficients are
                     skipped, and the :class:`~.Hadamard` and :class:`~.CNOT` counts also depend
-                    on each fragment's electronic diagonalization. The counts of the gates from
-                    the half-signed multipliers assume :math:`k \leq b`, and :math:`2k \leq b`
-                    if :math:`K > 0`
+                    on each fragment's electronic diagonalization
 
                 :class:`~.Hadamard` | :math:`2P` | 0
-                :class:`~.CNOT` | :math:`2P(n-1) + P(M + K)(6b - 8)\,[b > 1]` | 0
-                :class:`~.MultiX` with 1 control | :math:`2P(M + K)(1 + [b > 1])` | 4
-                :class:`~.MultiX` with 1 control on :math:`|0\rangle` | :math:`2P(M(k-1) + K(2k-1))` | 0
-                :class:`~.TemporaryAND` | :math:`Pb(M + K)` | 2
-                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`Pb(M + K)` | 2
-                :class:`~.QROM` | :math:`P(2 + 2M + K)` | 6
-                :class:`~.SemiAdder` | :math:`P(1 + M(k - [b > 1]) + K(2k - 1))` | 4
+                :class:`~.CNOT` | :math:`2P(n-1)` | 0
+                ``HalfSignedOutMultiplier`` | :math:`P(M + K)` | 2
+                :class:`~.QROM` | :math:`P(2 + 2M + K)` | 4
+                :class:`~.SemiAdder` | :math:`P` | 0
                 :class:`~.OutMultiplier` | :math:`PM + rM` | 1
                 :class:`~.SignedOutSquare` | :math:`PM + rM` | 1
                 :class:`Adjoint(SignedOutSquare) <.SignedOutSquare>` | :math:`PM + rM` | 1
@@ -582,10 +574,10 @@ def _trotter_vibronic_standard_resources(  # pylint: disable=too-many-arguments,
     )
     semi_adder = SemiAdder(x_wires=Wire[b], y_wires=Wire[b], work_wires=Wire[n_work])
 
-    # The half-signed multipliers are emitted as their gates, with the ``k``-wire mode register
-    # (linear terms) or the ``2k``-wire cache register (bilinear terms) as signed register.
-    half_signed_linear = _half_signed_out_multiplier_resources(b, k, b)
-    half_signed_bilinear = _half_signed_out_multiplier_resources(b, 2 * k, b)
+    # The half-signed multipliers use the ``k``-wire mode register (linear terms) or the
+    # ``2k``-wire cache register (bilinear terms) as signed register.
+    half_signed_linear = _HalfSignedOutMultiplier(Wire[b], Wire[k], Wire[b], Wire[n_work])
+    half_signed_bilinear = _HalfSignedOutMultiplier(Wire[b], Wire[2 * k], Wire[b], Wire[n_work])
     # The quadratic/kinetic terms multiply with the cache register minus its sign bit
     out_mult_quad = OutMultiplier(
         x_wires=Wire[max(2 * k - 1, 1)],
@@ -628,12 +620,8 @@ def _trotter_vibronic_standard_resources(  # pylint: disable=too-many-arguments,
 
     # -- Linear terms: one half-signed multiplier each. Bilinear terms: one half-signed multiplier
     #    each, plus two SignedOutMultipliers (compute + uncompute) --
-    for half_signed, num_terms in (
-        (half_signed_linear, num_linear),
-        (half_signed_bilinear, num_bilinear),
-    ):
-        for rep, count in half_signed.items():
-            resources[rep] += num_terms * count
+    resources[half_signed_linear] += num_linear
+    resources[half_signed_bilinear] += num_bilinear
     resources[signed_out_mult] += num_bilinear
     resources[adj_signed_out_mult] += num_bilinear
 
@@ -949,7 +937,33 @@ def _diagonalization_matrix(key, n_wires):
 # ---------------------------------------------------------------------------
 
 
-def _half_signed_out_multiplier(x_wires, y_wires, output_wires, work_wires):
+def _half_signed_out_multiplier_resources(x_wires, y_wires, output_wires, **_):
+    """Resources for :class:`_HalfSignedOutMultiplier`."""
+    num_x_wires = len(x_wires)
+    k = len(output_wires)
+    n = min(len(y_wires), k)
+    adder_work = Wire[k - 1]
+    resources = defaultdict(int)
+    resources[TemporaryAND] += 1
+    resources[adjoint(TemporaryAND(Wire[3]))] += 1
+    window_sizes = [k] + [k - i + 1 for i in range(1, n)]
+    for size in window_sizes:
+        resources[ctrl(MultiX(Bool[size], Wire[size]), Wire[1])] += 2
+    if num_x_wires == 1:
+        resources[SemiAdder(Wire[1], Wire[k], adder_work)] += 1
+    else:
+        resources[ctrl(MultiX(Bool[2], Wire[2]), Wire[1])] += 2
+        resources[CNOT] += 2 * int(k > 1)
+        for rep, count in _semi_adder_standard_resources(Wire[num_x_wires - 1], Wire[k]).items():
+            resources[rep] += count
+    for size in window_sizes[1:]:
+        resources[SemiAdder(Wire[num_x_wires], Wire[size], adder_work)] += 1
+    return dict(resources)
+
+
+@subcircuit(wire_argnames=("x_wires", "y_wires", "output_wires", "work_wires"))
+@register_resources(_half_signed_out_multiplier_resources)
+def _HalfSignedOutMultiplier(x_wires, y_wires, output_wires, work_wires):
     r"""Out-of-place multiplier of an unsigned register ``x`` and a signed register ``y``, up to
     the offset :math:`\lfloor x/2\rfloor`.
 
@@ -1007,29 +1021,6 @@ def _half_signed_out_multiplier(x_wires, y_wires, output_wires, work_wires):
         flip(i, window)
         SemiAdder(x_wires, window, adder_work)
         flip(i, window)
-
-
-def _half_signed_out_multiplier_resources(num_x_wires, num_y_wires, num_output_wires):
-    """Resources for :func:`_half_signed_out_multiplier`."""
-    k = num_output_wires
-    n = min(num_y_wires, k)
-    adder_work = Wire[k - 1]
-    resources = defaultdict(int)
-    resources[TemporaryAND] += 1
-    resources[adjoint(TemporaryAND(Wire[3]))] += 1
-    window_sizes = [k] + [k - i + 1 for i in range(1, n)]
-    for size in window_sizes:
-        resources[ctrl(MultiX(Bool[size], Wire[size]), Wire[1])] += 2
-    if num_x_wires == 1:
-        resources[SemiAdder(Wire[1], Wire[k], adder_work)] += 1
-    else:
-        resources[ctrl(MultiX(Bool[2], Wire[2]), Wire[1])] += 2
-        resources[CNOT] += 2 * int(k > 1)
-        for rep, count in _semi_adder_standard_resources(Wire[num_x_wires - 1], Wire[k]).items():
-            resources[rep] += count
-    for size in window_sizes[1:]:
-        resources[SemiAdder(Wire[num_x_wires], Wire[size], adder_work)] += 1
-    return dict(resources)
 
 
 # ---------------------------------------------------------------------------
@@ -1207,7 +1198,7 @@ def _constant_term_vanishes(constant_bitstrings):
 def _fold_half_signed_offsets(bitstrings, coefficients, precision):
     r"""Subtract the offsets :math:`\lfloor x/2\rfloor` that the half-signed multipliers of the
     applied linear and bilinear terms add for their loaded coefficients :math:`x` (see
-    :func:`_half_signed_out_multiplier`) from the constant bit strings of the same position
+    :class:`_HalfSignedOutMultiplier`) from the constant bit strings of the same position
     fragment and electronic state.
 
     Args:
@@ -1280,7 +1271,7 @@ def _extract_registers(registers, mode_registers, term, *mode_ids):
         mode_mult_wires = {new: registers[old] for new, old in mode_mult_wires.items()}
         mode_mult_wires["x_wires"] = mode_registers[k]
         mode_mult_wires["y_wires"] = mode_registers[ell]
-        # The signed register for _half_signed_out_multiplier must be the _second_ input
+        # The signed register for _HalfSignedOutMultiplier must be the _second_ input
         coeff_mult_wires = {
             "x_wires": "coefficients",
             "y_wires": "cache",
@@ -1299,7 +1290,7 @@ def _extract_registers(registers, mode_registers, term, *mode_ids):
 
     if term == "linear":
         (k,) = mode_ids
-        # The signed register for _half_signed_out_multiplier must be the _second_ input
+        # The signed register for _HalfSignedOutMultiplier must be the _second_ input
         reg = {
             "x_wires": "coefficients",
             "output_wires": "phase_gradient",
@@ -1394,7 +1385,7 @@ def _trotter_step_second_order(  # pylint: disable=too-many-arguments,too-many-s
                 new_bitstrings = _load_coefficients(
                     all_linear_bitstrings[i][k], prev_bitstrings, qrom_wires
                 )
-                _half_signed_out_multiplier(
+                _HalfSignedOutMultiplier(
                     **_extract_registers(registers, mode_registers, "linear", k)
                 )
                 return new_bitstrings
@@ -1440,7 +1431,7 @@ def _trotter_step_second_order(  # pylint: disable=too-many-arguments,too-many-s
                     all_bilinear_bitstrings[i][k], prev_bitstrings, qrom_wires
                 )
                 SignedOutMultiplier(**mode_mult_wires, output_wires_zeroed=True)
-                _half_signed_out_multiplier(**coeff_mult_wires)
+                _HalfSignedOutMultiplier(**coeff_mult_wires)
                 adjoint(SignedOutMultiplier(**mode_mult_wires, output_wires_zeroed=True))
                 return new_bitstrings
 

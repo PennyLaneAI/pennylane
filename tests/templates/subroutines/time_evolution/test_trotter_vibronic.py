@@ -34,7 +34,7 @@ from pennylane.templates.subroutines.time_evolution.trotter_vibronic import (
     _diagonalization_matrix,
     _diagonalize_probs,
     _diagonalize_vibronic_circuit,
-    _half_signed_out_multiplier,
+    _HalfSignedOutMultiplier,
     _momentum_coefficients,
     _num_applied_terms,
     _position_coefficients,
@@ -379,12 +379,23 @@ def test_half_signed_out_multiplier(sizes, x, y, z):
         qp.BasisState(qp.math.int_to_binary(x, len(x_wires)), wires=x_wires)
         qp.BasisState(qp.math.int_to_binary(y_unsigned, len(y_wires)), wires=y_wires)
         qp.BasisState(qp.math.int_to_binary(z, len(output_wires)), wires=output_wires)
-        _half_signed_out_multiplier(x_wires, y_wires, output_wires, work_wires)
+        _HalfSignedOutMultiplier(x_wires, y_wires, output_wires, work_wires)
         return qp.probs(wires=x_wires + y_wires + output_wires + work_wires)
 
     # the circuit permutes basis states, so the output is a single basis state
     expected_state = ((x * 2**num_y + y_unsigned) * 2**num_out + expected) * 2 ** len(work_wires)
     assert int(np.argmax(circuit())) == expected_state
+
+
+@pytest.mark.parametrize("sizes", [(3, 2, 4), (1, 3, 4), (4, 1, 3), (2, 4, 3)])
+def test_half_signed_out_multiplier_assert_valid(sizes):
+    """Test that the half-signed multiplier is a valid operator."""
+    num_x, num_y, num_out = sizes
+    wires = list(range(num_x + num_y + 2 * num_out + 1))
+    x_wires, y_wires = wires[:num_x], wires[num_x : num_x + num_y]
+    output_wires = wires[num_x + num_y : num_x + num_y + num_out]
+    work_wires = wires[num_x + num_y + num_out :]
+    qp.testing.assert_valid(_HalfSignedOutMultiplier(x_wires, y_wires, output_wires, work_wires))
 
 
 # ---------------------------------------------------------------------------
@@ -842,20 +853,11 @@ class TestDecomposition:
         num_fragments = hamiltonian.num_fragments
         position_visits = 2 * num_fragments * num_steps
         num_pairs = n_modes * (n_modes - 1) // 2
-        # A half-signed multiplier with an ``m``-wire signed register emits ``min(m, b) - 1``
-        # ``SemiAdder`` and ``2 min(m, b) + 2`` controlled ``MultiX`` gates for ``b > 1``. Its
-        # signed register is a mode register for linear terms and the cache register for bilinear
-        # terms.
-        k, b = len(wires["vib_wires"]) // n_modes, len(wires["coefficients"])
-        m_linear, m_bilinear = min(k, b), min(2 * k, b)
+        # Linear and bilinear terms apply one half-signed multiplier each
         num_bilinear = counts["SignedOutMultiplier"]
-        num_ctrl_multix_linear = counts["C(MultiX)"] - 2 * (m_bilinear + 1) * num_bilinear
-        num_linear = num_ctrl_multix_linear / (2 * (m_linear + 1))
+        num_linear = counts["HalfSignedOutMultiplier"] - num_bilinear
         p_kinetic = counts["AQFT"] / (num_steps * n_modes)
-        num_constant = (
-            counts["SemiAdder"] - (m_linear - 1) * num_linear - (m_bilinear - 1) * num_bilinear
-        )
-        p_constant = num_constant / position_visits
+        p_constant = counts["SemiAdder"] / position_visits
         p_linear = num_linear / (position_visits * n_modes)
         p_quadratic = (counts["SignedOutSquare"] - counts["AQFT"]) / (position_visits * n_modes)
         p_bilinear = num_bilinear / (position_visits * num_pairs)
