@@ -313,6 +313,7 @@ New features since last release
   `(#10120) <https://github.com/PennyLaneAI/pennylane/pull/10120>`__
   `(#10340) <https://github.com/PennyLaneAI/pennylane/pull/10340>`__
   `(#10450) <https://github.com/PennyLaneAI/pennylane/pull/10450>`__
+  `(#10612) <https://github.com/PennyLaneAI/pennylane/pull/10612>`__
 
 * Three new operators called :class:`pennylane.PPR_2`, :class:`pennylane.PPR_4` and
   :class:`pennylane.PPR_8` have been added, which represent the Pauli product rotations
@@ -1056,12 +1057,6 @@ Improvements 🛠
   data and the ``evolution_time`` at construction, as long as both are concrete.
   `(#10401) <https://github.com/PennyLaneAI/pennylane/pull/10401>`__
   `(#10445) <https://github.com/PennyLaneAI/pennylane/pull/10445>`__
-
-* The decomposition of :class:`~.TrotterVibronic` merges the half time steps of the position
-  fragment :math:`H_0` at the boundaries of consecutive second-order Trotter steps into a single
-  full time step. This reduces the number of applications of :math:`H_0` from :math:`2n_T` to
-  :math:`n_T+1` for :math:`n_T` Trotter steps.
-  `(#10612) <https://github.com/PennyLaneAI/pennylane/pull/10612>`__
 
 * Added ``pennylane.core.get_op_class_by_name``
   to retrieve built-in and user-defined ``Operator2`` classes by name. Operator classes are

@@ -186,8 +186,8 @@ class TrotterVibronic(Operator2):
 
             .. decomposition-rule:: vibronic_trotter_steps
                 :image: /_static/decomposition_thumbnails/trotter_vibronic_phase_gradient.svg
-                :where: :math:`P = 2(F-1)r + r + 1` position-fragment visits, of which
-                    :math:`D = 2(F-1)r` require an electronic diagonalization,
+                :where: :math:`D = 2(F-1)r` position-fragment visits with an electronic
+                    diagonalization, :math:`P = D + r + 1` position-fragment visits in total,
                     :math:`K = M(M-1)/2` mode pairs, and :math:`[b > 1]` is 1 if :math:`b > 1`
                     and 0 otherwise. All counts are upper bounds: terms with zero coefficients
                     are skipped, and the :class:`~.CNOT` count also depends on each fragment's
@@ -315,11 +315,7 @@ class TrotterVibronic(Operator2):
         so each position fragment is visited twice per step at :math:`\tau = \Delta t/2` and the
         kinetic fragment once at :math:`\Delta t`. Each step starts and ends with
         :math:`e^{-i H_0 \Delta t/2}`, so these factors of consecutive steps are merged into
-        :math:`e^{-i H_0 \Delta t}`. Fragment 0 is thus visited :math:`n_T + 1` times instead
-        of :math:`2n_T` times, at :math:`\tau = \Delta t/2` for the first and last visit and at
-        :math:`\tau = \Delta t` in between. See the demo's `assembling the Trotter step
-        <https://pennylane.ai/demos/simulating_vibronic_dynamics#assembling-the-trotter-step>`__
-        section for the fragment loop this unrolls into.
+        :math:`e^{-i H_0 \Delta t}`.
 
         **2. Phase-gradient arithmetic.**
         Each fragment is diagonal, so evolving it reduces to imprinting a phase per basis state
