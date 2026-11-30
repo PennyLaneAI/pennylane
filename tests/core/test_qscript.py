@@ -42,7 +42,6 @@ def test_adjoint_deprecated():
         qs.adjoint()
 
 
-# pylint: disable=too-few-public-methods
 class Op2(Operator2):
     """A simple ``Operator2`` subclass for testing."""
 
@@ -190,12 +189,12 @@ class TestUpdate:
 
     def test_update_circuit_info_wires(self):
         """Test that on construction wires and num_wires are set."""
-        prep = [qp.BasisState([1, 1], wires=(-1, -2))]
+        prep = [qp.BasisState([1, 1], wires=(1, 2))]
         ops = [qp.S(0), qp.T(9), qp.S(0)]
         measurement = [qp.probs(wires=(9))]  # pylint: disable=superfluous-parens
 
         qs = QuantumScript(prep + ops, measurement)
-        assert qs.wires == qp.wires.Wires([-1, -2, 0, 9])
+        assert qs.wires == qp.wires.Wires([1, 2, 0, 9])
         assert qs.num_wires == 4
 
     @pytest.mark.parametrize("sample_ms", sample_measurements)
@@ -1230,7 +1229,6 @@ class TestFromQueue:
     def test_from_queue_child_class_preserved(self):
         """Test that a child of QuantumScript gets its own type when calling from_queue."""
 
-        # pylint: disable=too-few-public-methods
         class MyScript(QuantumScript):
             pass
 
@@ -1243,7 +1241,6 @@ class TestFromQueue:
     def test_from_queue_child_with_different_init_fails(self):
         """Test that if a child class overrides init to take different arguments, from_queue will fail."""
 
-        # pylint: disable=too-few-public-methods
         class ScriptWithNewInit(QuantumScript):
             """An arbitrary class that has a different constructor from QuantumScript."""
 
