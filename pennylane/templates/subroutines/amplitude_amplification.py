@@ -21,7 +21,6 @@ This submodule contains the template for Amplitude Amplification.
 
 import copy
 
-
 from pennylane.core.operator import Operation
 from pennylane.core.queuing import QueuingManager
 from pennylane.wires import WireError, Wires

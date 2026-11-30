@@ -15,7 +15,6 @@
 This module contains the fast fermionic Fourier transform. Implemented based on the arXiv paper
 by Andrew J. Ferris: https://arxiv.org/pdf/1310.7605."""
 
-
 from pennylane import math
 from pennylane.core.operator import Operator
 from pennylane.wires import WiresLike

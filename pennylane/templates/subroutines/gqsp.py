@@ -170,5 +170,3 @@ class GQSP(Operator2):
         if isinstance(angles, (list, tuple)):
             angles = math.stack(angles)
         super().__init__(unitary, angles, control, work_wires, work_wire_type, shift)
-
-

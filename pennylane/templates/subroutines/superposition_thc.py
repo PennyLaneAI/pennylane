@@ -14,7 +14,6 @@
 """Contains the SuperpositionTHC template, used as a subroutine in tensor
 hypercontraction (THC) qubitization."""
 
-
 from pennylane import math
 from pennylane.core.operator import Operator2
 from pennylane.typing import Wire
@@ -211,5 +210,3 @@ class SuperpositionTHC(Operator2):
     def wires(self):
         """All wires involved in the operation."""
         return self.mu_wires + self.nu_wires + self.work_wires
-
-

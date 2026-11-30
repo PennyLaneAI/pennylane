@@ -15,7 +15,6 @@
 Contains the Adder template.
 """
 
-
 from pennylane.core.operator import Operator2
 from pennylane.typing import Wire
 from pennylane.wires import (

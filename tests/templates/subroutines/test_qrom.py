@@ -27,16 +27,16 @@ import pennylane as qp
 from pennylane import numpy as np
 from pennylane.capture.primitives import for_loop_prim
 from pennylane.core.operator import abstractify
-from pennylane.ops.mid_measure.pauli_measure import PauliMeasure
-from pennylane.templates.subroutines.arithmetic import TemporaryAND
 from pennylane.decomposition_rules.templates.subroutines.qrom import (
     _count_tempAND_in_measurement_qrom,
     _measurement_qrom_inner,
-    qrom_measurement,
     _qrom_measurement_condition,
     _qrom_measurement_resources,
+    qrom_measurement,
     qrom_unary_iteration,
 )
+from pennylane.ops.mid_measure.pauli_measure import PauliMeasure
+from pennylane.templates.subroutines.arithmetic import TemporaryAND
 from pennylane.testing import assert_decomposable, extract_all_primitives
 from pennylane.typing import Bool, Wire
 

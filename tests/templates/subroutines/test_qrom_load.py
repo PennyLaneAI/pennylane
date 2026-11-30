@@ -36,15 +36,15 @@ from pennylane.decomposition_rules.templates.subroutines.qrom import (
     qrom_unary_iteration,
 )
 from pennylane.decomposition_rules.templates.subroutines.qrom_load import (
-    adjoint_qrom_load_measurement,
     _adjoint_qrom_load_one_hot_size,
     _calculate_select_swap_sizes,
-    qrom_load_to_qrom,
-    qrom_load_select_swap,
-    select_swap_measure_garbage,
     _select_swap_sizes,
     _select_swap_table,
     _swap_ops,
+    adjoint_qrom_load_measurement,
+    qrom_load_select_swap,
+    qrom_load_to_qrom,
+    select_swap_measure_garbage,
 )
 from pennylane.testing import assert_decomposable
 from pennylane.testing.decompositions import _assert_counts_match

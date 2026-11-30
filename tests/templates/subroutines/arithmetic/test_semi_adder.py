@@ -23,18 +23,18 @@ import pytest
 import pennylane as qp
 from pennylane import numpy as np
 from pennylane.core.operator import abstractify
-from pennylane.ops import CNOT, adjoint
-from pennylane.decomposition_rules.templates.subroutines.arithmetic.semi_adder import _effective_skip_input_pos
 from pennylane.decomposition_rules.templates.subroutines.arithmetic.semi_adder import (
-    controlled_semi_adder_ppm,
     _controlled_semi_adder_ppm_condition,
     _controlled_semi_adder_ppm_work_wires,
+    _effective_skip_input_pos,
+    _semi_adder_ppm_work_wires,
+    _semi_adder_standard_resources,
+    controlled_semi_adder_ppm,
     controlled_semi_adder_standard,
     semi_adder_ppm,
-    _semi_adder_ppm_work_wires,
     semi_adder_standard,
-    _semi_adder_standard_resources,
 )
+from pennylane.ops import CNOT, adjoint
 from pennylane.templates.subroutines.arithmetic.temporary_and import TemporaryAND
 from pennylane.testing import assert_decomposable, assert_valid_decomp_rule
 from pennylane.typing import Wire

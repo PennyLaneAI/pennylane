@@ -15,7 +15,6 @@ r"""
 Contains the ``AngleEmbedding`` template.
 """
 
-
 from pennylane import math
 from pennylane.core.operator import Operation
 from pennylane.ops import RX, RY, RZ

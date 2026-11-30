@@ -15,7 +15,6 @@
 This module contains the template for the Fast Approximate BLock Encoding (FABLE) technique.
 """
 
-
 import warnings
 
 import numpy as np

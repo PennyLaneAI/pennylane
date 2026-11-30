@@ -13,7 +13,6 @@
 # limitations under the License.
 """Contains the ``PREPARE`` template for tensor hypercontraction (THC) qubitization."""
 
-
 import numpy as np
 
 from pennylane.core.operator import Operator2

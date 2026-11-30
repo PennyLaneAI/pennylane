@@ -15,7 +15,6 @@
 Contains the SignedOutMultiplier template.
 """
 
-
 from pennylane.core.operator import Operator2
 from pennylane.typing import Wire
 from pennylane.wires import (
@@ -357,5 +356,3 @@ class SignedOutMultiplier(Operator2):
     def wires(self):
         """All wires involved in the operation."""
         return self.x_wires + self.y_wires + self.output_wires + self.work_wires
-
-

@@ -505,7 +505,6 @@ def _select_swap_sizes(bitstrings, control_wires, target_wires, work_wires):
     )
 
 
-
 def _swap_permutations(depth):
     """For each value ``l`` of the SWAP control wires, the permutation ``perms[l]`` of a column of
     ``depth`` bitstrings applied by the SWAP network of ``_swap_ops``, which moves bitstring

@@ -15,7 +15,6 @@ r"""
 Contains the Superposition template.
 """
 
-
 import pennylane as qp
 from pennylane.core.operator import Operation
 from pennylane.wires import concatenate_wires

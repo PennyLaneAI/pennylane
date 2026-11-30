@@ -150,5 +150,3 @@ class IQP(Operator2):
                 layers.append(rx_mat)
 
         return reduce(math.matmul, layers[::-1])
-
-

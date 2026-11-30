@@ -22,12 +22,12 @@ from pennylane.allocation import allocate
 from pennylane.decomposition import add_decomps, register_condition, register_resources
 from pennylane.decomposition.resources import resolve_work_wire_type
 from pennylane.decomposition_rules.op_math.controlled2 import flip_zero_control
-from pennylane.ops import CNOT, PPR_8, GlobalPhase, X, Z, adjoint, cond, ctrl, pauli_measure
-from pennylane.ops.mid_measure.pauli_measure import PauliMeasure
-from pennylane.templates.subroutines.arithmetic.semi_adder import SemiAdder
 from pennylane.decomposition_rules.templates.subroutines.arithmetic.temporary_and import (
     temporary_and_to_ppr,
 )
+from pennylane.ops import CNOT, PPR_8, GlobalPhase, X, Z, adjoint, cond, ctrl, pauli_measure
+from pennylane.ops.mid_measure.pauli_measure import PauliMeasure
+from pennylane.templates.subroutines.arithmetic.semi_adder import SemiAdder
 from pennylane.templates.subroutines.arithmetic.temporary_and import TemporaryAND
 from pennylane.typing import Float, Wire
 from pennylane.wires import Wires
@@ -60,6 +60,7 @@ def _ctrl_right_block(wires, **ctrl_kwargs):
     CNOT([ck, tk])
     CNOT([ck, ik])
 
+
 def _effective_skip_input_pos(num_x_wires, num_y_wires, skip_input_pos):
     if skip_input_pos is None:
         skip_input_pos = []
@@ -72,6 +73,7 @@ def _effective_skip_input_pos(num_x_wires, num_y_wires, skip_input_pos):
         else:
             used_x += 1
     return set(new_skip_input_pos)
+
 
 def _right_block(wires: list):
     """Right full adder unit. Wires are input carry, input bit, target bit and output carry."""
@@ -302,6 +304,7 @@ def _ppm_z_controlled_pauli(control_wires, target_wires, aux, target_basis="Z", 
     cond(m1 != m3, flip_target)()
     cond((m2 == 1) & (m1 != m3), GlobalPhase)(pi)
 
+
 def _ppm_left_block(wires):
     """Wires are input carry, input bit, target bit, output carry, shared auxiliary qubit."""
     ck, ik, tk, out, aux = wires
@@ -331,6 +334,7 @@ def _ppm_left_block(wires):
     cond((m1 != m3) != (m4 != m6), X)(tk)
     cond((m5 == 1) & (m4 != m6), GlobalPhase)(pi)
 
+
 def _ppm_last_block(wires):
     """Update the last sum bit with a single parity-controlled X, then reset the auxiliary."""
     ck, ik, tk, aux = wires
@@ -341,6 +345,7 @@ def _ppm_last_block(wires):
     # Only one gadget ran, so the auxiliary qubit is left in |+>: reset it to |0>.
     outcome = pauli_measure("Z", wires=[aux])
     cond(outcome == 1, X)(aux)
+
 
 def _ppm_right_block(wires):
     """Wires are input carry, input bit, target bit, output carry."""
@@ -359,6 +364,7 @@ def _ppm_right_block(wires):
 
     readout = pauli_measure("X", wires=[out])
     cond(readout == 1, correct, clean)()
+
 
 def _ppm_ladder(x_wires, y_wires, work_wires):
     """The left/last/right block sequence of the PPM decomposition of ``SemiAdder``."""
@@ -384,13 +390,16 @@ def _ppm_ladder(x_wires, y_wires, work_wires):
     for i in reversed(range(num_y_wires - 1)):
         _ppm_right_block([carries[i], x_wires[i], y_wires[i], carries[i + 1]])
 
+
 def _semi_adder_ppm_work_wires(y_wires=None, work_wires=(), **_):
     """The carries, the shared auxiliary qubit and one wire held at |0>."""
     return {"zeroed": max(len(y_wires) + 1 - len(work_wires), 0)}
 
+
 def _semi_adder_ppm_condition(*_, **__):
     """Measurements inside conditional branches require capture or an active compiler."""
     return capture.enabled() or compiler.active()
+
 
 def _semi_adder_ppm_resources(y_wires=None, **_):
     """Upper bounds with every right block taking its correction branch."""
@@ -433,6 +442,7 @@ def semi_adder_ppm(x_wires, y_wires, work_wires=None):
     num_missing = max(len(y_wires) + 1 - len(work_wires), 0)
     with allocate(num_missing, restored=True) as new_wires:
         _ppm_ladder(x_wires, y_wires, work_wires + list(new_wires))
+
 
 add_decomps(SemiAdder, semi_adder_standard, semi_adder_ppm)
 
@@ -578,6 +588,7 @@ def _ppm_controlled_left_block(wires, zeroed=True):
     PPR_8(1, "ZZY", [ik, tk, out])
     _ppm_z_controlled_pauli([ck], [out], aux, target_basis="X", zeroed=zeroed)
 
+
 def _ppm_controlled_erase_carry(wires):
     """Erase the output carry, preserving the input carry, input bit and target bit."""
     ck, ik, tk, out = wires
@@ -594,6 +605,7 @@ def _ppm_controlled_erase_carry(wires):
     readout = pauli_measure("X", [out])
     cond(readout == 1, correct, clean)()
 
+
 def _ppm_erase_and(control, target_wires, out):
     """Erase a temporary AND of a control and a Z parity, restoring its target to zero."""
 
@@ -608,6 +620,7 @@ def _ppm_erase_and(control, target_wires, out):
     readout = pauli_measure("X", [out])
     cond(readout == 1, correct, clean)()
 
+
 def _ppm_controlled_sum(control, wires, zeroed=True):
     """Add ``control & (carry ^ input)`` using a temporary AND of the two parities."""
     ck, ik, tk, out, aux = wires
@@ -617,6 +630,7 @@ def _ppm_controlled_sum(control, wires, zeroed=True):
     PPR_8(1, "ZZZY", [control, ck, ik, out])
     _ppm_z_controlled_pauli([out], [tk], aux, target_basis="X", zeroed=zeroed)
     _ppm_erase_and(control, [ck, ik], out)
+
 
 def _ppm_controlled_ladder(base, control, work_wires):
     """Compute carries, update the top bit and erase carries before each lower update."""
@@ -643,9 +657,11 @@ def _ppm_controlled_ladder(base, control, work_wires):
     outcome = pauli_measure("Z", [aux])
     cond(outcome == 1, X)(aux)
 
+
 def _controlled_semi_adder_ppm_condition(base, control_wires, **_):
     """The PPM rule requires capture or an active compiler and at least one control."""
     return len(control_wires) > 0 and _semi_adder_ppm_condition(base.x_wires, base.y_wires)
+
 
 def _controlled_semi_adder_ppm_work_wires(
     base, control_wires, *_, work_wires=None, work_wire_type="borrowed", **__
@@ -655,6 +671,7 @@ def _controlled_semi_adder_ppm_work_wires(
     if work_wire_type == "zeroed" and work_wires is not None:
         num_available += len(work_wires)
     return {"zeroed": max(len(base.y_wires) + len(control_wires) + 1 - num_available, 0)}
+
 
 def _controlled_semi_adder_ppm_resources(base, control_wires, *_, **__):
     """Upper bounds with every measurement-based uncomputation taking its correction."""
@@ -687,10 +704,7 @@ def _controlled_semi_adder_ppm_resources(base, control_wires, *_, **__):
     work_wires=_controlled_semi_adder_ppm_work_wires,
     exact=False,
 )
-
-def controlled_semi_adder_ppm(
-    base, control_wires, work_wires=None, work_wire_type="borrowed", **_
-):
+def controlled_semi_adder_ppm(base, control_wires, work_wires=None, work_wire_type="borrowed", **_):
     """Gidney's Fig. 4 in PPRs and PPMs, with a TemporaryAND ladder for multiple controls.
 
     For three output bits, with bit 0 least significant, the block order is::
@@ -728,6 +742,7 @@ def controlled_semi_adder_ppm(
 
         for i in reversed(range(num_controls - 1)):
             _ppm_erase_and(control_chain[i], [control_wires[i + 1]], control_chain[i + 1])
+
 
 add_decomps(
     "C(SemiAdder)",

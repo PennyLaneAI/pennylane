@@ -13,7 +13,6 @@
 # limitations under the License.
 """Contains the ``TrotterCDF`` template for Compressed Double Factorization Hamiltonians."""
 
-
 from pennylane.core.operator import Operator2
 from pennylane.numeric_hamiltonians import CDFHamiltonian
 from pennylane.typing import (

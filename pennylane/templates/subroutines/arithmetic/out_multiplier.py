@@ -15,7 +15,6 @@
 Contains the OutMultiplier template.
 """
 
-
 from pennylane.core.operator import Operator2
 from pennylane.typing import Wire
 from pennylane.wires import (
@@ -322,7 +321,6 @@ class OutMultiplier(Operator2):
     def wires(self):
         """All wires involved in the operation."""
         return self.x_wires + self.y_wires + self.output_wires + self.work_wires
-
 
     # Note that dividing by two does not have to happen explicitly, because the registers are
     # not explicit return values.

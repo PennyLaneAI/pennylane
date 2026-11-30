@@ -48,6 +48,7 @@ def _get_fixed_point_angles(iters, p_min):
     betas = [-alphas[-j] for j in range(1, iters // 2 + 1)]
     return alphas[: iters // 2], betas[: iters // 2]
 
+
 def _amplitude_amplification_standard_resources(fixed_point, O, iters, num_reflection_wires, U):
     resources = {}
 

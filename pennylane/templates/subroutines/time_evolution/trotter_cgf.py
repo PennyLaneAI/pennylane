@@ -13,7 +13,6 @@
 # limitations under the License.
 """Contains the ``TrotterCGF`` template for Christiansen Greedy Fragmentation Hamiltonians."""
 
-
 from pennylane.core.operator import Operator2
 from pennylane.numeric_hamiltonians import CGFHamiltonian
 from pennylane.typing import (

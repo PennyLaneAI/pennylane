@@ -791,5 +791,3 @@ class PartialUnaryStatePreparation(Operator2):
         work_wires = () if work_wires is None else work_wires
         validate_no_wire_overlaps({"wires": wires, "work_wires": work_wires})
         super().__init__(coefficients, wires, indices, work_wires)
-
-

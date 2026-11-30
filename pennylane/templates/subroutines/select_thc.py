@@ -13,7 +13,6 @@
 # limitations under the License.
 """Contains the template for the tensor hypercontraction ``SELECT`` oracle."""
 
-
 import numpy as np
 
 from pennylane import math

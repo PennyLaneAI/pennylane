@@ -552,9 +552,13 @@ class TestDecomposition:
 
     def test_controlled_multix_ladder_with_supplied_work_wires(self, mocker):
         """When enough zeroed work wires are supplied, the ladder decomp does not allocate."""
-        from pennylane.decomposition_rules.templates.subroutines.multix import controlled_multix_ladder_standard
+        from pennylane.decomposition_rules.templates.subroutines.multix import (
+            controlled_multix_ladder_standard,
+        )
 
-        fanout = mocker.patch("pennylane.decomposition_rules.templates.subroutines.multix._multix_ladder_fanout")
+        fanout = mocker.patch(
+            "pennylane.decomposition_rules.templates.subroutines.multix._multix_ladder_fanout"
+        )
         base = qp.MultiX([1, 0, 1], wires=[3, 4, 5])
         controlled_multix_ladder_standard(
             base=base,

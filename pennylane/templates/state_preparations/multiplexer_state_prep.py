@@ -119,5 +119,3 @@ class MultiplexerStatePreparation(Operator2):
             state_vector = state_type[state_vector.shape]
 
         super().__init__(state_vector, wires=wires)
-
-

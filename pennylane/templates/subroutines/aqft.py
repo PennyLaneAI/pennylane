@@ -17,7 +17,6 @@ This submodule contains the template for AQFT.
 
 import warnings
 
-
 from pennylane.core.operator import Operator2
 from pennylane.typing import Wire
 from pennylane.wires import Wires, WiresLike

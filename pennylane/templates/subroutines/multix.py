@@ -13,7 +13,6 @@
 # limitations under the License.
 """Contains the MultiX template."""
 
-
 import numpy as np
 from scipy import sparse
 

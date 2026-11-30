@@ -23,7 +23,6 @@ from pennylane.numeric_hamiltonians import VibronicHamiltonian
 from pennylane.typing import AbstractArray, AbstractWires, Float, Wire
 from pennylane.wires import Wires, WiresLike
 
-
 _BRANCH_TERMS = ("constant", "linear", "quadratic", "bilinear", "kinetic")
 
 

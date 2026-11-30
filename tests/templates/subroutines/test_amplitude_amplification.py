@@ -19,7 +19,9 @@ import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane.decomposition_rules.templates.subroutines.amplitude_amplification import _get_fixed_point_angles
+from pennylane.decomposition_rules.templates.subroutines.amplitude_amplification import (
+    _get_fixed_point_angles,
+)
 from pennylane.testing import assert_decomposable
 
 

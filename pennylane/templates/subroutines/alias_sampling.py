@@ -13,7 +13,6 @@
 # limitations under the License.
 """Uniform state preparation and coherent alias sampling templates."""
 
-
 import numpy as np
 
 from pennylane.core.operator import Operator2
@@ -316,5 +315,3 @@ class AliasSampling(Operator2):
         )
 
         super().__init__(probs, mu, target_wires, temp_wires, work_wires)
-
-

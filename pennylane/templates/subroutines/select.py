@@ -15,7 +15,6 @@
 Contains the Select template.
 """
 
-
 from pennylane import math
 from pennylane.core.operator import Operator, Operator2
 from pennylane.typing import Wire

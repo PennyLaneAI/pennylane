@@ -17,7 +17,6 @@ Contains the Permute template.
 
 import copy
 
-
 from pennylane.core.operator import Operation
 from pennylane.ops import SWAP
 from pennylane.wires import Wires

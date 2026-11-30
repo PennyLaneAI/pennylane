@@ -15,7 +15,6 @@
 This module contains the template for performing basis transformation defined by a set of fermionic ladder operators.
 """
 
-
 from pennylane import math
 from pennylane.core.operator import Operator2
 from pennylane.typing import Wire
@@ -306,5 +305,3 @@ class BasisRotation(Operator2):
             raise ValueError(f"This template requires at least two wires, got {len(wires)}")
 
         super().__init__(unitary_matrix, wires=wires)
-
-
