@@ -32,6 +32,22 @@ from pennylane.templates.subroutines.reflection import Reflection
 from pennylane.typing import Wire
 
 
+def _get_fixed_point_angles(iters, p_min):
+    """
+    Returns the angles needed for the fixed-point amplitude amplification algorithm.
+    The angles are computed using equation (11) of `arXiv:1409.3305v2 <https://arxiv.org/abs/1409.3305>`__.
+    """
+
+    delta = np.sqrt(1 - p_min)
+    gamma = np.cos(np.arccos(1 / delta, dtype=np.complex128) / iters, dtype=np.complex128) ** -1
+
+    alphas = [
+        np.real(2 * np.arctan(1 / (np.tan(2 * np.pi * j / iters) * np.sqrt(1 - gamma**2))))
+        for j in range(1, iters // 2 + 1)
+    ]
+    betas = [-alphas[-j] for j in range(1, iters // 2 + 1)]
+    return alphas[: iters // 2], betas[: iters // 2]
+
 def _amplitude_amplification_standard_resources(fixed_point, O, iters, num_reflection_wires, U):
     resources = {}
 
@@ -69,30 +85,20 @@ def amplitude_amplification_standard(
     *_, U, O, iters, fixed_point, work_wire, p_min, reflection_wires, **__
 ):
     """Decompose ``AmplitudeAmplification`` using the ``reflection_iterations`` strategy."""
-    delta = np.sqrt(1 - p_min)
-    gamma = np.cos(np.arccos(1 / delta, dtype=np.complex128) / iters, dtype=np.complex128) ** -1
-
     if fixed_point:
-
-        def alpha(it):
-            return np.real(
-                2 * np.arctan(1 / (np.tan(2 * np.pi * it / iters) * np.sqrt(1 - gamma**2)))
-            )
-
-        def beta(it):
-            return -alpha(iters // 2 + 1 - it)
+        alphas, betas = _get_fixed_point_angles(iters, p_min)
 
         @for_loop(1, iters // 2 + 1)
         def half_iter_loop(it):
             Hadamard(wires=work_wire)
             ctrl(O, control=work_wire)
             Hadamard(wires=work_wire)
-            PhaseShift(beta(it), wires=work_wire)
+            PhaseShift(betas[it - 1], wires=work_wire)
             Hadamard(wires=work_wire)
             ctrl(O, control=work_wire)
             Hadamard(wires=work_wire)
 
-            Reflection(U, -alpha(it), reflection_wires=reflection_wires)
+            Reflection(U, -alphas[it - 1], reflection_wires=reflection_wires)
 
         half_iter_loop()  # pylint: disable=no-value-for-parameter
     else:

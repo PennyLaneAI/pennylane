@@ -24,14 +24,7 @@ from pennylane.decomposition.resources import resolve_work_wire_type
 from pennylane.decomposition_rules.op_math.controlled2 import flip_zero_control
 from pennylane.ops import CNOT, PPR_8, GlobalPhase, X, Z, adjoint, cond, ctrl, pauli_measure
 from pennylane.ops.mid_measure.pauli_measure import PauliMeasure
-from pennylane.templates.subroutines.arithmetic.semi_adder import (
-    SemiAdder,
-    _ctrl_right_block,
-    _ctrl_right_block_zeroed,
-    _effective_skip_input_pos,
-    _left_block,
-    _left_block_zeroed,
-)
+from pennylane.templates.subroutines.arithmetic.semi_adder import SemiAdder
 from pennylane.decomposition_rules.templates.subroutines.arithmetic.temporary_and import (
     temporary_and_to_ppr,
 )
@@ -39,6 +32,46 @@ from pennylane.templates.subroutines.arithmetic.temporary_and import TemporaryAN
 from pennylane.typing import Float, Wire
 from pennylane.wires import Wires
 
+
+def _left_block(wires: list):
+    """Left full adder unit. Wires are input carry, input bit, target bit and output carry."""
+    ck, ik, tk, aux = wires
+    CNOT([ck, ik])
+    CNOT([ck, tk])
+    TemporaryAND([ik, tk, aux])
+    CNOT([ck, aux])
+
+
+_left_block_zeroed = TemporaryAND
+"""Left half adder unit. Wires are input carry, target bit and output carry."""
+
+
+def _ctrl_right_block_zeroed(wires, **ctrl_kwargs):
+    ck, tk, aux = wires
+    adjoint(TemporaryAND([ck, tk, aux]))
+    ctrl(CNOT(wires=[ck, tk]), **ctrl_kwargs)
+
+
+def _ctrl_right_block(wires, **ctrl_kwargs):
+    ck, ik, tk, aux = wires
+    CNOT([ck, aux])
+    adjoint(TemporaryAND([ik, tk, aux]))
+    ctrl(CNOT(wires=[ik, tk]), **ctrl_kwargs)
+    CNOT([ck, tk])
+    CNOT([ck, ik])
+
+def _effective_skip_input_pos(num_x_wires, num_y_wires, skip_input_pos):
+    if skip_input_pos is None:
+        skip_input_pos = []
+    assert 0 not in skip_input_pos
+    used_x = 0
+    new_skip_input_pos = []
+    for i in range(num_y_wires):
+        if i in skip_input_pos or used_x >= num_x_wires:
+            new_skip_input_pos.append(i)
+        else:
+            used_x += 1
+    return set(new_skip_input_pos)
 
 def _right_block(wires: list):
     """Right full adder unit. Wires are input carry, input bit, target bit and output carry."""
@@ -455,9 +488,10 @@ def _controlled_semi_adder_standard_resources(  # pylint: disable=unused-argumen
     # and 3 * (crossover - 1) CNOTs
     # _controlled_right_ladder uses (num_y_wires - 1) TemporaryANDs, (num_y_wires - 1) controlled
     # CNOTs, and 3 * (crossover - 1) CNOTs.
-    # There are 1 + int(num_x_wires>=num_y_wires) additional ctrl-CNOTs in the main function
-    num_cnots = 6 * (crossover - 1)
-    num_ctrl_cnots = num_y_wires + int(num_x_wires >= num_y_wires)
+    # There is 1 additional ctrl-CNOT in the main function, and 2 * int(num_x_wires>=num_y_wires)
+    # additional CNOTs computing the parity of the last carry and the MSB of x.
+    num_cnots = 6 * (crossover - 1) + 2 * int(num_x_wires >= num_y_wires)
+    num_ctrl_cnots = num_y_wires
     return {
         TemporaryAND: num_y_wires - 1,
         adjoint(TemporaryAND(Wire[3])): num_y_wires - 1,
@@ -529,9 +563,8 @@ def controlled_semi_adder_standard(  # pylint: disable=too-many-arguments
             x_wires, y_wires, work_wires, carry_flip=carry_flip, skip_input_pos=skip_input_pos
         )
 
-        ctrl(CNOT([work_wires[-1], y_wires[-1]]), **ctrl_kwargs)
-        if num_x_wires >= num_y_wires:
-            ctrl(CNOT([x_wires[-1], y_wires[-1]]), **ctrl_kwargs)
+        x_msb = x_wires[-1] if num_x_wires >= num_y_wires else None
+        _ctrl_middle_cnots(work_wires[-1], x_msb, y_wires[-1], **ctrl_kwargs)
 
         _controlled_right_ladder(x_wires, y_wires, work_wires, carry_flip=carry_flip, **ctrl_kwargs)
 
@@ -701,3 +734,103 @@ add_decomps(
     flip_zero_control(controlled_semi_adder_standard, name="controlled_carry_ladder"),
     flip_zero_control(controlled_semi_adder_ppm),
 )
+
+
+def _ctrl_middle_cnots(carry, x_msb, target, **ctrl_kwargs):
+    """Controlled addition of the carry and, if given, of ``x_msb`` onto ``target``. Instead of
+    two ctrl-CNOTs, the parity of both is computed onto ``carry`` with a CNOT, added with
+    one ctrl-CNOT, and uncomputed with another CNOT."""
+    if x_msb is not None:
+        CNOT([x_msb, carry])
+    ctrl(CNOT([carry, target]), **ctrl_kwargs)
+    if x_msb is not None:
+        CNOT([x_msb, carry])
+
+
+def _self_ctrl_one_sparse_add_resources(
+    num_x_wires, num_y_wires, num_work_wires, first_and_is_output_copy=False
+):
+    """Resources for _self_ctrl_one_sparse_add below."""
+    if num_y_wires == 1:
+        return {CNOT: 1}
+
+    skip_input_pos = _effective_skip_input_pos(num_x_wires, num_y_wires, skip_input_pos=[1])
+    num_elbows = num_y_wires - 1 - int(first_and_is_output_copy)
+    num_blocks = num_y_wires - 2
+    second_middle_cnot = int(num_y_wires - 1 not in skip_input_pos)
+    num_zeroed_blocks = len(skip_input_pos) - (1 - second_middle_cnot)
+    # each _left_block uses 3 CNOTs, each _left_block_zeroed none
+    # each _ctrl_right_block uses 3 CNOTs, each _right_block_zeroed none
+    # each _ctrl_right_block or _ctrl_right_block_zeroed uses 1 ctrl(CNOT)
+    # the remaining construction uses 1 + 2 * second_middle_cnot CNOTs and 1 ctrl(CNOT)
+    ccnot_rep = ctrl(
+        CNOT(Wire[2]),
+        Wire[1],
+        work_wires=Wire[num_work_wires - (num_y_wires - 1)],
+        work_wire_type="zeroed",
+    )
+    return {
+        TemporaryAND: num_elbows,
+        adjoint(TemporaryAND(Wire[3])): num_elbows,
+        CNOT: 6 * (num_blocks - num_zeroed_blocks)
+        + 1
+        + 2 * second_middle_cnot
+        + 2 * int(first_and_is_output_copy),
+        ccnot_rep: num_blocks + 1,
+    }
+
+
+def _self_ctrl_one_sparse_add(x_wires, y_wires, work_wires, first_and_is_output_copy=False):
+    """Specialized arithmetic unit: Addition controlled on the first qubit of the first addend,
+    with a classically fixed bit in state |0> injected into first addend register at the position
+    of the 2's bit. All other input bits are shifted in position.
+
+    Effectively, we are adding :math:`x_0 * (x_{n-1} x_{n-2} ... x_1 0 x_0)_2` to ``y_wires``.
+    """
+    num_y_wires = len(y_wires)
+    if num_y_wires == 1:
+        CNOT([x_wires[0], y_wires[0]])
+        return
+
+    # Set up control structure for controlled ops within decomposition
+    ctrl_kwargs = {
+        "control": x_wires[:1],
+        "control_values": [1],
+        "work_wires": work_wires[num_y_wires - 1 :],  # Pass only additional work qubits
+        "work_wire_type": "zeroed",
+    }
+
+    num_x_wires = len(x_wires)
+    # We use static zeroed=[1] for this subroutine
+    skip_input_pos = _effective_skip_input_pos(num_x_wires, num_y_wires, skip_input_pos=[1])
+    work_wires = work_wires[: num_y_wires - 1]
+
+    if first_and_is_output_copy:
+        CNOT([y_wires[0], work_wires[0]])
+    else:
+        TemporaryAND([x_wires[0], y_wires[0], work_wires[0]])
+    x_pos = 1
+    for i in range(1, num_y_wires - 1):
+        if i in skip_input_pos:
+            _left_block_zeroed([work_wires[i - 1], y_wires[i], work_wires[i]])
+        else:
+            _left_block([work_wires[i - 1], x_wires[x_pos], y_wires[i], work_wires[i]])
+            x_pos += 1
+
+    x_msb = x_wires[x_pos] if num_y_wires - 1 not in skip_input_pos else None
+    _ctrl_middle_cnots(work_wires[-1], x_msb, y_wires[-1], **ctrl_kwargs)
+
+    x_pos -= 1
+    for i in range(num_y_wires - 2, 0, -1):
+        if i in skip_input_pos:
+            _ctrl_right_block_zeroed([work_wires[i - 1], y_wires[i], work_wires[i]], **ctrl_kwargs)
+        else:
+            _wires = [work_wires[i - 1], x_wires[x_pos], y_wires[i], work_wires[i]]
+            _ctrl_right_block(_wires, **ctrl_kwargs)
+            x_pos -= 1
+
+    if first_and_is_output_copy:
+        CNOT([y_wires[0], work_wires[0]])
+    else:
+        adjoint(TemporaryAND([x_wires[0], y_wires[0], work_wires[0]]))
+    CNOT([x_wires[0], y_wires[0]])

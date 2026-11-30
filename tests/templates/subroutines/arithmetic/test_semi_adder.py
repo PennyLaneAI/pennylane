@@ -24,7 +24,7 @@ import pennylane as qp
 from pennylane import numpy as np
 from pennylane.core.operator import abstractify
 from pennylane.ops import CNOT, adjoint
-from pennylane.templates.subroutines.arithmetic.semi_adder import _effective_skip_input_pos
+from pennylane.decomposition_rules.templates.subroutines.arithmetic.semi_adder import _effective_skip_input_pos
 from pennylane.decomposition_rules.templates.subroutines.arithmetic.semi_adder import (
     controlled_semi_adder_ppm,
     _controlled_semi_adder_ppm_condition,

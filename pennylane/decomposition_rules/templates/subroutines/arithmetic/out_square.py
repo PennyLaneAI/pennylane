@@ -23,16 +23,14 @@ from pennylane.decomposition_rules.templates.subroutines.arithmetic.out_multipli
     _c_add_sub_resources,
 )
 from pennylane.decomposition_rules.templates.subroutines.arithmetic.semi_adder import (
+    _self_ctrl_one_sparse_add,
+    _self_ctrl_one_sparse_add_resources,
     _semi_adder_standard_resources,
     semi_adder_standard,
 )
 from pennylane.ops import CNOT
 from pennylane.templates.subroutines.arithmetic.out_square import OutSquare
-from pennylane.templates.subroutines.arithmetic.semi_adder import (
-    SemiAdder,
-    _self_ctrl_one_sparse_add,
-    _self_ctrl_one_sparse_add_resources,
-)
+from pennylane.templates.subroutines.arithmetic.semi_adder import SemiAdder
 from pennylane.templates.subroutines.arithmetic.temporary_and import TemporaryAND
 from pennylane.templates.subroutines.multix import MultiX
 from pennylane.typing import Bool, Wire

@@ -39,16 +39,14 @@ from pennylane.decomposition.resources import Resources
 from pennylane.exceptions import CaptureWarning
 from pennylane.numeric_hamiltonians import CDFHamiltonian
 from pennylane.decomposition_rules.templates.subroutines.time_evolution.trotter_cdf import (
+    _apply_system_basis_rotation,
     _apply_two_body_diagonal_with_work_wires,
     _cdf_resource_counts,
+    _energy_shift,
+    _merge_leaves,
     controlled_trotter_cdf_standard,
     trotter_cdf_multi_control,
     trotter_cdf_standard,
-)
-from pennylane.decomposition_rules.templates.subroutines.time_evolution.trotter_cgf import (
-    _apply_system_basis_rotation,
-    _energy_shift,
-    _merge_leaves,
 )
 from pennylane.testing import assert_decomposable
 from pennylane.typing import Float, Wire
