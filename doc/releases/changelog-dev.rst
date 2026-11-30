@@ -1012,6 +1012,8 @@ Improvements 🛠
 
 * :func:`~.from_qasm3` will now map wires to integers in the order they occur by default when
   no manual ``wire_map`` is provided. This prepares for the removal of support for string wires.
+  `(#10628) <https://github.com/PennyLaneAI/pennylane/pull/10628>`__
+  
 
 * :func:`~.grad` and :func:`~.jacobian` now use JAX to differentiate functions of JAX arrays
   outside of :func:`~.qjit`. For example, ``qp.grad(lambda x: x**2)(jax.numpy.array(2.0))``
