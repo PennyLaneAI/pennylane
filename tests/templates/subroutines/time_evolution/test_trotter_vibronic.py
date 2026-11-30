@@ -24,11 +24,7 @@ import pytest
 
 import pennylane as qp
 from pennylane.allocation import Allocate, Deallocate
-from pennylane.templates.subroutines import SemiAdder
-from pennylane.decomposition_rules.templates.subroutines import (
-    AQFT,
-    QROM,
-)
+from pennylane.templates.subroutines import AQFT, QROM, SemiAdder
 from pennylane.templates.subroutines.arithmetic import (
     OutMultiplier,
     SignedOutMultiplier,
