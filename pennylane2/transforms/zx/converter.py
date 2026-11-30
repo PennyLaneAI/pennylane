@@ -23,7 +23,6 @@ import pennylane2 as qp
 from pennylane2.core.operator import Operator
 from pennylane2.core.qscript import QuantumScript
 from pennylane2.decomposition import gate_sets
-from pennylane2.decomposition.decomposition_rule import null_decomp
 from pennylane2.exceptions import QuantumFunctionError
 from pennylane2.transforms import transform
 from pennylane2.wires import Wires
@@ -326,6 +325,9 @@ def to_zx(tape, expand_measurements=False):
     from packaging.version import Version
     from pyzx.circuit.gates import TargetMapper
     from pyzx.graph import Graph
+
+    # The rule package is initialized after transforms during PennyLane import.
+    from pennylane2.decomposition_rules import null_decomp
 
     _pyzx_010 = Version(pyzx.__version__) >= Version("0.10")
 

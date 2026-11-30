@@ -32,6 +32,20 @@ from pennylane2.core.operator import (
     StatePrepBase,
     StatePrepBase2,
 )
+from pennylane2.decomposition_rules.qubit.non_parametric_ops import _PPRBasis
+from pennylane2.decomposition_rules.qubit.parametric_ops_multi_qubit import (
+    _IsingXYBasis,
+    _IsingXYRotations,
+    _MultiRZLadder,
+    _PauliRotBasis,
+)
+from pennylane2.decomposition_rules.qubit.parametric_ops_single_qubit import _YToZBasis, _ZToYBasis
+from pennylane2.decomposition_rules.qubit.qchem_ops import (
+    _SingleExcitationBasis,
+    _SingleExcitationCRZBasis,
+    _SingleExcitationRotations,
+    _SingleExcitationRZRotations,
+)
 from pennylane2.drawer.label import LabelledOp
 from pennylane2.exceptions import DeviceError
 from pennylane2.ops.op_math import ChangeOpBasis
@@ -41,20 +55,6 @@ from pennylane2.ops.op_math.controlled2 import Controlled2, ControlledOp2
 from pennylane2.ops.op_math.pow import PowOperation
 from pennylane2.ops.op_math.pow2 import Pow2
 from pennylane2.ops.op_math.symbolicop2 import SymbolicOp2
-from pennylane2.ops.qubit.non_parametric_ops import _PPRBasis
-from pennylane2.ops.qubit.parametric_ops_multi_qubit import (
-    _IsingXYBasis,
-    _IsingXYRotations,
-    _MultiRZLadder,
-    _PauliRotBasis,
-)
-from pennylane2.ops.qubit.parametric_ops_single_qubit import _YToZBasis, _ZToYBasis
-from pennylane2.ops.qubit.qchem_ops import (
-    _SingleExcitationBasis,
-    _SingleExcitationCRZBasis,
-    _SingleExcitationRotations,
-    _SingleExcitationRZRotations,
-)
 from pennylane2.templates.subroutines.arithmetic.out_adder import _OutAdderTarget
 from pennylane2.templates.subroutines.arithmetic.out_multiplier import _OutMultiplierHadamards
 from pennylane2.templates.subroutines.arithmetic.phase_adder import _PhaseAdderBasis

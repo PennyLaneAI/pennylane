@@ -32,12 +32,12 @@ from scipy.linalg import expm, fractional_matrix_power
 
 import pennylane2 as qp
 from pennylane2 import numpy as pnp
-from pennylane2.gradients import parameter_frequencies
-from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
-from pennylane2.ops.qubit.qchem_ops import (
+from pennylane2.decomposition_rules.qubit.qchem_ops import (
     _SingleExcitationBasis,
     _SingleExcitationRotations,
 )
+from pennylane2.gradients import parameter_frequencies
+from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
 from pennylane2.typing import Float, Wire
 
 PARAMETRIZED_QCHEM_OPERATIONS = [

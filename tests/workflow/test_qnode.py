@@ -29,7 +29,7 @@ from pennylane2 import QNode
 from pennylane2 import numpy as pnp
 from pennylane2 import qnode
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
-from pennylane2.decomposition.decomposition_rule import null_decomp
+from pennylane2.decomposition_rules import null_decomp
 from pennylane2.exceptions import (
     DecompositionWarning,
     DeviceError,

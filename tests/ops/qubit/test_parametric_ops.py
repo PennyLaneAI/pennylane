@@ -27,6 +27,7 @@ from scipy import sparse
 import pennylane2 as qp
 from pennylane2 import numpy as npp
 from pennylane2.core.operator import Operator1, Operator2
+from pennylane2.decomposition_rules.qubit.parametric_ops_multi_qubit import controlled_ising_zz
 from pennylane2.gradients import parameter_frequencies
 from pennylane2.ops.qubit import RX as old_loc_RX
 from pennylane2.ops.qubit import MultiRZ as old_loc_MultiRZ
@@ -736,8 +737,6 @@ class TestDecompositions:  # pylint: disable=too-many-public-methods
         self, angle, control_values, work_wires, work_wire_type
     ):
         """Test the controlled IsingZZ rule's gates, matrix, and resource counts."""
-        from pennylane2.ops.qubit.parametric_ops_multi_qubit import controlled_ising_zz
-
         control_wires = list(range(len(control_values)))
         op = qp.ctrl(
             qp.IsingZZ(angle, wires=[3, 2]),

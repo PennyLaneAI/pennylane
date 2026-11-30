@@ -1694,6 +1694,11 @@ Breaking changes 💔
   Serialized objects containing Classic module paths are not migrated automatically.
   Importing PennyLane2 after Classic raises an error; use separate processes or kernels.
 
+* The public decomposition functions ``one_qubit_decomposition``,
+  ``two_qubit_decomposition``, and ``multi_qubit_decomposition`` have moved from
+  ``pennylane2.ops`` to ``pennylane2.decomposition_rules``.
+  `(#10596) <https://github.com/PennyLaneAI/pennylane/pull/10596>`__
+
 * :func:`~.sign_expand` now requires `controls` wires instead of defaulting to ``("Hadamard", "Target")``
   as string wires will no longer be supported.
   `(#10592) <https://github.com/PennyLaneAI/pennylane/pull/10592>`__
@@ -2135,6 +2140,9 @@ Deprecations 👋
 
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
+
+* Decomposition rules have been migrated to the new ``pennylane2.decomposition_rules`` module.
+  `(#10596) <https://github.com/PennyLaneAI/pennylane/pull/10596>`__
 
 * The helper that inserts the resource analysis passes for :func:`~.analyze` and
   :func:`~pennylane2.estimate` now inserts the requested analysis pass at every level, instead of

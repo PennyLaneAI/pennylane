@@ -23,8 +23,8 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.core.operator import Operation
-from pennylane2.decomposition.decomposition_rule import null_decomp
 from pennylane2.decomposition.gate_set import GateSet
+from pennylane2.decomposition_rules import null_decomp
 from pennylane2.exceptions import DecompositionWarning
 from pennylane2.ops.mid_measure import MidMeasure
 from pennylane2.ops.mid_measure.pauli_measure import PauliMeasure

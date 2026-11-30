@@ -19,7 +19,6 @@ from pennylane2 import math
 from pennylane2.core.operator import Operator
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import QueuingManager
-from pennylane2.ops.op_math.decompositions import one_qubit_decomposition, two_qubit_decomposition
 from pennylane2.ops.qubit.matrix_ops import QubitUnitary
 from pennylane2.transforms import transform
 from pennylane2.typing import PostprocessingFn
@@ -32,7 +31,7 @@ def unitary_to_rot(tape: QuantumScript) -> tuple[QuantumScriptBatch, Postprocess
     Single-qubit gates will be converted to a sequence of Y and Z rotations in the form
     :math:`RZ(\omega) RY(\theta) RZ(\phi)` that implements the original operation up
     to a global phase. Two-qubit gates will be decomposed according to the
-    :func:`pennylane2.transforms.two_qubit_decomposition` function.
+    :func:`pennylane2.decomposition_rules.two_qubit_decomposition` function.
 
     .. warning::
 
@@ -172,6 +171,9 @@ def _recursively_decompose_qubit_unitary(op: QubitUnitary) -> list[Operator]:
         list[Operator]: The decomposition that does not contain any single or two-qubit unitaries.
 
     """
+    # pylint: disable-next=import-outside-toplevel
+    from pennylane2.decomposition_rules import one_qubit_decomposition, two_qubit_decomposition
+
     decomposition = [op]
 
     while True:

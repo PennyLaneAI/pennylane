@@ -24,7 +24,7 @@ from test_optimization.utils import check_matrix_equivalence
 
 import pennylane2 as qp
 from pennylane2 import numpy as np
-from pennylane2.ops.op_math.decompositions import one_qubit_decomposition, two_qubit_decomposition
+from pennylane2.decomposition_rules import one_qubit_decomposition, two_qubit_decomposition
 from pennylane2.ops.qubit.matrix_ops import QubitUnitary
 from pennylane2.transforms import unitary_to_rot
 from pennylane2.transforms.unitary_to_rot import _recursively_decompose_qubit_unitary
