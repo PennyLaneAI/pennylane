@@ -38,16 +38,20 @@ from pennylane.decomposition.decomposition_rule import (
 )
 from pennylane.decomposition.resources import Resources
 from pennylane.decomposition.utils import to_name
-from pennylane.ops.mid_measure import MidMeasure
-from pennylane.ops.op_math.adjoint2 import Adjoint2
-from pennylane.ops.op_math.change_op_basis2 import ChangeOpBasis2, _change_op_basis_abstract
-from pennylane.ops.op_math.controlled2 import (
-    ControlledOp2,
-    _controlled_to_unitary,
+from pennylane.decomposition_rules.op_math.controlled2 import (
+    controlled_to_unitary,
     ctrl_many_zeroed_work_wires,
     ctrl_single_work_wire,
 )
-from pennylane.ops.op_math.pow2 import _pow_flip_adjoint, _pow_merge_powers, _pow_repeat_base
+from pennylane.decomposition_rules.op_math.pow2 import (
+    pow_flip_adjoint,
+    pow_merge_powers,
+    pow_repeat_base,
+)
+from pennylane.ops.mid_measure import MidMeasure
+from pennylane.ops.op_math.adjoint2 import Adjoint2
+from pennylane.ops.op_math.change_op_basis2 import ChangeOpBasis2, _change_op_basis_abstract
+from pennylane.ops.op_math.controlled2 import ControlledOp2
 from pennylane.ops.op_math.prod2 import Prod2
 from pennylane.testing.decompositions import assert_valid_decomp_rule
 from pennylane.typing import Bool, Float, Int, Wire
@@ -834,8 +838,8 @@ class TestDecompDictionary:
         # a fixed decomposition rule overrides everything else
         op = pow(DynOp(0.5, wires=0), 2)
         with qp.decomposition.local_decomps():
-            _fix_decomp(op, _pow_repeat_base)
-            assert list(qp.list_decomps(op)) == [_pow_repeat_base]
+            _fix_decomp(op, pow_repeat_base)
+            assert list(qp.list_decomps(op)) == [pow_repeat_base]
 
         # custom decomp registered for the power
         with qp.decomposition.local_decomps():
@@ -847,21 +851,21 @@ class TestDecompDictionary:
             qp.add_decomps("Pow(DynOp)", _custom_decomp)
             assert _custom_decomp in qp.list_decomps(op)
 
-        # nested powers list only the _pow_merge_powers rule
+        # nested powers list only the pow_merge_powers rule
         nested = pow(pow(qp.S(0), 3), 2)
-        assert list(qp.list_decomps(nested)) == [_pow_merge_powers]
+        assert list(qp.list_decomps(nested)) == [pow_merge_powers]
 
-        # a power of an adjoint lists only the _pow_flip_adjoint rule
+        # a power of an adjoint lists only the pow_flip_adjoint rule
         pow_adjoint = pow(qp.adjoint(DynOp(0.5, wires=0)), 2)
-        assert list(qp.list_decomps(pow_adjoint)) == [_pow_flip_adjoint]
+        assert list(qp.list_decomps(pow_adjoint)) == [pow_flip_adjoint]
 
-        # an integer power appends _pow_repeat_base to the custom rules
+        # an integer power appends pow_repeat_base to the custom rules
         integer_pow = pow(DynOp(0.5, wires=0), 3)
-        assert _pow_repeat_base in qp.list_decomps(integer_pow)
+        assert pow_repeat_base in qp.list_decomps(integer_pow)
 
-        # a non-integer power does not append _pow_repeat_base
+        # a non-integer power does not append pow_repeat_base
         fractional_pow = pow(DynOp(0.5, wires=0), 0.5)
-        assert _pow_repeat_base not in qp.list_decomps(fractional_pow)
+        assert pow_repeat_base not in qp.list_decomps(fractional_pow)
 
     def test_mcm_and_allocation_rules_skipped_for_adjoint2(self):
         """Tests that rules containing MCMs and wire allocations can't be adjointed."""
@@ -907,7 +911,7 @@ class TestListDecompsByName:
         qp.add_decomps("C(DynOp)", custom_rule)
         expected = [
             custom_rule,
-            _controlled_to_unitary,
+            controlled_to_unitary,
             ctrl_many_zeroed_work_wires,
             ctrl_single_work_wire,
         ]
@@ -938,7 +942,7 @@ class TestListDecompsByName:
     def test_unregistered_controlled_name(self, op_name):
         """Controlled names without custom registrations still have generic candidates."""
         assert list(qp.list_decomps(op_name)) == [
-            _controlled_to_unitary,
+            controlled_to_unitary,
             ctrl_many_zeroed_work_wires,
             ctrl_single_work_wire,
         ]
@@ -965,7 +969,7 @@ class TestListDecompsByName:
             assert list(_get_registered_decomps("C(DynOp)")) == [custom_rule]
             assert list(_list_control_decomps("C(DynOp)")) == [
                 custom_rule,
-                _controlled_to_unitary,
+                controlled_to_unitary,
                 ctrl_many_zeroed_work_wires,
                 ctrl_single_work_wire,
             ]
@@ -982,7 +986,7 @@ class TestListDecompsByName:
         qp.add_decomps("C(DynOp)", custom_rule)
         with qp.decomposition.exclude_decomps("C(DynOp)", "custom_rule", "single_work_wire"):
             assert list(qp.list_decomps("C(DynOp)")) == [
-                _controlled_to_unitary,
+                controlled_to_unitary,
                 ctrl_many_zeroed_work_wires,
             ]
 
@@ -1100,7 +1104,7 @@ class TestExcludeDecomps:
         assert [rule.name for rule in qp.list_decomps(qp.CRX)] == all_names
 
         with pytest.raises(ValueError, match="Cannot find a decomposition rule named"):
-            qp.exclude_decomps("Pow(DynOp)", _pow_repeat_base.name)
+            qp.exclude_decomps("Pow(DynOp)", pow_repeat_base.name)
 
     def test_excluded_rules_can_be_excluded_again(self):
         """Tests that an already excluded rule is still recognized as an existing rule."""

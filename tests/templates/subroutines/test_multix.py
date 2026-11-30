@@ -533,7 +533,7 @@ class TestDecomposition:
 
     def test_controlled_multix_ladder_extra_work_wires(self):
         """Tests how many zeroed work wires the ladder decomp requests beyond those supplied."""
-        from pennylane.templates.subroutines.multix import (
+        from pennylane.decomposition_rules.templates.subroutines.multix import (
             _controlled_multix_ladder_standard_work_wires,
         )
 
@@ -549,11 +549,15 @@ class TestDecomposition:
 
     def test_controlled_multix_ladder_with_supplied_work_wires(self, mocker):
         """When enough zeroed work wires are supplied, the ladder decomp does not allocate."""
-        from pennylane.templates.subroutines.multix import _controlled_multix_ladder_standard
+        from pennylane.decomposition_rules.templates.subroutines.multix import (
+            controlled_multix_ladder_standard,
+        )
 
-        fanout = mocker.patch("pennylane.templates.subroutines.multix._multix_ladder_fanout")
+        fanout = mocker.patch(
+            "pennylane.decomposition_rules.templates.subroutines.multix._multix_ladder_fanout"
+        )
         base = qp.MultiX([1, 0, 1], wires=[3, 4, 5])
-        _controlled_multix_ladder_standard(
+        controlled_multix_ladder_standard(
             base=base,
             control_wires=[0, 1, 2],
             work_wires=[6, 7],
@@ -568,7 +572,7 @@ class TestDecomposition:
         import jax
 
         from pennylane.capture.primitives import for_loop_prim
-        from pennylane.templates.subroutines.multix import _multix_ladder_fanout
+        from pennylane.decomposition_rules.templates.subroutines.multix import _multix_ladder_fanout
 
         base = qp.MultiX([1, 0, 1], wires=[3, 4, 5])
         jaxpr = jax.make_jaxpr(
@@ -666,7 +670,7 @@ class TestControlledMultiXLatticeSurgeryPPM:
             return outcome
 
         mocker.patch(
-            "pennylane.templates.subroutines.multix.pauli_measure",
+            "pennylane.decomposition_rules.templates.subroutines.multix.pauli_measure",
             new=measure_branch,
         )
         tape = qp.tape.make_qscript(rule)(**op.arguments)

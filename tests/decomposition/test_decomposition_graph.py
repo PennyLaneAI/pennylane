@@ -27,14 +27,11 @@ from pennylane.core.operator import Operation, Operator1, abstractify
 from pennylane.decomposition import DecompositionGraph, resource_rep
 from pennylane.decomposition.decomposition_graph import _DecompositionNode
 from pennylane.decomposition.decomposition_rule import DecompCollection, _fix_decomp
-from pennylane.decomposition.symbolic_decomposition import self_adjoint
+from pennylane.decomposition_rules.op_math.controlled2 import controlled_flip_adjoint
+from pennylane.decomposition_rules.op_math.symbolicop2 import self_adjoint
 from pennylane.exceptions import DecompositionError, DecompositionWarning
 from pennylane.ops.op_math.adjoint2 import _adjoint_abstract
-from pennylane.ops.op_math.controlled2 import (
-    ControlledOp2,
-    _controlled_flip_adjoint,
-    _ctrl_abstract,
-)
+from pennylane.ops.op_math.controlled2 import ControlledOp2, _ctrl_abstract
 from pennylane.ops.op_math.pow2 import _pow_abstract
 from pennylane.typing import Bool, Float, Wire
 from tests.core.operator.operator2_utils import (
@@ -1385,7 +1382,7 @@ class TestControlledDecompositions:
 
         op = qp.ctrl(qp.adjoint(qp.U1(0.5, wires=0)), control=[1])
         # Modifier interchange preserves the symbolic controlled U1.
-        tape = qp.testing.decomp_rule_to_tape(op, _controlled_flip_adjoint)
+        tape = qp.testing.decomp_rule_to_tape(op, controlled_flip_adjoint)
         assert tape.operations == [qp.adjoint(ControlledOp2(qp.U1(0.5, wires=0), [1]))]
 
     def test_flip_controlled_adjoint_full_solve(self):

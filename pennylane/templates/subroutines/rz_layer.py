@@ -18,7 +18,6 @@ from pennylane.control_flow import for_loop
 from pennylane.core.operator import Operator2
 from pennylane.decomposition import add_decomps, register_resources
 from pennylane.ops import RZ
-from pennylane.ops.op_math.adjoint2 import _adjoint_negate_angle as adjoint_rotation2
 from pennylane.typing import Float, TensorLike, Wire
 from pennylane.wires import Wires, WiresLike, validate_no_wire_overlaps
 
@@ -100,4 +99,3 @@ def _rzlayer_individual(angle, wires, **_):
 
 
 add_decomps(RZLayer, _rzlayer_individual)
-add_decomps("Adjoint(RZLayer)", adjoint_rotation2)

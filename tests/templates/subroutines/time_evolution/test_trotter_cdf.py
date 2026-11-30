@@ -36,16 +36,18 @@ jax = pytest.importorskip("jax")
 import pennylane as qp
 from pennylane.core.operator import abstractify
 from pennylane.decomposition.resources import Resources
+from pennylane.decomposition_rules.templates.subroutines.time_evolution.trotter_cdf import (
+    controlled_trotter_cdf_standard,
+    trotter_cdf_multi_control,
+)
 from pennylane.exceptions import CaptureWarning
 from pennylane.numeric_hamiltonians import CDFHamiltonian
 from pennylane.templates.subroutines.time_evolution.trotter_cdf import (
     _apply_system_basis_rotation,
     _apply_two_body_diagonal_with_work_wires,
     _cdf_resource_counts,
-    _controlled_trotter_cdf_standard,
     _energy_shift,
     _merge_leaves,
-    _trotter_cdf_multi_control,
     _trotter_cdf_standard,
 )
 from pennylane.testing import assert_decomposable
@@ -430,7 +432,7 @@ class TestResourceRule:
         )
         controlled = qp.ctrl(op, control=[99])
         assert controlled.decomposition() == []
-        assert _controlled_trotter_cdf_standard.compute_resources(
+        assert controlled_trotter_cdf_standard.compute_resources(
             **controlled.arguments
         ) == Resources({})
 
@@ -477,7 +479,7 @@ class TestResourceRule:
                     double_phase=double_phase,
                     work_wires=work_wires,
                 )
-            _controlled_trotter_cdf_standard(base, [wires[num_system_wires]], [1], [], "borrowed")
+            controlled_trotter_cdf_standard(base, [wires[num_system_wires]], [1], [], "borrowed")
 
         args = (jax.numpy.array(0.4), *trace_wires)
         with warnings.catch_warnings():
@@ -848,7 +850,7 @@ class TestControlledDecomposition:
         [inner] = [op for op in operations if op.name == "C(TrotterCDF)"]
         qp.assert_equal(inner, qp.ctrl(base, control=control_work_wires[-1]))
         inner_operations = inner.decomposition()
-        specialized = qp.testing.decomp_rule_to_tape(inner, _controlled_trotter_cdf_standard)
+        specialized = qp.testing.decomp_rule_to_tape(inner, controlled_trotter_cdf_standard)
         for actual, expected_op in zip(inner_operations, specialized.operations, strict=True):
             qp.assert_equal(actual, expected_op)
         if num_cdf_work_wires:
@@ -881,7 +883,7 @@ class TestControlledDecomposition:
             work_wires=list(range(7, 6 + num_controls)),
             work_wire_type="zeroed",
         )
-        assert _controlled_trotter_cdf_standard.is_applicable(**op.arguments) == (num_controls == 1)
+        assert controlled_trotter_cdf_standard.is_applicable(**op.arguments) == (num_controls == 1)
 
     @pytest.mark.parametrize(
         ("num_controls", "double_phase", "num_work_wires", "work_wire_type", "applicable"),
@@ -912,7 +914,7 @@ class TestControlledDecomposition:
             work_wires=list(range(7, 7 + num_work_wires)),
             work_wire_type=work_wire_type,
         )
-        assert _trotter_cdf_multi_control.is_applicable(**op.arguments) == applicable
+        assert trotter_cdf_multi_control.is_applicable(**op.arguments) == applicable
 
     @pytest.mark.capture
     def test_multiple_control_rule_capture_resources(self, toy_hamiltonian_cdf_concrete):
@@ -926,7 +928,7 @@ class TestControlledDecomposition:
             work_wires=[7, 8],
             work_wire_type="zeroed",
         )
-        qp.testing.assert_valid_decomp_rule(op, _trotter_cdf_multi_control)
+        qp.testing.assert_valid_decomp_rule(op, trotter_cdf_multi_control)
 
     def test_control_auxiliaries_cannot_overlap_cdf_work_wires(self, toy_hamiltonian_cdf_concrete):
         """Intermediate control auxiliaries must remain distinct from the CDF work register."""

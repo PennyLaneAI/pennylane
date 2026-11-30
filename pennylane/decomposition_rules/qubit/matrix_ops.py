@@ -28,7 +28,7 @@ from pennylane.core import queuing
 from pennylane.core.apply import apply
 from pennylane.core.operator import abstractify
 from pennylane.decomposition import add_decomps, register_condition, register_resources
-from pennylane.decomposition.symbolic_decomposition import is_integer
+from pennylane.decomposition_rules.common import is_integer
 from pennylane.exceptions import DecompositionUndefinedError
 from pennylane.math.decomposition import (
     xyx_rotation_angles,
