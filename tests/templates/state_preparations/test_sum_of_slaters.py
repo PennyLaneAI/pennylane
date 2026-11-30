@@ -34,6 +34,7 @@ from pennylane.templates.state_preparations.sum_of_slaters import (
     _find_ell,
     _find_single_w,
     _preprocess,
+    _select_sos_row_ids,
     _sos_encoding_size,
     _sos_state_prep_standard,
     _sos_state_prep_with_wires,
@@ -682,6 +683,28 @@ class TestSumOfSlatersPrep:
 
         # Ensure they are Python integers, not other (NumPy) integers.
         assert all(isinstance(count, int) for count in resources.gate_counts.values())
+
+    def test_row_selection_is_cached(self):
+        """Test that the bits are selected only once when the operator is constructed, its resources
+        and work wires are computed and it is decomposed, and selected again for a different
+        operator."""
+        indices = (0, 3, 5, 6, 9, 12)
+        coefficients = np.ones(len(indices)) / np.sqrt(len(indices))
+        _select_sos_row_ids.cache_clear()
+
+        SumOfSlatersPrep(coefficients, range(4), indices=indices)
+        _sos_state_prep_standard.compute_resources(coefficients, range(4), indices)
+        _sos_state_prep_standard.get_work_wire_spec(coefficients, range(4), indices)
+        with qp.queuing.AnnotatedQueue():
+            _sos_state_prep_standard(coefficients, wires=range(4), indices=indices)
+
+        info = _select_sos_row_ids.cache_info()
+        assert (info.misses, info.hits) == (1, 3)
+        v_bits = math.int_to_binary(np.array(indices), 4).T
+        assert _select_sos_row_ids(indices, 4) == tuple(select_sos_rows(v_bits)[0])
+
+        SumOfSlatersPrep(coefficients, range(4), indices=(0, 3, 5, 6, 9, 13))
+        assert _select_sos_row_ids.cache_info().misses == 2
 
     @pytest.mark.parametrize(
         "coefficients, state_type",

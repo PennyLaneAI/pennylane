@@ -14,6 +14,7 @@
 r"""Contains the SumOfSlatersPrep template."""
 
 from collections import defaultdict, namedtuple
+from functools import lru_cache
 from itertools import combinations, product
 
 import numpy as np
@@ -1002,10 +1003,8 @@ class SumOfSlatersPrep(Operator2):
         num_entries = coefficients.shape[0]
 
         if num_entries != 1 and indices is not None:
-            v_bits = math.int_to_binary(np.array(indices), n).T  # Shape (n, num_entries)
-            _, data = _preprocess(v_bits, wires)
-
-            sizes = self._required_register_sizes_from_nums(num_entries, data.r, n)
+            num_bits = len(_select_sos_row_ids(tuple(indices), n))
+            sizes = self._required_register_sizes_from_nums(num_entries, num_bits, n)
 
             if len(enumeration_wires) > 0 and len(enumeration_wires) != sizes["enumeration_wires"]:
                 raise ValueError(
@@ -1069,9 +1068,10 @@ class SumOfSlatersPrep(Operator2):
         if isinstance(indices, AbstractArray):
             return SumOfSlatersPrep._required_register_sizes_abstract(len(indices), num_wires)
 
-        _, vtilde_bits = select_sos_rows(math.int_to_binary(np.array(indices), num_wires).T)
-        num_bits, num_entries = vtilde_bits.shape
-        return SumOfSlatersPrep._required_register_sizes_from_nums(num_entries, num_bits, num_wires)
+        num_bits = len(_select_sos_row_ids(tuple(indices), num_wires))
+        return SumOfSlatersPrep._required_register_sizes_from_nums(
+            len(indices), num_bits, num_wires
+        )
 
     @staticmethod
     def _required_register_sizes_from_nums(num_entries: int, num_bits: int, num_wires: int):
@@ -1160,11 +1160,8 @@ def _sos_state_prep_standard_resources(coefficients, wires, indices, **_):
     conditionally applied CNOT and X gates."""
 
     n = 1 if isinstance(wires, int) else len(wires)
-    v_bits = math.int_to_binary(np.array(indices), n).T
-    selector_ids, _ = select_sos_rows(v_bits)
-
     num_entries = len(indices)
-    num_bits = len(selector_ids)
+    num_bits = len(_select_sos_row_ids(tuple(indices), n))
     num_wires = n
 
     if num_entries == 1:
@@ -1229,11 +1226,8 @@ def _sos_state_prep_standard_work_wires(  # pylint: disable=too-many-arguments,u
         # invalid rule, just return so we dont get an error
         return {}
     n = 1 if isinstance(wires, int) else len(wires)
-    v_bits = math.int_to_binary(np.array(indices), n).T
-    selector_ids, _ = select_sos_rows(v_bits)
-
     num_entries = len(indices)
-    num_bits = len(selector_ids)
+    num_bits = len(_select_sos_row_ids(tuple(indices), n))
     num_wires = n
 
     num_enum, num_id, num_qrom, num_mcx = (
@@ -1248,11 +1242,31 @@ def _sos_state_prep_standard_work_wires(  # pylint: disable=too-many-arguments,u
     return {"zeroed": sum(sizes.values()) - num_wires - num_enum - num_id - num_qrom - num_mcx}
 
 
-def _preprocess(v_bits, wires):
-    """Preprocess the bits for SumOfSlatersPrep and compute some characterizing integers."""
+@lru_cache(maxsize=1)
+def _select_sos_row_ids(indices, num_wires):
+    """Compute the row indices that ``select_sos_rows`` selects from the bitstrings of the
+    computational basis states ``indices`` on ``num_wires`` wires.
+
+    The most recent result is cached, because the row selection is required by the operator
+    validation, the resource and work wire functions, and the decomposition rule, which are
+    evaluated repeatedly during compilation. Only one result is cached, so processing two operators
+    with different ``indices`` in alternation selects their rows again each time. To keep
+    the cache small, only the row indices are cached, as a tuple, and not the reduced bit array."""
+    v_bits = math.int_to_binary(np.array(indices), num_wires).T
+    selector_ids, _ = select_sos_rows(v_bits)
+    return tuple(int(idx) for idx in selector_ids)
+
+
+def _preprocess(v_bits, wires, selector_ids=None):
+    """Preprocess the bits for SumOfSlatersPrep and compute some characterizing integers.
+    If the row indices selected by ``select_sos_rows`` are known already, they can be passed
+    as ``selector_ids`` to skip the row selection."""
     num_entries = v_bits.shape[1]
     # if selector_ids has length r, vtilde_bits has shape (r, num_entries)
-    selector_ids, vtilde_bits = select_sos_rows(v_bits)
+    if selector_ids is None:
+        selector_ids, vtilde_bits = select_sos_rows(v_bits)
+    else:
+        vtilde_bits = v_bits[list(selector_ids)]
     selected_wires = [wires[idx] for idx in selector_ids]
     # u_bits has shape (m, r), b_bits has shape (m, num_entries)
     u_bits, b_bits = compute_sos_encoding(vtilde_bits)
@@ -1439,7 +1453,7 @@ def _sos_state_prep_standard(  # pylint: disable=too-many-arguments
         return
     assert v_bits.shape == (n, num_entries)
 
-    selected_wires, data = _preprocess(v_bits, wires)
+    selected_wires, data = _preprocess(v_bits, wires, _select_sos_row_ids(tuple(indices), n))
     # pylint: disable-next=protected-access
     sizes = SumOfSlatersPrep._required_register_sizes_from_nums(num_entries, data.r, n)
     all_allocate_wires = sum(sizes.values()) - n - num_enum - num_id - num_qrom - num_mcx
