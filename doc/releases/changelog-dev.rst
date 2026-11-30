@@ -2319,9 +2319,9 @@ Documentation 📝
   fundamental parts of the PennyLane2 interface and new development standards.
   `(#10466) <https://github.com/PennyLaneAI/pennylane/pull/10466>`__
   `(#10470) <https://github.com/PennyLaneAI/pennylane/pull/10470>`__
-  `(#10571) <https://github.com/PennyLaneAI/pennylane/pull/10571>`__
   `(#10475) <https://github.com/PennyLaneAI/pennylane/pull/10475>`__
   `(#10477) <https://github.com/PennyLaneAI/pennylane/pull/10477>`__
+  `(#10571) <https://github.com/PennyLaneAI/pennylane/pull/10571>`__
 
 * Updated :class:`~.MPSPrep` documentation to use ``default.qubit`` and explain the
   work wires required for gate-based decomposition, replacing the ``lightning.tensor`` example.
