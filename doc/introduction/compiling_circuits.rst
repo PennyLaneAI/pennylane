@@ -159,7 +159,7 @@ target gate set.
 {'GlobalPhase': 1, 'RX': 1, 'RZ': 2, 'Toffoli': 1}
 
 Gates in the gate set can also be specified by name. The example below
-decomposes a ``Toffoli`` gate into a subset of Clifford + T gates:
+decomposes a :class:`~.Toffoli` gate into a subset of Clifford + T gates:
 
 .. code-block:: python
 
