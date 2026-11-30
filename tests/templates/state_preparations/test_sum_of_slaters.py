@@ -1010,6 +1010,19 @@ class TestRowSelectionCache:
         with pytest.raises(TypeError, match="State indices must be integers"):
             SumOfSlatersPrep.required_register_sizes(np.array(float_indices), 4)
 
+    def test_row_selection_with_indices_beyond_int64(self):
+        """Test that indices that exceed int64, for more than 63 wires, are supported, and that
+        non-integer indices are rejected in this case as well."""
+        indices = (0, 2**64 + 1, 5)
+        v_bits = math.int_to_binary(np.array(indices), 66).T
+        num_bits = len(select_sos_rows(v_bits)[0])
+        # pylint: disable-next=protected-access
+        expected = SumOfSlatersPrep._required_register_sizes_from_nums(3, num_bits, 66)
+        assert SumOfSlatersPrep.required_register_sizes(indices, 66) == expected
+
+        with pytest.raises(TypeError, match="State indices must be integers"):
+            SumOfSlatersPrep.required_register_sizes((0, 2**64 + 1, 5.0), 66)
+
     @pytest.mark.jax
     def test_row_selection_with_jax_array_indices(self):
         """Test that concrete JAX arrays are supported as indices."""
