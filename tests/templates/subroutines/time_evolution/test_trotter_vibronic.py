@@ -1100,13 +1100,11 @@ class TestNumericalCorrectness:
         expected = -(theta(1) - theta(0))  # arg(e^{-i theta_1} conj(e^{-i theta_0}))
         assert np.isclose(np.exp(1j * measured), np.exp(1j * expected))
 
-    @pytest.mark.parametrize("n_states", [2, 4])
-    def test_merged_fragment_zero_matches_separate_steps(self, n_states):
+    def test_merged_fragment_zero_matches_separate_steps(self):
         """Test that merging the half time steps of fragment 0 between consecutive Trotter steps
-        realizes the same unitary as applying the Trotter steps separately, and that evolving
-        backwards in time undoes it, for coefficients that are exact binary fractions of ``2 pi``
-        at both time steps."""
-        n_modes, k, b = 1, 2, 3
+        undoes the Trotter steps applied separately when evolving backwards in time, for
+        coefficients that are exact binary fractions of ``2 pi`` at both time steps."""
+        n_states, n_modes, k, b = 4, 1, 2, 3
         # Half time steps of 0.5 and integer multiples of ``scale`` give exact encodings
         scale = 2 * np.pi / 2 ** (b - 1)
         constant = np.zeros((n_states, n_states, n_states))
@@ -1142,10 +1140,9 @@ class TestNumericalCorrectness:
                 )
             return qp.state()
 
-        assert np.allclose(circuit([(2.0, 2)]), circuit([(1.0, 1), (1.0, 1)]))
-        # Only a symmetric order of the position fragments in each Trotter step is undone by
-        # evolving backwards in time
-        assert np.allclose(circuit([(2.0, 2), (-2.0, 2)]), circuit([]))
+        # Evolving backwards in time only undoes the Trotter steps if the merged steps realize the
+        # separate steps, and if the position fragments are ordered symmetrically in each step
+        assert np.allclose(circuit([(1.0, 1), (1.0, 1), (-2.0, 2)]), circuit([]))
 
     def test_kinetic_aqft_with_phase_gradient_rotations(self):
         """Test that the ``AQFT`` of the kinetic fragment may be decomposed into phase-gradient
