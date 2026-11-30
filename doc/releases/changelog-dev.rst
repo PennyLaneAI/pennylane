@@ -1506,7 +1506,7 @@ Improvements 🛠
   isometry, so that decomposing the same operator repeatedly, e.g., together with its adjoint or
   once per compilation, runs the classical isometry search only once. :class:`~.PUIsometryFinder`
   now stores the Fanout bit strings in a single array, which reduces the memory of the isometry.
-  `(#PR_NUMBER) <https://github.com/PennyLaneAI/pennylane/pull/PR_NUMBER>`__
+  `(#10623) <https://github.com/PennyLaneAI/pennylane/pull/10623>`__
 
 * Added the ``MultiX`` template which conditionally applies ``PauliX`` gates across target wires according
   to a bitstring array.
