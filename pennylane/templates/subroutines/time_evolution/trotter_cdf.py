@@ -208,7 +208,7 @@ class TrotterCDF(Operator2):
         rotations of each orbital as one :class:`~.RZLayer`. These operators receive the
         ``work_wires`` as well, so that their decompositions can combine rotations, e.g., with
         :func:`~.transforms.decompositions.make_rzlayer_to_phase_gradient_decomp`. The rule it
-        creates needs two work wires for the four equal rotations of a :class:`~.GivensPair`.
+        creates needs one work wire for the four equal rotations of a :class:`~.GivensPair`.
 
     .. details::
         :title: Combining four IsingZZ gates into one CRZ
