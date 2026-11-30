@@ -521,7 +521,8 @@ class TestPartialUnaryStatePreparation:
         assert _select_isometry.cache_info().misses == 2
 
         circuit, fanout_bits, bijection, _ = _select_isometry(indices, 5, 3)
-        assert isinstance(circuit, tuple)
+        assert circuit.shape[1] == 5
+        assert not circuit.flags.writeable
         assert not fanout_bits.flags.writeable
         with pytest.raises(TypeError):
             bijection[0] = 0

@@ -13,7 +13,7 @@
 # limitations under the License.
 r"""Contains the PartialUnaryStatePreparation template."""
 
-from collections import Counter, defaultdict
+from collections import defaultdict
 from functools import lru_cache
 from numbers import Integral
 from types import MappingProxyType
@@ -85,7 +85,7 @@ def _move_pivots_to_leading_wires(translated, pivots, n_qubits):
         if current_bit == desired_bit:
             continue
 
-        circuit.append(("SWAP", [n_qubits - 1 - current_bit, n_qubits - 1 - desired_bit]))
+        circuit.append(("SWAP", (n_qubits - 1 - current_bit, n_qubits - 1 - desired_bit)))
         current_mask, desired_mask = 1 << current_bit, 1 << desired_bit
         for j, value in enumerate(translated):
             if bool(value & current_mask) != bool(value & desired_mask):
@@ -107,7 +107,7 @@ def _find_affine_subspace_isometry(basis_states, n_qubits, n_subspace):
     remainder_mask = (1 << n_remainder) - 1
 
     if all((state & remainder_mask) == 0 for state in states):
-        return [], {i: state >> n_remainder for i, state in enumerate(states)}
+        return [], {i: int(state >> n_remainder) for i, state in enumerate(states)}
 
     anchor = states[0]
     translated = [state ^ anchor for state in states]
@@ -138,7 +138,7 @@ def _find_affine_subspace_isometry(basis_states, n_qubits, n_subspace):
     if any(value & remainder_mask for value in translated):  # pragma: no cover
         raise AssertionError("Affine preconditioning failed to map support into the subspace.")
 
-    bijection = {i: value >> n_remainder for i, value in enumerate(translated)}
+    bijection = {i: int(value >> n_remainder) for i, value in enumerate(translated)}
     return circuit, bijection
 
 
@@ -565,7 +565,21 @@ class PUIsometryFinder:  # pylint: disable=too-many-instance-attributes
         self.fanout(actual_qubit, diff_bits)
 
     def find_isometry(self):
-        """Main method to find the isometry. See main docstring for a detailed description."""
+        """Main method to find the isometry. See main docstring for a detailed description.
+
+        This method modifies the tableau and trims the Fanout bit strings, so that it can only be
+        called once per ``PUIsometryFinder``.
+
+        Returns:
+            tuple[list[tuple[int]], np.ndarray, dict[int, int]]: The forward circuit realizing the
+            isometry, the bit strings of its Fanout operations, and the bijection :math:`f`.
+            Each operation in the circuit is a tuple of five integers, the operation type
+            (``0``: partial unary iterator, ``1``: Fanout, ``2``: SWAP, ``3``: Toffoli) followed by
+            its data, padded with zeros. The Fanout bit strings form an ``int8`` array of shape
+            ``(num_fanouts, n - 1)``, indexed by the Fanout operations in the circuit. The
+            bijection maps the position of each basis state in ``basis_states`` to the subspace
+            state it is mapped to.
+        """
         # Forward circuit realizing the isometry _to_ densified basis states. Separates out the
         # bit strings used for fanout operations.
         if self.m == 0:
@@ -978,22 +992,28 @@ def _partial_unary_state_prep_standard_resources(coefficients, wires, indices, w
 def _select_isometry(indices, num_wires, n_subspace):
     """Select the Clifford-only affine isometry when available, or use the generic finder.
 
-    The result is cached because the decomposition of the same operator is often traced repeatedly,
-    e.g., for the operator and its adjoint, or once per compilation of a workflow. As the cached
-    result is shared between callers, it is returned in read-only form.
+    The most recent result is cached because the decomposition of an operator is often traced
+    repeatedly, e.g., for the operator and its adjoint. Only one result is cached, so decomposing
+    two operators with different ``indices`` in alternation finds their isometries again each time.
+    As the cached result is shared between callers, it is returned in read-only form, with the
+    circuit of the generic finder as an integer array of shape ``(num_ops, 5)``, which takes much
+    less memory than one tuple per operation.
     """
     affine_isometry = _find_affine_subspace_isometry(indices, num_wires, n_subspace)
     if affine_isometry is not None:
         circuit, bijection = affine_isometry
+        circuit = tuple(circuit)
         fanout_bits = np.zeros((0, num_wires - 1), dtype=np.int8)
         is_affine = True
     else:
         iso_finder = PUIsometryFinder(np.array(indices), num_wires)
         circuit, fanout_bits, bijection = iso_finder.find_isometry()
+        circuit = np.array(circuit or np.zeros((0, 5)), dtype=np.int64)
+        circuit.flags.writeable = False
         is_affine = False
 
     fanout_bits.flags.writeable = False
-    return tuple(circuit), fanout_bits, MappingProxyType(bijection), is_affine
+    return circuit, fanout_bits, MappingProxyType(bijection), is_affine
 
 
 def _apply_affine_isometry(circuit, wires):
@@ -1015,11 +1035,14 @@ def _branch_probs(circuit):
      - type ``2``: SWAP
      - type ``3``: Toffoli
     Also compute the relative frequencies of the batch sizes in the partial unary iterators."""
-    type_counts = Counter(_type for _type, *_ in circuit)
-    batch_counts = Counter(data[1] - data[0] for _type, *data in circuit if _type == 0)
-    type_probs = [type_counts[_type] / len(circuit) for _type in range(4)]
-    # Sort by batch size so cond branch order (and thus hint order) is deterministic.
-    batch_probs = {b: batch_counts[b] / type_counts[0] for b in sorted(batch_counts)}
+    circuit = np.asarray(circuit)
+    type_counts = np.bincount(circuit[:, 0], minlength=4)
+    type_probs = (type_counts / len(circuit)).tolist()
+    pui_ops = circuit[circuit[:, 0] == 0]
+    # Sorted by batch size so cond branch order (and thus hint order) is deterministic.
+    batch_sizes, batch_counts = np.unique(pui_ops[:, 2] - pui_ops[:, 1], return_counts=True)
+    num_pui = int(type_counts[0])
+    batch_probs = {int(b): int(c) / num_pui for b, c in zip(batch_sizes, batch_counts, strict=True)}
     return type_probs, batch_probs
 
 
@@ -1069,7 +1092,7 @@ def _partial_unary_state_prep_core(coefficients, wires, indices, work_wires):
     _, cast_dtype = math.get_abstract_and_cast_dtype(coefficients)
     qp.MultiplexerStatePreparation(math.cast(dense_state, cast_dtype), subspace_wires)
 
-    if not circuit:
+    if len(circuit) == 0:
         return
 
     if is_affine:
@@ -1110,7 +1133,7 @@ def _partial_unary_state_prep_core(coefficients, wires, indices, work_wires):
         Note that the entries in ``circuit`` have been padded with zeros to all have length 5,
         the ``_type`` and four data integers, in order to enable casting to an ``ndarray``.
         Each branch of the conditional then reads out only the entries it needs, and discards
-        the padded zeros. The data type of the array depends on the number of qubits :math:`n`.
+        the padded zeros.
         """
 
         _type, *data = circuit[i]
