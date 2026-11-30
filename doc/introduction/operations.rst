@@ -46,6 +46,7 @@ Non-parametrized gates and operations
     ~pennylane.ISWAP
     ~pennylane.CSWAP
     ~pennylane.SISWAP
+    ~pennylane.SQISW
     ~pennylane.ECR
     ~pennylane.MultiControlledX
 
@@ -69,6 +70,7 @@ Parametrized gates
     ~pennylane.PauliRot
     ~pennylane.PhaseShift
     ~pennylane.ControlledPhaseShift
+    ~pennylane.CPhase
     ~pennylane.PCPhase
     ~pennylane.CRX
     ~pennylane.CRY
@@ -101,7 +103,7 @@ Other gates
     ~pennylane.DiagonalQubitUnitary
     ~pennylane.BlockEncode
     ~pennylane.BasisState
-    ~pennylane.ChangeOpBasis2
+    ~pennylane.ops.ChangeOpBasis2
 
 :html:`</div>`
 
@@ -129,9 +131,9 @@ The following operations can be the argument of certain
 Unsupported operators
 ---------------------
 
-Some operators available in PennyLane Classic (``pennylane<=0.45``) are not yet
+Some operators available in PennyLane Classic (v0.45.1 and lower) are not yet
 supported in PennyLane2. A complete list of these operators is available in the
-:doc:`coming_from_classic:unsupported_classic_subroutines` documentation page.
+:ref:`Coming from PennyLane Classic <unsupported_classic_subroutines>` documentation page.
 
 .. _intro_ref_ops_funcs:
 
