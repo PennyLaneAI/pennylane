@@ -61,13 +61,13 @@ from pennylane.decomposition_rules.op_math.controlled2 import (
     controlled_to_unitary,
 )
 from pennylane.decomposition_rules.op_math.controlled2 import (
-    ctrl_single_work_wire as ctrl_single_work_wire2,
-)
-from pennylane.decomposition_rules.op_math.controlled2 import (
     flip_zero_control as flip_zero_control2,
 )
 from pennylane.decomposition_rules.op_math.controlled2 import (
     make_controlled_decomp as make_controlled_decomp2,
+)
+from pennylane.decomposition_rules.op_math.controlled2 import (
+    single_work_wire as ctrl_single_work_wire2,
 )
 from pennylane.decomposition_rules.op_math.pow import (
     pow_flip_adjoint,

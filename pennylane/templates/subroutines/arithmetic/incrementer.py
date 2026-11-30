@@ -22,11 +22,13 @@ from pennylane.decomposition import (
     register_condition,
     register_resources,
 )
-from pennylane.ops import CNOT, MultiControlledX, PauliX, X, adjoint, cond
+from pennylane.ops import CNOT, MultiControlledX, PauliX, X, adjoint, change_op_basis, cond
 from pennylane.ops.op_math.adjoint2 import _adjoint_abstract
-from pennylane.typing import Wire
+from pennylane.ops.op_math.change_op_basis2 import _change_op_basis_abstract
+from pennylane.typing import Bool, Wire
 from pennylane.wires import Wires, WiresLike, is_abstract_qubit
 
+from ..multix import MultiX
 from ..qrom import _interleave_controls
 from .temporary_and import TemporaryAND
 
@@ -248,6 +250,12 @@ def _work_wire_condition(wires, work_wires):
     return (len(work_wires) + 1) >= len(wires) and not _has_dynamic_qubits(wires)
 
 
+def _ctrl_work_wire_condition(base, control_wires, work_wires, **_):
+    num_wires = len(base.increment_wires) + len(control_wires)
+    num_work_wires = len(base.work_wires) + len(work_wires)
+    return (num_work_wires + 1) >= num_wires and not _has_dynamic_qubits(base.increment_wires)
+
+
 def _work_wire_inverse_condition(wires, work_wires):
     return not _work_wire_condition(wires, work_wires)
 
@@ -343,4 +351,58 @@ def _incrementer_elbow_ladder(wires, work_wires, **_):
     X(wires[-1])
 
 
+def _controlled_incrementer_resources(base, control_wires, **_):
+    num_control_wires = len(control_wires)
+    resources = _core_incrementer_resources(len(base.increment_wires) + num_control_wires)
+    resources[X] = 0
+    if num_control_wires > 2:
+        resources[CNOT] -= num_control_wires - 2
+    resources[CNOT] -= num_control_wires > 1
+    return resources
+
+
+@register_condition(_ctrl_work_wire_condition)
+@register_resources(_controlled_incrementer_resources, name="ctrl_incrementer_elbow_ladder")
+def _ctrl_incrementer_elbow_ladder(base, control_wires, work_wires, **_):
+    wires = base.increment_wires
+    base_work_wires = base.work_wires
+
+    if compiler.active() or capture.enabled():
+        wires, work_wires, control_wires = (
+            math.array(wires, like="jax"),
+            math.array(work_wires, like="jax"),
+            math.array(control_wires, like="jax"),
+        )
+        base_work_wires = math.array(base_work_wires, like="jax")
+        if base_work_wires.shape[0] > 0 and work_wires.shape[0] > 0:
+            # Both arrays are already 1D at this point, guaranteed by the ``shape[0]`` check
+            work_wires = math.concatenate([base_work_wires, work_wires])
+        elif base_work_wires.shape[0] > 0 and work_wires.shape[0] == 0:
+            work_wires = base_work_wires
+    else:
+        work_wires = base_work_wires + Wires(work_wires)
+
+    _decompose_mcxs(wires, work_wires, control_wires)
+
+
+def _adjoint_incrementer_resources(base):
+    num_wires = len(base.increment_wires)
+    multix = MultiX(Bool[num_wires], Wire[num_wires])
+    incrementer = Incrementer(Wire[num_wires], work_wires=Wire[len(base.work_wires)])
+    return {_change_op_basis_abstract(multix, incrementer, multix): 1}
+
+
+@register_resources(_adjoint_incrementer_resources, name="adjoint_incrementer_bit_flips")
+def _adjoint_incrementer_bit_flips(base):
+    """Decompose a decrement into an increment conjugated by bit flips, ``x - 1 = ~(~x + 1)``."""
+    wires = base.increment_wires
+    ones = [1] * len(wires)
+    change_op_basis(
+        MultiX(ones, wires),
+        Incrementer(wires, work_wires=base.work_wires),
+        MultiX(ones, wires),
+    )
+
+
 add_decomps(Incrementer, _incrementer_elbow_ladder, _incrementer_multicontrolledx)
+add_decomps("Adjoint(Incrementer)", _adjoint_incrementer_bit_flips)

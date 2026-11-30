@@ -26,6 +26,7 @@ from pennylane.wires import WiresLike
 
 from ..multix import MultiX
 from .out_square import _SquareArithmeticOp
+from .semi_adder import _controlled_semi_adder_standard, _controlled_semi_adder_standard_resources
 
 
 class SignedOutSquare(_SquareArithmeticOp):
@@ -240,11 +241,6 @@ class SignedOutSquare(_SquareArithmeticOp):
 
 
 def _c_subtract_then_add_one_resources(n, m, num_work_wires, output_wires_zeroed):
-    # pylint: disable-next=import-outside-toplevel
-    from pennylane.decomposition_rules.templates.subroutines.arithmetic.semi_adder import (
-        _controlled_semi_adder_standard_resources,
-    )
-
     size = min(m - n, n) if output_wires_zeroed else m - n
     add_base = SemiAdder(Wire[n - 1], Wire[size], Wire[size - 1])
     cadd_resources = _controlled_semi_adder_standard_resources(
@@ -264,11 +260,6 @@ def _c_subtract_then_add_one_resources(n, m, num_work_wires, output_wires_zeroed
 
 def _c_subtract_then_add_one(c_wire, x_wires, y_wires, work_wires):
     """Subtract x from y, controlled on c_wire."""
-    # pylint: disable-next=import-outside-toplevel
-    from pennylane.decomposition_rules.templates.subroutines.arithmetic.semi_adder import (
-        controlled_semi_adder_standard,
-    )
-
     # Flip input bits (except for the LSB, which would be flipped back by the input carry set)
     if len(x_wires) > 1:
         MultiX([1] * (len(x_wires) - 1), x_wires[:-1])
@@ -276,14 +267,14 @@ def _c_subtract_then_add_one(c_wire, x_wires, y_wires, work_wires):
     X(y_wires[-1])
 
     m = len(y_wires)
-    # `controlled_semi_adder_standard` only reads x/y/work_wires from `base`
+    # `_controlled_semi_adder_standard` only reads x/y/work_wires from `base`
     # using SimpleNamespace to avoid having to use capture.pause() and stop_recording()
     base = SimpleNamespace(x_wires=x_wires, y_wires=y_wires, work_wires=work_wires[: m - 1])
 
     # Inject a work wire bit flip where a carry-in qubit would cause one, i.e. after the very
     # first left elbow and before the last right elbow.
     carry_flip = X if len(work_wires) > 0 else None
-    controlled_semi_adder_standard(
+    _controlled_semi_adder_standard(
         base,
         control_wires=[c_wire],
         work_wires=work_wires[m - 1 :],

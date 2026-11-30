@@ -37,14 +37,12 @@ jax = pytest.importorskip("jax")
 import pennylane as qp
 from pennylane.core.operator import abstractify
 from pennylane.decomposition.resources import Resources
-from pennylane.decomposition_rules.templates.subroutines.time_evolution.trotter_cgf import (
-    controlled_trotter_cgf_standard,
-)
 from pennylane.exceptions import CaptureWarning
 from pennylane.numeric_hamiltonians import CGFHamiltonian
 from pennylane.templates.subroutines.time_evolution.trotter_cgf import (
     _apply_system_basis_rotation,
     _cgf_resource_counts,
+    _controlled_trotter_cgf_standard,
     _energy_shift,
     _merge_leaves,
     _trotter_cgf_standard,
@@ -372,7 +370,7 @@ class TestResourceRule:
                 return
             with qp.capture.pause():
                 base = qp.TrotterCGF(t, num_steps, ham, system_wires, double_phase=double_phase)
-            controlled_trotter_cgf_standard(
+            _controlled_trotter_cgf_standard(
                 base, list(wires[num_system_wires:]), [1], [], "borrowed"
             )
 

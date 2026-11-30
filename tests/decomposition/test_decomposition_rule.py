@@ -40,8 +40,8 @@ from pennylane.decomposition.resources import Resources
 from pennylane.decomposition.utils import to_name
 from pennylane.decomposition_rules.op_math.controlled2 import (
     controlled_to_unitary,
-    ctrl_many_zeroed_work_wires,
-    ctrl_single_work_wire,
+    many_zeroed_work_wires,
+    single_work_wire,
 )
 from pennylane.decomposition_rules.op_math.pow2 import (
     pow_flip_adjoint,
@@ -912,8 +912,8 @@ class TestListDecompsByName:
         expected = [
             custom_rule,
             controlled_to_unitary,
-            ctrl_many_zeroed_work_wires,
-            ctrl_single_work_wire,
+            many_zeroed_work_wires,
+            single_work_wire,
         ]
         assert list(qp.list_decomps(op_name)) == expected
         assert list(_list_control_decomps(to_name(op_name))) == expected
@@ -943,8 +943,8 @@ class TestListDecompsByName:
         """Controlled names without custom registrations still have generic candidates."""
         assert list(qp.list_decomps(op_name)) == [
             controlled_to_unitary,
-            ctrl_many_zeroed_work_wires,
-            ctrl_single_work_wire,
+            many_zeroed_work_wires,
+            single_work_wire,
         ]
 
     @pytest.mark.parametrize("op_name", ["RX", "X", "Adjoint(RX)", "Pow(RX)", "UnregisteredOp"])
@@ -970,8 +970,8 @@ class TestListDecompsByName:
             assert list(_list_control_decomps("C(DynOp)")) == [
                 custom_rule,
                 controlled_to_unitary,
-                ctrl_many_zeroed_work_wires,
-                ctrl_single_work_wire,
+                many_zeroed_work_wires,
+                single_work_wire,
             ]
             assert list(_list_decomps("C(DynOp)")) == [fixed_rule]
             assert list(qp.list_decomps("C(DynOp)")) == [fixed_rule]
@@ -987,7 +987,7 @@ class TestListDecompsByName:
         with qp.decomposition.exclude_decomps("C(DynOp)", "custom_rule", "single_work_wire"):
             assert list(qp.list_decomps("C(DynOp)")) == [
                 controlled_to_unitary,
-                ctrl_many_zeroed_work_wires,
+                many_zeroed_work_wires,
             ]
 
         _fix_decomp("C(DynOp)", custom_rule)

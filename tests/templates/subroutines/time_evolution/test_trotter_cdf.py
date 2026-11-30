@@ -37,7 +37,6 @@ import pennylane as qp
 from pennylane.core.operator import abstractify
 from pennylane.decomposition.resources import Resources
 from pennylane.decomposition_rules.templates.subroutines.time_evolution.trotter_cdf import (
-    controlled_trotter_cdf_standard,
     trotter_cdf_multi_control,
 )
 from pennylane.exceptions import CaptureWarning
@@ -46,6 +45,7 @@ from pennylane.templates.subroutines.time_evolution.trotter_cdf import (
     _apply_system_basis_rotation,
     _apply_two_body_diagonal_with_work_wires,
     _cdf_resource_counts,
+    _controlled_trotter_cdf_standard,
     _energy_shift,
     _merge_leaves,
     _trotter_cdf_standard,
@@ -432,7 +432,7 @@ class TestResourceRule:
         )
         controlled = qp.ctrl(op, control=[99])
         assert controlled.decomposition() == []
-        assert controlled_trotter_cdf_standard.compute_resources(
+        assert _controlled_trotter_cdf_standard.compute_resources(
             **controlled.arguments
         ) == Resources({})
 
@@ -479,7 +479,7 @@ class TestResourceRule:
                     double_phase=double_phase,
                     work_wires=work_wires,
                 )
-            controlled_trotter_cdf_standard(base, [wires[num_system_wires]], [1], [], "borrowed")
+            _controlled_trotter_cdf_standard(base, [wires[num_system_wires]], [1], [], "borrowed")
 
         args = (jax.numpy.array(0.4), *trace_wires)
         with warnings.catch_warnings():
@@ -850,7 +850,7 @@ class TestControlledDecomposition:
         [inner] = [op for op in operations if op.name == "C(TrotterCDF)"]
         qp.assert_equal(inner, qp.ctrl(base, control=control_work_wires[-1]))
         inner_operations = inner.decomposition()
-        specialized = qp.testing.decomp_rule_to_tape(inner, controlled_trotter_cdf_standard)
+        specialized = qp.testing.decomp_rule_to_tape(inner, _controlled_trotter_cdf_standard)
         for actual, expected_op in zip(inner_operations, specialized.operations, strict=True):
             qp.assert_equal(actual, expected_op)
         if num_cdf_work_wires:
@@ -883,7 +883,7 @@ class TestControlledDecomposition:
             work_wires=list(range(7, 6 + num_controls)),
             work_wire_type="zeroed",
         )
-        assert controlled_trotter_cdf_standard.is_applicable(**op.arguments) == (num_controls == 1)
+        assert _controlled_trotter_cdf_standard.is_applicable(**op.arguments) == (num_controls == 1)
 
     @pytest.mark.parametrize(
         ("num_controls", "double_phase", "num_work_wires", "work_wire_type", "applicable"),
