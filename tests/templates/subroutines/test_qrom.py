@@ -629,7 +629,10 @@ class TestMeasurementQROM:
 
     def test_condition_with_compiler(self, mocker):
         """Test the condition logic when a compiler is active."""
-        mocker.patch("pennylane.templates.subroutines.qrom.compiler.active", return_value=True)
+        mocker.patch(
+            "pennylane.decomposition_rules.templates.subroutines.qrom.compiler.active",
+            return_value=True,
+        )
 
         # Small tables (<= 2 bitstrings) are always applicable.
         assert _qrom_measurement_condition(Bool[2, 1], Wire[1], Wire[1], Wire[0]) is True

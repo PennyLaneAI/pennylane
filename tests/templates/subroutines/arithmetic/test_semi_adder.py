@@ -482,7 +482,7 @@ class TestControlledSemiAdderPPM:
     def test_condition(self, compiler_active, num_controls, mocker):
         """The specialized PPM rule needs a compiler and at least one control."""
         mocker.patch(
-            "pennylane.templates.subroutines.arithmetic.semi_adder.compiler.active",
+            "pennylane.decomposition_rules.templates.subroutines.arithmetic.semi_adder.compiler.active",
             return_value=compiler_active,
         )
         base = qp.SemiAdder(Wire[2], Wire[3], Wire[5])
@@ -533,7 +533,7 @@ class TestControlledSemiAdderPPM:
             qp.ops.PauliMeasure(pauli_word, wires)
             return 1
 
-        module = "pennylane.templates.subroutines.arithmetic.semi_adder"
+        module = "pennylane.decomposition_rules.templates.subroutines.arithmetic.semi_adder"
         mocker.patch(f"{module}.pauli_measure", side_effect=record_measurement)
         # Exercise every correction independently to check the declared upper bound.
         mocker.patch(f"{module}.cond", side_effect=lambda _, correction, *args: correction)

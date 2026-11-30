@@ -503,6 +503,19 @@ def _select_swap_sizes(bitstrings, control_wires, target_wires, work_wires):
     )
 
 
+
+def _swap_permutations(depth):
+    """For each value ``l`` of the SWAP control wires, the permutation ``perms[l]`` of a column of
+    ``depth`` bitstrings applied by the SWAP network of ``_swap_ops``, which moves bitstring
+    ``perms[l, p]`` of the column into position ``p``. The SWAP layer controlled on bit ``i`` of
+    ``l`` exchanges the first two blocks of ``2**i`` positions."""
+    perms = math.tile(math.arange(depth), (depth, 1))
+    for i in reversed(range(depth.bit_length() - 1)):
+        swapped = (math.arange(depth) >> i) & 1 == 1
+        perms[swapped, : 2 ** (i + 1)] = math.roll(perms[swapped, : 2 ** (i + 1)], 2**i, axis=1)
+    return perms
+
+
 def _select_swap_table(bitstrings, depth):
     r"""Return the bits that ``SelectSwap`` leaves on its target wires followed by the first
     :math:`n(k - 1)` work wires, for each of the :math:`k\lceil L/k \rceil` addresses, with
@@ -513,10 +526,6 @@ def _select_swap_table(bitstrings, depth):
     bitstring in the target register. As ``SelectSwap`` loads nothing beyond these rows, it acts
     on the target and first :math:`n(k - 1)` work wires like a ``QROMLoad`` of this table.
     """
-    # Local import: select_swap's rule module imports helpers from this module.
-    # pylint: disable-next=import-outside-toplevel
-    from pennylane.decomposition_rules.templates.subroutines.select_swap import _swap_permutations
-
     num_bitstrings, num_targets = math.shape(bitstrings)
     num_columns = -(-num_bitstrings // depth)
     padding = math.zeros(

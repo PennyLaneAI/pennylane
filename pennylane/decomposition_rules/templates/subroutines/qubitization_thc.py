@@ -24,6 +24,7 @@ from pennylane.ops import GlobalPhase, Hadamard, Z, change_op_basis
 from pennylane.ops.subcircuit import subcircuit
 from pennylane.templates.subroutines.alias_sampling_thc import (
     AliasSamplingTHC,
+    _num_address_wires,
     _num_index_wires,
     alias_sampling_thc_wires,
 )
@@ -42,12 +43,13 @@ def _prepare_registers(M, N, aleph, index_wires, prep_garbage_wires, work_wires)
     The layout is the one documented by :func:`qubitization_thc_wires`. The returned
     ``alias_work`` is split rather than interleaved: :class:`~.AliasSamplingTHC` keeps every
     wire it leaves entangled in the lower part of its work register, so that part is fed
-    from the reflected register and the restored tail from the shared clean pool, leaving
+    from ``prep_garbage_wires`` and the restored tail from the shared clean pool, leaving
     no wire in ``prep_garbage_wires`` that ends in :math:`\lvert 0 \rangle`.
 
     Returns:
         dict: the registers each sub-template receives, plus the three flags that
-        ``PREPARE`` hands to ``SELECT`` and the register the reflection acts on
+        ``PREPARE`` hands to ``SELECT``, the garbage register and the wires the reflection
+        acts on
     """
     n = _num_index_wires(M)
     index = list(index_wires)
@@ -56,12 +58,13 @@ def _prepare_registers(M, N, aleph, index_wires, prep_garbage_wires, work_wires)
 
     n_sup = alias_sampling_thc_wires(M, N, aleph)["superposition_work_wires"]
     swap_index, n_garbage = _alias_wire_split(M, N, aleph)
+    f = _num_address_wires(M, N) + 1 + 2 * n
 
     superposition_work = garbage[:n_sup]
     spin_wires = garbage[-2:]
 
     # SuperpositionTHC returns every work wire to |0> except its three flags (indices 0, 3
-    # and 6), so the rest are reflected wires that are free to carry alias garbage; the
+    # and 6), so the rest are garbage wires that are free to carry alias garbage; the
     # alias adjoint clears them again before SuperpositionTHC's adjoint runs.
     garbage_pool = (
         [w for i, w in enumerate(superposition_work) if i not in (0, 3, 6)] + garbage[n_sup:-2]
@@ -88,7 +91,16 @@ def _prepare_registers(M, N, aleph, index_wires, prep_garbage_wires, work_wires)
         # alternate edge flag, below the sampling register.
         "swap_flag": alias_work[swap_index],
         "spin_wires": spin_wires,
-        "reflected": index + garbage,
+        "prep_garbage": garbage,
+        # The wires PREPARE puts in superposition: the index, the amplitude amplification
+        # wire of SuperpositionTHC, the sampling register, the symmetrization flag and the
+        # spin flags. Every other garbage wire only ever holds a classical function of these,
+        # so it is |0> again after PREPARE^dagger, see qubitization_thc_wires.
+        "reflected": index
+        + [superposition_work[0]]
+        + alias_work[f + aleph + 2 : f + 2 * aleph + 2]
+        + [alias_work[swap_index]]
+        + spin_wires,
     }
 
 
@@ -181,7 +193,7 @@ def _prepare_select(  # pylint: disable=too-many-arguments
     prepare = _THCPrepare(
         (zeta, t_ell, aleph),
         index_wires,
-        registers["reflected"][len(index_wires) :],
+        registers["prep_garbage"],
         work_wires,
     )
     # The sign of each LCU coefficient must be applied an *odd* number of times between

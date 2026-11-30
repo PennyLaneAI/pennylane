@@ -440,7 +440,10 @@ class TestDecomposition:
             control=range(num_controls),
         )
         rules = qp.list_decomps(op)
-        mocker.patch("pennylane.templates.subroutines.multix.compiler.active", return_value=True)
+        mocker.patch(
+            "pennylane.decomposition_rules.templates.subroutines.multix.compiler.active",
+            return_value=True,
+        )
         first_applicable = next(rule for rule in rules if rule.is_applicable(**op.arguments))
         assert first_applicable.name == "controlled_x"
 
@@ -666,7 +669,7 @@ class TestControlledMultiXLatticeSurgeryPPM:
             return outcome
 
         mocker.patch(
-            "pennylane.templates.subroutines.multix.pauli_measure",
+            "pennylane.decomposition_rules.templates.subroutines.multix.pauli_measure",
             new=measure_branch,
         )
         tape = qp.tape.make_qscript(rule)(**op.arguments)
