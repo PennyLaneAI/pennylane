@@ -4,23 +4,11 @@ Release 0.46.0 (development release)
 New features since last release
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-* New decomposition rules for :class:`~.TrotterCDF` and its controlled version, registered by
-  default as ``parallel_double_factorized_steps`` and
-  ``controlled_parallel_double_factorized_steps``, apply the rotations of both
-  spin channels together when enough ``work_wires`` are passed (one, or two under genuine
-  control). They use :class:`~.BasisRotationPair` and, except under genuine control,
-  :class:`~.RZLayer`, and pass the ``work_wires`` on to them.
-  `(#10580) <https://github.com/PennyLaneAI/pennylane/pull/10580>`__
-
-* The new :class:`~.BasisRotationPair` applies the same :class:`~.BasisRotation` to two
-  registers, such as the spin-up and spin-down wires. Its decompositions can apply each shared
-  Givens rotation as one :class:`~.GivensPair`.
-  `(#10579) <https://github.com/PennyLaneAI/pennylane/pull/10579>`__
-
-* The new :class:`~.GivensPair` applies the same :class:`~.SingleExcitation` to two pairs of
-  wires, such as a spin-up and a spin-down pair. Its decomposition can apply the shared angle with
-  one :class:`~.RZLayer`.
+* The new :class:`~.GivensPair` and :class:`~.BasisRotationPair` apply the same
+  :class:`~.SingleExcitation` or :class:`~.BasisRotation` to the spin-up and spin-down wires.
+  Their decompositions apply the shared angles together, using :class:`~.RZLayer`.
   `(#10578) <https://github.com/PennyLaneAI/pennylane/pull/10578>`__
+  `(#10579) <https://github.com/PennyLaneAI/pennylane/pull/10579>`__
 
 * The new :class:`~.RZLayer` applies :class:`~.RZ` rotations by the same angle to each of its
   wires. The shared angle allows for more efficient decomposition rules than individual rotations,
@@ -1115,7 +1103,10 @@ Improvements 🛠
   work wires are supplied to :func:`~.ctrl` with ``work_wire_type="zeroed"``.
   The reduction in rotations comes at the cost of additional ``TemporaryAND`` and CNOT gates.
   The original decomposition is used when fewer work wires are supplied.
+  With the same work wires, further rules apply the rotations of both spin channels together, as
+  :class:`~.BasisRotationPair` and :class:`~.RZLayer` operations.
   `(#10380) <https://github.com/PennyLaneAI/pennylane/pull/10380>`__
+  `(#10580) <https://github.com/PennyLaneAI/pennylane/pull/10580>`__
   
 * Added a new decomposition rule, ``_single_excitation_to_ppr_crz``, to :class:`~.SingleExcitation`, that
   realizes the Givens rotation with a single arbitrary-angle ``CRZ`` gate and four Clifford operations.
