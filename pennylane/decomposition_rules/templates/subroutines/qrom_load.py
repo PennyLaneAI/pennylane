@@ -496,7 +496,108 @@ def adjoint_qrom_load_measurement(base):
     _phase_fixup(fixups, base.control_wires, Wires(target_wires) + Wires(base.work_wires))
 
 
-add_decomps(QROMLoad, qrom_load_select_swap, qrom_load_to_qrom)
+def _select_swap_measure_garbage_condition(bitstrings, control_wires, target_wires, work_wires):
+    if not capture.enabled() or len(control_wires) == 0:
+        return False
+    *_, depth = _select_swap_sizes(bitstrings, control_wires, target_wires, work_wires)
+    return depth > 1
+
+def _select_swap_measure_garbage_resources(bitstrings, control_wires, target_wires, work_wires):
+    # pylint: disable-next=import-outside-toplevel
+    from pennylane.templates.subroutines.select_swap import SelectSwap
+
+    _, _, num_work_wires_swap, _, depth = _select_swap_sizes(
+        bitstrings, control_wires, target_wires, work_wires
+    )
+    num_entries = depth * -(-len(bitstrings) // depth)
+    select_swap = SelectSwap(
+        Bool[*bitstrings.shape],
+        Wire[len(control_wires)],
+        Wire[len(target_wires)],
+        Wire[len(work_wires)],
+    )
+    unload_garbage = qp_ops.adjoint(
+        QROMLoad(
+            Bool[num_entries, num_work_wires_swap],
+            Wire[len(control_wires)],
+            Wire[num_work_wires_swap],
+            Wire[len(work_wires) - num_work_wires_swap],
+        )
+    )
+    return {select_swap: 1, unload_garbage: 1}
+
+
+@register_condition(_select_swap_measure_garbage_condition)
+@register_resources(_select_swap_measure_garbage_resources, name="select_swap_measure_garbage")
+
+@register_condition(_select_swap_measure_garbage_condition)
+@register_resources(_select_swap_measure_garbage_resources, name="select_swap_measure_garbage")
+
+def _select_swap_measure_garbage_condition(bitstrings, control_wires, target_wires, work_wires):
+    if not capture.enabled() or len(control_wires) == 0:
+        return False
+    *_, depth = _select_swap_sizes(bitstrings, control_wires, target_wires, work_wires)
+    return depth > 1
+
+def _select_swap_measure_garbage_resources(bitstrings, control_wires, target_wires, work_wires):
+    # pylint: disable-next=import-outside-toplevel
+    from pennylane.templates.subroutines.select_swap import SelectSwap
+
+    _, _, num_work_wires_swap, _, depth = _select_swap_sizes(
+        bitstrings, control_wires, target_wires, work_wires
+    )
+    num_entries = depth * -(-len(bitstrings) // depth)
+    select_swap = SelectSwap(
+        Bool[*bitstrings.shape],
+        Wire[len(control_wires)],
+        Wire[len(target_wires)],
+        Wire[len(work_wires)],
+    )
+    unload_garbage = qp_ops.adjoint(
+        QROMLoad(
+            Bool[num_entries, num_work_wires_swap],
+            Wire[len(control_wires)],
+            Wire[num_work_wires_swap],
+            Wire[len(work_wires) - num_work_wires_swap],
+        )
+    )
+    return {select_swap: 1, unload_garbage: 1}
+
+
+@register_condition(_select_swap_measure_garbage_condition)
+@register_resources(_select_swap_measure_garbage_resources, name="select_swap_measure_garbage")
+
+@register_condition(_select_swap_measure_garbage_condition)
+@register_resources(_select_swap_measure_garbage_resources, name="select_swap_measure_garbage")
+def select_swap_measure_garbage(bitstrings, control_wires, target_wires, work_wires):
+    r"""Load with ``SelectSwap`` and unload the garbage on its work wires with
+    ``Adjoint(QROMLoad)``, which can be decomposed with measurements and a phase fixup following
+    Appendix C of `arXiv:1902.02134 <https://arxiv.org/abs/1902.02134>`__.
+
+    The work wires holding the bitstrings that were loaded in parallel but not swapped into the
+    target register are in the state that a ``QROMLoad`` of these bitstrings would prepare, and
+    the remaining work wires are in :math:`|0\rangle`. Compared to the ``select_swap`` rule, this
+    replaces the second round of Select and SWAPs by the uncomputation of that ``QROMLoad``.
+    """
+    # pylint: disable-next=import-outside-toplevel
+    from pennylane.templates.subroutines.select_swap import SelectSwap
+
+    bitstrings = math.cast(bitstrings, int)
+    _, _, num_work_wires_swap, _, depth = _select_swap_sizes(
+        bitstrings, control_wires, target_wires, work_wires
+    )
+
+    SelectSwap(bitstrings, control_wires, target_wires, work_wires)
+
+    garbage = _select_swap_table(bitstrings, depth)[:, len(target_wires) :]
+    qp_ops.adjoint(QROMLoad)(
+        garbage,
+        control_wires,
+        work_wires[:num_work_wires_swap],
+        work_wires[num_work_wires_swap:],
+    )
+
+add_decomps(QROMLoad, qrom_load_select_swap, qrom_load_to_qrom, select_swap_measure_garbage)
 
 
 add_decomps("Adjoint(QROMLoad)", adjoint_qrom_load_measurement)
