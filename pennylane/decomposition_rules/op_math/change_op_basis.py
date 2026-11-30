@@ -122,6 +122,4 @@ def change_op_basis_standard(*_, wires=None, operands, **__):  # pylint: disable
 
 
 add_decomps(ChangeOpBasis, change_op_basis_standard)
-
-
 add_decomps("C(ChangeOpBasis)", controlled_change_op_basis_standard)

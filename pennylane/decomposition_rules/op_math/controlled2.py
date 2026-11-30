@@ -69,9 +69,9 @@ def _list_controlled_decomps(op: ControlledOp2) -> DecompCollection:
     if op.base.has_matrix and len(op.base.wires) == 1:
         general_rules.append(controlled_to_unitary)
     if len(op.control_wires) > 1:
-        general_rules.append(ctrl_many_zeroed_work_wires)
+        general_rules.append(many_zeroed_work_wires)
     if len(op.control_wires) > 2:
-        general_rules.append(ctrl_single_work_wire)
+        general_rules.append(single_work_wire)
 
     # Populate controlled versions of the base decomposition rules.
     wrapped_rules = DecompCollection(
@@ -276,7 +276,7 @@ def flip_zero_control(rule: DecompositionRule, name: str = "") -> DecompositionR
     return _impl
 
 
-def _controlled_single_work_wire_resources(base, control_wires, *_, **__):
+def _single_work_wire_resources(base, control_wires, *_, **__):
     # NOTE: No need to pass work_wire information into the resources below
     # as this rule assumes that no work wires are *explicitly* provided and instead
     # the only work wire comes from allocation.
@@ -287,10 +287,8 @@ def _controlled_single_work_wire_resources(base, control_wires, *_, **__):
 
 
 @register_condition(lambda base, control_wires, *_, **__: len(control_wires) > 2)
-@register_resources(
-    _controlled_single_work_wire_resources, work_wires={"zeroed": 1}, name="single_work_wire"
-)
-def controlled_single_work_wire(base, control_wires, *_, **__):
+@register_resources(_single_work_wire_resources, work_wires={"zeroed": 1}, name="single_work_wire")
+def _single_work_wire(base, control_wires, *_, **__):
     """Implements Lemma 7.11 from https://arxiv.org/abs/quant-ph/9503016."""
     with allocation.allocate(1, state="zero", restored=True) as aux:
         ops.MultiControlledX([*control_wires, aux[0]])
@@ -298,10 +296,10 @@ def controlled_single_work_wire(base, control_wires, *_, **__):
         ops.MultiControlledX([*control_wires, aux[0]])
 
 
-ctrl_single_work_wire = flip_zero_control(controlled_single_work_wire, name="single_work_wire")
+single_work_wire = flip_zero_control(_single_work_wire, name="single_work_wire")
 
 
-def _controlled_many_zeroed_work_wires_resources(base, control_wires, *_, **__):
+def _many_zeroed_work_wires_resources(base, control_wires, *_, **__):
     num_control_wires = len(control_wires)
     return {
         templates.TemporaryAND: num_control_wires - 1,
@@ -319,8 +317,8 @@ def _ctrl_many_zeroed_work_wires_condition(control_wires, work_wires, work_wire_
 
 
 @register_condition(_ctrl_many_zeroed_work_wires_condition)
-@register_resources(_controlled_many_zeroed_work_wires_resources, name="many_zeroed_work_wires")
-def controlled_many_zeroed_work_wires(base, control_wires, work_wires, *_, **__):
+@register_resources(_many_zeroed_work_wires_resources, name="many_zeroed_work_wires")
+def _many_zeroed_work_wires(base, control_wires, work_wires, *_, **__):
     """Decompose a controlled operator using the ``many_zeroed_work_wires`` strategy."""
     # pylint: disable-next=import-outside-toplevel
     from pennylane.ops.op_math.prod2 import _multi_temporary_and_all_ones
@@ -330,11 +328,5 @@ def controlled_many_zeroed_work_wires(base, control_wires, work_wires, *_, **__)
     ops.adjoint(_multi_temporary_and_all_ones)(control_wires, work_wires)
 
 
-ctrl_many_zeroed_work_wires = flip_zero_control(
-    controlled_many_zeroed_work_wires, name="many_zeroed_work_wires"
-)
-
-
-add_decomps(
-    "ControlledOp", controlled_to_unitary, ctrl_many_zeroed_work_wires, ctrl_single_work_wire
-)
+many_zeroed_work_wires = flip_zero_control(_many_zeroed_work_wires, name="many_zeroed_work_wires")
+add_decomps("ControlledOp", controlled_to_unitary, many_zeroed_work_wires, single_work_wire)

@@ -36,8 +36,6 @@ from pennylane.typing import Wire
 from pennylane.wires import DynamicWire, is_abstract_qubit
 
 add_decomps("Adjoint(MultiX)", self_adjoint)
-
-
 add_decomps("Pow(MultiX)", pow_involutory)
 
 
@@ -119,11 +117,7 @@ def controlled_multix_ladder_standard(base, control_wires, work_wires, work_wire
 
 # Keep the existing unitary fallback ahead of the PPM alternative.
 controlled_multix = make_controlled_decomp(_multix_standard)
-
-
 controlled_multix.name = "controlled_x"
-
-
 add_decomps(
     "C(MultiX)",
     flip_zero_control(controlled_multix_ladder_standard, name="ancilla_fanout"),

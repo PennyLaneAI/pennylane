@@ -105,8 +105,6 @@ def controlled_prod2_with_one_work_wire(base, control_wires, control_values, wor
 
 
 add_decomps(Prod2, prod2_standard)
-
-
 add_decomps(
     "C(Prod2)",
     flip_zero_control(controlled_prod2_with_work_wires, name="with_work_wires"),

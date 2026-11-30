@@ -94,6 +94,4 @@ add_decomps(
     "C(Incrementer)",
     flip_zero_control(ctrl_incrementer_elbow_ladder, name="ctrl_incrementer_elbow_ladder"),
 )
-
-
 add_decomps("Adjoint(Incrementer)", adjoint_incrementer_bit_flips)

@@ -18,7 +18,7 @@ import numpy as np
 
 from pennylane.decomposition import add_decomps, register_condition, register_resources
 from pennylane.decomposition_rules.op_math.controlled2 import (
-    ctrl_many_zeroed_work_wires,
+    many_zeroed_work_wires,
     flip_zero_control,
 )
 from pennylane.ops import RZ, PhaseShift
@@ -112,10 +112,10 @@ def controlled_trotter_cdf_standard(
     PhaseShift(-phi, control_wires)
 
 
-@register_condition(ctrl_many_zeroed_work_wires.is_applicable)
+@register_condition(many_zeroed_work_wires.is_applicable)
 @register_condition(lambda base, **_: not base.arguments["double_phase"])
 @register_resources(
-    lambda *args, **kwargs: ctrl_many_zeroed_work_wires.compute_resources(
+    lambda *args, **kwargs: many_zeroed_work_wires.compute_resources(
         *args, **kwargs
     ).gate_counts,
     exact=False,
@@ -130,7 +130,7 @@ def trotter_cdf_multi_control(base, control_wires, control_values, work_wires, w
             "work_wires": base.arguments["work_wires"],
         }
     )
-    ctrl_many_zeroed_work_wires(base, control_wires, control_values, work_wires, work_wire_type)
+    many_zeroed_work_wires(base, control_wires, control_values, work_wires, work_wire_type)
 
 
 add_decomps(
