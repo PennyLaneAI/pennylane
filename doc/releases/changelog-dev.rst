@@ -1010,6 +1010,9 @@ New features since last release
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* :func:`~.from_qasm3` will now map wires to integers in the order they occur by default when
+  no manual ``wire_map`` is provided. This prepares for the removal of support for string wires.
+
 * :func:`~.grad` and :func:`~.jacobian` now use JAX to differentiate functions of JAX arrays
   outside of :func:`~.qjit`. For example, ``qp.grad(lambda x: x**2)(jax.numpy.array(2.0))``
   returns a JAX gradient. As within :func:`~.qjit`, JAX inputs follow JAX's ``argnums``
