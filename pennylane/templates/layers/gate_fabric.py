@@ -92,8 +92,10 @@ class GateFabric(Operation):
 
         .. code-block:: python
 
+            import numpy as np
+            import torch
+
             import pennylane as qp
-            from pennylane import numpy as np
 
             # Build the electronic Hamiltonian
             symbols = ["H", "H"]
@@ -120,25 +122,28 @@ class GateFabric(Operation):
 
             # Initialize the weight tensors
             np.random.seed(42)
-            weights = np.random.random(size=shape)
+            weights = torch.tensor(np.random.random(size=shape), requires_grad=True)
 
             # Define the optimizer
-            opt = qp.GradientDescentOptimizer(stepsize=0.4)
+            opt = torch.optim.SGD([weights], lr=0.4)
 
             # Store the values of the cost function
-            energy = [ansatz(weights)]
+            energy = [ansatz(weights).item()]
 
             # Store the values of the circuit weights
-            angle = [weights]
+            angle = [weights.detach().numpy().copy()]
 
             max_iterations = 100
             conv_tol = 1e-06
 
             for n in range(max_iterations):
-                weights, prev_energy = opt.step_and_cost(ansatz, weights)
-                energy.append(ansatz(weights))
-                angle.append(weights)
-                conv = np.abs(energy[-1] - prev_energy)
+                opt.zero_grad()
+                prev_energy = ansatz(weights)
+                prev_energy.backward()
+                opt.step()
+                energy.append(ansatz(weights).item())
+                angle.append(weights.detach().numpy().copy())
+                conv = np.abs(energy[-1] - prev_energy.item())
 
                 if n % 2 == 0:
                     print(f"Step = {n},  Energy = {energy[-1]:.8f} Ha")
@@ -255,7 +260,7 @@ class GateFabric(Operation):
             weights (tensor_like): Array of weights of shape ``(D, L, 2)``,
                 where ``D`` is the number of gate fabric layers and ``L = N/2-1``
                 is the number of :math:`\hat{Q}(\theta, \phi)` gates per layer with N being the total number of qubits.
-            wires (Any or Iterable[Any]): wires that the operator acts on.
+            wires (int or Iterable[int]): wires that the operator acts on.
             init_state (tensor_like): iterable of shape ``(len(wires),)``\, representing the input Hartree-Fock state
                 in the Jordan-Wigner representation.
             include_pi (boolean): If ``True``, the optional constant :math:`\hat{\Pi}` gate  is set to :math:`\text{OrbitalRotation}(\pi)`.
@@ -267,8 +272,10 @@ class GateFabric(Operation):
         **Example**
 
         >>> weights = torch.tensor([[[0.3, 1.]]])
-        >>> qp.GateFabric.compute_decomposition(weights, wires=["a", "b", "c", "d"], init_state=[0, 1, 0, 1], include_pi=False)
-        [BasisState([0 1 0 1], wires=['a', 'b', 'c', 'd']), DoubleExcitation(0.3..., wires=['a', 'b', 'c', 'd']), OrbitalRotation(1.0, wires=['a', 'b', 'c', 'd'])]
+        >>> qp.GateFabric.compute_decomposition(
+        ...     weights, wires=[0, 1, 2, 3], init_state=[0, 1, 0, 1], include_pi=False
+        ... )
+        [BasisState([0 1 0 1], wires=[0, 1, 2, 3]), DoubleExcitation(0.3..., wires=[0, 1, 2, 3]), OrbitalRotation(1.0, wires=[0, 1, 2, 3])]
 
         """
         op_list = []
@@ -318,7 +325,7 @@ class GateFabric(Operation):
         return n_layers, n_wires // 2 - 1, 2
 
 
-def _gate_fabric_resources(n_layers, num_wires, len_wire_pattern, include_pi):
+def _gate_fabric_standard_resources(n_layers, num_wires, len_wire_pattern, include_pi):
     rotation_count = 2 * n_layers * len_wire_pattern if include_pi else n_layers * len_wire_pattern
     return {
         BasisState(Bool[num_wires], Wire[num_wires]): 1,
@@ -327,8 +334,8 @@ def _gate_fabric_resources(n_layers, num_wires, len_wire_pattern, include_pi):
     }
 
 
-@register_resources(_gate_fabric_resources)
-def _gate_fabric_decomposition(weights, wires, init_state, include_pi):
+@register_resources(_gate_fabric_standard_resources, name="excitation_orbital_layers")
+def _gate_fabric_standard(weights, wires, init_state, include_pi):
     if isinstance(wires, Wires):
         wires = wires.labels
 
@@ -371,4 +378,4 @@ def _gate_fabric_decomposition(weights, wires, init_state, include_pi):
     layers_loop()  # pylint: disable=no-value-for-parameter
 
 
-add_decomps(GateFabric, _gate_fabric_decomposition)
+add_decomps(GateFabric, _gate_fabric_standard)
