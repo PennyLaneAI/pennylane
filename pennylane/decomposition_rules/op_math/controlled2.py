@@ -64,14 +64,10 @@ def _list_controlled_decomps(op: ControlledOp2) -> DecompCollection:
     if isinstance(op.base, (ops.ChangeOpBasis, ops.ChangeOpBasis2)):
         return custom_rules
 
-    # Get general fallback rules.
-    general_rules = DecompCollection([])
-    if op.base.has_matrix and len(op.base.wires) == 1:
-        general_rules.append(controlled_to_unitary)
-    if len(op.control_wires) > 1:
-        general_rules.append(many_zeroed_work_wires)
-    if len(op.control_wires) > 2:
-        general_rules.append(single_work_wire)
+    # General fallback rules registered under "ControlledOp" that apply to this operators
+    general_rules = DecompCollection(
+        [rule for rule in list_decomps("ControlledOp") if rule.is_applicable(**op.arguments)]
+    )
 
     # Populate controlled versions of the base decomposition rules.
     wrapped_rules = DecompCollection(

@@ -827,7 +827,6 @@ class TestDecompDictionary:
             "controlled_rule",
             "controlled(custom_rule)",
             "controlled(custom_rule2)",
-            "many_zeroed_work_wires",
             "single_work_wire",
             "to_unitary",
         }

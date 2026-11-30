@@ -1310,8 +1310,8 @@ class TestControlledDecompositions:
             [op1, op2],
             gate_set={"ControlledPhaseShift", "PhaseShift", "GlobalPhase", "X"},
         )
-        assert len(graph._graph.nodes()) == 17
-        assert len(graph._graph.edges()) == 22
+        assert len(graph._graph.nodes()) == 16
+        assert len(graph._graph.edges()) == 21
 
         # Verify the decompositions
         solution = graph.solve()
@@ -1364,8 +1364,8 @@ class TestControlledDecompositions:
                 CustomControlledOp: [custom_controlled_decomp],
             },
         )
-        assert len(graph._graph.nodes()) == 85
-        assert len(graph._graph.edges()) == 142
+        assert len(graph._graph.nodes()) == 81
+        assert len(graph._graph.edges()) == 138
 
         solution = graph.solve()
 
