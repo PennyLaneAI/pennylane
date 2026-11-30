@@ -56,7 +56,7 @@ jobs:
         run: |
           pip install --group doctest -e .
 
-      - name: Install Catalyst and Lightning for CI
+      - name: Install Catalyst and Lightning (dev)
         run: |
           pip install --upgrade --pre --extra-index-url https://test.pypi.org/simple/ --group ci-ecosystem
           # Keep the selected ecosystem versions while restoring the PennyLane checkout under test.
