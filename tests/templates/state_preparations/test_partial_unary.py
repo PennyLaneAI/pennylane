@@ -524,8 +524,8 @@ class TestPartialUnaryStatePreparation:
         assert circuit.shape[1] == 5
         assert not circuit.flags.writeable
         assert not fanout_bits.flags.writeable
-        with pytest.raises(TypeError):
-            bijection[0] = 0
+        assert bijection.shape == (len(indices),)
+        assert not bijection.flags.writeable
 
     @pytest.mark.parametrize(
         "coefficients, state_type",

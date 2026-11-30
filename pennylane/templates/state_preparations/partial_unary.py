@@ -16,7 +16,6 @@ r"""Contains the PartialUnaryStatePreparation template."""
 from collections import defaultdict
 from functools import lru_cache
 from numbers import Integral
-from types import MappingProxyType
 
 import numpy as np
 
@@ -995,9 +994,10 @@ def _select_isometry(indices, num_wires, n_subspace):
     The most recent result is cached because the decomposition of an operator is often traced
     repeatedly, e.g., for the operator and its adjoint. Only one result is cached, so decomposing
     two operators with different ``indices`` in alternation finds their isometries again each time.
-    As the cached result is shared between callers, it is returned in read-only form, with the
-    circuit of the generic finder as an integer array of shape ``(num_ops, 5)``, which takes much
-    less memory than one tuple per operation.
+    As the cached result is shared between callers, it is returned in read-only form. To save
+    memory, the circuit of the generic finder is returned as an integer array of shape
+    ``(num_ops, 5)``, and the bijection as an integer array whose entry at position ``i`` is the
+    subspace state that the basis state ``indices[i]`` is mapped to.
     """
     affine_isometry = _find_affine_subspace_isometry(indices, num_wires, n_subspace)
     if affine_isometry is not None:
@@ -1012,8 +1012,13 @@ def _select_isometry(indices, num_wires, n_subspace):
         circuit.flags.writeable = False
         is_affine = False
 
+    num_entries = len(indices)
+    bijection = np.fromiter(
+        (bijection[i] for i in range(num_entries)), dtype=np.int64, count=num_entries
+    )
+    bijection.flags.writeable = False
     fanout_bits.flags.writeable = False
-    return circuit, fanout_bits, MappingProxyType(bijection), is_affine
+    return circuit, fanout_bits, bijection, is_affine
 
 
 def _apply_affine_isometry(circuit, wires):
