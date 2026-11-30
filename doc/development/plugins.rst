@@ -301,7 +301,16 @@ All headers and fields are required unless stated otherwise.
     supported_mcm_methods = [ ]
 
     # Observables supported by the QuantumDevice.
-    [qjit.operators.observables]
+    [operators.observables]
+    
+    Identity               = { properties = [ "differentiable" ] }
+    PauliX                 = { properties = [ "differentiable" ] }
+    PauliY                 = { properties = [ "differentiable" ] }
+    PauliZ                 = { properties = [ "differentiable" ] }
+    Hadamard               = { properties = [ "differentiable" ] }
+    Hermitian              = { properties = [ "differentiable" ] }
+    Hamiltonian            = { properties = [ "differentiable" ] }
+    LinearCombination      = { properties = [ "differentiable" ] }
 
 
 
