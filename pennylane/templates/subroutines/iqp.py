@@ -152,4 +152,3 @@ class IQP(Operator2):
         return reduce(math.matmul, layers[::-1])
 
 
-# pylint: disable-next=unused-argument

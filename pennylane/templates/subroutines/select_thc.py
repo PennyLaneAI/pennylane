@@ -79,9 +79,6 @@ def _angle_batches(n_half, num_batches):
     return [pairs[i : i + width] for i in range(0, len(pairs), width)], width
 
 
-# pylint: disable-next=too-many-arguments
-
-
 def select_thc_wires(M, N, beth, num_batches=1):
     r"""Return the wire counts required by :class:`~.SelectTHC`.
 
@@ -170,9 +167,6 @@ def select_thc_wires(M, N, beth, num_batches=1):
         "gradient_wires": beth + 1,
         "work_wires": n_angle + max(n, beth) if n_angle else 0,
     }
-
-
-# pylint: disable-next=too-many-arguments
 
 
 class SelectTHC(Operator2):

@@ -308,7 +308,3 @@ class BasisRotation(Operator2):
         super().__init__(unitary_matrix, wires=wires)
 
 
-# pylint: disable-next=unused-argument
-
-
-# pylint: disable-next=unused-argument

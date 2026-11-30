@@ -121,7 +121,3 @@ class MultiplexerStatePreparation(Operator2):
         super().__init__(state_vector, wires=wires)
 
 
-# pylint: disable-next=unused-argument
-
-
-# pylint: disable-next=unused-argument

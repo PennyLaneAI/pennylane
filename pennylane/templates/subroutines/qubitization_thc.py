@@ -147,9 +147,6 @@ def qubitization_thc_wires(M, N, aleph, beth, num_batches=1):
     }
 
 
-# pylint: disable-next=too-many-arguments
-
-
 class QubitizationTHC(Operator2):
     r"""Apply the qubitization walk operator of a tensor hypercontracted (THC) Hamiltonian.
 

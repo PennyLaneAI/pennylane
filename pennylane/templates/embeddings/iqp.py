@@ -214,4 +214,3 @@ class IQPEmbedding(Operator2):
         super().__init__(features, wires, n_repeats, pattern)
 
 
-# pylint: disable-next=unused-argument

@@ -151,4 +151,3 @@ class PhaseAdder(Operator2):
             self.arguments["k"] = self.k % mod
 
 
-# pylint: disable-next=unused-argument

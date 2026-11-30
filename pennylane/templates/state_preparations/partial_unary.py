@@ -793,4 +793,3 @@ class PartialUnaryStatePreparation(Operator2):
         super().__init__(coefficients, wires, indices, work_wires)
 
 
-# pylint: disable-next=unused-argument

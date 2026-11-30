@@ -213,7 +213,3 @@ class SuperpositionTHC(Operator2):
         return self.mu_wires + self.nu_wires + self.work_wires
 
 
-# pylint: disable-next=too-many-arguments
-
-
-# pylint: disable-next=unused-argument

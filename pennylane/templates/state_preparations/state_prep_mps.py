@@ -362,7 +362,3 @@ class MPSPrep(Operator2):
         )
 
 
-# pylint: disable-next=unused-argument
-
-
-# pylint: disable-next=unused-argument

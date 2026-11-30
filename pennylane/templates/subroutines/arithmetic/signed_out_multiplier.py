@@ -359,7 +359,3 @@ class SignedOutMultiplier(Operator2):
         return self.x_wires + self.y_wires + self.output_wires + self.work_wires
 
 
-# pylint: disable-next=unused-argument
-
-
-# pylint: disable-next=unused-argument

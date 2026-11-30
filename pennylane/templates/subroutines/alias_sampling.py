@@ -116,9 +116,6 @@ class UniformPrep(Operator2):
         super().__init__(n_states, target_wires, work_wires)
 
 
-# pylint: disable-next=unused-argument
-
-
 def alias_sampling_wires(n_states, mu):
     r"""Compute the size of the three registers that :class:`~.AliasSampling` acts on.
 
@@ -321,4 +318,3 @@ class AliasSampling(Operator2):
         super().__init__(probs, mu, target_wires, temp_wires, work_wires)
 
 
-# pylint: disable-next=unused-argument

@@ -66,6 +66,7 @@ def _select_swap_resources(bitstrings, control_wires, target_wires, work_wires):
 
 @register_resources(_select_swap_resources, name="select_swap")
 def select_swap(bitstrings, control_wires, target_wires, work_wires):
+    """Decompose ``SelectSwap`` using the ``select_swap`` strategy."""
     num_control_wires_select, _, num_work_wires_swap, num_work_wires_cswap, depth = (
         _select_swap_sizes(bitstrings, control_wires, target_wires, work_wires)
     )

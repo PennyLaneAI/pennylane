@@ -172,4 +172,3 @@ class GQSP(Operator2):
         super().__init__(unitary, angles, control, work_wires, work_wire_type, shift)
 
 
-# pylint: disable-next=too-many-arguments,unused-argument

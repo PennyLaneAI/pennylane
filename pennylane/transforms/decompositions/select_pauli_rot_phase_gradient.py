@@ -73,7 +73,8 @@ def _select_pauli_rot_phase_gradient(  # pylint: disable=too-many-arguments
     """Function that transforms the SelectPauliRot gate to the phase gradient circuit
     The precision is implicitly defined by the length of ``angle_wires``
     """
-    from pennylane.decomposition_rules.templates.subroutines.select_pauli_rot import (
+    # Local import: transforms load before decomposition_rules during package init.
+    from pennylane.decomposition_rules.templates.subroutines.select_pauli_rot import (  # pylint: disable=import-outside-toplevel
         _SelectPauliRotYBasis,
     )
 
@@ -296,7 +297,8 @@ def make_selectpaulirot_to_phase_gradient_decomp(
         return {_resource_rep(num_control_wires, rot_axis, p): 1 for p in precisions - {0}}
 
     def _resource_rep(num_control_wires, rot_axis, p):
-        from pennylane.decomposition_rules.templates.subroutines.select_pauli_rot import (
+        # Local import: transforms load before decomposition_rules during package init.
+        from pennylane.decomposition_rules.templates.subroutines.select_pauli_rot import (  # pylint: disable=import-outside-toplevel
             _SelectPauliRotYBasis,
         )
 

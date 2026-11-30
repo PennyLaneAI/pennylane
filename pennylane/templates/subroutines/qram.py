@@ -465,9 +465,6 @@ class HybridQRAM(Operation):
         }
 
 
-# pylint: disable-next=too-many-arguments
-
-
 class SelectOnlyQRAM(Operation):
     r"""A QRAM implementation comprising :class:`~.MultiControlledX` gates on target (bus) wires,
     controlled on all address wires. This implementation of QRAM requires :math:`O(\log N)` wires,

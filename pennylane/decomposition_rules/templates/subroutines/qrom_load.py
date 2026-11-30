@@ -241,6 +241,7 @@ def _select_swap_resources(bitstrings, control_wires, target_wires, work_wires):
 @register_condition(_select_swap_condition)
 @register_resources(_select_swap_resources, name="select_swap")
 def qrom_load_select_swap(bitstrings, control_wires, target_wires, work_wires):
+    """Decompose ``QROMLoad`` using the ``select_swap`` strategy."""
     num_control_wires_select, _, num_work_wires_swap, num_work_wires_cswap, depth = (
         _calculate_select_swap_sizes(
             len(bitstrings), len(control_wires), len(target_wires), len(work_wires)
@@ -295,6 +296,7 @@ def _qrom_load_to_qrom_resources(bitstrings, control_wires, target_wires, work_w
 
 @register_resources(_qrom_load_to_qrom_resources, name="to_qrom")
 def qrom_load_to_qrom(bitstrings, control_wires, target_wires, work_wires):
+    """Decompose ``QROMLoad`` using the ``to_qrom`` strategy."""
     QROM(bitstrings, control_wires, target_wires, work_wires)
 
 
