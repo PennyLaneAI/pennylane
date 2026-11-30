@@ -129,7 +129,7 @@ visit `the compilation documentation <../code/qp_transforms.html#transforms-for-
 Circuit decomposition
 ---------------------
 
-When compiling a circuit, it is often beneficial to decompose the circuit into a
+It is a common part of most workflows to decompose the circuit into a
 set of specific operators. Every operator can have multiple different
 decompositions into other operators, and the :func:`~pennylane.decompose`
 compilation pass finds the most resource-efficient decomposition pathway to the
