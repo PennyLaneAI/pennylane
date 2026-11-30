@@ -26,16 +26,14 @@ from pennylane.typing import Bool, Float, Wire
 from .rz_phase_gradient import make_rz_to_phase_gradient_decomp, validate_phase_gradient_wires
 
 
-def _signed_add(table, var_wires, sign_wires, registers):
+def _add_table(table, var_wires, registers):
     r"""Add the entry of the lookup table ``table`` at the input on ``var_wires``, least
-    significant bit first, to the phase gradient register, or subtract it if the sign wire, if
-    any, is in the state :math:`|1\rangle`. ``sign_wires`` holds zero or one wire, and
-    ``registers`` the angle, phase gradient and adder work wires.
+    significant bit first, to the phase gradient register. ``registers`` holds the angle, phase
+    gradient and adder work wires.
 
     A :class:`~.QROMLoad` loads the table into the angle wires and its adjoint unloads it again,
     both using the adder work wires. The entries are taken modulo :math:`2^b` for :math:`b` angle
-    wires, so that negative entries are loaded as their two's complement. The subtraction
-    complements the phase gradient register around the addition.
+    wires, so that negative entries are loaded as their two's complement.
 
     The integer dtype of ``table`` limits the number of bits: with 32-bit integers, the jax
     default without x64, keep ``len(angle_wires) <= 28``, which leaves headroom for computing the
@@ -44,26 +42,17 @@ def _signed_add(table, var_wires, sign_wires, registers):
     angle_wires, phase_grad_wires, work_wires = registers
     bits = qp.math.int_to_binary(table, len(angle_wires))
     load = qp.QROMLoad(bits, var_wires[::-1], angle_wires, work_wires)
-    add = qp.SemiAdder(angle_wires, phase_grad_wires, work_wires)
-    if len(sign_wires):
-        flip = qp.ctrl(qp.MultiX([1] * len(phase_grad_wires), phase_grad_wires), sign_wires[0])
-        add = qp.change_op_basis(flip, add, flip)
-    return qp.change_op_basis(load, add)
+    return qp.change_op_basis(load, qp.SemiAdder(angle_wires, phase_grad_wires, work_wires))
 
 
-def _signed_add_rep(num_entries, num_bits, num_work_wires, num_sign_wires):
-    """Resource representation of :func:`~._signed_add` for a table with ``num_entries`` entries,
-    ``num_bits`` angle wires, ``num_work_wires`` adder work wires and ``num_sign_wires`` sign
-    wires."""
+def _add_table_rep(num_entries, num_bits, num_work_wires):
+    """Resource representation of :func:`~._add_table` for a table with ``num_entries`` entries,
+    ``num_bits`` angle wires and ``num_work_wires`` adder work wires."""
     num_vars = (num_entries - 1).bit_length()
     load = qp.QROMLoad(
         Bool[num_entries, num_bits], Wire[num_vars], Wire[num_bits], Wire[num_work_wires]
     )
-    add = qp.SemiAdder(Wire[num_bits], Wire[num_bits], Wire[num_work_wires])
-    if num_sign_wires:
-        flip = qp.ctrl(qp.MultiX(Bool[num_bits], Wire[num_bits]), control=Wire[1])
-        add = ChangeOpBasis2(flip, add, flip)
-    return ChangeOpBasis2(load, add)
+    return ChangeOpBasis2(load, qp.SemiAdder(Wire[num_bits], Wire[num_bits], Wire[num_work_wires]))
 
 
 def _angle_ints(angles, num_bits):
@@ -75,7 +64,7 @@ def _angle_ints(angles, num_bits):
 
 def _equal_angle_block(theta, wires, work_wires, registers):
     r"""Apply :math:`R_Z(\theta)` to each of the :math:`m > 1` ``wires`` with a single
-    :func:`~._signed_add`. For odd :math:`m`, this omits the ``GlobalPhase(m * theta / 2)``, which
+    :func:`~._add_table`. For odd :math:`m`, this omits the ``GlobalPhase(m * theta / 2)``, which
     the rule applies separately.
 
     For odd :math:`m`, the rotations apply the phase :math:`\exp(-i\theta (m/2 - h))`, where
@@ -88,6 +77,8 @@ def _equal_angle_block(theta, wires, work_wires, registers):
     phase :math:`\exp(-i\theta z_s (m/2 - h))`, where :math:`z_s = (-1)^{x_s}` and :math:`h` is
     the Hamming weight of the parities. We compute the parities and :math:`h` in place, and add
     the lookup table :math:`L(h) = -k (m/2 - h) \bmod 2^b`, or subtract it if :math:`x_s = 1`.
+    The XOR of :math:`x_s` into the other wires also complements the phase gradient register,
+    which turns the addition into the subtraction.
 
     The table has an entry for each :math:`h \leq n`, with :math:`n` the number of wires of the
     Hamming weight, whose carries use the ``work_wires``.
@@ -100,27 +91,28 @@ def _equal_angle_block(theta, wires, work_wires, registers):
     k = _angle_ints(theta, len(registers[0]))
     weights = qp.math.arange(n + 1)
     table = k * weights if m % 2 else -k * (m // 2 - weights)
-    signed_add = _signed_add(table, var_wires, sign_wires, registers)
+    add = _add_table(table, var_wires, registers)
     hamming_weight = _HammingWeight(hw_wires, work_wires[: n - n.bit_count()])
     if m % 2:
-        qp.change_op_basis(hamming_weight, signed_add)
+        qp.change_op_basis(hamming_weight, add)
         return
-    # XOR the sign wire into the other wires, which is its own inverse
-    parities = qp.ctrl(qp.MultiX([1] * n, hw_wires), control=sign_wires[0])
-    qp.change_op_basis(parities, qp.change_op_basis(hamming_weight, signed_add), parities)
+    # XOR the sign wire into the other wires and the phase gradient register, which is its own
+    # inverse
+    targets = [*hw_wires, *registers[1]]
+    flip = qp.ctrl(qp.MultiX([1] * len(targets), targets), control=sign_wires[0])
+    qp.change_op_basis(flip, qp.change_op_basis(hamming_weight, add), flip)
 
 
 def _equal_angle_block_rep(num_wires, num_bits, num_work_wires):
     """Resource representation of :func:`~._equal_angle_block` on ``num_wires`` wires, with
     ``num_bits`` angle wires and ``num_work_wires`` adder work wires."""
     n = num_wires - 1 + num_wires % 2
-    num_sign_wires = 1 - num_wires % 2
     hamming_weight = _HammingWeight(Wire[n], Wire[n - n.bit_count()])
-    signed_add = _signed_add_rep(n + 1, num_bits, num_work_wires, num_sign_wires)
+    add = _add_table_rep(n + 1, num_bits, num_work_wires)
     if num_wires % 2:
-        return ChangeOpBasis2(hamming_weight, signed_add)
-    parities = qp.ctrl(qp.MultiX(Bool[n], Wire[n]), control=Wire[1])
-    return ChangeOpBasis2(parities, ChangeOpBasis2(hamming_weight, signed_add), parities)
+        return ChangeOpBasis2(hamming_weight, add)
+    flip = qp.ctrl(qp.MultiX(Bool[n + num_bits], Wire[n + num_bits]), control=Wire[1])
+    return ChangeOpBasis2(flip, ChangeOpBasis2(hamming_weight, add), flip)
 
 
 def _num_carry_wires(num_wires):
@@ -211,44 +203,30 @@ def make_rzlayer_to_phase_gradient_decomp(angle_wires, phase_grad_wires, work_wi
     :class:`~.TemporaryAND`:
 
     >>> dict(sorted(qp.analyze(compiled)(2.4).resources.quantum_operations.items()))
-    {'1C(MultiX)': 4, 'Adjoint(QROMLoad)': 1, 'Adjoint(TemporaryAND)': 1, 'CNOT': 10,
+    {'1C(MultiX)': 2, 'Adjoint(QROMLoad)': 1, 'Adjoint(TemporaryAND)': 1, 'CNOT': 10,
      'QROMLoad': 1, 'SemiAdder': 1, 'TemporaryAND': 1}
     >>> drawn = qp.transforms._tape_decompose(circuit, gate_set=gate_set)
-    >>> print(qp.draw(drawn, max_length=112, show_matrices=False)(2.4))
-     0: ─╭MultiX(M0)─╭X────╭●───────╭●─────────────────────────────────────────────────────────────────╭●────── ···
-     1: ─├MultiX(M0)─╰●─╭●─│──╭●─╭●─│──────────────────────────────────────────────────────────────────│──╭●─╭● ···
-     2: ─├MultiX(M0)────╰X─├●─│──╰X─╰X─╭◑───────────────────────────────────────────────╭◑─────────────╰X─╰X─│─ ···
-     3: ─╰●────────────────│──│────────│─────────────╭●─────────────────────╭●──────────│────────────────────│─ ···
-     4: ───────────────────╰⊕─╰X───────├◑────────────│──────────────────────│───────────├◑───────────────────╰X ···
-     5: ───────────────────────────────├QROMLoad(M1)─│───────────╭SemiAdder─│───────────├QROMLoad(M1)†───────── ···
-     6: ───────────────────────────────├QROMLoad(M1)─│───────────├SemiAdder─│───────────├QROMLoad(M1)†───────── ···
-     7: ───────────────────────────────├QROMLoad(M1)─│───────────├SemiAdder─│───────────├QROMLoad(M1)†───────── ···
-     8: ───────────────────────────────│─────────────├MultiX(M0)─├SemiAdder─├MultiX(M0)─│────────────────────── ···
-     9: ───────────────────────────────│─────────────├MultiX(M0)─├SemiAdder─├MultiX(M0)─│────────────────────── ···
-    10: ───────────────────────────────│─────────────╰MultiX(M0)─├SemiAdder─╰MultiX(M0)─│────────────────────── ···
-    11: ───────────────────────────────├work─────────────────────├SemiAdder─────────────├work────────────────── ···
-    12: ───────────────────────────────╰work─────────────────────╰SemiAdder─────────────╰work────────────────── ···
-    <BLANKLINE>
-     0: ··· ──●╮────╭X─╭MultiX(M0)─┤ ╭State
-     1: ··· ───│─╭●─╰●─├MultiX(M0)─┤ ├State
-     2: ··· ──●┤─╰X────├MultiX(M0)─┤ ├State
-     3: ··· ───│───────╰●──────────┤ ├State
-     4: ··· ──⊕╯───────────────────┤ ├State
-     5: ··· ───────────────────────┤ ├State
-     6: ··· ───────────────────────┤ ├State
-     7: ··· ───────────────────────┤ ├State
-     8: ··· ───────────────────────┤ ├State
-     9: ··· ───────────────────────┤ ├State
-    10: ··· ───────────────────────┤ ├State
-    11: ··· ───────────────────────┤ ├State
-    12: ··· ───────────────────────┤ ╰State
+    >>> print(qp.draw(drawn, max_length=120, show_matrices=False)(2.4))
+     0: ─╭MultiX(M0)─╭X────╭●───────╭●─────────────────────────────────────────╭●────────●╮────╭X─╭MultiX(M0)─┤ ╭State
+     1: ─├MultiX(M0)─╰●─╭●─│──╭●─╭●─│──────────────────────────────────────────│──╭●─╭●───│─╭●─╰●─├MultiX(M0)─┤ ├State
+     2: ─├MultiX(M0)────╰X─├●─│──╰X─╰X─╭◑───────────────────────╭◑─────────────╰X─╰X─│───●┤─╰X────├MultiX(M0)─┤ ├State
+     3: ─├●────────────────│──│────────│────────────────────────│────────────────────│────│───────├●──────────┤ ├State
+     4: ─│─────────────────╰⊕─╰X───────├◑───────────────────────├◑───────────────────╰X──⊕╯───────│───────────┤ ├State
+     5: ─│─────────────────────────────├QROMLoad(M1)─╭SemiAdder─├QROMLoad(M1)†────────────────────│───────────┤ ├State
+     6: ─│─────────────────────────────├QROMLoad(M1)─├SemiAdder─├QROMLoad(M1)†────────────────────│───────────┤ ├State
+     7: ─│─────────────────────────────├QROMLoad(M1)─├SemiAdder─├QROMLoad(M1)†────────────────────│───────────┤ ├State
+     8: ─├MultiX(M0)───────────────────│─────────────├SemiAdder─│─────────────────────────────────├MultiX(M0)─┤ ├State
+     9: ─├MultiX(M0)───────────────────│─────────────├SemiAdder─│─────────────────────────────────├MultiX(M0)─┤ ├State
+    10: ─╰MultiX(M0)───────────────────│─────────────├SemiAdder─│─────────────────────────────────╰MultiX(M0)─┤ ├State
+    11: ───────────────────────────────├work─────────├SemiAdder─├work─────────────────────────────────────────┤ ├State
+    12: ───────────────────────────────╰work─────────╰SemiAdder─╰work─────────────────────────────────────────┤ ╰State
 
-    The wire ``3`` is XORed into the wires ``0, 1, 2``, and wire ``2`` and the work wire ``4``
-    end up holding the Hamming weight of the parities. The :class:`~.QROMLoad` loads the lookup
-    table into the angle wires ``5, 6, 7``, controlled on the wires ``4`` and ``2`` and using the
-    adder work wires ``11, 12``. The phase gradient wires ``8, 9, 10`` are flipped if wire ``3``
-    is in the state :math:`|1\rangle`, so that the :class:`~.SemiAdder` subtracts instead of
-    adding. Afterwards, everything is uncomputed.
+    The wire ``3`` is XORed into the wires ``0, 1, 2`` and into the phase gradient wires
+    ``8, 9, 10``, so that the :class:`~.SemiAdder` subtracts instead of adding if wire ``3`` is in
+    the state :math:`|1\rangle`. Wire ``2`` and the work wire ``4`` then hold the Hamming weight of
+    the parities. The :class:`~.QROMLoad` loads the lookup table into the angle wires
+    ``5, 6, 7``, controlled on the wires ``4`` and ``2`` and using the adder work wires
+    ``11, 12``. Afterwards, everything is uncomputed.
     """
     angle_wires, phase_grad_wires, rule_work_wires = validate_phase_gradient_wires(
         angle_wires, phase_grad_wires, work_wires
