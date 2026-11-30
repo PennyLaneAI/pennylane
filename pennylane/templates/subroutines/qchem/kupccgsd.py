@@ -302,7 +302,7 @@ class kUpCCGSD(Operation):
 
         Args:
             weights (tensor_like): tensor containing the parameters entering the Z rotation
-            wires (Any or Iterable[Any]): wires that the operator acts on
+            wires (int or Iterable[int]): wires that the operator acts on
             k (int): number of times UpCCGSD unitary is repeated
             s_wires (Iterable[Any]): single excitation wires
             d_wires (Iterable[Any]): double excitation wires

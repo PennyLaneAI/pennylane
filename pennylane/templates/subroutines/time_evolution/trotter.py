@@ -333,9 +333,9 @@ class TrotterProduct(Operation):
         Operators that have trainable components that differ from their ``Operator.data`` must implement their own
         ``_flatten`` methods.
 
-        >>> op = qp.ctrl(qp.U2(3.4, 4.5, wires="a"), ("b", "c") )
+        >>> op = qp.ctrl(qp.U2(3.4, 4.5, wires=4), (2, 3))
         >>> op._flatten()  # doctest: +SKIP
-        ((U2(3.4, 4.5, wires=['a']),), (Wires(['b', 'c']), (True, True), Wires([]), 'borrowed'))
+        ((U2(3.4, 4.5, wires=[4]),), (Wires([2, 3]), (True, True), Wires([]), 'borrowed'))
 
         """
         hamiltonian = self.hyperparameters["base"]
@@ -465,7 +465,7 @@ class TrotterizedQfunc(Operation):
                 qfunc=first_order_expansion,
                 n=num_trotter_steps,
                 order=2,
-                wires=['a', 'b'],
+                wires=[0, 1],
                 flip=True,
             )
             return qp.state()
@@ -622,7 +622,7 @@ def trotterize(qfunc, n=1, order=2, reverse=False):
                 first_order_expansion,
                 n=num_trotter_steps,
                 order=2,
-            )(time, theta, phi, wires=['a', 'b'], flip=True)
+            )(time, theta, phi, wires=[0, 1], flip=True)
             return qp.state()
 
     We can visualize the circuit to see the Suzuki-Trotter product formula being applied:
