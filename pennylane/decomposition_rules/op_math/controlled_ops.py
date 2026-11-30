@@ -85,9 +85,10 @@ def _pauli_ctrl_pauli_ppr(wires: AbstractWires, pauli0, pauli1):
     ops.GlobalPhase(np.pi / 4)
 
 
-@register_resources(
-    partial(_pauli_ctrl_pauli_ppr_resources, pauli0=ops.Z, pauli1=ops.Y), name="to_ppr"
-)
+_cy_to_ppr_resources = partial(_pauli_ctrl_pauli_ppr_resources, pauli0=ops.Z, pauli1=ops.Y)
+
+
+@register_resources(_cy_to_ppr_resources, name="to_ppr")
 def cy_to_ppr(wires: AbstractWires):
     """Decompose ``CY`` using the ``to_ppr`` strategy."""
     _pauli_ctrl_pauli_ppr(wires, ops.Z, ops.Y)
@@ -141,9 +142,10 @@ def cz_to_cnot(wires: WiresLike):
     ops.H(wires=wires[1])
 
 
-@register_resources(
-    partial(_pauli_ctrl_pauli_ppr_resources, pauli0=ops.Z, pauli1=ops.Z), name="to_ppr"
-)
+_cz_to_ppr_resources = partial(_pauli_ctrl_pauli_ppr_resources, pauli0=ops.Z, pauli1=ops.Z)
+
+
+@register_resources(_cz_to_ppr_resources, name="to_ppr")
 def cz_to_ppr(wires: AbstractWires):
     """Decompose ``CZ`` using the ``to_ppr`` strategy."""
     _pauli_ctrl_pauli_ppr(wires, ops.Z, ops.Z)
@@ -257,9 +259,10 @@ def cnot_to_cz_h(wires: WiresLike):
     ops.H(wires[1])
 
 
-@register_resources(
-    partial(_pauli_ctrl_pauli_ppr_resources, pauli0=ops.Z, pauli1=ops.X), name="to_ppr"
-)
+_cnot_to_ppr_resources = partial(_pauli_ctrl_pauli_ppr_resources, pauli0=ops.Z, pauli1=ops.X)
+
+
+@register_resources(_cnot_to_ppr_resources, name="to_ppr")
 def cnot_to_ppr(wires: AbstractWires):
     """Decompose ``CNOT`` using the ``to_ppr`` strategy."""
     _pauli_ctrl_pauli_ppr(wires, ops.Z, ops.X)
