@@ -15,6 +15,8 @@
 
 """Built-in decomposition rules for templates.subroutines.arithmetic.semi_adder."""
 
+from math import pi
+
 from pennylane import capture, compiler
 from pennylane.allocation import allocate
 from pennylane.decomposition import add_decomps, register_condition, register_resources
