@@ -1091,7 +1091,7 @@ def _final_state(ops, in_state, wire_order):
 
 
 class TestParallelDecomposition:
-    """Tests of the parallel-rotation rules, which apply each pair of basis rotations as one
+    """Tests for the parallel-rotation rules, which apply each pair of basis rotations as one
     BasisRotationPair and, without genuine control, the one-body rotations of each orbital as one
     RZLayer, all of which get the CDF work wires."""
 
@@ -1112,8 +1112,9 @@ class TestParallelDecomposition:
         num_fragments,
         complex_leaves,
     ):
-        """The new rules map a random input state like the existing rules, including the global
-        phase, and return the work wires to zero. Both sides are lowered to elementary gates."""
+        """Test that the new rules map a random input state like the existing rules, including the
+        global phase, and return the work wires to zero. Both sides are lowered to elementary
+        gates."""
         ham = _random_cdf_hamiltonian(num_orbitals, num_fragments, seed, complex_leaves)
         op = _cdf_op(ham, has_control, double_phase, num_work_wires, control_value=control_value)
         existing_rule, new_rule = (
@@ -1157,9 +1158,10 @@ class TestParallelDecomposition:
         num_work_wires,
         complex_leaves,
     ):
-        """The resources computed from abstract inputs equal the gates that the new rules emit if
-        no basis rotation is the identity. The controlled rule is checked without the X gates
-        that flip zero control values, which its registered version counts as an upper bound."""
+        """Test that the resources computed from abstract inputs equal the gates that the new
+        rules emit if no basis rotation is the identity. The controlled rule is checked without
+        the X gates that flip zero control values, which its registered version counts as an
+        upper bound."""
         ham = _random_cdf_hamiltonian(num_orbitals, num_fragments, seed, complex_leaves)
         op = _cdf_op(ham, has_control, double_phase, num_work_wires, num_steps)
         rule = (
@@ -1173,8 +1175,8 @@ class TestParallelDecomposition:
         assert Counter(abstractify(gate) for gate in tape.operations) == estimated
 
     def test_identity_basis_rotations_are_skipped(self, diagonal_hamiltonian_cdf):
-        """As in the existing rules, basis rotations that are the identity are skipped if the
-        leaves are concrete, so that the resources are an upper bound."""
+        """Test that, as in the existing rules, basis rotations that are the identity are skipped
+        if the leaves are concrete, so that the resources are an upper bound."""
         ham, _ = diagonal_hamiltonian_cdf
         op = _cdf_op(ham, False, False, 1)
 
@@ -1189,7 +1191,7 @@ class TestParallelDecomposition:
     def test_rule_valid(
         self, toy_hamiltonian_cdf_concrete, has_control, double_phase, control_value, num_work_wires
     ):
-        """The registered rules emit only gates that their resources account for."""
+        """Test that the registered rules emit only gates that their resources account for."""
         ham, _ = toy_hamiltonian_cdf_concrete
         op = _cdf_op(ham, has_control, double_phase, num_work_wires, control_value=control_value)
         rule = CONTROLLED_PARALLEL_RULE if has_control else _trotter_cdf_parallel_decomposition
@@ -1213,9 +1215,10 @@ class TestParallelDecomposition:
     def test_conditions(
         self, toy_hamiltonian_cdf_concrete, num_controls, double_phase, num_work_wires, applicable
     ):
-        """The new rules apply with as many work wires as the existing work-wire decomposition
-        needs, two for genuine control and one otherwise, and with at most one control. They
-        request no further work wires, so that Catalyst does not exclude them."""
+        """Test that the new rules apply with as many work wires as the existing work-wire
+        decomposition needs, two for genuine control and one otherwise, and with at most one
+        control, and that they request no further work wires, so that Catalyst does not exclude
+        them."""
         ham, num_orbitals = toy_hamiltonian_cdf_concrete
         work_wires = range(10, 10 + num_work_wires)
         op = qp.TrotterCDF(
@@ -1234,9 +1237,9 @@ class TestParallelDecomposition:
         [(False, False, 1), (True, True, 2), (True, False, 2)],
     )
     def test_work_wires_and_blocks(self, seed, has_control, double_phase, num_work_wires):
-        """Every BasisRotationPair acts on the spin-up wires ``wires[::2]`` and the spin-down
-        wires ``wires[1::2]``, every RZLayer acts on the two wires of one orbital, and all of them
-        get the CDF work wires."""
+        """Test that every BasisRotationPair acts on the spin-up wires ``wires[::2]`` and the
+        spin-down wires ``wires[1::2]``, that every RZLayer acts on the two wires of one orbital,
+        and that all of them get the CDF work wires."""
         num_orbitals, num_fragments, num_steps = 3, 2, 2
         wires, work_wires = Wires([7, 3, 5, 0, 2, 8]), Wires([1, 6][:num_work_wires])
         ham = _random_cdf_hamiltonian(num_orbitals, num_fragments, seed)
@@ -1294,8 +1297,8 @@ class TestIntegration:
         ],
     )
     def test_work_wire_decomposition_catalyst(self, toy_hamiltonian_cdf_concrete, mode, parallel):
-        """Compile the optimized layer with separate CDF and control work registers, with the
-        existing rules or, if ``parallel``, the parallel-rotation rules."""
+        """Test that the optimized layer compiles with separate CDF and control work registers,
+        with the existing rules or, if ``parallel``, the parallel-rotation rules."""
         ham, num_orbitals = toy_hamiltonian_cdf_concrete
         num_system = 2 * num_orbitals
         system_wires = list(range(num_system))

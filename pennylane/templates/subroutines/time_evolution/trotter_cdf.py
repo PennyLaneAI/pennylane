@@ -33,10 +33,11 @@ from pennylane.ops.op_math import adjoint, ctrl
 from pennylane.ops.op_math.controlled2 import ctrl_many_zeroed_work_wires
 from pennylane.ops.op_math.controlled2 import flip_zero_control as flip_zero_control2
 from pennylane.templates.subroutines.arithmetic.temporary_and import TemporaryAND
+from pennylane.templates.subroutines.multix import MultiX
 from pennylane.templates.subroutines.qchem.basis_rotation import BasisRotation
 from pennylane.templates.subroutines.qchem.basis_rotation_pair import BasisRotationPair
 from pennylane.templates.subroutines.rz_layer import RZLayer
-from pennylane.typing import AbstractArray, AbstractWires, Float, Wire
+from pennylane.typing import AbstractArray, AbstractWires, Bool, Float, Wire
 from pennylane.wires import Wires, WiresLike, validate_no_wire_overlaps
 
 from ._trotter_utils import _emit_one_body_rz, _run_trotter_steps
@@ -202,13 +203,11 @@ class TrotterCDF(Operator2):
         The two circuits above are not equal as unitaries; only the relative phase between the
         control-0 and control-1 branches -- which is what the Hadamard test reads out -- agrees.
 
-        With enough ``work_wires`` (one, or two under genuine control), the graph-based
-        decomposition can also use rules that apply the basis rotations of both spin channels as
+        With enough ``work_wires`` (one, or two under genuine control), another
+        decomposition can apply the basis rotations of both spin channels as
         one :class:`~.BasisRotationPair` and, except under genuine control, the two equal one-body
         rotations of each orbital as one :class:`~.RZLayer`. These operators receive the
-        ``work_wires`` as well, so that their decompositions can combine rotations, e.g., with
-        :func:`~.transforms.decompositions.make_rzlayer_to_phase_gradient_decomp`. The rule it
-        creates needs one work wire for the four equal rotations of a :class:`~.GivensPair`.
+        ``work_wires`` as well, so that their decompositions can synergize between rotations.
 
     .. details::
         :title: Combining four IsingZZ gates into one CRZ
@@ -557,22 +556,6 @@ def _apply_one_body_diagonal(Z_one_body, wires, first_order_time_step, control_w
     z_rotations()  # pylint: disable=no-value-for-parameter
 
 
-def _apply_rz_layer(angle, wires, control_wires, double_phase, work_wires):
-    """Apply ``RZLayer(angle, wires, work_wires)`` (base / double-phase controlled).
-
-    Under double phase, CNOTs from the control onto every wire turn each rotation into the
-    ``IsingZZ`` of ``_emit_one_body_rz``, so that the ``RZLayer`` itself stays uncontrolled.
-    """
-
-    if double_phase:
-        for wire in wires:
-            CNOT([control_wires[0], wire])
-    RZLayer(angle, wires, work_wires)
-    if double_phase:
-        for wire in wires:
-            CNOT([control_wires[0], wire])
-
-
 def _apply_two_body_diagonal_with_work_wires(  # pylint: disable=too-many-arguments
     Z, wires, first_order_time_step, control_wires, double_phase, work_wires
 ):
@@ -708,14 +691,22 @@ def _cdf_parallel_helpers(work_wires, genuine_control=False):
             Z_one_body, wires, first_order_time_step, control_wires, double_phase
         ):
             """Apply the one-body layer as one ``RZLayer`` on the two wires of each orbital
-            (base / double-phase controlled)."""
+            (base / double-phase controlled).
+
+            Under double phase, a ``C(MultiX)`` from the control onto all wires before and after
+            the layer turns each rotation into the ``IsingZZ`` of ``_emit_one_body_rz``, so that
+            the ``RZLayer`` operators stay uncontrolled.
+            """
 
             def _orbital(p):
                 angle = -2.0 * Z_one_body[p, p] * first_order_time_step
-                orbital_wires = [wires[2 * p], wires[2 * p + 1]]
-                _apply_rz_layer(angle, orbital_wires, control_wires, double_phase, work_wires)
+                RZLayer(angle, [wires[2 * p], wires[2 * p + 1]], work_wires)
 
+            if double_phase:
+                ctrl(MultiX([1] * len(wires), wires), control=control_wires[0])
             for_loop(len(wires) // 2)(_orbital)()
+            if double_phase:
+                ctrl(MultiX([1] * len(wires), wires), control=control_wires[0])
 
         helpers["apply_one_body_diagonal"] = _apply_one_body_rz_layers
     return helpers
@@ -817,7 +808,8 @@ def _cdf_parallel_resource_counts(
     resources[IsingZZ if has_control else RZ] -= 2 * num_cas * num_onebody_blocks
     resources[RZLayer(Float, Wire[2], Wire[num_work_wires])] = num_cas * num_onebody_blocks
     if has_control:
-        resources[CNOT] += 4 * num_cas * num_onebody_blocks
+        flip = ctrl(MultiX(Bool[2 * num_cas], Wire[2 * num_cas]), control=Wire[1])
+        resources[flip] = 2 * num_onebody_blocks
     return {op: count for op, count in resources.items() if count}
 
 
