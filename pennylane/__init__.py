@@ -167,7 +167,6 @@ from pennylane.ops.functions import (
     single_qubit_zyz_angles,
 )
 from pennylane.ops.identity import I
-from pennylane.optimize import *
 from pennylane.debugging import (
     snapshots,
     breakpoint,
@@ -180,6 +179,7 @@ from pennylane.shadows import ClassicalShadow
 from pennylane.gradients import metric_tensor, adjoint_metric_tensor
 from pennylane import gradients
 from pennylane.drawer import draw, draw_mpl
+from pennylane import decomposition_rules
 
 from pennylane.io import (
     from_qasm,
