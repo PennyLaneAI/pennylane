@@ -2143,6 +2143,7 @@ Internal changes ⚙️
 * Decomposition rules have been migrated to the new ``pennylane.decomposition_rules`` module.
   `(#10596) <https://github.com/PennyLaneAI/pennylane/pull/10596>`__
   `(#10610) <https://github.com/PennyLaneAI/pennylane/pull/10610>`__
+  `(#10627) <https://github.com/PennyLaneAI/pennylane/pull/10627>`__
 
 * The helper that inserts the resource analysis passes for :func:`~.analyze` and
   :func:`~pennylane.estimate` now inserts the requested analysis pass at every level, instead of
