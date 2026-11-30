@@ -54,7 +54,10 @@ def _decompose_no_control_values(op: Controlled) -> list[Operator] | None:
 
     return [
         ops.ctrl(
-            newop, op.control_wires, work_wires=op.work_wires, work_wire_type=op.work_wire_type
+            newop,
+            op.control_wires,
+            work_wires=op.work_wires,
+            work_wire_type=op.work_wire_type,
         )
         for newop in base_decomp
     ]
