@@ -37,49 +37,42 @@ from pennylane.decomposition.resources import (
     pow_resource_rep,
     resource_rep,
 )
-from pennylane.decomposition_rules.op_math.adjoint import (
-    adjoint_cancel,
-    adjoint_negate_angle,
-    make_adjoint_decomp,
-)
-from pennylane.decomposition_rules.op_math.adjoint2 import adjoint_cancel as cancel_adjoint2
+from pennylane.decomposition_rules.op_math.adjoint import adjoint_cancel as adjoint_cancel_legacy
+from pennylane.decomposition_rules.op_math.adjoint import adjoint_negate_angle, make_adjoint_decomp
+from pennylane.decomposition_rules.op_math.adjoint2 import adjoint_cancel
 from pennylane.decomposition_rules.op_math.controlled import (
-    controlled_flip_adjoint,
+    controlled_flip_adjoint as controlled_flip_adjoint_legacy,
 )
 from pennylane.decomposition_rules.op_math.controlled import (
-    controlled_to_unitary as _controlled1_to_unitary,
+    controlled_to_unitary as controlled_to_unitary_legacy,
 )
 from pennylane.decomposition_rules.op_math.controlled import (
     ctrl_single_work_wire,
+)
+from pennylane.decomposition_rules.op_math.controlled import (
+    flip_zero_control as flip_zero_control_legacy,
+)
+from pennylane.decomposition_rules.op_math.controlled import (
+    make_controlled_decomp as make_controlled_decomp_legacy,
+)
+from pennylane.decomposition_rules.op_math.controlled2 import (
+    controlled_flip_adjoint,
+    controlled_to_unitary,
     flip_zero_control,
     make_controlled_decomp,
+    single_work_wire,
 )
-from pennylane.decomposition_rules.op_math.controlled2 import (
-    controlled_flip_adjoint as flip_control_adjoint2,
-)
-from pennylane.decomposition_rules.op_math.controlled2 import (
-    controlled_to_unitary,
-)
-from pennylane.decomposition_rules.op_math.controlled2 import (
-    flip_zero_control as flip_zero_control2,
-)
-from pennylane.decomposition_rules.op_math.controlled2 import (
-    make_controlled_decomp as make_controlled_decomp2,
-)
-from pennylane.decomposition_rules.op_math.controlled2 import (
-    single_work_wire as ctrl_single_work_wire2,
-)
-from pennylane.decomposition_rules.op_math.pow import (
+from pennylane.decomposition_rules.op_math.pow import pow_flip_adjoint as pow_flip_adjoint_legacy
+from pennylane.decomposition_rules.op_math.pow import pow_involutory as pow_involutory_legacy
+from pennylane.decomposition_rules.op_math.pow import pow_merge_powers as pow_merge_powers_legacy
+from pennylane.decomposition_rules.op_math.pow import pow_repeat_base as pow_repeat_base_legacy
+from pennylane.decomposition_rules.op_math.pow import pow_scale_angle
+from pennylane.decomposition_rules.op_math.pow2 import (
     pow_flip_adjoint,
     pow_involutory,
     pow_merge_powers,
     pow_repeat_base,
-    pow_scale_angle,
 )
-from pennylane.decomposition_rules.op_math.pow2 import pow_flip_adjoint as flip_pow_adjoint2
-from pennylane.decomposition_rules.op_math.pow2 import pow_involutory as pow_involutory2
-from pennylane.decomposition_rules.op_math.pow2 import pow_merge_powers as merge_powers2
-from pennylane.decomposition_rules.op_math.pow2 import pow_repeat_base as repeat_pow_base2
 from pennylane.decomposition_rules.op_math.symbolicop import self_adjoint_legacy
 from pennylane.decomposition_rules.op_math.symbolicop2 import self_adjoint
 from pennylane.ops.op_math.adjoint2 import Adjoint2, _adjoint_abstract
@@ -119,10 +112,10 @@ class TestAdjointDecompositionRules:
 
         op = qp.adjoint(qp.adjoint(CustomOp(0.5, wires=0)))
 
-        tape = decomp_rule_to_tape(op, adjoint_cancel)
+        tape = decomp_rule_to_tape(op, adjoint_cancel_legacy)
 
         assert tape.operations == [CustomOp(0.5, wires=0)]
-        assert adjoint_cancel.compute_resources(**op.resource_params) == to_resources(
+        assert adjoint_cancel_legacy.compute_resources(**op.resource_params) == to_resources(
             {resource_rep(CustomOp, key=0): 1}
         )
 
@@ -131,10 +124,10 @@ class TestAdjointDecompositionRules:
 
         op = qp.adjoint(qp.adjoint(OneWireDynOp(0.5, wires=[0])))
 
-        tape = decomp_rule_to_tape(op, cancel_adjoint2)
+        tape = decomp_rule_to_tape(op, adjoint_cancel)
 
         assert tape.operations == [OneWireDynOp(0.5, wires=[0])]
-        assert cancel_adjoint2.compute_resources(**op.arguments) == to_resources({OneWireDynOp: 1})
+        assert adjoint_cancel.compute_resources(**op.arguments) == to_resources({OneWireDynOp: 1})
 
     @pytest.mark.capture
     def test_cancel_adjoint_capture(self):
@@ -142,7 +135,7 @@ class TestAdjointDecompositionRules:
 
         op = qp.adjoint(qp.adjoint(CustomOp(0.5, wires=0)))
 
-        tape = decomp_rule_to_tape(op, adjoint_cancel)
+        tape = decomp_rule_to_tape(op, adjoint_cancel_legacy)
         assert tape.operations == [CustomOp(0.5, wires=0)]
 
     def test_adjoint_general(self):
@@ -281,10 +274,10 @@ class TestPowDecomposition:
         """Test the decomposition rule for nested powers."""
 
         op = qp.pow(qp.pow(DummyHadamard(0), 3), 2)
-        tape = decomp_rule_to_tape(op, pow_merge_powers)
+        tape = decomp_rule_to_tape(op, pow_merge_powers_legacy)
 
         assert tape.operations == [qp.pow(DummyHadamard(0), 6)]
-        assert pow_merge_powers.compute_resources(**op.resource_params) == to_resources(
+        assert pow_merge_powers_legacy.compute_resources(**op.resource_params) == to_resources(
             {pow_resource_rep(DummyHadamard, {}, 6): 1}
         )
 
@@ -292,10 +285,10 @@ class TestPowDecomposition:
         """Test the decomposition rule for nested powers."""
 
         op = pow(pow(qp.S(0), 3), 2)
-        tape = decomp_rule_to_tape(op, merge_powers2)
+        tape = decomp_rule_to_tape(op, pow_merge_powers)
 
         assert tape.operations == [pow(qp.S(0), 6)]
-        assert merge_powers2.compute_resources(**op.arguments) == to_resources(
+        assert pow_merge_powers.compute_resources(**op.arguments) == to_resources(
             {qp.S(Wire[1]) ** 6: 1}
         )
 
@@ -303,10 +296,10 @@ class TestPowDecomposition:
         """Tests repeating the same op z number of times."""
 
         op = qp.pow(DummyHadamard(0), 3)
-        tape = decomp_rule_to_tape(op, pow_repeat_base)
+        tape = decomp_rule_to_tape(op, pow_repeat_base_legacy)
 
         assert tape.operations == [DummyHadamard(0), DummyHadamard(0), DummyHadamard(0)]
-        assert pow_repeat_base.compute_resources(**op.resource_params) == to_resources(
+        assert pow_repeat_base_legacy.compute_resources(**op.resource_params) == to_resources(
             {DummyHadamard: 3}
         )
 
@@ -314,10 +307,10 @@ class TestPowDecomposition:
         """Tests repeating the same op z number of times."""
 
         op = pow(qp.S(0), 3)
-        tape = decomp_rule_to_tape(op, repeat_pow_base2)
+        tape = decomp_rule_to_tape(op, pow_repeat_base)
 
         assert tape.operations == [qp.S(0), qp.S(0), qp.S(0)]
-        assert repeat_pow_base2.compute_resources(**op.arguments) == to_resources({qp.S: 3})
+        assert pow_repeat_base.compute_resources(**op.arguments) == to_resources({qp.S: 3})
 
     @pytest.mark.capture
     def test_repeat_pow_base_capture(self):
@@ -328,7 +321,7 @@ class TestPowDecomposition:
         op = qp.pow(qp.H(0), 3)
 
         def circuit():
-            pow_repeat_base(*op.parameters, wires=op.wires, **op.hyperparameters)
+            pow_repeat_base_legacy(*op.parameters, wires=op.wires, **op.hyperparameters)
 
         plxpr = qp.capture.make_plxpr(circuit)()
         collector = CollectOpsandMeas()
@@ -341,34 +334,34 @@ class TestPowDecomposition:
 
         op = pow(qp.S(0), 3)
 
-        tape = decomp_rule_to_tape(op, repeat_pow_base2)
+        tape = decomp_rule_to_tape(op, pow_repeat_base)
         assert tape.operations == [qp.S(0), qp.S(0), qp.S(0)]
 
     def test_non_integer_pow_not_applicable(self):
         """Tests that is_applicable returns False when z isn't a positive integer."""
 
         op = qp.pow(DummyHadamard(0), 0.5)
-        assert not pow_repeat_base.is_applicable(**op.resource_params)
+        assert not pow_repeat_base_legacy.is_applicable(**op.resource_params)
         op = qp.pow(DummyHadamard(0), -1)
-        assert not pow_repeat_base.is_applicable(**op.resource_params)
+        assert not pow_repeat_base_legacy.is_applicable(**op.resource_params)
 
     def test_non_integer_pow_not_applicable2(self):
         """Tests that is_applicable returns False when z isn't a positive integer."""
 
         op = pow(qp.S(0), 0.5)
-        assert not repeat_pow_base2.is_applicable(**op.arguments)
+        assert not pow_repeat_base.is_applicable(**op.arguments)
         op = pow(qp.S(0), -1)
-        assert not repeat_pow_base2.is_applicable(**op.arguments)
+        assert not pow_repeat_base.is_applicable(**op.arguments)
 
     def test_flip_pow_adjoint(self):
         """Tests the pow_flip_adjoint decomposition."""
 
         op = qp.pow(qp.adjoint(CustomOp(0.5, wires=[0, 1, 2])), 2)
 
-        tape = decomp_rule_to_tape(op, pow_flip_adjoint)
+        tape = decomp_rule_to_tape(op, pow_flip_adjoint_legacy)
 
         assert tape.operations == [qp.adjoint(qp.pow(CustomOp(0.5, wires=[0, 1, 2]), 2))]
-        assert pow_flip_adjoint.compute_resources(**op.resource_params) == Resources(
+        assert pow_flip_adjoint_legacy.compute_resources(**op.resource_params) == Resources(
             {
                 adjoint_resource_rep(
                     qp.ops.Pow,
@@ -382,10 +375,10 @@ class TestPowDecomposition:
 
         op = pow(qp.adjoint(DynOp(0.5, wires=[0, 1, 2])), 2)
 
-        tape = decomp_rule_to_tape(op, flip_pow_adjoint2)
+        tape = decomp_rule_to_tape(op, pow_flip_adjoint)
 
         assert tape.operations == [qp.adjoint(pow(DynOp(0.5, wires=[0, 1, 2]), 2))]
-        assert flip_pow_adjoint2.compute_resources(**op.arguments) == Resources(
+        assert pow_flip_adjoint.compute_resources(**op.arguments) == Resources(
             {
                 _adjoint_abstract(
                     Pow2(DynOp(0.5, wires=[0, 1, 2]), 2),
@@ -403,30 +396,30 @@ class TestPowDecomposition:
         op5 = qp.pow(CustomOp(wires=[0, 1, 2]), 4.5)
 
         with qp.queuing.AnnotatedQueue() as q:
-            pow_involutory(*op1.parameters, wires=op1.wires, **op1.hyperparameters)
-            pow_involutory(*op2.parameters, wires=op2.wires, **op2.hyperparameters)
-            pow_involutory(*op3.parameters, wires=op3.wires, **op3.hyperparameters)
-            pow_involutory(*op4.parameters, wires=op4.wires, **op4.hyperparameters)
-            pow_involutory(*op5.parameters, wires=op5.wires, **op5.hyperparameters)
+            pow_involutory_legacy(*op1.parameters, wires=op1.wires, **op1.hyperparameters)
+            pow_involutory_legacy(*op2.parameters, wires=op2.wires, **op2.hyperparameters)
+            pow_involutory_legacy(*op3.parameters, wires=op3.wires, **op3.hyperparameters)
+            pow_involutory_legacy(*op4.parameters, wires=op4.wires, **op4.hyperparameters)
+            pow_involutory_legacy(*op5.parameters, wires=op5.wires, **op5.hyperparameters)
 
         assert q.queue == [
             CustomOp(wires=[0, 1, 2]),
             CustomOp(wires=[0, 1, 2]),
             qp.pow(CustomOp(wires=[0, 1, 2]), 0.5),
         ]
-        assert pow_involutory.compute_resources(**op1.resource_params) == Resources(
+        assert pow_involutory_legacy.compute_resources(**op1.resource_params) == Resources(
             {resource_rep(CustomOp, key=0): 1}
         )
-        assert pow_involutory.compute_resources(**op3.resource_params) == Resources(
+        assert pow_involutory_legacy.compute_resources(**op3.resource_params) == Resources(
             {resource_rep(CustomOp, key=0): 1}
         )
-        assert pow_involutory.compute_resources(**op2.resource_params) == Resources()
-        assert pow_involutory.compute_resources(**op4.resource_params) == Resources()
-        assert pow_involutory.compute_resources(**op5.resource_params) == Resources(
+        assert pow_involutory_legacy.compute_resources(**op2.resource_params) == Resources()
+        assert pow_involutory_legacy.compute_resources(**op4.resource_params) == Resources()
+        assert pow_involutory_legacy.compute_resources(**op5.resource_params) == Resources(
             {pow_resource_rep(CustomOp, {"key": 0}, 0.5): 1}
         )
 
-        assert not pow_involutory.is_applicable(CustomOp, {}, z=0.5)
+        assert not pow_involutory_legacy.is_applicable(CustomOp, {}, z=0.5)
 
     def test_pow_involutory2(self):
         """Tests the pow_involutory decomposition."""
@@ -438,30 +431,30 @@ class TestPowDecomposition:
         op5 = pow(DynOp(0.7, wires=[0, 1, 2]), 4.5)
 
         with qp.queuing.AnnotatedQueue() as q:
-            pow_involutory2(**op1.arguments)
-            pow_involutory2(**op2.arguments)
-            pow_involutory2(**op3.arguments)
-            pow_involutory2(**op4.arguments)
-            pow_involutory2(**op5.arguments)
+            pow_involutory(**op1.arguments)
+            pow_involutory(**op2.arguments)
+            pow_involutory(**op3.arguments)
+            pow_involutory(**op4.arguments)
+            pow_involutory(**op5.arguments)
 
         assert q.queue == [
             DynOp(0.5, wires=[0, 1, 2]),
             DynOp(0.6, wires=[0, 1, 2]),
             pow(DynOp(0.7, wires=[0, 1, 2]), 0.5),
         ]
-        assert pow_involutory2.compute_resources(**op1.arguments) == Resources(
+        assert pow_involutory.compute_resources(**op1.arguments) == Resources(
             {DynOp(Float, wires=Wire[3]): 1}
         )
-        assert pow_involutory2.compute_resources(**op3.arguments) == Resources(
+        assert pow_involutory.compute_resources(**op3.arguments) == Resources(
             {DynOp(Float, wires=Wire[3]): 1}
         )
-        assert pow_involutory2.compute_resources(**op2.arguments) == Resources()
-        assert pow_involutory2.compute_resources(**op4.arguments) == Resources()
-        assert pow_involutory2.compute_resources(**op5.arguments) == Resources(
+        assert pow_involutory.compute_resources(**op2.arguments) == Resources()
+        assert pow_involutory.compute_resources(**op4.arguments) == Resources()
+        assert pow_involutory.compute_resources(**op5.arguments) == Resources(
             {_pow_abstract(DynOp(Float, wires=Wire[3]), 0.5): 1}
         )
 
-        assert not pow_involutory2.is_applicable(DynOp(0.5, wires=[0, 1, 2]), z=0.5)
+        assert not pow_involutory.is_applicable(DynOp(0.5, wires=[0, 1, 2]), z=0.5)
 
     def test_pow_rotations(self):
         """Tests the pow_rotations decomposition."""
@@ -480,24 +473,24 @@ class TestPowDecomposition:
         # a fixed decomposition rule overrides everything else
         op = pow(DynOp(0.5, wires=0), 2)
         with qp.decomposition.local_decomps():
-            _fix_decomp(op, repeat_pow_base2)
-            assert list(list_decomps(op)) == [repeat_pow_base2]
+            _fix_decomp(op, pow_repeat_base)
+            assert list(list_decomps(op)) == [pow_repeat_base]
 
         # nested powers list only the pow_merge_powers rule
         nested = pow(pow(qp.S(0), 3), 2)
-        assert list(list_decomps(nested)) == [merge_powers2]
+        assert list(list_decomps(nested)) == [pow_merge_powers]
 
         # a power of an adjoint lists only the pow_flip_adjoint rule
         pow_adjoint = pow(qp.adjoint(DynOp(0.5, wires=0)), 2)
-        assert list(list_decomps(pow_adjoint)) == [flip_pow_adjoint2]
+        assert list(list_decomps(pow_adjoint)) == [pow_flip_adjoint]
 
         # an integer power appends pow_repeat_base to the custom rules
         integer_pow = pow(DynOp(0.5, wires=0), 3)
-        assert repeat_pow_base2 in list_decomps(integer_pow)
+        assert pow_repeat_base in list_decomps(integer_pow)
 
         # a non-integer power does not append pow_repeat_base
         fractional_pow = pow(DynOp(0.5, wires=0), 0.5)
-        assert repeat_pow_base2 not in list_decomps(fractional_pow)
+        assert pow_repeat_base not in list_decomps(fractional_pow)
 
     def test_pow_abstract2(self):
         """Tests _pow_abstract for both the resource-rep and operator branches."""
@@ -571,7 +564,7 @@ class TestControlledDecomposition:
     def test_single_control_wire(self):
         """Tests a single control wire."""
 
-        rule = make_controlled_decomp(custom_decomp)
+        rule = make_controlled_decomp_legacy(custom_decomp)
 
         # Single control wire controlled on 1
         op = qp.ctrl(
@@ -656,7 +649,7 @@ class TestControlledDecomposition:
     def test_double_control_wire(self):
         """Tests two control wires."""
 
-        rule = make_controlled_decomp(custom_decomp)
+        rule = make_controlled_decomp_legacy(custom_decomp)
 
         assert str(rule) == dedent("""
             @register_condition(_condition_fn)
@@ -819,7 +812,7 @@ class TestControlledDecomposition:
     def test_multi_control_wires(self):
         """Tests with multiple (more than 2) control wires."""
 
-        rule = make_controlled_decomp(custom_decomp)
+        rule = make_controlled_decomp_legacy(custom_decomp)
 
         # Single control wire controlled on 1
         op = qp.ctrl(
@@ -960,7 +953,7 @@ class TestControlledDecomposition:
             _loop()
             _loop2()
 
-        ctrl_rule = make_controlled_decomp2(_custom_decomp)
+        ctrl_rule = make_controlled_decomp(_custom_decomp)
 
         op = qp.ctrl(DynOp(0.5, [0]), control=[1])
         assert not ctrl_rule.is_applicable(**op.arguments)
@@ -990,10 +983,10 @@ class TestControlledDecomposition:
         """Tests the controlled_flip_adjoint decomposition."""
 
         op = qp.ctrl(qp.adjoint(CustomMultiQubitOp(0.5, wires=[0, 1])), control=2)
-        tape = decomp_rule_to_tape(op, controlled_flip_adjoint)
+        tape = decomp_rule_to_tape(op, controlled_flip_adjoint_legacy)
 
         assert tape.operations == [qp.adjoint(qp.ctrl(CustomMultiQubitOp(0.5, wires=[0, 1]), 2))]
-        assert controlled_flip_adjoint.compute_resources(**op.resource_params) == Resources(
+        assert controlled_flip_adjoint_legacy.compute_resources(**op.resource_params) == Resources(
             {
                 adjoint_resource_rep(
                     qp.ops.Controlled,
@@ -1013,10 +1006,10 @@ class TestControlledDecomposition:
         """Tests the controlled_flip_adjoint decomposition."""
 
         op = qp.ctrl(qp.adjoint(DynOp(0.5, wires=[0, 1])), control=2)
-        tape = decomp_rule_to_tape(op, flip_control_adjoint2)
+        tape = decomp_rule_to_tape(op, controlled_flip_adjoint)
 
         assert tape.operations == [qp.adjoint(qp.ctrl(DynOp(0.5, wires=[0, 1]), 2))]
-        assert flip_control_adjoint2.compute_resources(**op.arguments) == to_resources(
+        assert controlled_flip_adjoint.compute_resources(**op.arguments) == to_resources(
             {Adjoint2(ControlledOp2(DynOp(Float, Wire[2]), control_wires=Wire[1])): 1}
         )
 
@@ -1031,7 +1024,7 @@ class TestControlledDecomposition:
             qp.H(wires[1])
             qp.CNOT(wires[0:2])
 
-        rule = flip_zero_control(_custom_controlled_rule)
+        rule = flip_zero_control_legacy(_custom_controlled_rule)
         assert rule.name == "flip_zero_ctrl_values(custom_controlled_rule)"
 
         assert str(rule) == dedent("""
@@ -1097,7 +1090,7 @@ class TestControlledDecomposition:
             qp.H(control_wires[2])
             qp.CNOT(control_wires[:2])
 
-        custom_rule = flip_zero_control2(_custom_controlled_rule, "custom_rule")
+        custom_rule = flip_zero_control(_custom_controlled_rule, "custom_rule")
 
         op = qp.ctrl(NonParametricOp(wires=[0]), control=[1, 2, 3, 4])
         assert not custom_rule.is_applicable(**op.arguments)
@@ -1132,7 +1125,7 @@ class TestControlledDecomposition:
             qp.H(control_wires[2])
             qp.CNOT(control_wires[:2])
 
-        custom_rule = flip_zero_control2(_custom_controlled_rule, "custom_rule")
+        custom_rule = flip_zero_control(_custom_controlled_rule, "custom_rule")
         op = NonParametricOp(wires=[0])
 
         @qp.qjit
@@ -1167,7 +1160,7 @@ class TestControlledDecomposition:
             qp.H(control_wires[2])
             qp.CNOT(control_wires[:2])
 
-        custom_rule = flip_zero_control2(_custom_controlled_rule, "custom_rule")
+        custom_rule = flip_zero_control(_custom_controlled_rule, "custom_rule")
         op = NonParametricOp(wires=[0])
 
         def circuit():
@@ -1237,9 +1230,9 @@ class TestControlledDecomposition:
 
         with queuing.AnnotatedQueue() as q:
             qp.Projector([0], wires=4)
-            ctrl_single_work_wire2(**op.arguments)
+            single_work_wire(**op.arguments)
 
-        assert ctrl_single_work_wire2.compute_resources(**op.arguments) == to_resources(
+        assert single_work_wire.compute_resources(**op.arguments) == to_resources(
             {
                 qp.X: 3,
                 ControlledOp2(DynOp(Float, Wire[1]), control_wires=Wire[1]): 1,
@@ -1280,14 +1273,14 @@ class TestControlledDecomposition:
                 return qp.Rot.compute_matrix(*params)
 
         op = qp.ctrl(CustomRot(0.1, 0.2, 0.3, wires=0), control=[1, 2, 3], work_wires=[4, 5])
-        tape = decomp_rule_to_tape(op, _controlled1_to_unitary)
+        tape = decomp_rule_to_tape(op, controlled_to_unitary_legacy)
 
         assert tape.operations == [
             qp.ControlledQubitUnitary(
                 qp.Rot.compute_matrix(0.1, 0.2, 0.3), wires=[1, 2, 3, 0], work_wires=[4, 5]
             )
         ]
-        assert _controlled1_to_unitary.compute_resources(**op.resource_params) == Resources(
+        assert controlled_to_unitary_legacy.compute_resources(**op.resource_params) == Resources(
             {
                 qp.ControlledQubitUnitary(
                     Complex[2, 2],

@@ -22,11 +22,13 @@ from pennylane.core.operator import abstractify
 from pennylane.decomposition import Resources
 from pennylane.decomposition.decomposition_rule import DecompCollection
 from pennylane.decomposition_rules.identity import controlled_g_phase_standard
-from pennylane.decomposition_rules.op_math.adjoint import adjoint_negate_angle
-from pennylane.decomposition_rules.op_math.adjoint2 import adjoint_negate_angle as adjoint_rotation2
+from pennylane.decomposition_rules.op_math.adjoint import (
+    adjoint_negate_angle as adjoint_negate_angle_legacy,
+)
+from pennylane.decomposition_rules.op_math.adjoint2 import adjoint_negate_angle
 from pennylane.decomposition_rules.op_math.controlled2 import flip_zero_control
 from pennylane.decomposition_rules.op_math.pow import pow_scale_angle
-from pennylane.decomposition_rules.op_math.pow2 import pow_involutory as pow_involutory2
+from pennylane.decomposition_rules.op_math.pow2 import pow_involutory
 from pennylane.decomposition_rules.op_math.symbolicop2 import self_adjoint
 from pennylane.decomposition_rules.qubit.non_parametric_ops import (
     controlled_hadamard_standard,
@@ -179,9 +181,9 @@ decompositions.get()["C(PhaseShift)"].append(flip_zero_control(controlled_phase_
 decompositions.get()["C(RX)"].append(flip_zero_control(controlled_rx_standard))
 decompositions.get()["C(Rot)"].append(flip_zero_control(controlled_rot_standard))
 decompositions.get()["Adjoint(Hadamard)"].append(self_adjoint)
-decompositions.get()["Pow(Hadamard)"].append(pow_involutory2)
-decompositions.get()["Adjoint(RX)"].append(adjoint_negate_angle)
+decompositions.get()["Pow(Hadamard)"].append(pow_involutory)
+decompositions.get()["Adjoint(RX)"].append(adjoint_negate_angle_legacy)
 decompositions.get()["Pow(RX)"].append(pow_scale_angle)
 decompositions.get()["Adjoint(CNOT)"].append(self_adjoint)
-decompositions.get()["Adjoint(PhaseShift)"].append(adjoint_rotation2)
-decompositions.get()["Adjoint(ControlledPhaseShift)"].append(adjoint_rotation2)
+decompositions.get()["Adjoint(PhaseShift)"].append(adjoint_negate_angle)
+decompositions.get()["Adjoint(ControlledPhaseShift)"].append(adjoint_negate_angle)
