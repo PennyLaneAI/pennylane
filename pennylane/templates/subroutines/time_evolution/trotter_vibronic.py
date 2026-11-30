@@ -183,7 +183,7 @@ class TrotterVibronic(Operator2):
                 :math:`n` electronic wires, :math:`b` coefficient and phase gradient wires, and
                 :math:`r` = ``num_trotter_steps``
             :example: :math:`F=1`, :math:`M=1`, :math:`k=1`, :math:`n=1`,
-                :math:`b=1`, :math:`r=1`
+                :math:`b=1`, :math:`r=1`, without quadratic terms
 
             .. decomposition-rule:: vibronic_trotter_steps
                 :image: /_static/decomposition_thumbnails/trotter_vibronic_phase_gradient.svg
@@ -409,22 +409,20 @@ class TrotterVibronic(Operator2):
         electronic block of ``kinetic`` (any electronic dependence is ignored).
         Since :math:`t_r` is state-independent, the phase of
         :math:`e^{-i t_r P_r^2 \Delta t}` only depends on the :math:`2^k` values of :math:`P_r`.
-        Therefore, a :class:`~.QROMLoad` controlled on the mode register loads the encoded phase
-        :math:`\text{encode}(-t_r P_r^2 \Delta t)` into ``coefficient_wires``, a
+        Therefore, a :class:`~.QROMLoad` controlled on the mode register can load the encoded phase
+        :math:`\text{encode}(-t_r P_r^2 \Delta t)` directly into ``coefficient_wires``, a
         :class:`~.SemiAdder` adds it into ``phase_gradient_wires`` as in step 2, and the adjoint
         :class:`~.QROMLoad` unloads it again:
 
         .. code-block::
 
-            mode r      : ─╭QROMLoad─────────────╭QROMLoad†─┤
-            coefficient : ─╰QROMLoad─╭SemiAdder──╰QROMLoad†─┤
-            |∇n⟩        : ───────────╰SemiAdder─────────────┤  e^{-i t_r P_r² Δt}
+            mode r      : ─╭◑───────────────────╭◑─────────┤
+            coefficient : ─╰QROMLoad─╭SemiAdder─╰QROMLoad†─┤
+            |∇n⟩        : ───────────╰SemiAdder────────────┤  e^{-i t_r P_r² Δt}
 
         This requires neither squaring :math:`P_r` nor a multiplication, and rounds the phase
         :math:`t_r P_r^2 \Delta t` itself to :math:`b` bits, rather than the coefficient
-        :math:`t_r \Delta t` before it is multiplied by :math:`P_r^2`. See the demo's
-        `kinetic step <https://pennylane.ai/demos/simulating_vibronic_dynamics#the-kinetic-step>`__
-        section for an explicit, ungraphed version of this basis change and arithmetic.
+        :math:`t_r \Delta t` before it is multiplied by :math:`P_r^2`.
     """
 
     dynamic_argnames = ("evolution_time",)
