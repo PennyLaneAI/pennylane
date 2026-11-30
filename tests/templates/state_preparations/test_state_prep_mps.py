@@ -19,14 +19,12 @@ import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane.decomposition_rules.templates.state_preparations.state_prep_mps import (
-    mps_prep_standard,
-)
 from pennylane.exceptions import DecompositionUndefinedError
 from pennylane.templates.state_preparations.state_prep_mps import (
     _validate_mps_shape,
     right_canonicalize_mps,
 )
+from pennylane.decomposition_rules.templates.state_preparations.state_prep_mps import mps_prep_standard
 from pennylane.testing import assert_decomposable
 
 

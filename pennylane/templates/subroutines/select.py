@@ -15,6 +15,7 @@
 Contains the Select template.
 """
 
+
 from pennylane import math
 from pennylane.core.operator import Operator, Operator2
 from pennylane.typing import Wire
@@ -376,6 +377,15 @@ class Select(Operator2):
     def __repr__(self):
         # Overriding so that work_wires aren't included
         return f"Select(ops={self.ops}, control={self.control}, partial={self.partial})"
+
+
+# Decomposition of Select using multi-control strategy
+
+
+# Decomposition of Select using unary iterator
+
+
+# Decomposition of Select using one work wire to control the target operations
 
 
 Multiplexer = Select

@@ -282,7 +282,6 @@ class UCCSD(Operation):
         .. math:: O = O_1 O_2 \dots O_n.
 
 
-
         .. seealso:: :meth:`~.UCCSD.decomposition`.
 
         Args:

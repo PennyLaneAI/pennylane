@@ -15,6 +15,7 @@
 This module contains the template for performing basis transformation defined by a set of fermionic ladder operators.
 """
 
+
 from pennylane import math
 from pennylane.core.operator import Operator2
 from pennylane.typing import Wire
@@ -41,7 +42,7 @@ class BasisRotation(Operator2):
     .. seealso:: :func:`~.math.decomposition.givens_decomposition` for the underlying matrix factorization.
 
     Args:
-        wires (Iterable[Any]): wires that the operator acts on
+        wires (Iterable[int]): wires that the operator acts on
         unitary_matrix (array): matrix specifying the basis transformation
         check (bool): test unitarity of the provided `unitary_matrix`
 
@@ -284,7 +285,6 @@ class BasisRotation(Operator2):
     # a BasisRotation operator with a real-valued matrix to decompose differently than a
     # complex-valued one.
     arg_specs = {"wires": Wire[-1]}
-    wire_sizes = (None,)
 
     grad_method = None
 
@@ -306,3 +306,9 @@ class BasisRotation(Operator2):
             raise ValueError(f"This template requires at least two wires, got {len(wires)}")
 
         super().__init__(unitary_matrix, wires=wires)
+
+
+# pylint: disable-next=unused-argument
+
+
+# pylint: disable-next=unused-argument

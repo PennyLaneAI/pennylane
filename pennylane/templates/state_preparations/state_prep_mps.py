@@ -15,6 +15,7 @@
 Contains the MPSPrep template.
 """
 
+
 import pennylane as qp
 from pennylane.core.operator import Operator2
 from pennylane.typing import Wire
@@ -359,3 +360,9 @@ class MPSPrep(Operator2):
         super().__init__(
             mps, wires=wires, work_wires=work_wires, right_canonicalize=right_canonicalize
         )
+
+
+# pylint: disable-next=unused-argument
+
+
+# pylint: disable-next=unused-argument

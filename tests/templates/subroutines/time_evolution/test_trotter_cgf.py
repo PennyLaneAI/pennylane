@@ -37,16 +37,16 @@ jax = pytest.importorskip("jax")
 import pennylane as qp
 from pennylane.core.operator import abstractify
 from pennylane.decomposition.resources import Resources
+from pennylane.exceptions import CaptureWarning
+from pennylane.numeric_hamiltonians import CGFHamiltonian
 from pennylane.decomposition_rules.templates.subroutines.time_evolution.trotter_cgf import (
     _apply_system_basis_rotation,
     _cgf_resource_counts,
+    controlled_trotter_cgf_standard,
     _energy_shift,
     _merge_leaves,
-    controlled_trotter_cgf_standard,
     trotter_cgf_standard,
 )
-from pennylane.exceptions import CaptureWarning
-from pennylane.numeric_hamiltonians import CGFHamiltonian
 from pennylane.testing import assert_decomposable
 from pennylane.typing import Float, Wire
 from pennylane.wires import Wires

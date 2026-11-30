@@ -128,6 +128,9 @@ class SelectPauliRot(Operator2):
         )
 
 
+# Not exact resources because rotations might be skipped based on angles
+
+
 MultiplexedRotation = SelectPauliRot
 r"""MultiplexedRotation(angles, control_wires, target_wire, rot_axis="Z")
 

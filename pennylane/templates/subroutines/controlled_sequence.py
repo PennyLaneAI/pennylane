@@ -15,6 +15,7 @@ r"""
 Contains the ControlledSequence template.
 """
 
+
 from pennylane.ops.op_math import SymbolicOp2
 from pennylane.wires import Wires, validate_no_wire_overlaps
 
@@ -154,3 +155,6 @@ class ControlledSequence(SymbolicOp2):
 
     def __repr__(self):
         return f"ControlledSequence({self.base}, control={list(self.control)})"
+
+
+# TODO: worth exploring how Catalyst can handle these situations (execution versus compilation optimization)

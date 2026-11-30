@@ -15,6 +15,7 @@ r"""
 Contains the Superposition template.
 """
 
+
 import pennylane as qp
 from pennylane.core.operator import Operation
 from pennylane.wires import concatenate_wires
@@ -93,7 +94,7 @@ def _permutation_operator(basis1, basis2, wires, work_wire):
         basis1 (List): The initial basis state, represented as a list of binary digits.
         basis2 (List): The target basis state, represented as a list of binary digits.
         wires (Sequence[int]): The list of wires that the operator acts on.
-        work_wire (Union[Wires, int, str]): The auxiliary wire used for the permutation.
+        work_wire (Wires or int): The auxiliary wire used for the permutation.
 
     Returns:
         list: A list of operators that map :math:`|\text{basis1}\rangle` to :math:`|\text{basis2}\rangle`.
@@ -128,7 +129,7 @@ class Superposition(Operation):
         coeffs (tensor-like[float]): normalized coefficients of the superposition
         bases (tensor-like[int]): basis states of the superposition
         wires (Sequence[int]): wires that the operator acts on
-        work_wire (Union[Wires, int, str]): the auxiliary wire used for the permutation
+        work_wire (Wires or int): the auxiliary wire used for the permutation
 
     **Example**
 
@@ -273,7 +274,7 @@ class Superposition(Operation):
             coeffs (tensor-like[float]): normalized coefficients of the superposition
             bases (tensor-like[int]): basis states of the superposition
             wires (Sequence[int]): wires that the operator acts on
-            work_wire (Union[Wires, int, str]): the auxiliary wire used for the permutation
+            work_wire (Wires or int): the auxiliary wire used for the permutation
 
         Returns:
             list[.Operator]: Decomposition of the operator

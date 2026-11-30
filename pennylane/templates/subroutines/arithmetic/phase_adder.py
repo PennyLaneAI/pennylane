@@ -15,8 +15,13 @@
 Contains the PhaseAdder template.
 """
 
+
 from pennylane.core.operator import Operator2
-from pennylane.typing import AbstractArray, Int, Wire
+from pennylane.typing import (
+    AbstractArray,
+    Int,
+    Wire,
+)
 from pennylane.wires import Wires, WiresLike, validate_no_wire_overlaps
 
 
@@ -144,3 +149,6 @@ class PhaseAdder(Operator2):
         super().__init__(k=k, x_wires=x_wires, mod=mod, work_wire=work_wire)
         if not isinstance(self.k, AbstractArray):
             self.arguments["k"] = self.k % mod
+
+
+# pylint: disable-next=unused-argument

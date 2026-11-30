@@ -15,6 +15,7 @@
 Contains the SignedOutSquare template.
 """
 
+
 from .out_square import _SquareArithmeticOp
 
 

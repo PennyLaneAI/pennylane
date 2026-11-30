@@ -96,7 +96,6 @@ class MultiplexerStatePreparation(Operator2):
     # a MultiplexerStatePreparation operator with a real-valued state vector to decompose
     # differently than a complex-valued one.
     arg_specs = {"wires": Wire[-1]}
-    wire_sizes = (None,)
 
     def __init__(self, state_vector, wires, check=False):
 
@@ -120,3 +119,9 @@ class MultiplexerStatePreparation(Operator2):
             state_vector = state_type[state_vector.shape]
 
         super().__init__(state_vector, wires=wires)
+
+
+# pylint: disable-next=unused-argument
+
+
+# pylint: disable-next=unused-argument

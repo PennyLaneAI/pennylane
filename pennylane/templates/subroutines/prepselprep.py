@@ -22,7 +22,10 @@ from pennylane import math
 from pennylane import ops as qp_ops
 from pennylane.core.operator import Operation, abstractify
 from pennylane.core.queuing import QueuingManager
-from pennylane.ops import GlobalPhase, change_op_basis
+from pennylane.ops import (
+    GlobalPhase,
+    change_op_basis,
+)
 from pennylane.ops.op_math.composite import CompositeOp
 from pennylane.ops.op_math.prod import prod
 from pennylane.ops.op_math.symbolicop import SymbolicOp

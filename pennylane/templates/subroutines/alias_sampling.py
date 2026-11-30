@@ -13,6 +13,7 @@
 # limitations under the License.
 """Uniform state preparation and coherent alias sampling templates."""
 
+
 import numpy as np
 
 from pennylane.core.operator import Operator2
@@ -113,6 +114,9 @@ class UniformPrep(Operator2):
                 )
 
         super().__init__(n_states, target_wires, work_wires)
+
+
+# pylint: disable-next=unused-argument
 
 
 def alias_sampling_wires(n_states, mu):
@@ -315,3 +319,6 @@ class AliasSampling(Operator2):
         )
 
         super().__init__(probs, mu, target_wires, temp_wires, work_wires)
+
+
+# pylint: disable-next=unused-argument

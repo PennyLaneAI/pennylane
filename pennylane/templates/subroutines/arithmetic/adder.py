@@ -15,9 +15,14 @@
 Contains the Adder template.
 """
 
+
 from pennylane.core.operator import Operator2
 from pennylane.typing import Wire
-from pennylane.wires import Wires, WiresLike, validate_no_wire_overlaps
+from pennylane.wires import (
+    Wires,
+    WiresLike,
+    validate_no_wire_overlaps,
+)
 
 
 class Adder(Operator2):

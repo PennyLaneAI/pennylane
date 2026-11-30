@@ -297,15 +297,14 @@ class kUpCCGSD(Operation):
         .. math:: O = O_1 O_2 \dots O_n.
 
 
-
         .. seealso:: :meth:`~.kUpCCGSD.decomposition`.
 
         Args:
             weights (tensor_like): tensor containing the parameters entering the Z rotation
             wires (int or Iterable[int]): wires that the operator acts on
             k (int): number of times UpCCGSD unitary is repeated
-            s_wires (Iterable[Any]): single excitation wires
-            d_wires (Iterable[Any]): double excitation wires
+            s_wires (Iterable[int]): single excitation wires
+            d_wires (Iterable[int]): double excitation wires
             init_state (array[int]): Length ``len(wires)`` occupation-number vector representing the
                 HF state.
 

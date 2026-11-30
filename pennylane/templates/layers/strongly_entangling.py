@@ -191,7 +191,6 @@ class StronglyEntanglingLayers(Operation):
         .. math:: O = O_1 O_2 \dots O_n.
 
 
-
         .. seealso:: :meth:`~.StronglyEntanglingLayers.decomposition`.
 
         Args:
@@ -207,7 +206,9 @@ class StronglyEntanglingLayers(Operation):
 
         >>> weights = torch.tensor([[[-0.2, 0.1, -0.4], [1.2, -2., -0.4]]])
         >>> ranges = (1,)
-        >>> ops = qp.StronglyEntanglingLayers.compute_decomposition(weights, wires=[0, 1], ranges=ranges, imprimitive=qp.CNOT)
+        >>> ops = qp.StronglyEntanglingLayers.compute_decomposition(
+        ...     weights, wires=[0, 1], ranges=ranges, imprimitive=qp.CNOT
+        ... )
         >>> from pprint import pprint
         >>> pprint(ops)
         [Rot(-0.200..., 0.100..., -0.400..., wires=[0]),

@@ -43,7 +43,11 @@ from pennylane.capture import subroutine as capture_subroutine
 from pennylane.core import queuing
 from pennylane.core.apply import apply
 from pennylane.core.operator import Operation, Operator, abstractify
-from pennylane.decomposition import CompressedResourceOp, adjoint_resource_rep, resource_rep
+from pennylane.decomposition import (
+    CompressedResourceOp,
+    adjoint_resource_rep,
+    resource_rep,
+)
 from pennylane.ops import ChangeOpBasis
 from pennylane.ops.op_math.adjoint2 import _adjoint_abstract
 from pennylane.ops.op_math.change_op_basis2 import _change_op_basis_abstract

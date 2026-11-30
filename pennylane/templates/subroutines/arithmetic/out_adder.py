@@ -15,6 +15,7 @@
 Contains the OutAdder template.
 """
 
+
 from pennylane.core.operator import Operation
 from pennylane.wires import Wires, WiresLike
 

@@ -22,11 +22,11 @@ import pytest
 import pennylane as qp
 from pennylane import numpy as np
 from pennylane.core.operator import abstractify
-from pennylane.decomposition_rules.templates.subroutines.arithmetic.signed_out_square import (
-    _signed_out_square_from_unsigned_resources,
+from pennylane.templates.subroutines.arithmetic.signed_out_square import (
+    OutSquare,
+    SignedOutSquare,
 )
-from pennylane.templates.subroutines.arithmetic.out_square import OutSquare
-from pennylane.templates.subroutines.arithmetic.signed_out_square import SignedOutSquare
+from pennylane.decomposition_rules.templates.subroutines.arithmetic.signed_out_square import _signed_out_square_from_unsigned_resources
 from pennylane.testing import assert_decomposable, assert_valid_decomp_rule
 from pennylane.typing import Wire
 
@@ -292,8 +292,9 @@ class TestSignedOutSquare:
             qp.X(4),
             qp.TemporaryAND([2, 4, 8]),
             qp.X(8),
+            qp.CNOT([1, 8]),
             qp.ctrl(qp.CNOT([8, 3]), [0], work_wires=[9, 10, 11, 12], work_wire_type="zeroed"),
-            qp.ctrl(qp.CNOT([1, 3]), [0], work_wires=[9, 10, 11, 12], work_wire_type="zeroed"),
+            qp.CNOT([1, 8]),
             qp.X(8),
             qp.adjoint(qp.TemporaryAND([2, 4, 8])),
             qp.ctrl(qp.CNOT([2, 4]), [0], work_wires=[9, 10, 11, 12], work_wire_type="zeroed"),

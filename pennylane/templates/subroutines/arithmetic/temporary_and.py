@@ -222,6 +222,10 @@ class TemporaryAND(Operator2):
         return result_matrix
 
 
+# The number of X gates we put into resource estimates for flipping control qubits.
+# We choose 2 here because it is the average over the four possible scenarios.
+
+
 Elbow = TemporaryAND
 r"""Elbow(wire, control_values)
 The Elbow, or :class:`~TemporaryAND` operator.

@@ -28,11 +28,11 @@ import pennylane as qp
 from pennylane.core.operator import abstractify
 from pennylane.decomposition import DecompositionGraph
 from pennylane.decomposition_rules.templates.subroutines import qrom_load as qrom_load_module
-from pennylane.decomposition_rules.templates.subroutines.select_swap import (
+from pennylane.decomposition_rules.templates.subroutines.qrom_load import (
+    qrom_load_select_swap,
     _select_swap_sizes,
-    adjoint_select_swap_measurement,
-    select_swap,
 )
+from pennylane.decomposition_rules.templates.subroutines.select_swap import adjoint_select_swap_measurement
 from pennylane.testing import assert_decomposable
 from pennylane.testing.decompositions import _assert_counts_match
 from pennylane.typing import Bool, Wire
@@ -293,7 +293,7 @@ class TestAdjointSelectSwapMeasurement:
         @qp.qnode(qp.device("default.qubit"), mcm_method="deferred")
         def circuit():
             qp.StatePrep(state, wires=control_wires)
-            select_swap(**op.dynamic_args, **op.wire_args)
+            qrom_load_select_swap(**op.dynamic_args, **op.wire_args)
             adjoint_select_swap_measurement(base=op)
             qp.adjoint(qp.StatePrep(state, wires=control_wires))
             return qp.probs(wires=op.wires)
@@ -351,7 +351,7 @@ class TestAdjointSelectSwapMeasurement:
         def circuit():
             for wire in control_wires:
                 qp.H(wire)
-            select_swap(**op.dynamic_args, **op.wire_args)
+            qrom_load_select_swap(**op.dynamic_args, **op.wire_args)
             qp.adjoint(qp.SelectSwap(**op.dynamic_args, **op.wire_args))
             for wire in control_wires:
                 qp.H(wire)

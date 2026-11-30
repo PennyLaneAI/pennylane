@@ -120,7 +120,6 @@ class ArbitraryUnitary(Operation):
         .. math:: O = O_1 O_2 \dots O_n.
 
 
-
         .. seealso:: :meth:`~.ArbitraryUnitary.decomposition`.
 
         Args:

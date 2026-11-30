@@ -47,15 +47,9 @@ from pennylane.decomposition_rules.qubit.qchem_ops import (
     _SingleExcitationRZRotations,
 )
 from pennylane.decomposition_rules.templates.subroutines.arithmetic.out_adder import _OutAdderTarget
-from pennylane.decomposition_rules.templates.subroutines.arithmetic.out_multiplier import (
-    _OutMultiplierHadamards,
-)
-from pennylane.decomposition_rules.templates.subroutines.arithmetic.phase_adder import (
-    _PhaseAdderBasis,
-)
-from pennylane.decomposition_rules.templates.subroutines.arithmetic.temporary_and import (
-    _TemporaryANDBasis,
-)
+from pennylane.decomposition_rules.templates.subroutines.arithmetic.out_multiplier import _OutMultiplierHadamards
+from pennylane.decomposition_rules.templates.subroutines.arithmetic.phase_adder import _PhaseAdderBasis
+from pennylane.decomposition_rules.templates.subroutines.arithmetic.temporary_and import _TemporaryANDBasis
 from pennylane.decomposition_rules.templates.subroutines.qubitization_thc import _THCPrepare
 from pennylane.decomposition_rules.templates.subroutines.select_pauli_rot import (
     _SelectPauliRotYBasis,

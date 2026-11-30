@@ -15,9 +15,14 @@
 Contains the SignedOutMultiplier template.
 """
 
+
 from pennylane.core.operator import Operator2
 from pennylane.typing import Wire
-from pennylane.wires import Wires, WiresLike, validate_no_wire_overlaps
+from pennylane.wires import (
+    Wires,
+    WiresLike,
+    validate_no_wire_overlaps,
+)
 
 
 class SignedOutMultiplier(Operator2):
@@ -352,3 +357,9 @@ class SignedOutMultiplier(Operator2):
     def wires(self):
         """All wires involved in the operation."""
         return self.x_wires + self.y_wires + self.output_wires + self.work_wires
+
+
+# pylint: disable-next=unused-argument
+
+
+# pylint: disable-next=unused-argument

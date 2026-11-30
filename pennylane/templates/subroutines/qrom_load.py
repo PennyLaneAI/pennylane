@@ -21,9 +21,7 @@ from pennylane.core.operator import Operator2
 from pennylane.typing import Bool, TensorLike, Wire
 from pennylane.wires import WiresLike
 
-from .qrom import (
-    preprocess_qrom_inputs,
-)
+from .qrom import preprocess_qrom_inputs
 
 
 class QROMLoad(Operator2):
@@ -209,6 +207,21 @@ class QROMLoad(Operator2):
                 :image: /_static/decomposition_thumbnails/qrom_load_to_qrom.svg
 
                 :class:`~.QROM` | :math:`1` | 1
+
+            .. decomposition-rule:: select_swap_measure_garbage
+                :image: /_static/decomposition_thumbnails/qrom_load_select_swap_measure_garbage.svg
+                :lightbox:
+                :requires: program capture, as with :func:`qjit(capture=True) <.qjit>`,
+                    and :math:`k > 1`
+                :where: :math:`k` is the number of bitstrings that :class:`~.SelectSwap` loads in
+                    parallel. The :math:`n(k - 1)` work wires holding the bitstrings that were
+                    not swapped into the target register are unloaded by the adjoint of a
+                    ``QROMLoad`` of these bitstrings for each of the
+                    :math:`L' = k \lceil L/k \rceil` addresses, which can be decomposed with
+                    measurements and a phase fixup (see the ``measurement`` rule below)
+
+                :class:`~.SelectSwap` | :math:`1` | 1
+                :class:`Adjoint(QROMLoad) <.QROMLoad>` with :math:`L'` bitstrings of length :math:`n(k - 1)` on :math:`c` control wires and :math:`w - n(k - 1)` work wires | :math:`1` | 1
 
             .. decomposition-rule:: measurement
                 :image: /_static/decomposition_thumbnails/qrom_load_adjoint_measurement.svg

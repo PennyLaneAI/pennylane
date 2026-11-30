@@ -19,7 +19,10 @@ from dataclasses import dataclass
 from pennylane import math
 from pennylane.core.operator import Operation
 from pennylane.typing import TensorLike
-from pennylane.wires import Wires, WiresLike
+from pennylane.wires import (
+    Wires,
+    WiresLike,
+)
 
 
 # -----------------------------
@@ -460,6 +463,9 @@ class HybridQRAM(Operation):
             "num_select_wires": k,
             "num_tree_control_wires": len(wire_manager.control_wires[k:]),
         }
+
+
+# pylint: disable-next=too-many-arguments
 
 
 class SelectOnlyQRAM(Operation):

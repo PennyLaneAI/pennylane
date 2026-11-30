@@ -17,7 +17,10 @@ Contains the BasicEntanglerLayers template.
 
 from pennylane import math
 from pennylane.core.operator import Operation
-from pennylane.ops import CNOT, RX
+from pennylane.ops import (
+    CNOT,
+    RX,
+)
 
 
 class BasicEntanglerLayers(Operation):

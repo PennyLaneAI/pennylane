@@ -104,9 +104,7 @@ def cgf_reference_hamiltonian(ham):
     with ``s = _energy_shift(ham)`` and wire index ``l * n_states + p``. For an identity-leaf
     Hamiltonian ``matrix(TrotterCGF)`` must equal ``expm(-i H t)``.
     """
-    from pennylane.decomposition_rules.templates.subroutines.time_evolution.trotter_cgf import (
-        _energy_shift,
-    )
+    from pennylane.decomposition_rules.templates.subroutines.time_evolution.trotter_cgf import _energy_shift
 
     Z = np.asarray(ham.core_tensors, dtype=float)
     num_modes = Z.shape[1]

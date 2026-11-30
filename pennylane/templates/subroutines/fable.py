@@ -15,13 +15,21 @@
 This module contains the template for the Fast Approximate BLock Encoding (FABLE) technique.
 """
 
+# pylint: disable=no-value-for-parameter
+
+
 import warnings
 
 import numpy as np
 
 from pennylane import math
 from pennylane.core.operator import Operation
-from pennylane.ops import CNOT, RY, SWAP, Hadamard
+from pennylane.ops import (
+    CNOT,
+    RY,
+    SWAP,
+    Hadamard,
+)
 from pennylane.templates.state_preparations.mottonen import compute_theta, gray_code
 from pennylane.wires import Wires
 
@@ -37,7 +45,7 @@ class FABLE(Operation):
     Args:
         input_matrix (tensor_like): a :math:`(2^n \times 2^n)` matrix to be encoded,
             where :math:`n` is an integer
-        wires (Iterable[int, str], Wires): the wires the operation acts on. The number of wires can
+        wires (Iterable[int] or Wires): the wires the operation acts on. The number of wires can
             be computed as :math:`(2 \times n + 1)`.
         tol (float): rotation gates that have an angle value smaller than this tolerance are removed
         id (str or None): string representing the operation (optional)

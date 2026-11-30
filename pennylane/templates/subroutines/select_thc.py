@@ -13,6 +13,7 @@
 # limitations under the License.
 """Contains the template for the tensor hypercontraction ``SELECT`` oracle."""
 
+
 import numpy as np
 
 from pennylane import math
@@ -78,6 +79,9 @@ def _angle_batches(n_half, num_batches):
     return [pairs[i : i + width] for i in range(0, len(pairs), width)], width
 
 
+# pylint: disable-next=too-many-arguments
+
+
 def select_thc_wires(M, N, beth, num_batches=1):
     r"""Return the wire counts required by :class:`~.SelectTHC`.
 
@@ -116,8 +120,9 @@ def select_thc_wires(M, N, beth, num_batches=1):
     .. note::
 
         Only ``work_wires`` is a minimum; the other four are exact and must be matched.
-        Extra work wires are forwarded to the internal :class:`~.QROM`, which only uses as
-        many as its unary iteration needs, so extra wires do not lower the gate count.
+        Extra work wires are forwarded to the internal :class:`~.QROMLoad` and :class:`~.QROM`
+        that load the Givens angles. The :class:`~.QROM` only uses as many as its unary
+        iteration needs, while the :class:`~.QROMLoad` may use them for Select-SWAP.
 
     .. note::
 
@@ -165,6 +170,9 @@ def select_thc_wires(M, N, beth, num_batches=1):
         "gradient_wires": beth + 1,
         "work_wires": n_angle + max(n, beth) if n_angle else 0,
     }
+
+
+# pylint: disable-next=too-many-arguments
 
 
 class SelectTHC(Operator2):
@@ -268,14 +276,17 @@ class SelectTHC(Operator2):
             :symbols: :math:`N` spin orbitals, :math:`M` is the THC rank, :math:`h = N/2` spatial orbitals, :math:`P = h - 1` Givens pairs loaded in
                 :math:`B` batches (:math:`B \leq` ``num_batches``, and :math:`B = 0` if
                 :math:`P = 0`), and :math:`n = \lceil \log_2(M+1) \rceil` wires per index
-            :example: :math:`M=1`, :math:`N=4` (:math:`h=2`, :math:`P=1`, :math:`B=1`, :math:`n=1`)
+            :example: :math:`M=1`, :math:`N=4` (:math:`h=2`, :math:`P=1`, :math:`B=1`,
+                :math:`n=1`)
 
             .. decomposition-rule:: selected_basis_rotations
                 :image: /_static/decomposition_thumbnails/select_thc_double_factorized.svg
                 :lightbox:
 
-                :class:`~.QROM` | :math:`2B` | 2
-                :class:`Adjoint(QROM) <.QROM>` | :math:`2B` | 2
+                :class:`~.QROMLoad` | :math:`2 \min(B, 1)` | 2
+                :class:`Adjoint(QROMLoad) <.QROMLoad>` | :math:`2 \min(B, 1)` | 2
+                :class:`~.QROM` | :math:`2 \max(B - 1, 0) + B` | 1
+                :class:`Adjoint(QROM) <.QROM>` | :math:`2 \max(B - 1, 0) + B` | 1
                 :class:`~.CSWAP` | :math:`4h + n + 1` | 10
                 :class:`~.Hadamard` | :math:`24P` | 24
                 :class:`~.CNOT` | :math:`8P` | 8
@@ -287,7 +298,7 @@ class SelectTHC(Operator2):
                 :class:`Adjoint(SemiAdder) <.SemiAdder>` | :math:`4P` | 4
                 :class:`~.CZ` with 1 control | :math:`1` | 1
                 :class:`~.CZ` with 2 controls | :math:`1` | 1
-                :class:`~.X` | :math:`3` | 3
+                :class:`~.X` | :math:`4B + 3` | 7
 
     """
 

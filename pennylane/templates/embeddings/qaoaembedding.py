@@ -15,9 +15,14 @@ r"""
 Contains the QAOAEmbedding template.
 """
 
+
 from pennylane import math
 from pennylane.core.operator import Operation
-from pennylane.ops import RX, RY, RZ
+from pennylane.ops import (
+    RX,
+    RY,
+    RZ,
+)
 
 
 class QAOAEmbedding(Operation):

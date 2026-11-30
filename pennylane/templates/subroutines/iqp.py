@@ -20,7 +20,10 @@ from functools import reduce
 from pennylane import math
 from pennylane.core.operator import Operator2
 from pennylane.math import expand_matrix
-from pennylane.ops import PPR_4, PauliX
+from pennylane.ops import (
+    PPR_4,
+    PauliX,
+)
 from pennylane.typing import Float, TensorLike, Wire
 from pennylane.wires import Wires, WiresLike
 
@@ -147,3 +150,6 @@ class IQP(Operator2):
                 layers.append(rx_mat)
 
         return reduce(math.matmul, layers[::-1])
+
+
+# pylint: disable-next=unused-argument

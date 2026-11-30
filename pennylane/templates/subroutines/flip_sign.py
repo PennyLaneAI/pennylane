@@ -19,7 +19,10 @@ from collections.abc import Sequence
 
 from pennylane import math
 from pennylane.core.operator import Operator2
-from pennylane.typing import AbstractArray, Wire
+from pennylane.typing import (
+    AbstractArray,
+    Wire,
+)
 from pennylane.wires import Wires, WiresLike
 
 

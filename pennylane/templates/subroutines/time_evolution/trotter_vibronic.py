@@ -23,6 +23,7 @@ from pennylane.numeric_hamiltonians import VibronicHamiltonian
 from pennylane.typing import AbstractArray, AbstractWires, Float, Wire
 from pennylane.wires import Wires, WiresLike
 
+
 _BRANCH_TERMS = ("constant", "linear", "quadratic", "bilinear", "kinetic")
 
 
@@ -104,7 +105,7 @@ class TrotterVibronic(Operator2):
             ),
         )
 
-    With this, we can setup a simple circuit that includes ``TrotterVibronic``.
+    We can analyze a compiled circuit that includes ``TrotterVibronic``.
 
     .. code-block:: python
 
@@ -114,9 +115,17 @@ class TrotterVibronic(Operator2):
         })
         all_wires = qp.wires.Wires.all_wires(list(wires.values()))
 
-        # decompose by one step to see the top-level sub-templates
-        @qp.transforms._tape_decompose(max_expansion=1, gate_set=qp.gate_sets.ALL_OPS | {qp.PhaseGradientStatePrep})
-        @qp.qnode(qp.device("default.qubit", wires=all_wires))
+        # Retain the arithmetic subtemplates in the resource counts.
+        gate_set = qp.gate_sets.ALL_OPS | {
+            qp.PhaseGradientStatePrep, qp.QROM, qp.SemiAdder, qp.MultiX,
+            qp.MultiControlledX, qp.TemporaryAND, "Adjoint(TemporaryAND)",
+            qp.AQFT, "Adjoint(AQFT)", qp.SignedOutSquare, "Adjoint(SignedOutSquare)",
+            qp.OutMultiplier, "C(MultiX)",
+        }
+
+        @qp.qjit(target="mlir")
+        @qp.decompose(gate_set=gate_set)
+        @qp.qnode(qp.device("null.qubit", wires=all_wires))
         def circuit():
             qp.PhaseGradientStatePrep(wires["phase_gradient"])
             qp.TrotterVibronic(
@@ -128,8 +137,8 @@ class TrotterVibronic(Operator2):
             )
             return qp.probs(wires=wires["electronic"])
 
-    >>> qp.specs(circuit)().resources.quantum_operations  # doctest: +SKIP
-    {'PhaseGradientStatePrep': 1, 'QROM': 6, 'SemiAdder': 4, 'PauliX': 28, 'C(MultiX)': 8, 'MultiControlledX': 16, 'TemporaryAND': 10, 'CNOT': 48, 'Adjoint(TemporaryAND)': 10, 'AQFT': 1, 'MultiX': 2, 'SignedOutSquare': 1, 'OutMultiplier': 1, 'Adjoint(SignedOutSquare)': 1, 'Adjoint(AQFT)': 1}
+    >>> qp.analyze(circuit)().resources.quantum_operations
+    {'1C(MultiX)': 8, 'AQFT': 1, 'Adjoint(AQFT)': 1, 'Adjoint(SignedOutSquare)': 1, 'Adjoint(TemporaryAND)': 10, 'CNOT': 48, 'MultiControlledX': 16, 'MultiX': 2, 'OutMultiplier': 1, 'PauliX': 28, 'PhaseGradientStatePrep': 1, 'QROM': 6, 'SemiAdder': 4, 'SignedOutSquare': 1, 'TemporaryAND': 10}
 
     .. note::
 
@@ -538,6 +547,11 @@ def _diagonalization_matrix(key, n_wires):
 
 
 # ---------------------------------------------------------------------------
+# ------------------------- Half-signed multiplier --------------------------
+# ---------------------------------------------------------------------------
+
+
+# ---------------------------------------------------------------------------
 # ------------------------- Coefficient preprocessing -----------------------
 # ---------------------------------------------------------------------------
 
@@ -671,6 +685,16 @@ def _branch_probs(hamiltonian, evolution_time, num_trotter_steps):
     coeffs, _ = _preprocess_data(time_step, hamiltonian, n_elec, n_states, n_modes)
     kinetic = (_momentum_coefficients(hamiltonian.kinetic) * time_step)[:, None]
     return {term: _applied_fraction(c) for term, c in zip(_BRANCH_TERMS, (*coeffs, kinetic))}
+
+
+# ---------------------------------------------------------------------------
+# ------------------------------ Data loading -------------------------------
+# ---------------------------------------------------------------------------
+
+
+# ---------------------------------------------------------------------------
+# ------------------------------ Trotter step -------------------------------
+# ---------------------------------------------------------------------------
 
 
 # ---------------------------------------------------------------------------

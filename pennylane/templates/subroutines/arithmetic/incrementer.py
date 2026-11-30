@@ -15,7 +15,10 @@
 
 from pennylane.core.operator import Operator2
 from pennylane.typing import Wire
-from pennylane.wires import Wires, WiresLike
+from pennylane.wires import (
+    Wires,
+    WiresLike,
+)
 
 
 class Incrementer(Operator2):

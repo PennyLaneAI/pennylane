@@ -16,9 +16,10 @@
 import numpy as np
 
 from pennylane.core.operator import Operator2
-from pennylane.templates.subroutines.alias_sampling import alias_sampling_wires
 from pennylane.typing import Wire
 from pennylane.wires import Wires, WiresLike, validate_no_wire_overlaps
+
+from .alias_sampling import alias_sampling_wires
 
 
 def one_body_block_encoding_wires(norbs, alias_sampling_nbits):

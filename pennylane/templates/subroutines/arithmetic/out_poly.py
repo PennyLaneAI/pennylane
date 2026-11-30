@@ -15,6 +15,7 @@
 Contains the OutPoly template.
 """
 
+
 from pennylane import math
 from pennylane.core.operator import Operation
 from pennylane.ops import adjoint, ctrl

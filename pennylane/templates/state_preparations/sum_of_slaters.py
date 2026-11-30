@@ -20,11 +20,14 @@ import numpy as np
 
 from pennylane import math
 from pennylane.core.operator import Operator2
-from pennylane.typing import AbstractArray, TensorLike, Wire
+from pennylane.typing import (
+    AbstractArray,
+    TensorLike,
+    Wire,
+)
 from pennylane.wires import WiresLike
 
 SoSData = namedtuple("data", ["u_bits", "b_bits", "d", "r", "m"])
-
 r"""This is a data container for preprocessed SumOfSlatersPrep data.
 
 Args:

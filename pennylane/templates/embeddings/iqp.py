@@ -212,3 +212,6 @@ class IQPEmbedding(Operator2):
             pattern = math.asarray(pattern, dtype=int)
 
         super().__init__(features, wires, n_repeats, pattern)
+
+
+# pylint: disable-next=unused-argument

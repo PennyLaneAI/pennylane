@@ -17,6 +17,7 @@ Contains the Permute template.
 
 import copy
 
+
 from pennylane.core.operator import Operation
 from pennylane.ops import SWAP
 from pennylane.wires import Wires
@@ -26,11 +27,10 @@ class Permute(Operation):
     r"""Applies a permutation to a set of wires.
 
     Args:
-        permutation (Sequence): A list of wire labels that represents the new ordering of wires
-            after the permutation. The list may consist of integers or strings, so long as
-            they match the labels of ``wires``.
-        wires (Iterable or Wires): Wires that the permutation acts on. Accepts an iterable
-            of numbers or strings, or a Wires object.
+        permutation (Sequence[int]): Non-negative integer wire labels representing the new
+            ordering of wires after the permutation. They must match the labels of ``wires``.
+        wires (Iterable[int] or Wires): Wires that the permutation acts on. Accepts an iterable
+            of non-negative integers, or a Wires object.
 
     Raises:
         ValueError: if inputs do not have the correct format
@@ -197,12 +197,11 @@ class Permute(Operation):
         .. math:: O = O_1 O_2 \dots O_n.
 
 
-
         .. seealso:: :meth:`~.Permute.decomposition`.
 
         Args:
             wires (int or Iterable[int]): wires that the operator acts on
-            permutation (list[Any]): A list of wire labels that represents the new ordering of wires
+            permutation (list[int]): Non-negative integer wire labels representing the new order
                 after the permutation.
 
         Returns:

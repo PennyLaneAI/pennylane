@@ -13,14 +13,21 @@
 # limitations under the License.
 """Contains the MultiX template."""
 
+
 import numpy as np
 from scipy import sparse
 
 from pennylane import math
 from pennylane.core.operator import Operator2
-from pennylane.ops import Hadamard, PauliX
+from pennylane.ops import (
+    Hadamard,
+    PauliX,
+)
 from pennylane.typing import AbstractArray, AbstractWires, Bool, TensorLike, Wire
-from pennylane.wires import Wires, WiresLike
+from pennylane.wires import (
+    Wires,
+    WiresLike,
+)
 
 
 class MultiX(Operator2):
@@ -336,3 +343,9 @@ class MultiX(Operator2):
     def pow(self, z: int | float) -> list[Operator2]:
         # Only encodes the involutive property: MultiX^2 = I
         return super().pow(z % 2)
+
+
+# Resources function for MultiX
+
+
+# Decomposition function for MultiX

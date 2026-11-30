@@ -19,7 +19,11 @@ import numpy as np
 
 from pennylane import math
 from pennylane.core.operator import Operation
-from pennylane.ops import BasisState, DoubleExcitation, OrbitalRotation
+from pennylane.ops import (
+    BasisState,
+    DoubleExcitation,
+    OrbitalRotation,
+)
 
 
 class GateFabric(Operation):
@@ -243,7 +247,6 @@ class GateFabric(Operation):
         .. math:: O = O_1 O_2 \dots O_n.
 
 
-
         .. seealso:: :meth:`~.GateFabric.decomposition`.
 
         Args:
@@ -262,7 +265,9 @@ class GateFabric(Operation):
         **Example**
 
         >>> weights = torch.tensor([[[0.3, 1.]]])
-        >>> qp.GateFabric.compute_decomposition(weights, wires=[0, 1, 2, 3], init_state=[0, 1, 0, 1], include_pi=False)
+        >>> qp.GateFabric.compute_decomposition(
+        ...     weights, wires=[0, 1, 2, 3], init_state=[0, 1, 0, 1], include_pi=False
+        ... )
         [BasisState([0 1 0 1], wires=[0, 1, 2, 3]), DoubleExcitation(0.3..., wires=[0, 1, 2, 3]), OrbitalRotation(1.0, wires=[0, 1, 2, 3])]
 
         """

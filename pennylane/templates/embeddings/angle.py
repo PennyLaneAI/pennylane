@@ -15,6 +15,7 @@ r"""
 Contains the ``AngleEmbedding`` template.
 """
 
+
 from pennylane import math
 from pennylane.core.operator import Operation
 from pennylane.ops import RX, RY, RZ
@@ -115,7 +116,6 @@ class AngleEmbedding(Operation):
         r"""Representation of the operator as a product of other operators.
 
         .. math:: O = O_1 O_2 \dots O_n.
-
 
 
         .. seealso:: :meth:`~.AngleEmbedding.decomposition`.

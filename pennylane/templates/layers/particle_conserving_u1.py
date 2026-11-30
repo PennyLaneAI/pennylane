@@ -293,7 +293,6 @@ class ParticleConservingU1(Operation):
         .. math:: O = O_1 O_2 \dots O_n.
 
 
-
         .. seealso:: :meth:`~.ParticleConservingU1.decomposition`.
 
         Args:

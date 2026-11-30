@@ -365,7 +365,7 @@ class TrotterProduct(Operation):
 
         Args:
             *params (list): trainable parameters of the operator, as stored in the ``parameters`` attribute
-            wires (Iterable[Any], Wires): wires that the operator acts on
+            wires (Iterable[int], Wires): wires that the operator acts on
             **hyperparams (dict): non-trainable hyperparameters of the operator, as stored in the ``hyperparameters`` attribute
 
         Returns:
@@ -452,10 +452,11 @@ class TrotterizedQfunc(Operation):
 
         def first_order_expansion(time, theta, phi, wires=[0, 1, 2], flip=False):
             "This is the first order expansion (U_1)."
-            qp.RX(time*theta, wires[0])
-            qp.RY(time*phi, wires[1])
+            qp.RX(time * theta, wires[0])
+            qp.RY(time * phi, wires[1])
             if flip:
                 qp.CNOT(wires=wires[:2])
+
 
         @qp.qnode(qp.device("default.qubit"))
         def my_circuit(time, angles, num_trotter_steps):
@@ -475,12 +476,12 @@ class TrotterizedQfunc(Operation):
     >>> time = 0.1
     >>> angles = (0.12, -3.45)
     >>> print(qp.draw(my_circuit, level="device")(time, angles, num_trotter_steps=1))
-    a: ──RX(0.01)──╭●─╭●──RX(0.01)──┤ ╭State
-    b: ──RY(-0.17)─╰X─╰X──RY(-0.17)─┤ ╰State
+    0: ──RX(0.01)──╭●─╭●──RX(0.01)──┤ ╭State
+    1: ──RY(-0.17)─╰X─╰X──RY(-0.17)─┤ ╰State
     >>>
     >>> print(qp.draw(my_circuit, level="device")(time, angles, num_trotter_steps=3))
-    a: ──RX(0.00)──╭●─╭●──RX(0.00)───RX(0.00)──╭●─╭●──RX(0.00)───RX(0.00)──╭●─╭●──RX(0.00)──┤ ╭State
-    b: ──RY(-0.06)─╰X─╰X──RY(-0.06)──RY(-0.06)─╰X─╰X──RY(-0.06)──RY(-0.06)─╰X─╰X──RY(-0.06)─┤ ╰State
+    0: ──RX(0.00)──╭●─╭●──RX(0.00)───RX(0.00)──╭●─╭●──RX(0.00)───RX(0.00)──╭●─╭●──RX(0.00)──┤ ╭State
+    1: ──RY(-0.06)─╰X─╰X──RY(-0.06)──RY(-0.06)─╰X─╰X──RY(-0.06)──RY(-0.06)─╰X─╰X──RY(-0.06)─┤ ╰State
 
     """
 
@@ -611,10 +612,11 @@ def trotterize(qfunc, n=1, order=2, reverse=False):
 
         def first_order_expansion(time, theta, phi, wires, flip=False):
             "This is the first order expansion (U_1)."
-            qp.RX(time*theta, wires[0])
-            qp.RY(time*phi, wires[1])
+            qp.RX(time * theta, wires[0])
+            qp.RY(time * phi, wires[1])
             if flip:
                 qp.CNOT(wires=wires[:2])
+
 
         @qp.qnode(qp.device("default.qubit"))
         def my_circuit(time, theta, phi, num_trotter_steps):
@@ -631,12 +633,12 @@ def trotterize(qfunc, n=1, order=2, reverse=False):
     >>> theta, phi = (0.12, -3.45)
     >>>
     >>> print(qp.draw(my_circuit, level="device")(time, theta, phi, num_trotter_steps=1))
-    a: ──RX(0.01)──╭●─╭●──RX(0.01)──┤ ╭State
-    b: ──RY(-0.17)─╰X─╰X──RY(-0.17)─┤ ╰State
+    0: ──RX(0.01)──╭●─╭●──RX(0.01)──┤ ╭State
+    1: ──RY(-0.17)─╰X─╰X──RY(-0.17)─┤ ╰State
     >>>
     >>> print(qp.draw(my_circuit, level="device")(time, theta, phi, num_trotter_steps=3))
-    a: ──RX(0.00)──╭●─╭●──RX(0.00)───RX(0.00)──╭●─╭●──RX(0.00)───RX(0.00)──╭●─╭●──RX(0.00)──┤ ╭State
-    b: ──RY(-0.06)─╰X─╰X──RY(-0.06)──RY(-0.06)─╰X─╰X──RY(-0.06)──RY(-0.06)─╰X─╰X──RY(-0.06)─┤ ╰State
+    0: ──RX(0.00)──╭●─╭●──RX(0.00)───RX(0.00)──╭●─╭●──RX(0.00)───RX(0.00)──╭●─╭●──RX(0.00)──┤ ╭State
+    1: ──RY(-0.06)─╰X─╰X──RY(-0.06)──RY(-0.06)─╰X─╰X──RY(-0.06)──RY(-0.06)─╰X─╰X──RY(-0.06)─┤ ╰State
 
     """
 
