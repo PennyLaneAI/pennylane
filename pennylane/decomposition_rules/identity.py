@@ -19,9 +19,9 @@ from pennylane import capture, compiler, control_flow, math, ops
 from pennylane.core.operator import abstractify
 from pennylane.decomposition import add_decomps, register_resources
 from pennylane.decomposition_rules.common import null_decomp
+from pennylane.decomposition_rules.op_math.adjoint2 import adjoint_negate_angle
+from pennylane.decomposition_rules.op_math.pow2 import pow_scale_angle
 from pennylane.ops.identity import GlobalPhase, Identity
-from pennylane.ops.op_math.adjoint2 import _adjoint_negate_angle
-from pennylane.ops.op_math.pow2 import _pow_scale_angle
 from pennylane.typing import Wire
 
 add_decomps(Identity, null_decomp)
@@ -97,6 +97,6 @@ def controlled_g_phase_standard(base, control_wires, control_values, work_wires,
     _x_flips()
 
 
-add_decomps("Adjoint(GlobalPhase)", _adjoint_negate_angle)
-add_decomps("Pow(GlobalPhase)", _pow_scale_angle)
+add_decomps("Adjoint(GlobalPhase)", adjoint_negate_angle)
+add_decomps("Pow(GlobalPhase)", pow_scale_angle)
 add_decomps("C(GlobalPhase)", controlled_g_phase_standard)

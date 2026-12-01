@@ -21,12 +21,10 @@ from scipy import sparse
 import pennylane as qp
 from pennylane.core.operator import Operator2
 from pennylane.decomposition.decomposition_rule import register_resources
-from pennylane.decomposition.resources import Resources
 from pennylane.ops.op_math.adjoint import Adjoint, AdjointOperation
-from pennylane.ops.op_math.adjoint2 import Adjoint2, _adjoint_negate_angle, _make_adjoint_decomp
-from pennylane.typing import Float, Wire
+from pennylane.ops.op_math.adjoint2 import Adjoint2
+from pennylane.typing import Wire
 from pennylane.wires import Wires
-from tests.core.operator.operator2_utils import CompilableOp, OneWireDynOp
 
 
 class SX2(Operator2):
@@ -239,50 +237,3 @@ def test_adjoint_equality():
 
     with pytest.raises(AssertionError, match="different base operations"):
         qp.assert_equal(qp.adjoint(base_op), qp.adjoint(another_base))
-
-
-def test_adjoint_rotation_decomposition_rule():
-    """Tests the _adjoint_negate_angle decomposition with an ``Operator2`` base."""
-
-    op = qp.adjoint(OneWireDynOp(0.5, wires=[0]))
-    assert isinstance(op, Adjoint2)
-
-    tape = qp.testing.decomp_rule_to_tape(op, _adjoint_negate_angle)
-
-    assert tape.operations == [OneWireDynOp(-0.5, wires=[0])]
-    assert _adjoint_negate_angle.compute_resources(**op.arguments) == Resources(
-        {OneWireDynOp(Float, wires=Wire[1]): 1}
-    )
-
-
-@pytest.mark.catalyst
-def test_make_adjoint_decomp_closes_over_compilable_args():
-    """Regression test for ``_make_adjoint_decomp``: ``static_argnames``/``compilable_argnames``
-    must be closed over (via ``functools.partial``) rather than forwarded as keyword arguments
-    to ``qp.adjoint(...)``. Catalyst's ``AdjointCallable`` traces *all* keyword arguments passed
-    to the wrapped callable, so forwarding a compilable arg would turn it into a tracer and break
-    any decomposition that branches on it with a Python ``if`` (as :class:`~.OutMultiplier`'s
-    ``mod``/``output_wires_zeroed`` do)."""
-
-    @register_resources(lambda n, wires: {qp.X: 1} if n else {qp.Y: 1}, name="some_decomp")
-    def _some_decomp(n, wires):
-        if n:
-            qp.X(wires[0])
-        else:
-            qp.Y(wires[0])
-
-    op = CompilableOp(True, wires=[0])
-    rule = _make_adjoint_decomp(_some_decomp)
-
-    @qp.qjit(capture=False)
-    @qp.qnode(qp.device("lightning.qubit", wires=1))
-    def f():
-        rule(base=op)
-        return qp.probs()
-
-    # Would raise a ``TracerBoolConversionError`` if ``n`` were forwarded as a traced kwarg.
-    f()
-
-    # ``n=True`` must take the ``qp.X`` branch, not the ``qp.Y`` one.
-    assert "PauliX" in f.mlir
-    assert "PauliY" not in f.mlir

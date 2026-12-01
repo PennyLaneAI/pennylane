@@ -22,7 +22,6 @@ from pennylane.decomposition import add_decomps, register_condition, register_re
 from pennylane.decomposition.resources import resolve_work_wire_type
 from pennylane.ops import CNOT, PPR_8, GlobalPhase, X, Z, adjoint, cond, ctrl, pauli_measure
 from pennylane.ops.mid_measure.pauli_measure import PauliMeasure
-from pennylane.ops.op_math.controlled2 import flip_zero_control as flip_zero_control2
 from pennylane.typing import Float, Wire
 from pennylane.wires import Wires, WiresLike, validate_no_wire_overlaps
 
@@ -911,13 +910,6 @@ def _controlled_semi_adder_ppm(
 
         for i in reversed(range(num_controls - 1)):
             _ppm_erase_and(control_chain[i], [control_wires[i + 1]], control_chain[i + 1])
-
-
-add_decomps(
-    "C(SemiAdder)",
-    flip_zero_control2(_controlled_semi_adder_standard, name="controlled_carry_ladder"),
-    flip_zero_control2(_controlled_semi_adder_ppm),
-)
 
 
 def _self_ctrl_one_sparse_add_resources(

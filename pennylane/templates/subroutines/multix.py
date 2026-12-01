@@ -28,12 +28,8 @@ from pennylane.decomposition import (
     register_condition,
     register_resources,
 )
-from pennylane.decomposition.symbolic_decomposition import self_adjoint
 from pennylane.ops import CNOT, GlobalPhase, Hadamard, PauliX, PauliZ, adjoint, cond
 from pennylane.ops.mid_measure.pauli_measure import PauliMeasure, pauli_measure
-from pennylane.ops.op_math.controlled2 import _make_controlled_decomp
-from pennylane.ops.op_math.controlled2 import flip_zero_control as flip_zero_control2
-from pennylane.ops.op_math.pow2 import pow_involutory
 from pennylane.ops.op_math.prod2 import _multi_temporary_and_all_ones
 from pennylane.typing import AbstractArray, AbstractWires, Bool, TensorLike, Wire
 from pennylane.wires import DynamicWire, Wires, WiresLike, is_abstract_qubit
@@ -394,8 +390,6 @@ def _multix_standard(bitstring: TensorLike, wires: WiresLike) -> None:
 
 
 add_decomps(MultiX, _multix_standard)
-add_decomps("Adjoint(MultiX)", self_adjoint)
-add_decomps("Pow(MultiX)", pow_involutory)
 
 
 def _controlled_multix_ladder_standard_resources(base, control_wires, **_):
@@ -474,16 +468,6 @@ def _controlled_multix_ladder_standard(base, control_wires, work_wires, work_wir
         _multix_ladder_fanout(base, control_wires, work_wires=available + list(allocated))
 
 
-# Keep the existing unitary fallback ahead of the PPM alternative.
-_controlled_multix = _make_controlled_decomp(_multix_standard)
-_controlled_multix.name = "controlled_x"
-add_decomps(
-    "C(MultiX)",
-    flip_zero_control2(_controlled_multix_ladder_standard, name="ancilla_fanout"),
-    _controlled_multix,
-)
-
-
 def _measure_z_multix(work_wire, bitstring, wires):
     """Measure Z on a work wire jointly with X on the targets selected by the bitstring."""
     if not math.is_tracer(bitstring):
@@ -539,9 +523,3 @@ def _controlled_multix_lattice_surgery_ppm(base, control_wires, **_):
         cond(m0 != m2, MultiX)(base.bitstring, wires=base.wires)
         cond(m1 & (m0 != m2), GlobalPhase)(pi)
         cond(m2, PauliZ)(auxiliary[0])  # Leave the auxiliary qubit in |+>.
-
-
-add_decomps(
-    "C(MultiX)",
-    flip_zero_control2(_controlled_multix_lattice_surgery_ppm, name="lattice_surgery_ppm"),
-)

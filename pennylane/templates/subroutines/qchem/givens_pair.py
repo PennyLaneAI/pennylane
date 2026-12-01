@@ -18,7 +18,6 @@ from pennylane.control_flow import for_loop
 from pennylane.core.operator import Operator2
 from pennylane.decomposition import add_decomps, register_resources
 from pennylane.ops import PPR_4, PauliX, SingleExcitation, adjoint, change_op_basis
-from pennylane.ops.op_math.adjoint2 import _adjoint_negate_angle as adjoint_rotation2
 from pennylane.ops.op_math.change_op_basis2 import _change_op_basis_abstract
 from pennylane.ops.subcircuit import subcircuit
 from pennylane.typing import Float, TensorLike, Wire
@@ -143,4 +142,3 @@ def _givens_pair_rzlayer(phi, wires, work_wires):
 
 
 add_decomps(GivensPair, _givens_pair_two_single_excitations, _givens_pair_rzlayer)
-add_decomps("Adjoint(GivensPair)", adjoint_rotation2)

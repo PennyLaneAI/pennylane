@@ -25,7 +25,6 @@ from pennylane.decomposition import (
 from pennylane.ops import CNOT, MultiControlledX, PauliX, X, adjoint, change_op_basis, cond
 from pennylane.ops.op_math.adjoint2 import _adjoint_abstract
 from pennylane.ops.op_math.change_op_basis2 import _change_op_basis_abstract
-from pennylane.ops.op_math.controlled2 import flip_zero_control as flip_zero_control2
 from pennylane.typing import Bool, Wire
 from pennylane.wires import Wires, WiresLike, is_abstract_qubit
 
@@ -406,8 +405,4 @@ def _adjoint_incrementer_bit_flips(base):
 
 
 add_decomps(Incrementer, _incrementer_elbow_ladder, _incrementer_multicontrolledx)
-add_decomps(
-    "C(Incrementer)",
-    flip_zero_control2(_ctrl_incrementer_elbow_ladder, name="ctrl_incrementer_elbow_ladder"),
-)
 add_decomps("Adjoint(Incrementer)", _adjoint_incrementer_bit_flips)
