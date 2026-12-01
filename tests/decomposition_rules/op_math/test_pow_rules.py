@@ -13,6 +13,8 @@
 # limitations under the License.
 """Tests for the legacy power decomposition rules."""
 
+# pylint: disable=too-few-public-methods
+
 import pytest
 
 import pennylane as qp

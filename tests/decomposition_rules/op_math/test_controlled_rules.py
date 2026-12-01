@@ -13,6 +13,8 @@
 # limitations under the License.
 """Tests for the legacy controlled decomposition rules."""
 
+# pylint: disable=too-few-public-methods
+
 from textwrap import dedent
 
 import pytest
