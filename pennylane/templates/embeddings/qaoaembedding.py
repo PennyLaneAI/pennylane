@@ -140,8 +140,6 @@ class QAOAEmbedding(Operation):
 
         .. code-block:: python
 
-            import jax.numpy as jnp
-
             @qp.qnode(dev)
             def circuit2(weights, features):
                 qp.QAOAEmbedding(features=features, weights=weights, wires=range(2))

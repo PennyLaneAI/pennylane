@@ -4,9 +4,20 @@ Release 0.46.0 (development release)
 New features since last release
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+* The new :class:`~.GivensPair` applies the same :class:`~.SingleExcitation` to two pairs of
+  wires, such as a spin-up and a spin-down pair. Its decomposition can apply the shared angle with
+  one :class:`~.RZLayer`.
+  `(#10578) <https://github.com/PennyLaneAI/pennylane/pull/10578>`__
+
 * The new :class:`~.RZLayer` applies :class:`~.RZ` rotations by the same angle to each of its
-  wires. The shared angle allows for more efficient decomposition rules than individual rotations.
+  wires. The shared angle allows for more efficient decomposition rules than individual rotations,
+  such as Hamming-weight phasing, which applies :math:`\lfloor \log_2 m \rfloor + 1` rotations
+  instead of :math:`m` to :math:`m \geq 3` wires. Phase gradient rules created with
+  :func:`~.transforms.decompositions.make_rzlayer_to_phase_gradient_decomp` need a single adder
+  for :math:`m \geq 2` wires.
   `(#10508) <https://github.com/PennyLaneAI/pennylane/pull/10508>`__
+  `(#10519) <https://github.com/PennyLaneAI/pennylane/pull/10519>`__
+  `(#10577) <https://github.com/PennyLaneAI/pennylane/pull/10577>`__
 
 * Added a lattice-surgery decomposition for :class:`~.MultiX` with one control wire,
   using three Pauli product measurements and one auxiliary qubit.
@@ -2115,9 +2126,7 @@ Breaking changes 💔
   ``requires_grad=False``. For forward execution, select ``interface="numpy"`` or convert
   legacy inputs with ``numpy.asarray``. A NumPy QNode can also use
   :func:`~.transforms.convert_to_numpy_parameters` to convert its circuit parameters.
-  Quantum optimization workflows can use native JAX or PyTorch optimizers, or supply native
-  gradients through an optimizer's ``grad_fn`` argument where available.
-  :class:`~.ShotAdaptiveOptimizer` also supports eager JAX inputs. :func:`~.grad` and
+  Quantum optimization workflows can use native JAX or PyTorch optimizers. :func:`~.grad` and
   :func:`~.jacobian` differentiate JAX inputs natively; for PyTorch, use ``torch.autograd``.
   `(#10551) <https://github.com/PennyLaneAI/pennylane/pull/10551>`__
 
