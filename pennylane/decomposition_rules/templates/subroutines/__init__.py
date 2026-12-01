@@ -14,4 +14,4 @@
 
 """Decomposition rules for subroutines."""
 
-from . import arithmetic, multix, rz_layer, time_evolution
+from . import arithmetic, multix, qchem, rz_layer, time_evolution
