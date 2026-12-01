@@ -34,6 +34,7 @@ Import operator-specific rules and helpers from their corresponding rule modules
     identity
     meta
     templates
+    phase_gradient
 
 .. rubric:: Decomposition algorithms
 
@@ -54,6 +55,7 @@ from .qubit.matrix_ops import (
 )
 from .op_math.controlled_qubit_unitary import ctrl_decomp_bisect, ctrl_decomp_zyz
 from . import identity, meta, op_math, qubit, templates
+from . import phase_gradient
 
 __all__ = [
     "common",
@@ -62,6 +64,7 @@ __all__ = [
     "null_decomp",
     "qubit",
     "templates",
+    "phase_gradient",
     "one_qubit_decomposition",
     "two_qubit_decomposition",
     "multi_qubit_decomposition",

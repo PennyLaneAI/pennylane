@@ -24,6 +24,7 @@ import pytest
 
 import pennylane as qp
 from pennylane.allocation import Allocate, Deallocate
+from pennylane.decomposition_rules.phase_gradient import make_rz_to_phase_gradient_decomp
 from pennylane.decomposition_rules.templates.subroutines.time_evolution.trotter_vibronic import (
     _diagonalize_probs,
     _diagonalize_vibronic_circuit,
@@ -43,7 +44,6 @@ from pennylane.templates.subroutines.time_evolution.trotter_vibronic import (
     _position_coefficients,
     _wires_are_concrete,
 )
-from pennylane.transforms.decompositions import make_rz_to_phase_gradient_decomp
 from pennylane.typing import AbstractWires
 
 # ---------------------------------------------------------------------------
