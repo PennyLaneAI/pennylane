@@ -8,6 +8,12 @@ New features since last release
   wires, such as a spin-up and a spin-down pair. Its decomposition can apply the shared angle with
   one :class:`~.RZLayer`.
   `(#10578) <https://github.com/PennyLaneAI/pennylane/pull/10578>`__
+  
+* A new function :func:`~.visualize` dumps the graph-decomposition solver solution for each
+  ``graph-decomposition`` pass in a qjit'd circuit (user transforms and device preprocessing)
+  as JSON, builds a :class:`networkx.MultiDiGraph` from the target gateset toward the roots, and
+  exports Graphviz DOT via :meth:`~.resource.visualize.VisualizationResult.write_dot`.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
 
 * The new :class:`~.RZLayer` applies :class:`~.RZ` rotations by the same angle to each of its
   wires. The shared angle allows for more efficient decomposition rules than individual rotations,

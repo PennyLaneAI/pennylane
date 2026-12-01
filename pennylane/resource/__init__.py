@@ -26,6 +26,7 @@ Circuit Resource Profiling
 
     ~estimate
     ~analyze
+    ~visualize
     ~track
     ~specs
 
@@ -60,6 +61,7 @@ from .estimate import estimate
 from .extension import register_resource_extension
 from .specs import specs
 from .track import track
+from .visualize import visualize
 
 __all__ = [
     "Resources",
@@ -70,6 +72,7 @@ __all__ = [
     "Expression",
     "analyze",
     "estimate",
+    "visualize",
     "specs",
     "track",
     "register_resource_extension",
