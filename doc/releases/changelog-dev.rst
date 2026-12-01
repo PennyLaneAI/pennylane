@@ -2213,6 +2213,10 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
+* Removed ``tomli`` from the ``docs`` dependency group. It was only needed for Python 3.10, and
+  PennyLane now uses the standard library ``tomllib``.
+  `(#10637) <https://github.com/PennyLaneAI/pennylane/pull/10637>`__
+
 * The workflow that triggers the benchmarks of ``!benchmark`` comments runs on the static IP runners,
   since the IP allow list of the organization blocks the GitHub-hosted ones.
   `(#10636) <https://github.com/PennyLaneAI/pennylane/pull/10636>`__
