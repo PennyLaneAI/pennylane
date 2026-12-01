@@ -201,7 +201,9 @@ ar.register_function("builtins", "gamma", lambda x: _i("scipy").special.gamma(x)
 # ------------------------------ PennyLane ------------------------------ #
 
 
-# PennyLane objects such as ``AbstractArray`` are dispatched as NumPy arrays.
+# autoray infers the backend "pennylane" for PennyLane objects such as ``AbstractArray``
+# and ``MeasurementValue``. These used to be aliased to "autograd"; treat them as NumPy so
+# that ``get_interface`` reports "numpy" rather than the unknown interface "pennylane".
 ar.autoray._BACKEND_ALIASES["pennylane"] = "numpy"
 
 

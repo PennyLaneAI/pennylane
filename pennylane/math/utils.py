@@ -479,7 +479,7 @@ def in_backprop(tensor, interface=None):
     >>> def cost(x):
     ...     print(in_backprop(x))
     ...     return x ** 2
-    >>> jax.grad(cost)(x)
+    >>> qp.grad(cost)(x)
     True
     Array(1.2, dtype=float32, weak_type=True)
 

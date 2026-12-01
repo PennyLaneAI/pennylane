@@ -1705,7 +1705,7 @@ Breaking changes 💔
   ``tensor`` class with the ``requires_grad`` attribute and its ``fft``, ``linalg`` and ``random``
   wrappers. Use standard NumPy for non-differentiable data, and JAX or PyTorch for automatic
   differentiation. Datasets saved with ``pennylane.numpy`` arrays load as NumPy arrays.
-  `(#XXXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXXX>`__
+  `(#10633) <https://github.com/PennyLaneAI/pennylane/pull/10633>`__
 
 * The public decomposition functions ``one_qubit_decomposition``,
   ``two_qubit_decomposition``, and ``multi_qubit_decomposition`` have moved from
