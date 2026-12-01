@@ -1692,7 +1692,7 @@ Breaking changes 💔
   Plugins must register under the ``pennylane2`` entry-point groups.
   The device test command is now ``pl2-device-test``.
   Serialized objects containing Classic module paths are not migrated automatically.
-  Importing PennyLane2 after Classic raises an error; use separate processes or kernels.
+  Importing PennyLane2 after Classic raises an error; use separate virtual environments, processes, or kernels.
 
 * The public decomposition functions ``one_qubit_decomposition``,
   ``two_qubit_decomposition``, and ``multi_qubit_decomposition`` have moved from
