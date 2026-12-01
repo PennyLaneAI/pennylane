@@ -1035,6 +1035,10 @@ Improvements 🛠
   and point to native JAX optimizers such as Optax.
   `(#10560) <https://github.com/PennyLaneAI/pennylane/pull/10560>`__
 
+* The new :func:`~.qchem.molecular_integrals` computes molecular integrals with PySCF
+  for Hamiltonian construction and factorization.
+  `(#10581) <https://github.com/PennyLaneAI/pennylane/pull/10581>`__
+
 * :class:`~.ControlledSequence` now has two registered decomposition variants: one uses
   powers that can simplify eagerly for faster execution, while the other uses nested
   loops to keep the captured intermediate representation compact. Both variants include
@@ -1726,9 +1730,11 @@ Breaking changes 💔
       qp.core.QuantumScript.from_queue(queue)
 
 * The public decomposition functions ``one_qubit_decomposition``,
-  ``two_qubit_decomposition``, and ``multi_qubit_decomposition`` have moved from
-  ``pennylane.ops`` to ``pennylane.decomposition_rules``.
+  ``two_qubit_decomposition``, ``multi_qubit_decomposition``, ``ctrl_decomp_bisect``,
+  and ``ctrl_decomp_zyz`` have moved from ``pennylane.ops`` to
+  ``pennylane.decomposition_rules``.
   `(#10596) <https://github.com/PennyLaneAI/pennylane/pull/10596>`__
+  `(#10610) <https://github.com/PennyLaneAI/pennylane/pull/10610>`__
 
 * :func:`~.sign_expand` now requires `controls` wires instead of defaulting to ``("Hadamard", "Target")``
   as string wires will no longer be supported.
@@ -2098,6 +2104,28 @@ Breaking changes 💔
   ``pennylane.core.queuing``. The ``qp.apply`` path is unchanged.
   `(#10114) <https://github.com/PennyLaneAI/pennylane/pull/10114>`__
 
+* The ``default.mixed`` device, ``pennylane.devices.DefaultMixed``, and the internal
+  ``pennylane.devices.qubit_mixed`` simulation tools have been removed. PennyLane no longer
+  includes a device that can apply noise channels or :class:`~.QubitDensityMatrix`.
+  ``default.qubit`` can still return reduced density matrices of pure-state circuits.
+  `(#10504) <https://github.com/PennyLaneAI/pennylane/pull/10504>`__
+
+  .. code-block:: python
+
+      dev = qp.device("default.qubit", wires=2)
+
+      @qp.qnode(dev)
+      def reduced_state():
+          qp.Hadamard(0)
+          qp.CNOT([0, 1])
+          return qp.density_matrix([0])
+
+  .. code-block:: pycon
+
+      >>> reduced_state()
+      array([[0.5+0.j, 0. +0.j],
+             [0. +0.j, 0.5+0.j]])
+
 * :func:`~.change_op_basis` now preserves the basis-change operator during program capture.
   With program capture enabled, inputs must be operator instances; callables remain supported
   when capture is disabled. For capture, convert quantum functions into operators
@@ -2142,6 +2170,13 @@ Breaking changes 💔
   have been removed. Legacy device stopping conditions are now ordinary callables.
   `(#10601) <https://github.com/PennyLaneAI/pennylane/pull/10601>`__
 
+* The differentiable Hartree-Fock solver and ``method="dhf"`` have been removed.
+  :func:`~.qchem.molecular_hamiltonian` now defaults to ``method="pyscf"`` (requires ``pyscf``),
+  and :func:`~.qchem.molecular_dipole` to ``method="openfermion"`` (requires ``openfermionpyscf``).
+  :class:`~.qchem.Molecule` stores only metadata. Use :func:`~.qchem.molecular_integrals`
+  for molecular integrals; automatic differentiation of molecular parameters is unsupported.
+  `(#10581) <https://github.com/PennyLaneAI/pennylane/pull/10581>`__
+
 * The ``pennylane.optimize`` module has been removed, together with all PennyLane optimizers
   exported at the top level (``GradientDescentOptimizer``, ``AdamOptimizer``,
   ``AdagradOptimizer``, ``MomentumOptimizer``, ``NesterovMomentumOptimizer``,
@@ -2184,8 +2219,13 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
+* The workflow that triggers the benchmarks of ``!benchmark`` comments runs on the static IP runners,
+  since the IP allow list of the organization blocks the GitHub-hosted ones.
+  `(#10636) <https://github.com/PennyLaneAI/pennylane/pull/10636>`__
+
 * Decomposition rules have been migrated to the new ``pennylane.decomposition_rules`` module.
   `(#10596) <https://github.com/PennyLaneAI/pennylane/pull/10596>`__
+  `(#10610) <https://github.com/PennyLaneAI/pennylane/pull/10610>`__
 
 * The helper that inserts the resource analysis passes for :func:`~.analyze` and
   :func:`~pennylane.estimate` now inserts the requested analysis pass at every level, instead of
@@ -2759,6 +2799,9 @@ Bug fixes 🐛
 * Fixed the extra-control-wire test for :class:`~.QROM` to omit work-register sampling
   when no work wires are present, and removed its outdated expected-failure marker.
   `(#10586) <https://github.com/PennyLaneAI/pennylane/pull/10586>`__
+
+* Fixed PySCF active-space truncation when no core orbitals are frozen.
+  `(#10581) <https://github.com/PennyLaneAI/pennylane/pull/10581>`__
 
 * Fixed resource callbacks in :class:`~.SingleExcitation` decompositions to accept positional arguments.
   `(#10575) <https://github.com/PennyLaneAI/pennylane/pull/10575>`__
