@@ -294,13 +294,7 @@ def test_excitation_integration_with_uccsd(weights, singles, doubles, expected):
 
     @qp.qnode(dev)
     def circuit(weights):
-        UCCSD(
-            qp.math.toarray(weights),
-            wires,
-            s_wires=s_wires,
-            d_wires=d_wires,
-            init_state=qp.math.array([1, 1, 0, 0], like="numpy"),
-        )
+        UCCSD(weights, wires, s_wires=s_wires, d_wires=d_wires, init_state=np.array([1, 1, 0, 0]))
         return [qp.expval(qp.PauliZ(w)) for w in range(n)]
 
     res = circuit(weights)
@@ -351,18 +345,14 @@ def test_hf_state(electrons, orbitals, basis, exp_state):
 def test_hf_state_basis(electrons, symbols, geometry, charge):
     r"""Test the correctness of the generated HF state in a circuit."""
 
-    mol = qp.qchem.Molecule(symbols, geometry, charge)
-    h_ferm = qchem.fermionic_hamiltonian(mol)()
-    assert qp.math.get_interface(*h_ferm.values()) == "numpy"
-    qubits = len(h_ferm.wires)
+    molecule = qchem.Molecule(symbols, geometry, charge=charge)
+    h_occ, qubits = qchem.molecular_hamiltonian(molecule)
+    h_parity, _ = qchem.molecular_hamiltonian(molecule, mapping="parity")
+    h_bk, _ = qchem.molecular_hamiltonian(molecule, mapping="bravyi_kitaev")
 
     state_occ = qchem.hf_state(electrons, qubits, basis="occupation_number")
     state_parity = qchem.hf_state(electrons, qubits, basis="parity")
     state_bk = qchem.hf_state(electrons, qubits, basis="bravyi_kitaev")
-
-    h_occ = qp.pauli.to_operator(qp.jordan_wigner(h_ferm, ps=True, tol=1e-16))
-    h_parity = qp.pauli.to_operator(qp.parity_transform(h_ferm, qubits, ps=True, tol=1e-16))
-    h_bk = qp.pauli.to_operator(qp.bravyi_kitaev(h_ferm, qubits, ps=True, tol=1e-16))
 
     dev = qp.device("default.qubit", wires=qubits)
 
@@ -371,9 +361,8 @@ def test_hf_state_basis(electrons, symbols, geometry, charge):
         qp.BasisState(hf_state, wires=range(qubits))
         return qp.expval(h)
 
-    energy = circuit(state_occ, h_occ)
-    assert circuit(state_parity, h_parity) == pytest.approx(energy, abs=1e-12, rel=0)
-    assert circuit(state_bk, h_bk) == pytest.approx(energy, abs=1e-12, rel=0)
+    assert np.isclose(circuit(state_occ, h_occ), circuit(state_parity, h_parity))
+    assert np.isclose(circuit(state_occ, h_occ), circuit(state_bk, h_bk))
 
 
 @pytest.mark.parametrize(

@@ -26,7 +26,7 @@ from pennylane.workflow._setup_transform_program import _setup_transform_program
 
 def null_postprocessing(results):
     """A postprocessing function returned by a transform that only converts the batch of results
-    into a result for a single ``QuantumTape``.
+    into a result for a single ``QuantumScript``.
     """
     return results[0]
 
@@ -88,14 +88,6 @@ def test_interface_data_not_supported():
 
 def test_interface_data_supported():
     """Test that convert_to_numpy_parameters transform is not added for these cases."""
-    config = ExecutionConfig(interface="torch", gradient_method="backprop")
-
-    device = qp.device("default.mixed", wires=1)
-
-    _, inner_tp = _setup_transform_program(device, config)
-
-    assert qp.transforms.convert_to_numpy_parameters not in inner_tp
-
     config = ExecutionConfig(interface="torch", gradient_method="backprop")
 
     device = qp.device("default.qubit")

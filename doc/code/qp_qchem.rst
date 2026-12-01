@@ -26,154 +26,20 @@ number observables. It also includes functionalities to convert to and from Open
     :include-all-objects:
     :skip: taper, symmetry_generators, paulix_ops, import_operator, givens_decomposition
 
-Differentiable Hartree-Fock
----------------------------
+External Hartree-Fock backends
+------------------------------
 
-The differentiable Hartree-Fock (HF) solver allows performing differentiable HF calculations and
-computing exact gradients with respect to
-molecular geometry, basis set, and circuit parameters simultaneously using the techniques of
-automatic differentiation available in `Autograd <https://github.com/HIPS/autograd>`__. This makes
-the solver more versatile and robust compared to non-differentiable tools that mainly rely
-on numerical approaches for computing gradients, which can lead to inaccuracies and instability.
-Additionally, optimizing the basis set parameters allows reaching lower ground-state energies
-without increasing the size of the basis set. Overall, the solver allows users to execute end-to-end
-differentiable algorithms for quantum chemistry.
-
-The differentiable HF solver computes the integrals over basis functions, constructs the relevant
-matrices, and performs self-consistent-field iterations to obtain a set of optimized molecular
-orbital coefficients. These coefficients and the computed integrals over basis functions are used to
-construct the one- and two-body electron integrals in the molecular orbital basis, which can be
-used to generate differentiable second-quantized Hamiltonians and dipole moments in the fermionic
-and qubit basis.
-
-The following code shows the construction of the Hamiltonian for the hydrogen molecule where the
-geometry of the molecule and the basis set parameters are all differentiable.
-
-.. code-block:: python3
-
-    import pennylane as qp
-    from pennylane import numpy as np
-
-    symbols = ["H", "H"]
-    # This initial geometry is suboptimal and will be optimized by the algorithm
-    geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]], requires_grad=True)
-
-    # The exponents and contraction coefficients of the Gaussian basis functions
-    alpha = np.array([[3.42525091, 0.62391373, 0.1688554],
-                      [3.42525091, 0.62391373, 0.1688554]], requires_grad = True)
-    coeff = np.array([[0.15432897, 0.53532814, 0.44463454],
-                      [0.15432897, 0.53532814, 0.44463454]], requires_grad = True)
-
-We then construct the Hamiltonian.
-
-.. code-block:: python3
-
-    args = [geometry, alpha, coeff] # initial values of the differentiable parameters
-
-    molecule = qp.qchem.Molecule(symbols, geometry, alpha=alpha, coeff=coeff)
-    hamiltonian, qubits = qp.qchem.molecular_hamiltonian(molecule, args=args)
-
->>> print(hamiltonian)
--0.3596823592263396 * I(0) + 0.1308241430372839 * Z(0) + -0.11496335836158356 * Z(2)+ 0.10316898251630022 * (Z(0) @ Z(2)) + 0.1308241430372839 * Z(1) + 0.15405495855812648 * (Z(0) @ Z(1)) + 0.050130617426473734 * (Y(0) @ X(1) @ X(2) @ Y(3)) + -0.050130617426473734 * (Y(0) @ Y(1) @ X(2) @ X(3)) + -0.050130617426473734 * (X(0) @ X(1) @ Y(2) @ Y(3)) + 0.050130617426473734 * (X(0) @ Y(1) @ Y(2) @ X(3)) + -0.11496335836158356 * Z(3) + 0.15329959994277395 * (Z(0) @ Z(3)) + 0.10316898251630022 * (Z(1) @ Z(3)) + 0.15329959994277395 * (Z(1) @ Z(2)) + 0.16096866639866414 * (Z(2) @ Z(3))
-
-The generated Hamiltonian can be used in a JAX circuit where the molecular geometry, the basis set
-parameters, and the circuit parameters are optimized simultaneously. Further information about
-molecular geometry optimization with PennyLane is provided in this
-`paper <https://arxiv.org/abs/2106.13840>`__ and this
-:doc:`demo <demo:demos/tutorial_mol_geo_opt>`.
-
-.. code-block:: python3
-
-    import jax
-    import jax.numpy as jnp
-
-    jax.config.update("jax_enable_x64", True)
-    dev = qp.device("default.qubit", wires=4)
-    hf_state = jnp.array([1, 1, 0, 0])
-    params = jnp.array([0.0])
-    geometry, alpha, coeff = (jnp.asarray(value) for value in (geometry, alpha, coeff))
-
-    @qp.qnode(dev, interface="jax")
-    def circuit(params, geometry, alpha, coeff):
-        mol = qp.qchem.Molecule(symbols, geometry, alpha=alpha, coeff=coeff)
-        # JAX chemistry arguments are ordered as geometry, coefficients, exponents.
-        hamiltonian, _ = qp.qchem.molecular_hamiltonian(mol, args=[geometry, coeff, alpha])
-        qp.BasisState(hf_state, wires=[0, 1, 2, 3])
-        qp.DoubleExcitation(params[0], wires=[0, 1, 2, 3])
-        return qp.expval(hamiltonian)
-
-The optimization loop evaluates the energy and all four gradients together with JAX, then updates
-each array.
-
-.. code-block:: python3
-
-    value_and_grad = jax.value_and_grad(circuit, argnums=(0, 1, 2, 3))
-    for n in range(21):
-        args = (params, geometry, alpha, coeff)
-        energy, (g_params, g_coor, g_alpha, g_coeff) = value_and_grad(*args)
-
-        if n % 5 == 0:
-            force = jnp.abs(g_coor).max()
-            print(f"Step: {n}, Energy: {energy:.8f}, Maximum Absolute Force: {force:.8f}")
-
-        params = params - 0.25 * g_params
-        geometry = geometry - 0.5 * g_coor
-        alpha = alpha - 0.25 * g_alpha
-        coeff = coeff - 0.25 * g_coeff
-
-Running this optimization gives the following output in atomic units:
-
-.. code-block:: text
-
-    Step: 0, Energy: -1.04917090, Maximum Absolute Force: 0.15801947
-    Step: 5, Energy: -1.13498626, Maximum Absolute Force: 0.03766077
-    Step: 10, Energy: -1.13999607, Maximum Absolute Force: 0.00517532
-    Step: 15, Energy: -1.14032138, Maximum Absolute Force: 0.00041383
-    Step: 20, Energy: -1.14036808, Maximum Absolute Force: 0.00000822
-
-The computed energy is lower than the Full-CI energy, -1.1373060483 Ha, obtained without
-optimizing the basis set parameters.
-
-The components of the HF solver can also be differentiated individually. For instance, the overlap
-integral can be differentiated with respect to the basis set parameters as follows
-
-.. code-block:: python3
-
-    symbols = ["H", "H"]
-    geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]], requires_grad=False)
-    alpha = np.array([[3.42525091, 0.62391373, 0.1688554],
-                    [3.42525091, 0.62391373, 0.1688554]], requires_grad = True)
-    coeff = np.array([[0.15432897, 0.53532814, 0.44463454],
-                    [0.15432897, 0.53532814, 0.44463454]], requires_grad = True)
-
-    mol = qp.qchem.Molecule(symbols, geometry, alpha=alpha, coeff=coeff)
-    args = [alpha, coeff]
-
-    a = mol.basis_set[0]
-    b = mol.basis_set[1]
-
-    g_alpha = qp.grad(qp.qchem.overlap_integral(a, b), argnums=0)(*args)
-    g_coeff = qp.grad(qp.qchem.overlap_integral(a, b), argnums=1)(*args)
-
->>> print(g_alpha)
-[[ 0.00169332 -0.14826928 -0.37296693]
- [ 0.00169332 -0.14826928 -0.37296693]]
-
-
-OpenFermion-PySCF backend
--------------------------
-
-The :func:`~.molecular_hamiltonian` function can also be used to construct the molecular Hamiltonian
-with non-differentiable backends that use the
-`OpenFermion-PySCF <https://github.com/quantumlib/OpenFermion-PySCF>`_ plugin or the
-electronic structure package `PySCF <https://github.com/sunqm/pyscf>`_. The non-differentiable
-backends can be selected by setting ``method='openfermion'`` or ``method='pyscf'``
-in ``molecular_hamiltonian``:
+The :func:`~.molecular_hamiltonian` function uses
+`PySCF <https://github.com/pyscf/pyscf>`_ by default. Select ``method='openfermion'`` to use the
+`OpenFermion-PySCF <https://github.com/quantumlib/OpenFermion-PySCF>`_ plugin instead.
+The :func:`~.molecular_dipole` function uses OpenFermion-PySCF by default.
+Both backends require separate installation and do not support automatic differentiation of
+molecular parameters.
 
 .. code-block:: python
 
     import pennylane as qp
-    from pennylane import numpy as np
+    import numpy as np
 
     symbols = ["H", "H"]
     geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]])

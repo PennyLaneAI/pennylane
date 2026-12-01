@@ -270,7 +270,7 @@ def expval_hessian_param_shift(tape, argnum, method_map, diagonal_shifts, off_di
     post-processing function to combine the results of evaluating the tapes into the Hessian.
 
     Args:
-        tape (.QuantumTape): quantum tape to differentiate
+        tape (.core.QuantumScript): quantum tape to differentiate
         argnum (array_like[bool]): Parameter indices to differentiate
             with respect to, in form of a two-dimensional boolean ``array_like`` mask.
         method_map (dict[int, string]): The differentiation method to use for each trainable
@@ -292,7 +292,7 @@ def expval_hessian_param_shift(tape, argnum, method_map, diagonal_shifts, off_di
             instead of evaluating the input tape, reducing the number of device invocations.
 
     Returns:
-        tuple[list[QuantumTape], function]: A tuple containing a
+        tuple[list[QuantumScript], function]: A tuple containing a
         list of generated tapes, together with a post-processing
         function to be applied to the results of the evaluated tapes
         in order to obtain the Hessian matrix.
@@ -469,10 +469,10 @@ def param_shift_hessian(
     For second-order derivatives of more complicated cost functions, please consider using your
     chosen autodifferentiation framework directly, by chaining gradient computations:
 
-    For a scalar cost function, ``qp.jacobian(qp.grad(cost))`` computes its second derivative.
+    >>> qp.jacobian(qp.grad(cost))(weights)
 
     Args:
-        tape (QNode or QuantumTape): quantum circuit to differentiate
+        tape (QNode or QuantumScript): quantum circuit to differentiate
         argnum (int or list[int] or array_like[bool] or None): Parameter indices to differentiate
             with respect to. If not provided, the Hessian with respect to all
             trainable indices is returned. Note that the indices refer to tape
@@ -496,7 +496,7 @@ def param_shift_hessian(
             instead of evaluating the input tape, reducing the number of device invocations.
 
     Returns:
-        qnode (QNode) or tuple[List[QuantumTape], function]:
+        qnode (QNode) or tuple[List[QuantumScript], function]:
 
         The transformed circuit as described in :func:`qp.transform <pennylane.transform>`. Executing this circuit
         will provide the Hessian in the form of a tensor, a tuple, or a nested tuple depending upon the number
@@ -516,21 +516,17 @@ def param_shift_hessian(
     This works best if no classical processing is applied within the
     QNode to operation parameters.
 
-    >>> import torch
     >>> dev = qp.device("default.qubit")
-    >>> @qp.qnode(dev, interface="torch")
+    >>> @qp.qnode(dev)
     ... def circuit(x):
     ...     qp.RX(x[0], wires=0)
     ...     qp.CRY(x[1], wires=[0, 1])
     ...     return qp.expval(qp.Z(0) @ qp.Z(1))
 
-    >>> x = torch.tensor([0.5, 0.2], dtype=torch.float64, requires_grad=True)
-    >>> hessian = qp.gradients.param_shift_hessian(circuit)(x)
-    >>> np.array([[qp.math.toarray(value) for value in row] for row in hessian[0]])
-    array([[-0.86883595,  0.04762358],
-           [ 0.04762358,  0.05998862]])
-
-    The outer tuple contains one Hessian for the single differentiable QNode argument ``x``.
+    >>> x = np.array([0.5, 0.2], requires_grad=True)
+    >>> qp.gradients.param_shift_hessian(circuit)(x)
+    ((array(-0.86883595), array(0.04762358)),
+     (array(0.04762358), array(0.05998862)))
 
     .. details::
         :title: Usage Details
@@ -543,12 +539,11 @@ def param_shift_hessian(
         >>> hessian_tapes, postproc_fn = qp.gradients.param_shift_hessian(tape)
         >>> len(hessian_tapes)
         13
-        >>> all(isinstance(tape, qp.tape.QuantumScript) for tape in hessian_tapes)
+        >>> all(isinstance(tape, qp.core.QuantumScript) for tape in hessian_tapes)
         True
-        >>> result = postproc_fn(qp.execute(hessian_tapes, dev, interface="torch", diff_method=None))
-        >>> np.array([[qp.math.toarray(value) for value in row] for row in result])
-        array([[-0.86883595,  0.04762358],
-               [ 0.04762358,  0.05998862]])
+        >>> postproc_fn(qp.execute(hessian_tapes, dev, None))
+        ((array(-0.86883595), array(0.04762358)),
+         (array(0.04762358), array(0.05998862)))
 
         The Hessian tapes can be inspected via their draw function, which reveals the different
         gate arguments generated from parameter-shift rules (we only draw the first four out of
@@ -570,9 +565,8 @@ def param_shift_hessian(
         Here we choose them based on the parameters ``x`` themselves, mostly yielding multiples of
         the original parameters in the shifted tapes.
 
-        >>> x_values = qp.math.toarray(x)
-        >>> diag_shifts = [(x_values[0] / 2,), (x_values[1] / 2, x_values[1])]
-        >>> offdiag_shifts = [(x_values[0],), (x_values[1], 2 * x_values[1])]
+        >>> diag_shifts = [(x[0] / 2,), (x[1] / 2, x[1])]
+        >>> offdiag_shifts = [(x[0],), (x[1], 2 * x[1])]
         >>> hessian_tapes, postproc_fn = qp.gradients.param_shift_hessian(
         ...     tape, diagonal_shifts=diag_shifts, off_diagonal_shifts=offdiag_shifts
         ... )
@@ -580,9 +574,9 @@ def param_shift_hessian(
         ...     print(qp.drawer.tape_text(h_tape, decimals=1))
         0: ──RX(0.5)─╭●───────┤ ╭<Z@Z>
         1: ──────────╰RY(0.2)─┤ ╰<Z@Z>
-        0: ──RX(1.0)─╭●───────┤ ╭<Z@Z>
-        1: ──────────╰RY(0.2)─┤ ╰<Z@Z>
         0: ──RX(0.0)─╭●───────┤ ╭<Z@Z>
+        1: ──────────╰RY(0.2)─┤ ╰<Z@Z>
+        0: ──RX(1.0)─╭●───────┤ ╭<Z@Z>
         1: ──────────╰RY(0.2)─┤ ╰<Z@Z>
         0: ──RX(1.0)─╭●───────┤ ╭<Z@Z>
         1: ──────────╰RY(0.4)─┤ ╰<Z@Z>
@@ -597,13 +591,12 @@ def param_shift_hessian(
 
         Finally, the ``argnum`` argument can be used to compute the Hessian only for some of the
         variational parameters. Note that this indexing refers to trainable tape parameters both
-        if ``tape`` is a ``QNode`` and if it is a ``QuantumTape``.
+        if ``tape`` is a ``QNode`` and if it is a ``QuantumScript``.
 
         >>> hessian_tapes, postproc_fn = qp.gradients.param_shift_hessian(tape, argnum=(1,))
-        >>> result = postproc_fn(qp.execute(hessian_tapes, dev, interface="torch", diff_method=None))
-        >>> np.array([[qp.math.toarray(value) for value in row] for row in result])
-        array([[0.        , 0.        ],
-               [0.        , 0.05998862]])
+        >>> postproc_fn(qp.execute(hessian_tapes, dev, None))
+        ((tensor(0., requires_grad=True), tensor(0., requires_grad=True)),
+         (tensor(0., requires_grad=True), array(0.05998862)))
 
     """
     # Perform input validation before generating tapes.
