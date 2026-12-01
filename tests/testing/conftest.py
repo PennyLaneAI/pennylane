@@ -55,11 +55,14 @@ from pennylane2.ops.op_math.controlled2 import Controlled2, ControlledOp2
 from pennylane2.ops.op_math.pow import PowOperation
 from pennylane2.ops.op_math.pow2 import Pow2
 from pennylane2.ops.op_math.symbolicop2 import SymbolicOp2
+from pennylane2.templates.subroutines.arithmetic.hamming_weight import _HammingWeight
 from pennylane2.templates.subroutines.arithmetic.out_adder import _OutAdderTarget
 from pennylane2.templates.subroutines.arithmetic.out_multiplier import _OutMultiplierHadamards
 from pennylane2.templates.subroutines.arithmetic.phase_adder import _PhaseAdderBasis
 from pennylane2.templates.subroutines.arithmetic.temporary_and import _TemporaryANDBasis
+from pennylane2.templates.subroutines.qchem.givens_pair import _GivensPairFrame
 from pennylane2.templates.subroutines.qubitization_thc import _THCPrepare
+from pennylane2.templates.subroutines.rz_layer import _HWPPhaseShifts
 from pennylane2.templates.subroutines.select_pauli_rot import (
     _SelectPauliRotYBasis,
     _UniformRZ,
@@ -125,6 +128,9 @@ def _subcircuit_instances():
         ),
         (_SelectTHCBasis((1, (), ()), [0, 1], [2, 3], [4, 5], []), {}),
         (_THCIndexSwaps([0], [1], [2, 3, 4], []), {}),
+        (_HammingWeight([0, 1, 2], [3]), {}),
+        (_HWPPhaseShifts(0.37, [0, 1], [2]), {}),
+        (_GivensPairFrame([0, 1, 2, 3]), {}),
     ]
 
 

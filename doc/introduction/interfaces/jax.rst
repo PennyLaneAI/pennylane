@@ -211,8 +211,6 @@ To optimize your hybrid classical-quantum model using the JAX interface, you
 **must** make use of a package meant for optimizing JAX code (such as `JAXopt
 <https://jaxopt.github.io/stable/>`_ or `Optax
 <https://optax.readthedocs.io/en/latest/>`_) or your own custom JAX optimizer.
-**The** :ref:`PennyLane optimizers <intro_ref_opt>` **cannot be used with the
-JAX interface**.
 
 As an example of using ``JAXopt``, the ``GradientDescent`` optimizer may be
 used to optimize a QNode that is transformed by ``jax.jit``:

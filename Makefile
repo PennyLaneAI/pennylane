@@ -38,7 +38,6 @@ dist:
 .PHONY : clean
 clean:
 	rm -rf pennylane2/__pycache__
-	rm -rf pennylane2/optimize/__pycache__
 	rm -rf pennylane2/expectation/__pycache__
 	rm -rf pennylane2/ops/__pycache__
 	rm -rf pennylane2/devices/__pycache__

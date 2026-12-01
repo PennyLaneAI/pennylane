@@ -173,7 +173,6 @@ from pennylane2.ops.functions import (
     single_qubit_zyz_angles,
 )
 from pennylane2.ops.identity import I
-from pennylane2.optimize import *
 from pennylane2.debugging import (
     snapshots,
     breakpoint,

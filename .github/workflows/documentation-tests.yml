@@ -89,7 +89,6 @@ jobs:
           --ignore=pennylane2/compiler
           --ignore=pennylane2/capture
           --ignore=pennylane2/gradients
-          --ignore=pennylane2/optimize
           --ignore=pennylane2/io
           --ignore=pennylane2/data
           --ignore=pennylane2/debugging

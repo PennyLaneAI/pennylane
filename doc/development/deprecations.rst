@@ -99,6 +99,14 @@ for details on how to port your legacy code to the new system. The following fun
 Completed deprecation cycles
 ----------------------------
 
+* The ``pennylane2.optimize`` module has been removed, including all PennyLane optimizers (such as
+  ``GradientDescentOptimizer``, ``AdamOptimizer``, ``QNGOptimizer``, ``QNGOptimizerQJIT`` and
+  ``MomentumQNGOptimizerQJIT``) and ``reconstruct``. Use the native optimizers of your
+  interface instead, such as `Optax <https://optax.readthedocs.io>`__ with JAX and Catalyst, or
+  ``torch.optim`` with PyTorch.
+
+  - Removed in releases after v0.45
+
 * PyQuil and Qualtran interoperability has been removed from ``qp.io`` and the top-level
   PennyLane namespace. The removed APIs are ``from_pyquil``, ``from_quil``, ``from_quil_file``,
   ``FromBloq``, ``ToBloq``, ``to_bloq``, and ``bloq_registers``.
@@ -133,8 +141,8 @@ Completed deprecation cycles
 
 * The ``pennylane2.fourier`` module has been removed. This includes ``circuit_spectrum``, ``coefficients``,
   ``qnode_spectrum``, ``mark``, ``get_spectrum``, ``join_spectra`` and the
-  ``qp.fourier.visualize`` plotting functions. Also, ``qp.fourier.reconstruct`` has moved to
-  ``pennylane2.optimize.reconstruct``.
+  ``qp.fourier.visualize`` plotting functions. At the time, ``qp.fourier.reconstruct`` was moved to
+  ``pennylane2.optimize.reconstruct``, which has since been removed.
 
   - Removed in releases after v0.45
 
