@@ -302,7 +302,7 @@ All headers and fields are required unless stated otherwise.
 
     # Observables supported by the QuantumDevice.
     [operators.observables]
-    
+
     Identity               = { properties = [ "differentiable" ] }
     PauliX                 = { properties = [ "differentiable" ] }
     PauliY                 = { properties = [ "differentiable" ] }

@@ -83,6 +83,7 @@ using the following decomposition rule factories with the graph-based decomposit
     ~transforms.decompositions.make_rz_to_phase_gradient_decomp
     ~transforms.decompositions.make_crz_to_phase_gradient_decomp
     ~transforms.decompositions.make_selectpaulirot_to_phase_gradient_decomp
+    ~transforms.decompositions.make_rzlayer_to_phase_gradient_decomp
     ~transforms.decompositions.phase_gradient_precision_stats
 
 Compilation passes using ZX calculus
@@ -331,8 +332,8 @@ Alternatively, multiple transforms can be chained together to create a :class:`~
 >>> pipeline = qp.transforms.cancel_inverses(recursive=True) + qp.transforms.merge_rotations
 >>> print(pipeline)
 CompilePipeline(
-  [1] cancel_inverses(recursive=True),
-  [2] merge_rotations()
+  [0] cancel_inverses(recursive=True),
+  [1] merge_rotations()
 )
 
 The :class:`~.CompilePipeline` can also be applied on a ``QNode``, which will transform the

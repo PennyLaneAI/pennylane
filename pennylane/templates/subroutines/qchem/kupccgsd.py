@@ -127,8 +127,10 @@ class kUpCCGSD(Operation):
 
         .. code-block:: python
 
+            import numpy as np
+            import torch
+
             import pennylane as qp
-            from pennylane import numpy as np
 
             # Build the electronic Hamiltonian
             symbols = ["H", "H"]
@@ -156,23 +158,26 @@ class kUpCCGSD(Operation):
 
             # Initialize the weight tensors
             np.random.seed(24)
-            weights = np.random.random(size=shape)
+            weights = torch.tensor(np.random.random(size=shape), requires_grad=True)
 
             # Define the optimizer
-            opt = qp.GradientDescentOptimizer(stepsize=0.4)
+            opt = torch.optim.SGD([weights], lr=0.4)
 
             # Store the values of the cost function
-            energy = [ansatz(weights)]
+            energy = [ansatz(weights).item()]
 
             # Store the values of the circuit weights
-            angle = [weights]
+            angle = [weights.detach().numpy().copy()]
             max_iterations = 100
             conv_tol = 1e-06
             for n in range(max_iterations):
-                weights, prev_energy = opt.step_and_cost(ansatz, weights)
-                energy.append(ansatz(weights))
-                angle.append(weights)
-                conv = np.abs(energy[-1] - prev_energy)
+                opt.zero_grad()
+                prev_energy = ansatz(weights)
+                prev_energy.backward()
+                opt.step()
+                energy.append(ansatz(weights).item())
+                angle.append(weights.detach().numpy().copy())
+                conv = np.abs(energy[-1] - prev_energy.item())
                 if n % 4 == 0:
                     print(f"Step = {n},  Energy = {energy[-1]:.8f} Ha")
                 if conv <= conv_tol:
@@ -305,10 +310,10 @@ class kUpCCGSD(Operation):
 
         Args:
             weights (tensor_like): tensor containing the parameters entering the Z rotation
-            wires (Any or Iterable[Any]): wires that the operator acts on
+            wires (int or Iterable[int]): wires that the operator acts on
             k (int): number of times UpCCGSD unitary is repeated
-            s_wires (Iterable[Any]): single excitation wires
-            d_wires (Iterable[Any]): double excitation wires
+            s_wires (Iterable[int]): single excitation wires
+            d_wires (Iterable[int]): double excitation wires
             init_state (array[int]): Length ``len(wires)`` occupation-number vector representing the
                 HF state.
 
@@ -361,7 +366,7 @@ class kUpCCGSD(Operation):
         return k, len(s_wires) + len(d_wires)
 
 
-def _kupccgsd_resources(num_wires: int, k: int, d_wires: list, s_wires: list):
+def _kupccgsd_standard_resources(num_wires: int, k: int, d_wires: list, s_wires: list):
     resources = defaultdict(int)
     resources[BasisState(Bool[num_wires], Wire[num_wires])] = 1
 
@@ -377,8 +382,8 @@ def _kupccgsd_resources(num_wires: int, k: int, d_wires: list, s_wires: list):
     return resources
 
 
-@register_resources(_kupccgsd_resources)
-def _kupccgsd_decomposition(  # pylint: disable=unused-argument
+@register_resources(_kupccgsd_standard_resources, name="paired_excitation_layers")
+def _kupccgsd_standard(  # pylint: disable=unused-argument
     weights: list,
     wires: WiresLike,
     s_wires: list,
@@ -408,4 +413,4 @@ def _kupccgsd_decomposition(  # pylint: disable=unused-argument
     layer_loop()  # pylint: disable=no-value-for-parameter
 
 
-add_decomps(kUpCCGSD, _kupccgsd_decomposition)
+add_decomps(kUpCCGSD, _kupccgsd_standard)

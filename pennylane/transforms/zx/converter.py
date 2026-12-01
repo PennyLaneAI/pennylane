@@ -23,7 +23,6 @@ import pennylane as qp
 from pennylane.core.operator import Operator
 from pennylane.core.qscript import QuantumScript
 from pennylane.decomposition import gate_sets
-from pennylane.decomposition.decomposition_rule import null_decomp
 from pennylane.exceptions import QuantumFunctionError
 from pennylane.transforms import transform
 from pennylane.wires import Wires
@@ -103,7 +102,7 @@ class EdgeType:  # pylint: disable=too-few-public-methods
 
 @partial(transform, is_informative=True)
 @_needs_pyzx
-def to_zx(tape, expand_measurements=False):  # pylint: disable=too-many-statements
+def to_zx(tape, expand_measurements=False):
     """This transform converts a PennyLane quantum tape to a ZX-Graph in the `PyZX framework <https://pyzx.readthedocs.io/en/latest/>`_.
     The graph can be optimized and transformed by well-known ZX-calculus reductions.
 
@@ -327,6 +326,9 @@ def to_zx(tape, expand_measurements=False):  # pylint: disable=too-many-statemen
     from pyzx.circuit.gates import TargetMapper
     from pyzx.graph import Graph
 
+    # The rule package is initialized after transforms during PennyLane import.
+    from pennylane.decomposition_rules import null_decomp
+
     _pyzx_010 = Version(pyzx.__version__) >= Version("0.10")
 
     # Dictionary of gates (PennyLane to PyZX circuit)
@@ -394,8 +396,7 @@ def to_zx(tape, expand_measurements=False):  # pylint: disable=too-many-statemen
 
         # Expand the tape to be compatible with PyZX and add rotations first for measurements
         kwargs = {"gate_set": gate_sets.PYZX}
-        if qp.decomposition.enabled_graph():
-            kwargs["fixed_decomps"] = {qp.GlobalPhase: null_decomp}
+        kwargs["fixed_decomps"] = {qp.GlobalPhase: null_decomp}
         # pylint: disable-next=protected-access
         [mapped_tape], _ = qp.transforms._tape_decompose(mapped_tape, **kwargs)
 
@@ -404,10 +405,6 @@ def to_zx(tape, expand_measurements=False):  # pylint: disable=too-many-statemen
 
         expanded_operations = []
         for op in mapped_tape.operations:
-            # NOTE: Legacy decomposition previously had GlobalPhase decompose to nothing.
-            # PyZX doesn't track global phases so we can drop it.
-            if not qp.decomposition.enabled_graph() and op.name == "GlobalPhase":
-                continue
             if op.name == "Toffoli":
                 decomp = _toffoli_clifford_t_decomp(op.wires)
                 expanded_operations.extend(decomp)
