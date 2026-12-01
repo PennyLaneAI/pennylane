@@ -82,7 +82,7 @@ NON_PARAMETRIZED_OPERATIONS_WITH_PAULI_REP_ALREADY_IMPLEMENTED = [
     (qp.SX(20), SX),
     (qp.SWAP([0, 1]), SWAP),
     (qp.ISWAP([0, 1]), ISWAP),
-    (qp.ECR([-1, 1]), ECR),
+    (qp.ECR([2, 1]), ECR),
     (qp.SISWAP([20, 21]), SISWAP),
 ]
 
@@ -714,12 +714,12 @@ class TestMultiControlledX:
     def test_decomposition_not_enough_wires(self):
         """Test that the decomposition raises an error if the number of wires is lower than two"""
         with pytest.raises(ValueError, match="MultiControlledX acts on at least 2 wires, 1 given."):
-            qp.MultiControlledX.compute_decomposition((0,), control_values=[1])
+            qp.MultiControlledX((0,), control_values=[1]).decomposition()
 
     def test_decomposition_no_control_values(self):
         """Test decomposition has default control values of all ones."""
-        decomp1 = qp.MultiControlledX.compute_decomposition((0, 1, 2))
-        decomp2 = qp.MultiControlledX.compute_decomposition((0, 1, 2), control_values=[1, 1])
+        decomp1 = qp.MultiControlledX((0, 1, 2)).decomposition()
+        decomp2 = qp.MultiControlledX((0, 1, 2), control_values=[1, 1]).decomposition()
 
         assert len(decomp1) == len(decomp2)
 

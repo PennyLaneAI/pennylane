@@ -116,13 +116,19 @@ class QAOAEmbedding(Operation):
         **Training the embedding**
 
         The embedding is typically trained with respect to a given cost. For example, one can train it to
-        minimize the PauliZ expectation of the first qubit:
+        minimize the PauliZ expectation of the first qubit using a PyTorch optimizer:
 
         .. code-block:: python
 
-            opt = qp.GradientDescentOptimizer()
+            import torch
+
+            weights = torch.tensor(weights, dtype=torch.float64, requires_grad=True)
+            opt = torch.optim.SGD([weights], lr=0.01)
             for i in range(10):
-                weights = opt.step(lambda w : circuit(w, f=features), weights)
+                opt.zero_grad()
+                loss = circuit(weights, f=features)
+                loss.backward()
+                opt.step()
                 print("Step ", i, " weights = ", weights)
 
 
@@ -130,7 +136,7 @@ class QAOAEmbedding(Operation):
 
         In principle, also the features are trainable, which means that gradients with respect to feature values
         can be computed. To train both weights and features, they need to be passed to the qnode as
-        positional arguments. If the built-in optimizer is used, they have to be merged to one input:
+        positional arguments:
 
         .. code-block:: python
 
@@ -140,12 +146,17 @@ class QAOAEmbedding(Operation):
                 return qp.expval(qp.Z(0))
 
 
-            features = qp.numpy.array([1., 2.])
-            weights = qp.numpy.array([[0.1, -0.3, 1.5], [3.1, 0.2, -2.8]])
+            features = torch.tensor([1., 2.], dtype=torch.float64, requires_grad=True)
+            weights = torch.tensor(
+                [[0.1, -0.3, 1.5], [3.1, 0.2, -2.8]], dtype=torch.float64, requires_grad=True
+            )
 
-            opt = qp.GradientDescentOptimizer()
+            opt = torch.optim.SGD([weights, features], lr=0.01)
             for i in range(10):
-                weights, features = opt.step(circuit2, weights, features)
+                opt.zero_grad()
+                loss = circuit2(weights, features)
+                loss.backward()
+                opt.step()
                 print("Step ", i, "\n weights = ", weights, "\n features = ", features,"\n")
 
         **Local Fields**
