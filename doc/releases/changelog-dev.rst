@@ -4,9 +4,20 @@ Release 0.46.0 (development release)
 New features since last release
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+* The new :class:`~.GivensPair` applies the same :class:`~.SingleExcitation` to two pairs of
+  wires, such as a spin-up and a spin-down pair. Its decomposition can apply the shared angle with
+  one :class:`~.RZLayer`.
+  `(#10578) <https://github.com/PennyLaneAI/pennylane/pull/10578>`__
+
 * The new :class:`~.RZLayer` applies :class:`~.RZ` rotations by the same angle to each of its
-  wires. The shared angle allows for more efficient decomposition rules than individual rotations.
+  wires. The shared angle allows for more efficient decomposition rules than individual rotations,
+  such as Hamming-weight phasing, which applies :math:`\lfloor \log_2 m \rfloor + 1` rotations
+  instead of :math:`m` to :math:`m \geq 3` wires. Phase gradient rules created with
+  :func:`~.transforms.decompositions.make_rzlayer_to_phase_gradient_decomp` need a single adder
+  for :math:`m \geq 2` wires.
   `(#10508) <https://github.com/PennyLaneAI/pennylane/pull/10508>`__
+  `(#10519) <https://github.com/PennyLaneAI/pennylane/pull/10519>`__
+  `(#10577) <https://github.com/PennyLaneAI/pennylane/pull/10577>`__
 
 * Added a lattice-surgery decomposition for :class:`~.MultiX` with one control wire,
   using three Pauli product measurements and one auxiliary qubit.
@@ -1014,7 +1025,7 @@ Improvements 🛠
   outside of :func:`~.qjit`. For example, ``qp.grad(lambda x: x**2)(jax.numpy.array(2.0))``
   returns a JAX gradient. As within :func:`~.qjit`, JAX inputs follow JAX's ``argnums``
   convention: by default, only the first positional argument is differentiated.
-  :class:`~.GradientDescentOptimizer` and its subclasses raise an error for JAX parameters
+  ``GradientDescentOptimizer`` and its subclasses raise an error for JAX parameters
   and point to native JAX optimizers such as Optax.
   `(#10560) <https://github.com/PennyLaneAI/pennylane/pull/10560>`__
 
@@ -2107,6 +2118,18 @@ Breaking changes 💔
 * ``qp.BooleanFn``, the ``pennylane.boolean_fn`` module, and ``qp.operation.is_trainable``
   have been removed. Legacy device stopping conditions are now ordinary callables.
   `(#10601) <https://github.com/PennyLaneAI/pennylane/pull/10601>`__
+
+* The ``pennylane.optimize`` module has been removed, together with all PennyLane optimizers
+  exported at the top level (``GradientDescentOptimizer``, ``AdamOptimizer``,
+  ``AdagradOptimizer``, ``MomentumOptimizer``, ``NesterovMomentumOptimizer``,
+  ``RMSPropOptimizer``, ``AdaptiveOptimizer``, ``QNGOptimizer``, ``MomentumQNGOptimizer``,
+  ``QNSPSAOptimizer``, ``RiemannianGradientOptimizer``, ``RotosolveOptimizer``,
+  ``RotoselectOptimizer``, ``ShotAdaptiveOptimizer``, ``SPSAOptimizer``,
+  ``QNGOptimizerQJIT`` and ``MomentumQNGOptimizerQJIT``) and ``qp.reconstruct``.
+  Use the native optimizers of your interface instead, such as
+  `Optax <https://optax.readthedocs.io>`__ with JAX and :func:`~.qjit`, or
+  `torch.optim <https://pytorch.org/docs/stable/optim.html>`__ with PyTorch.
+  `(#10626) <https://github.com/PennyLaneAI/pennylane/pull/10626>`__
 
 Deprecations 👋
 ~~~~~~~~~~~~~~~
