@@ -15,10 +15,10 @@
 Unit tests for functions needed for computing the Hamiltonian.
 """
 
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane import qchem
 from pennylane.fermi import from_string
 

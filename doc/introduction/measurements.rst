@@ -83,8 +83,8 @@ by a ``Hadamard`` and ``CNOT`` gate.
 
 .. code-block:: python
 
+    import numpy as np
     import pennylane as qp
-    from pennylane import numpy as np
 
     dev = qp.device("default.qubit", wires=2)
 

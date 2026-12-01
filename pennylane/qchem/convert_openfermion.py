@@ -17,8 +17,9 @@ This module contains the functions for converting between OpenFermion and PennyL
 
 from functools import singledispatch
 
+import numpy as np
+
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.fermi.fermionic import FermiSentence, FermiWord
 from pennylane.ops import LinearCombination, Sum
 from pennylane.qchem.convert import _openfermion_to_pennylane, _pennylane_to_openfermion

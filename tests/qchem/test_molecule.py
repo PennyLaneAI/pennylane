@@ -18,9 +18,9 @@ Unit tests for the molecule object.
 # pylint: disable=too-many-arguments
 
 
+import numpy as np
 import pytest
 
-from pennylane import numpy as np
 from pennylane import qchem
 
 
@@ -44,7 +44,7 @@ class TestMolecule:
         import jax
 
         symbols = ["H", "F"]
-        geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]], requires_grad=False)
+        geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
         alpha = jax.numpy.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
 
         with pytest.warns(UserWarning, match="The parameters"):
@@ -216,12 +216,10 @@ class TestMolecule:
                     [
                         [3.425250914, 3.425250914, 3.425250914],
                         [3.425250914, 3.425250914, 3.425250914],
-                    ],
-                    requires_grad=False,
+                    ]
                 ),
                 np.array(
-                    [[1.79444183, 1.79444183, 1.79444183], [1.79444183, 1.79444183, 1.79444183]],
-                    requires_grad=False,
+                    [[1.79444183, 1.79444183, 1.79444183], [1.79444183, 1.79444183, 1.79444183]]
                 ),
                 0,
                 (0.0, 0.0, 0.0),
@@ -235,12 +233,10 @@ class TestMolecule:
                     [
                         [3.425250914, 3.425250914, 3.425250914],
                         [3.425250914, 3.425250914, 3.425250914],
-                    ],
-                    requires_grad=False,
+                    ]
                 ),
                 np.array(
-                    [[1.79444183, 1.79444183, 1.79444183], [1.79444183, 1.79444183, 1.79444183]],
-                    requires_grad=False,
+                    [[1.79444183, 1.79444183, 1.79444183], [1.79444183, 1.79444183, 1.79444183]]
                 ),
                 1,
                 (0.0, 0.0, 0.0),
@@ -263,7 +259,7 @@ class TestMolecule:
         [
             (
                 ["H", "H"],
-                np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]], requires_grad=False),
+                np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]]),
                 1,
                 (0.0, 0.0, 0.0),
                 0.01825128,

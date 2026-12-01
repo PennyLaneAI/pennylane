@@ -15,10 +15,10 @@
 
 import inspect
 
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.core.transforms import Transform
 from pennylane.gradients.gradient_transform import (
     SUPPORTED_GRADIENT_KWARGS,
@@ -151,8 +151,8 @@ class TestGradMethodValidation:
         """Test that trainable parameters without grad_method
         are detected correctly, raising an exception."""
         with qp.queuing.AnnotatedQueue() as q:
-            qp.RX(np.array(0.1, requires_grad=True), wires=0)
-            qp.RX(np.array(0.1, requires_grad=True), wires=0)
+            qp.RX(np.array(0.1), wires=0)
+            qp.RX(np.array(0.1), wires=0)
             qp.expval(qp.PauliZ(0))
         tape = qp.tape.QuantumScript.from_queue(q)
         diff_methods = {0: "A", 1: None}
@@ -163,8 +163,8 @@ class TestGradMethodValidation:
         """Test that trainable parameters with numerical grad_method ``"F"``
         together with ``method="analytic"`` raises an exception."""
         with qp.queuing.AnnotatedQueue() as q:
-            qp.RX(np.array(0.1, requires_grad=True), wires=0)
-            qp.RX(np.array(0.1, requires_grad=True), wires=0)
+            qp.RX(np.array(0.1), wires=0)
+            qp.RX(np.array(0.1), wires=0)
             qp.expval(qp.PauliZ(0))
         tape = qp.tape.QuantumScript.from_queue(q)
         diff_methods = {

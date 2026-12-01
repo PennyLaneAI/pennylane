@@ -15,7 +15,6 @@
 This file contains the is_independent function that checks if
 a function is independent of its arguments for the interfaces
 
-* Autograd
 * JAX
 * PyTorch
 """
@@ -25,55 +24,6 @@ from functools import partial
 
 import jax
 import numpy as np
-from autograd.core import VJPNode
-from autograd.tracer import isbox, new_box, trace_stack
-
-from pennylane import numpy as pnp
-
-
-def _autograd_is_indep_analytic(func, *args, **kwargs):
-    """Test analytically whether a function is independent of its arguments
-    using Autograd.
-
-    Args:
-        func (callable): Function to test for independence
-        args (tuple): Arguments for the function with respect to which
-            to test for independence
-        kwargs (dict): Keyword arguments for the function at which
-            (but not with respect to which) to test for independence
-
-    Returns:
-        bool: Whether the function seems to not depend on it ``args``
-        analytically. That is, an output of ``True`` means that the
-        ``args`` do *not* feed into the output.
-
-    In Autograd, we test this by sending a ``Box`` through the function and
-    testing whether the output is again a ``Box`` and on the same trace as
-    the input ``Box``. This means that we can trace actual *independence*
-    of the output from the input, not only whether the passed function is
-    constant.
-    The code is adapted from
-    `autograd.tracer.py::trace
-    <https://github.com/HIPS/autograd/blob/master/autograd/tracer.py#L7>`__.
-    """
-    # pylint: disable=protected-access
-    node = VJPNode.new_root()
-    with trace_stack.new_trace() as t:
-        start_box = new_box(args, t, node)
-        end_box = func(*start_box, **kwargs)
-
-    if type(end_box) in [tuple, list]:
-        if any(isbox(_end) and _end._trace == start_box._trace for _end in end_box):
-            return False
-    elif isinstance(end_box, np.ndarray):
-        if end_box.ndim == 0:
-            end_box = [end_box.item()]
-        if any(isbox(_end) and _end._trace == start_box._trace for _end in end_box):
-            return False
-    else:
-        if isbox(end_box) and end_box._trace == start_box._trace:
-            return False
-    return True
 
 
 def _jax_is_indep_analytic(func, *args, **kwargs):
@@ -153,9 +103,6 @@ def _get_random_args(args, interface, num, seed, bounds):
         rnd_args = [
             tuple(rng.random(np.shape(arg)) * width + bounds[0] for arg in args) for _ in range(num)
         ]
-        if interface == "autograd":
-            # Mark the arguments as trainable with Autograd
-            rnd_args = [tuple(pnp.array(a, requires_grad=True) for a in arg) for arg in rnd_args]
 
     return rnd_args
 
@@ -216,8 +163,7 @@ def is_independent(  # pylint: disable=too-many-arguments
     Args:
         func (callable): Function to be tested
         interface (str): Autodiff framework used by ``func``. Must correspond to one
-            of the supported PennyLane interface strings, such as ``"autograd"``,
-            ``"torch"``, ``"jax"``.
+            of the supported PennyLane interface strings ``"jax"`` or ``"torch"``.
         args (tuple): Positional arguments with respect to which to test
         kwargs (dict): Keyword arguments for ``func`` at which to test;
             the keyword arguments are kept fixed in this test.
@@ -277,16 +223,18 @@ def is_independent(  # pylint: disable=too-many-arguments
 
     .. code-block:: python
 
+        import jax.numpy as jnp
+
         def lin(x, weights=None):
-            return np.dot(x, weights)
+            return jnp.dot(x, weights)
 
     This function clearly depends on ``x``. We may check for this via
 
     .. code-block:: pycon
 
-        >>> x = np.array([0.2, 9.1, -3.2], requires_grad=True)
-        >>> weights = np.array([1.1, -0.7, 1.8], requires_grad=True)
-        >>> qp.math.is_independent(lin, "autograd", (x,), {"weights": weights})
+        >>> x = jnp.array([0.2, 9.1, -3.2])
+        >>> weights = jnp.array([1.1, -0.7, 1.8])
+        >>> qp.math.is_independent(lin, "jax", (x,), {"weights": weights})
         False
 
     However, the Jacobian will not depend on ``x`` because ``lin`` is a
@@ -294,8 +242,8 @@ def is_independent(  # pylint: disable=too-many-arguments
 
     .. code-block:: pycon
 
-        >>> jac = qp.jacobian(lin)
-        >>> qp.math.is_independent(jac, "autograd", (x,), {"weights": weights})
+        >>> jac = jax.jacobian(lin)
+        >>> qp.math.is_independent(jac, "jax", (x,), {"weights": weights})
         True
 
     Note that a function ``f = lambda x: 0.0 * x`` will be counted as *dependent* on ``x``
@@ -304,14 +252,10 @@ def is_independent(  # pylint: disable=too-many-arguments
     have constant output.
     """
 
-    if interface not in {"autograd", "jax", "torch"}:
+    if interface not in {"jax", "torch"}:
         raise ValueError(f"Unknown interface: {interface}")
 
     kwargs = kwargs or {}
-
-    if interface == "autograd":
-        if not _autograd_is_indep_analytic(func, *args, **kwargs):
-            return False
 
     if interface == "jax":
         if not _jax_is_indep_analytic(func, *args, **kwargs):

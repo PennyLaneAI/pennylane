@@ -18,11 +18,11 @@ PennyLane object.
 
 import sys
 
+import numpy as np
 import pytest
 
 import pennylane as qp
 from pennylane import fermi
-from pennylane import numpy as np
 
 openfermion = pytest.importorskip("openfermion")
 

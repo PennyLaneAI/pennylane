@@ -1,8 +1,9 @@
 """Convenience gate representations for testing"""
 
+import numpy as np
+
 import pennylane as qp
 from pennylane import math
-from pennylane import numpy as np
 
 # ========================================================
 #  fixed gates

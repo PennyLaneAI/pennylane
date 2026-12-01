@@ -15,11 +15,10 @@
 
 from functools import partial
 
-import numpy as onp
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.gradients import param_shift
 
 
@@ -48,24 +47,24 @@ class TestComputeVJP:
 
     def test_object_jacobian_single_measurement_single_param(self):
         """Numeric object Jacobians contract while preserving the single-parameter axis."""
-        dy = onp.array([2.0, -3.0])
-        jac = onp.array([0.5, 0.25], dtype=object)
+        dy = np.array([2.0, -3.0])
+        jac = np.array([0.5, 0.25], dtype=object)
 
         vjp = qp.gradients.compute_vjp_single(dy, jac)
 
-        assert isinstance(vjp, onp.ndarray)
+        assert isinstance(vjp, np.ndarray)
         assert vjp.shape == (1,)
-        assert onp.allclose(vjp.astype(float), [0.25])
+        assert np.allclose(vjp.astype(float), [0.25])
 
     def test_empty_tuple_jacobian_single_measurement(self):
         """An empty adjoint Jacobian preserves the zero-parameter VJP shape."""
-        dy = onp.array([[1.0, 2.0], [3.0, 4.0]])
+        dy = np.array([[1.0, 2.0], [3.0, 4.0]])
 
         vjp = qp.gradients.compute_vjp_single(dy, ())
 
-        assert isinstance(vjp, onp.ndarray)
+        assert isinstance(vjp, np.ndarray)
         assert vjp.shape == (1, 0)
-        assert onp.array_equal(vjp, onp.zeros((1, 0)))
+        assert np.array_equal(vjp, np.zeros((1, 0)))
 
     def test_compute_single_measurement_multiple_params(self):
         """Test that the correct VJP is returned"""
@@ -361,10 +360,12 @@ def expected(params):
     """Compute the expected VJP for the ansatz above."""
     x, y = 1.0 * params
     return (
-        np.array(
+        qp.math.stack(
             [
-                (np.cos(y / 2) ** 2 * np.sin(x)) + (np.cos(y / 2) ** 2 * np.sin(x)),
-                (np.cos(x / 2) ** 2 * np.sin(y)) - (np.sin(x / 2) ** 2 * np.sin(y)),
+                (qp.math.cos(y / 2) ** 2 * qp.math.sin(x))
+                + (qp.math.cos(y / 2) ** 2 * qp.math.sin(x)),
+                (qp.math.cos(x / 2) ** 2 * qp.math.sin(y))
+                - (qp.math.sin(x / 2) ** 2 * qp.math.sin(y)),
             ]
         )
         / 2
@@ -374,30 +375,6 @@ def expected(params):
 class TestVJPGradients:
     """Gradient tests for the vjp function"""
 
-    @pytest.mark.core
-    @pytest.mark.autograd
-    def test_autograd(self, tol):
-        """Tests that the output of the VJP transform
-        can be differentiated using autograd."""
-        dev = qp.device("default.qubit", wires=2)
-        params = np.array([0.543, -0.654], requires_grad=True)
-
-        def cost_fn(x, dy):
-            with qp.queuing.AnnotatedQueue() as q:
-                ansatz(x[0], x[1])
-
-            tape = qp.tape.QuantumScript.from_queue(q)
-            tape.trainable_params = {0, 1}
-            tapes, fn = qp.gradients.vjp(tape, dy, param_shift)
-            return fn(dev.execute(tapes))
-
-        dy = np.array([-1.0, 0.0, 0.0, 1.0], requires_grad=False)
-        res = cost_fn(params, dy)
-        assert np.allclose(res, expected(params), atol=tol, rtol=0)
-
-        res = qp.jacobian(cost_fn)(params, dy)
-        assert np.allclose(res, qp.jacobian(expected)(params), atol=tol, rtol=0)
-
     @pytest.mark.torch
     def test_torch(self, tol):
         """Tests that the output of the VJP transform
@@ -406,8 +383,7 @@ class TestVJPGradients:
 
         dev = qp.device("default.qubit", wires=2)
 
-        params_np = np.array([0.543, -0.654], requires_grad=True)
-        params = torch.tensor(params_np, requires_grad=True, dtype=torch.float64)
+        params = torch.tensor([0.543, -0.654], requires_grad=True, dtype=torch.float64)
         dy = torch.tensor([-1.0, 0.0, 0.0, 1.0], dtype=torch.float64)
 
         with qp.queuing.AnnotatedQueue() as q:
@@ -423,7 +399,7 @@ class TestVJPGradients:
         cost = vjp[0]
         cost.backward()
 
-        exp = qp.jacobian(lambda x: expected(x)[0])(params_np)
+        exp = torch.autograd.functional.jacobian(lambda x: expected(x)[0], params.detach())
         assert np.allclose(params.grad, exp, atol=tol, rtol=0)
 
     @pytest.mark.jax
@@ -435,8 +411,7 @@ class TestVJPGradients:
         from jax import numpy as jnp
 
         dev = qp.device("default.qubit", wires=2)
-        params_np = np.array([0.543, -0.654], requires_grad=True)
-        params = jnp.array(params_np)
+        params = jnp.array([0.543, -0.654])
 
         @partial(jax.jit)
         def cost_fn(x):
@@ -452,7 +427,7 @@ class TestVJPGradients:
         assert np.allclose(res, expected(params), atol=tol, rtol=0)
 
         res = jax.jacobian(cost_fn, argnums=0)(params)
-        exp = qp.jacobian(expected)(params_np)
+        exp = jax.jacobian(expected)(params)
         assert np.allclose(res, exp, atol=tol, rtol=0)
 
 

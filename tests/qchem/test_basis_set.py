@@ -17,9 +17,9 @@ Unit tests for generating basis set default parameters.
 
 import sys
 
+import numpy as np
 import pytest
 
-from pennylane import numpy as np
 from pennylane import qchem
 
 

@@ -19,12 +19,11 @@ Unit tests for functions needed for computing the dipole.
 
 
 import jax.numpy as jnp
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import PauliX, PauliY, PauliZ
-from pennylane import numpy as np
-from pennylane import qchem
+from pennylane import PauliX, PauliY, PauliZ, qchem
 from pennylane.fermi import from_string
 
 
@@ -33,9 +32,7 @@ from pennylane.fermi import from_string
     [
         (
             ["H", "H", "H"],
-            np.array(
-                [[0.028, 0.054, 0.0], [0.986, 1.610, 0.0], [1.855, 0.002, 0.0]], requires_grad=False
-            ),
+            np.array([[0.028, 0.054, 0.0], [0.986, 1.610, 0.0], [1.855, 0.002, 0.0]]),
             1,
             None,
             None,
@@ -59,9 +56,7 @@ from pennylane.fermi import from_string
         ),
         (
             ["H", "H", "H"],
-            np.array(
-                [[0.028, 0.054, 0.0], [0.986, 1.610, 0.0], [1.855, 0.002, 0.0]], requires_grad=True
-            ),
+            np.array([[0.028, 0.054, 0.0], [0.986, 1.610, 0.0], [1.855, 0.002, 0.0]]),
             1,
             [0],
             [1, 2],
@@ -87,8 +82,7 @@ from pennylane.fermi import from_string
 def test_dipole_integrals(symbols, geometry, charge, core, active, core_ref, int_ref):
     r"""Test that dipole_integrals returns the correct result."""
     mol = qchem.Molecule(symbols, geometry, charge=charge)
-    args = [p for p in [geometry] if p.requires_grad]
-    constants, integrals = qchem.dipole_integrals(mol, core=core, active=active)(*args)
+    constants, integrals = qchem.dipole_integrals(mol, core=core, active=active)()
 
     for i in range(3):  # loop on x, y, z components
         assert np.allclose(constants[i], core_ref[i])
@@ -100,9 +94,7 @@ def test_dipole_integrals(symbols, geometry, charge, core, active, core_ref, int
     [
         (
             ["H", "H", "H"],
-            np.array(
-                [[0.028, 0.054, 0.0], [0.986, 1.610, 0.0], [1.855, 0.002, 0.0]], requires_grad=False
-            ),
+            np.array([[0.028, 0.054, 0.0], [0.986, 1.610, 0.0], [1.855, 0.002, 0.0]]),
             1,
             None,
             None,
@@ -130,9 +122,7 @@ def test_dipole_integrals(symbols, geometry, charge, core, active, core_ref, int
         ),
         (
             ["H", "H", "H"],
-            np.array(
-                [[0.028, 0.054, 0.0], [0.986, 1.610, 0.0], [1.855, 0.002, 0.0]], requires_grad=False
-            ),
+            np.array([[0.028, 0.054, 0.0], [0.986, 1.610, 0.0], [1.855, 0.002, 0.0]]),
             1,
             [0],
             [1, 2],
@@ -154,8 +144,7 @@ def test_dipole_integrals(symbols, geometry, charge, core, active, core_ref, int
 def test_fermionic_dipole(symbols, geometry, core, charge, active, f_ref):
     r"""Test that fermionic_dipole returns the correct result."""
     mol = qchem.Molecule(symbols, geometry, charge=charge)
-    args = [p for p in [geometry] if p.requires_grad]
-    f = qchem.fermionic_dipole(mol, core=core, active=active)(*args)[0]
+    f = qchem.fermionic_dipole(mol, core=core, active=active)()[0]
 
     assert np.allclose(f[0], f_ref[0])  # fermionic coefficients
     assert f[1] == f_ref[1]  # fermionic operators
@@ -166,7 +155,7 @@ def test_fermionic_dipole(symbols, geometry, core, charge, active, f_ref):
     [
         (
             ["H", "H"],
-            np.array([[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]], requires_grad=False),
+            np.array([[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]]),
             0,
             None,
             None,
@@ -189,8 +178,7 @@ def test_fermionic_dipole(symbols, geometry, core, charge, active, f_ref):
 def test_dipole_moment(symbols, geometry, core, charge, active, coeffs, ops):
     r"""Test that dipole_moment returns the correct result."""
     mol = qchem.Molecule(symbols, geometry, charge=charge)
-    args = [p for p in [geometry] if p.requires_grad]
-    d = qchem.dipole_moment(mol, core=core, active=active, cutoff=1.0e-8)(*args)[0]
+    d = qchem.dipole_moment(mol, core=core, active=active, cutoff=1.0e-8)()[0]
     dops = list(map(qp.simplify, ops))
     d_ref = qp.Hamiltonian(coeffs, dops)
 
@@ -212,7 +200,7 @@ def test_dipole_moment(symbols, geometry, core, charge, active, coeffs, ops):
     [
         (
             ["H", "H"],
-            np.array([[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]], requires_grad=False),
+            np.array([[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]]),
             None,
             None,
         ),
@@ -222,14 +210,13 @@ def test_dipole_moment_631g_basis(symbols, geometry, core, active):
     r"""Test that the dipole moment is constructed properly with basis sets having different numbers
     of primitive Gaussian functions."""
     alpha = [
-        np.array([18.73113696, 2.82539437, 0.64012169], requires_grad=True),
-        np.array([0.16127776], requires_grad=True),
-        np.array([18.73113696, 2.82539437, 0.64012169], requires_grad=True),
-        np.array([0.16127776], requires_grad=True),
+        np.array([18.73113696, 2.82539437, 0.64012169]),
+        np.array([0.16127776]),
+        np.array([18.73113696, 2.82539437, 0.64012169]),
+        np.array([0.16127776]),
     ]
     mol = qp.qchem.Molecule(symbols, geometry, alpha=alpha, basis_name="6-31g")
-    args = [alpha]
-    d = qchem.dipole_moment(mol, core=core, active=active, cutoff=1.0e-8)(*args)[0]
+    d = qchem.dipole_moment(mol, core=core, active=active, cutoff=1.0e-8)()[0]
     assert isinstance(d, (qp.Hamiltonian, qp.ops.Sum))
 
 
@@ -238,9 +225,7 @@ def test_dipole_moment_631g_basis(symbols, geometry, core, active):
     [
         (
             ["H", "H", "H"],
-            np.array(
-                [[0.028, 0.054, 0.0], [0.986, 1.610, 0.0], [1.855, 0.002, 0.0]], requires_grad=False
-            ),
+            np.array([[0.028, 0.054, 0.0], [0.986, 1.610, 0.0], [1.855, 0.002, 0.0]]),
             1,
             [0.95655073, 0.55522528, 0.0],  # x, y, z components of the dipole moment from PL-QChem
         ),
@@ -273,7 +258,7 @@ def test_expvalD(symbols, geometry, charge, d_ref):
 @pytest.mark.parametrize("factory", ["dipole_moment", "molecular_dipole"])
 def test_frozen_dipole_observables_execute_directly(factory):
     """Frozen dipole producers preserve the numeric observable in default execution."""
-    geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.4]], requires_grad=False)
+    geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.4]])
     molecule = qchem.Molecule(["H", "H"], geometry)
     observables = (
         qchem.dipole_moment(molecule)()
@@ -293,26 +278,6 @@ def test_frozen_dipole_observables_execute_directly(factory):
         assert qp.math.get_interface(*observable.data) == "numpy"
         expected = np.vdot(state, qp.matrix(observable, wire_order=range(4)) @ state)
         assert circuit(observable) == pytest.approx(complex(expected), rel=0, abs=1e-12)
-
-
-def test_explicit_dipole_parameters_preserve_classical_gradient():
-    """Explicit chemistry parameters retain a classical coefficient derivative."""
-    geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.4]], requires_grad=False)
-    alpha = np.array([[3.42525091, 0.62391373, 0.1688554], [3.42525091, 0.62391373, 0.1688554]])
-
-    def cost(exponents):
-        molecule = qchem.Molecule(["H", "H"], geometry, alpha=exponents)
-        observable = qchem.dipole_moment(molecule)(exponents)[2]
-        coefficients = qp.math.stack(observable.terms()[0])
-        return qp.math.sum(coefficients**2)
-
-    gradient = qp.grad(cost)(alpha)
-    displacement = np.zeros(alpha.shape)
-    displacement[0, 0] = 1e-4
-    finite_difference = (cost(alpha + displacement) - cost(alpha - displacement)) / 2e-4
-
-    assert gradient.shape == alpha.shape
-    assert gradient[0, 0] == pytest.approx(float(finite_difference), rel=1e-4, abs=1e-7)
 
 
 def test_gradient_expvalD():

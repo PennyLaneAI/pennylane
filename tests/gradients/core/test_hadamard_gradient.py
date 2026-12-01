@@ -15,10 +15,10 @@
 Tests for the gradients.hadamard_gradient module.
 """
 
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane import qnode
 from pennylane.exceptions import QuantumFunctionError
 from pennylane.gradients import hadamard_gradient
@@ -135,7 +135,7 @@ class TestHadamardValidation:
     def test_error_trainable_obs_probs(self, mode):
         """Test that there's an error if the observable is trainable with a probs."""
 
-        H = qp.numpy.array(2.0) * (qp.X(0) + qp.Y(0))
+        H = np.array(2.0) * (qp.X(0) + qp.Y(0))
         tape = qp.tape.QuantumScript([], [qp.probs(op=H)])
         with pytest.raises(ValueError, match="Can only differentiate Hamiltonian coefficients"):
             qp.gradients.hadamard_grad(tape, mode=mode, aux_wire=1)
@@ -582,7 +582,7 @@ class TestHadamardGrad:  # pylint: disable=too-many-public-methods
         dev = qp.device("default.qubit", wires=2)
 
         with qp.queuing.AnnotatedQueue() as q:
-            qp.StatePrep(np.array([1.0, -1.0], requires_grad=False) / np.sqrt(2), wires=0)
+            qp.StatePrep(np.array([1.0, -1.0]) / np.sqrt(2), wires=0)
             G(theta, wires=[0])
             qp.expval(qp.PauliZ(0))
 
@@ -606,7 +606,7 @@ class TestHadamardGrad:  # pylint: disable=too-many-public-methods
         params = np.array([theta, theta**3, np.sqrt(2) * theta])
 
         with qp.queuing.AnnotatedQueue() as q:
-            qp.StatePrep(np.array([1.0, -1.0], requires_grad=False) / np.sqrt(2), wires=0)
+            qp.StatePrep(np.array([1.0, -1.0]) / np.sqrt(2), wires=0)
             qp.Rot(*params, wires=[0])
             qp.expval(qp.PauliZ(0))
 
@@ -631,7 +631,7 @@ class TestHadamardGrad:  # pylint: disable=too-many-public-methods
         dev = qp.device("default.qubit", wires=3)
 
         with qp.queuing.AnnotatedQueue() as q:
-            qp.StatePrep(np.array([1.0, -1.0], requires_grad=False) / np.sqrt(2), wires=0)
+            qp.StatePrep(np.array([1.0, -1.0]) / np.sqrt(2), wires=0)
             G(theta, wires=[0, 1])
             qp.expval(qp.PauliX(0))
 
@@ -673,7 +673,7 @@ class TestHadamardGrad:  # pylint: disable=too-many-public-methods
         dev = qp.device("default.qubit", wires=3)
 
         with qp.queuing.AnnotatedQueue() as q:
-            qp.StatePrep(np.array([1.0, -1.0], requires_grad=False) / np.sqrt(2), wires=0)
+            qp.StatePrep(np.array([1.0, -1.0]) / np.sqrt(2), wires=0)
             G(theta, wires=[0, 1])
             qp.expval(qp.PauliX(0))
             qp.probs(wires=[1])
@@ -695,7 +695,7 @@ class TestHadamardGrad:  # pylint: disable=too-many-public-methods
         dev = qp.device("default.qubit", wires=3)
 
         with qp.queuing.AnnotatedQueue() as q:
-            qp.StatePrep(np.array([1.0, -1.0], requires_grad=False) / np.sqrt(2), wires=0)
+            qp.StatePrep(np.array([1.0, -1.0]) / np.sqrt(2), wires=0)
             G(theta, wires=[0, 1])
             qp.expval(qp.PauliZ(1))
 
@@ -716,7 +716,7 @@ class TestHadamardGrad:  # pylint: disable=too-many-public-methods
         a, b, c = np.array([theta, theta**3, np.sqrt(2) * theta])
 
         with qp.queuing.AnnotatedQueue() as q:
-            qp.StatePrep(np.array([1.0, -1.0], requires_grad=False) / np.sqrt(2), wires=0)
+            qp.StatePrep(np.array([1.0, -1.0]) / np.sqrt(2), wires=0)
             qp.CRot(a, b, c, wires=[0, 1])
             qp.expval(qp.PauliX(0))
 
@@ -772,7 +772,7 @@ class TestHadamardGrad:  # pylint: disable=too-many-public-methods
         assert np.allclose(grad_A, grad_F1, atol=tol, rtol=0)
         assert np.allclose(grad_A, grad_F2, atol=tol, rtol=0)
 
-    @pytest.mark.parametrize("angle", np.linspace(0, 2 * np.pi, 7, requires_grad=True))
+    @pytest.mark.parametrize("angle", np.linspace(0, 2 * np.pi, 7))
     @pytest.mark.parametrize("pauli_word", ["XX", "YY", "ZZ", "XY", "YX", "ZX", "ZY", "YZ"])
     def test_differentiability_paulirot(self, angle, pauli_word, tol):
         """Test that differentiation of PauliRot works."""
@@ -1247,7 +1247,7 @@ class TestHadamardGradEdgeCases:
         identified to be 0, and that no tapes were generated."""
         dev = qp.device("default.qubit", wires=3)
 
-        params = np.array([0.5, 0.5, 0.5], requires_grad=True)
+        params = np.array([0.5, 0.5, 0.5])
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.Rot(*params, wires=0)
@@ -1281,7 +1281,7 @@ class TestHadamardGradEdgeCases:
 
         dev = qp.device("default.qubit", wires=3)
 
-        params = np.array([0.5, 0.5, 0.5], requires_grad=True)
+        params = np.array([0.5, 0.5, 0.5])
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.Rot(*params, wires=0)
@@ -1425,44 +1425,6 @@ class TestHadamardTestGradDiff:
 
         assert np.allclose(res_hadamard[0].detach(), res_param_shift[0].detach())
         assert np.allclose(res_hadamard[1].detach(), res_param_shift[1].detach())
-
-    @pytest.mark.core
-    @pytest.mark.autograd
-    def test_autograd(self, mode):
-        """Tests that the output of the hadamard gradient transform
-        can be differentiated using autograd, yielding second derivatives."""
-        dev = qp.device("default.qubit", wires=3)
-        params = np.array([0.543, -0.654], requires_grad=True)
-
-        def cost_fn_hadamard(x):
-            with qp.queuing.AnnotatedQueue() as q:
-                qp.RX(x[0], wires=[0])
-                qp.RY(x[1], wires=[1])
-                qp.CNOT(wires=[0, 1])
-                qp.expval(qp.PauliZ(0) @ qp.PauliX(1))
-
-            tape = qp.tape.QuantumScript.from_queue(q)
-            tape.trainable_params = {0, 1}
-            tapes, fn = qp.gradients.hadamard_grad(tape, mode=mode, aux_wire=2)
-            jac = fn(dev.execute(tapes))
-            return qp.math.stack(jac)
-
-        def cost_fn_param_shift(x):
-            with qp.queuing.AnnotatedQueue() as q:
-                qp.RX(x[0], wires=[0])
-                qp.RY(x[1], wires=[1])
-                qp.CNOT(wires=[0, 1])
-                qp.expval(qp.PauliZ(0) @ qp.PauliX(1))
-
-            tape = qp.tape.QuantumScript.from_queue(q)
-            tape.trainable_params = {0, 1}
-            tapes, fn = qp.gradients.param_shift(tape)
-            jac = fn(dev.execute(tapes))
-            return qp.math.stack(jac)
-
-        res_hadamard = qp.jacobian(cost_fn_hadamard)(params)
-        res_param_shift = qp.jacobian(cost_fn_param_shift)(params)
-        assert np.allclose(res_hadamard, res_param_shift)
 
     @pytest.mark.jax
     def test_jax(self, mode):

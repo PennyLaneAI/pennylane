@@ -17,12 +17,12 @@ Tests for the QSVT template and qsvt wrapper function.
 
 from copy import deepcopy
 
+import numpy as np
 import pytest
 from numpy.linalg import matrix_power
 from numpy.polynomial.chebyshev import Chebyshev
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.core.queuing import AnnotatedQueue
 from pennylane.templates.subroutines.qsvt import (
     _cheby_pol,

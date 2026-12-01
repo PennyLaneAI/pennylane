@@ -23,7 +23,6 @@ from default_qubit_legacy import DefaultQubitLegacy
 from scipy import stats
 
 import pennylane as qp
-from pennylane import numpy as pnp
 from pennylane.exceptions import QuantumFunctionError
 from pennylane.gradients import spsa_grad
 from pennylane.gradients.spsa_gradient import _rademacher_sampler
@@ -220,7 +219,7 @@ class TestSpsaGradient:
     def test_non_differentiable_error(self):
         """Test error raised if attempting to differentiate with
         respect to a non-differentiable argument"""
-        psi = pnp.array([1, 0, 1, 0], requires_grad=False) / np.sqrt(2)
+        psi = np.array([1, 0, 1, 0]) / np.sqrt(2)
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.StatePrep(psi, wires=[0, 1])
@@ -557,7 +556,7 @@ class TestSpsaGradient:
 
             @staticmethod
             def _asarray(arr, dtype=None):
-                return pnp.array(arr, dtype=dtype)
+                return np.array(arr, dtype=dtype)
 
             def __init__(self, *args, **kwargs):
                 super().__init__(*args, **kwargs)

@@ -19,12 +19,12 @@ from functools import partial
 
 import jax
 import jax.numpy as jnp
+import numpy as np
 import pytest
 from default_qubit_legacy import DefaultQubitLegacy
 from device_shots_to_analytic import shots_to_analytic
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.core.shots import Shots
 from pennylane.gradients import param_shift
 
@@ -164,7 +164,7 @@ class TestParamShift:
         shot_vec = default_shot_vector
         dev = qp.device("default.qubit", wires=4)
 
-        params = np.array([0.5, 0.5, 0.5], requires_grad=True)
+        params = np.array([0.5, 0.5, 0.5])
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.Rot(*params, wires=0)
@@ -202,7 +202,7 @@ class TestParamShift:
         shot_vec = default_shot_vector
         dev = qp.device("default.qubit", wires=4)
 
-        params = np.array([0.5, 0.5, 0.5], requires_grad=True)
+        params = np.array([0.5, 0.5, 0.5])
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.Rot(*params, wires=0)
@@ -353,7 +353,7 @@ class TestParamShift:
 
             grad_recipe = ([[0.5, 1, s], [-0.5, 1, -s], [0.2, 1, 0]],)
 
-        x = np.array([-0.361, 0.654], requires_grad=True)
+        x = np.array([-0.361, 0.654])
         shot_vec = many_shots_shot_vector
         dev = qp.device("default.qubit", wires=2)
 
@@ -441,7 +441,7 @@ class TestParamShift:
         shift rule. Also tests that `grad_recipe` supersedes `parameter_frequencies`.
         """
 
-        x = np.array(0.654, requires_grad=True)
+        x = np.array(0.654)
         shot_vec = many_shots_shot_vector
         dev = qp.device("default.qubit", wires=2)
 
@@ -485,7 +485,7 @@ class TestParamShift:
             grad_method = "A"
             num_wires = 1
 
-        x = np.array(0.654, requires_grad=True)
+        x = np.array(0.654)
         shot_vec = many_shots_shot_vector
 
         for op in [LegacyRX, NewOp]:
@@ -522,7 +522,7 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
         dev = qp.device("default.qubit", wires=1, seed=seed)
 
         with qp.queuing.AnnotatedQueue() as q:
-            qp.StatePrep(np.array([1.0, -1.0], requires_grad=False) / np.sqrt(2), wires=0)
+            qp.StatePrep(np.array([1.0, -1.0]) / np.sqrt(2), wires=0)
             G(theta, wires=[0])
             qp.expval(qp.PauliZ(0))
 
@@ -569,7 +569,7 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
         params = np.array([theta, theta**3, np.sqrt(2) * theta])
 
         with qp.queuing.AnnotatedQueue() as q:
-            qp.StatePrep(np.array([1.0, -1.0], requires_grad=False) / np.sqrt(2), wires=0)
+            qp.StatePrep(np.array([1.0, -1.0]) / np.sqrt(2), wires=0)
             qp.Rot(*params, wires=[0])
             qp.expval(qp.PauliZ(0))
 
@@ -626,7 +626,7 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
         b = 0.123
 
         with qp.queuing.AnnotatedQueue() as q:
-            qp.StatePrep(np.array([1.0, -1.0], requires_grad=False) / np.sqrt(2), wires=0)
+            qp.StatePrep(np.array([1.0, -1.0]) / np.sqrt(2), wires=0)
             G(b, wires=[0, 1])
             qp.expval(qp.PauliX(0))
 
@@ -658,7 +658,7 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
         a, b, c = np.array([theta, theta**3, np.sqrt(2) * theta])
 
         with qp.queuing.AnnotatedQueue() as q:
-            qp.StatePrep(np.array([1.0, -1.0], requires_grad=False) / np.sqrt(2), wires=0)
+            qp.StatePrep(np.array([1.0, -1.0]) / np.sqrt(2), wires=0)
             qp.CRot(a, b, c, wires=[0, 1])
             qp.expval(qp.PauliX(0))
 
@@ -770,7 +770,6 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
                 assert np.allclose(g, grad_F1[idx1][idx2], atol=finite_diff_tol, rtol=0)
                 assert np.allclose(g, grad_F2[idx1][idx2], atol=finite_diff_tol, rtol=0)
 
-    @pytest.mark.autograd
     def test_fallback(self, mocker, broadcast):
         """Test that fallback gradient functions are correctly used"""
         spy = mocker.spy(qp.gradients, "finite_diff")
@@ -778,7 +777,7 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
         x = 0.543
         y = -0.654
 
-        params = np.array([x, y], requires_grad=True)
+        params = np.array([x, y])
 
         def cost_fn(params):
             with qp.queuing.AnnotatedQueue() as q:
@@ -827,7 +826,6 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
             # assert np.allclose(jac[0, 0, 0], -np.cos(x), atol=shot_vec_tol, rtol=0)
             # assert np.allclose(jac[1, 1, 1], -2 * np.cos(2 * y), atol=shot_vec_tol, rtol=0)
 
-    @pytest.mark.autograd
     def test_fallback_single_meas(self, mocker, broadcast):
         """Test that fallback gradient functions are correctly used for a single measurement."""
         spy = mocker.spy(qp.gradients, "finite_diff")
@@ -836,7 +834,7 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
         x = 0.543
         y = -0.654
 
-        params = np.array([x, y], requires_grad=True)
+        params = np.array([x, y])
 
         def cost_fn(params):
             with qp.queuing.AnnotatedQueue() as q:
@@ -877,7 +875,7 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
         x = 0.543
         y = -0.654
 
-        params = np.array([x, y], requires_grad=True)
+        params = np.array([x, y])
 
         def cost_fn(params):
             with qp.queuing.AnnotatedQueue() as q:
@@ -956,7 +954,6 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
             assert np.allclose(res[1][0], probs_expected[:, 0], atol=finite_diff_tol)
             assert np.allclose(res[1][1], probs_expected[:, 1], atol=finite_diff_tol)
 
-    @pytest.mark.autograd
     def test_all_fallback(self, mocker, broadcast):
         """Test that *only* the fallback logic is called if no parameters
         support the parameter-shift rule"""
@@ -2014,8 +2011,8 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
         shot_vec = many_shots_shot_vector
         dev = qp.device("default.qubit", wires=4)
 
-        par1 = qp.numpy.array(0.3)
-        par2 = qp.numpy.array(0.1)
+        par1 = np.array(0.3)
+        par2 = np.array(0.1)
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.RY(par1, wires=0)
@@ -2111,10 +2108,10 @@ class TestHamiltonianExpvalGradients:
         dev = shots_to_analytic(qp.device("default.qubit", wires=2))
 
         obs = [qp.PauliZ(0), qp.PauliZ(0) @ qp.PauliX(1), qp.PauliY(0)]
-        coeffs = qp.numpy.array([0.1, 0.2, 0.3])
+        coeffs = np.array([0.1, 0.2, 0.3])
         H = qp.Hamiltonian(coeffs, obs)
 
-        weights = qp.numpy.array([0.4, 0.5])
+        weights = np.array([0.4, 0.5])
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.RX(weights[0], wires=0)

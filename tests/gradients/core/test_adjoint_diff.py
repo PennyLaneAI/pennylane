@@ -15,12 +15,11 @@
 Tests for the ``adjoint_jacobian`` method of the :mod:`pennylane` :class:`QubitDevice` class.
 """
 
-import numpy as onp
+import numpy as np
 import pytest
 from default_qubit_legacy import DefaultQubitLegacy
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.exceptions import QuantumFunctionError
 
 
@@ -106,13 +105,13 @@ class TestAdjointJacobian:
             dev.adjoint_jacobian(tape)
 
     @pytest.mark.core
-    @pytest.mark.parametrize("theta", onp.linspace(-2 * np.pi, 2 * np.pi, 7))
+    @pytest.mark.parametrize("theta", np.linspace(-2 * np.pi, 2 * np.pi, 7))
     @pytest.mark.parametrize("G", [qp.RX, qp.RY, qp.RZ])
     def test_pauli_rotation_gradient(self, G, theta, tol, dev):
         """Tests that the automatic gradients of Pauli rotations are correct."""
 
         with qp.queuing.AnnotatedQueue() as q:
-            qp.StatePrep(onp.array([1.0, -1.0]) / np.sqrt(2), wires=0)
+            qp.StatePrep(np.array([1.0, -1.0]) / np.sqrt(2), wires=0)
             G(theta, wires=[0])
             qp.expval(qp.PauliZ(0))
 
@@ -130,14 +129,14 @@ class TestAdjointJacobian:
         assert np.allclose(calculated_val, numeric_val, atol=tol, rtol=0)
 
     @pytest.mark.core
-    @pytest.mark.parametrize("theta", onp.linspace(-2 * np.pi, 2 * np.pi, 7))
+    @pytest.mark.parametrize("theta", np.linspace(-2 * np.pi, 2 * np.pi, 7))
     def test_Rot_gradient(self, theta, tol, dev):
         """Tests that the device gradient of an arbitrary Euler-angle-parametrized gate is
         correct."""
-        params = onp.array([theta, theta**3, np.sqrt(2) * theta])
+        params = np.array([theta, theta**3, np.sqrt(2) * theta])
 
         with qp.queuing.AnnotatedQueue() as q:
-            qp.StatePrep(onp.array([1.0, -1.0]) / np.sqrt(2), wires=0)
+            qp.StatePrep(np.array([1.0, -1.0]) / np.sqrt(2), wires=0)
             qp.Rot(*params, wires=[0])
             qp.expval(qp.PauliZ(0))
 

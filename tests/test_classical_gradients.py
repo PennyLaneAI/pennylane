@@ -17,25 +17,9 @@ Sanity checks for classical automatic gradient formulas (without QNodes).
 
 import autograd
 import pytest
+from autograd import numpy as np
 
 import pennylane as qp
-from pennylane import numpy as np
-
-
-def test_grad_no_ints():
-    """Test that grad raises a `ValueError` if the trainable parameter is an int."""
-
-    x = qp.numpy.array(2)
-
-    def f(x):
-        return x**2
-
-    with pytest.raises(ValueError, match="Autograd does not support differentiation of ints."):
-        qp.grad(f)(x)
-
-    y = qp.numpy.array([2, 2])
-    with pytest.raises(ValueError, match="Autograd does not support differentiation of ints."):
-        qp.jacobian(f)(y)
 
 
 class TestGradientUnivar:
@@ -256,7 +240,7 @@ class TestGrad:
             return np.sin(x)
 
         grad_fn = qp.grad(cost, argnums=[0])
-        arr1 = np.array([0.0, 1.0, 2.0], requires_grad=True)
+        arr1 = np.array([0.0, 1.0, 2.0])
 
         with pytest.raises(TypeError, match="only applies to real scalar-output functions"):
             grad_fn(arr1)
@@ -267,8 +251,8 @@ class TestGrad:
         def cost(x):
             return np.sum(np.sin(x) * x[0] ** 3)
 
-        grad_fn = qp.grad(cost)
-        params = np.array([0.5, 1.0, 2.0], requires_grad=True)
+        grad_fn = qp.grad(cost, argnums=0)
+        params = np.array([0.5, 1.0, 2.0])
         res = grad_fn(params)
         expected = autograd.grad(cost)(params)
 
@@ -280,8 +264,8 @@ class TestGrad:
         def cost(x):
             return np.sum(np.sin(x) * x[0] ** 3)
 
-        grad_fn = qp.grad(cost)
-        params = np.array([-0.654, 1.0, 2.0], requires_grad=True)
+        grad_fn = qp.grad(cost, argnums=0)
+        params = np.array([-0.654, 1.0, 2.0])
 
         assert grad_fn.forward is None
 
@@ -292,36 +276,12 @@ class TestGrad:
         assert np.allclose(res, expected, atol=tol, rtol=0)
 
         # change the parameters
-        params2 = np.array([1.4, 1.0, 2.0], requires_grad=True)
+        params2 = np.array([1.4, 1.0, 2.0])
         grad_fn(params2)
 
         res = grad_fn.forward
         expected = cost(params2)
         assert np.allclose(res, expected, atol=tol, rtol=0)
-
-    def test_no_argnum_grad(self, mocker, tol):
-        """Test the qp.grad function for inferred argnums"""
-        cost_fn = lambda x, y: np.sin(x) * np.cos(y) + x * y**2
-
-        x = np.array(0.5, requires_grad=True)
-        y = np.array(0.2, requires_grad=True)
-
-        grad_fn = qp.grad(cost_fn)
-        spy = mocker.spy(grad_fn, "_grad_with_forward")
-
-        res = grad_fn(x, y)
-        expected = np.array([np.cos(x) * np.cos(y) + y**2, -np.sin(x) * np.sin(y) + 2 * x * y])
-        assert np.allclose(res, expected, atol=tol, rtol=0)
-        assert spy.call_args_list[0][1]["argnum"] == [0, 1]
-
-        x = np.array(0.5, requires_grad=True)
-        y = np.array(0.2, requires_grad=False)
-        spy.call_args_list = []
-
-        res = grad_fn(x, y)
-        expected = np.array([np.cos(x) * np.cos(y) + y**2])
-        assert np.allclose(res, expected, atol=tol, rtol=0)
-        assert spy.call_args_list[0][1]["argnum"] == 0
 
 
 class TestJacobian:
@@ -331,8 +291,8 @@ class TestJacobian:
         """Test the qp.jacobian function for a single argnums"""
         cost_fn = lambda x, y: np.array([np.sin(x) * np.cos(y), x * y**2])
 
-        x = np.array(0.5, requires_grad=True)
-        y = np.array(0.2, requires_grad=True)
+        x = np.array(0.5)
+        y = np.array(0.2)
 
         jac_fn = qp.jacobian(cost_fn, argnums=0)
         res = jac_fn(x, y)
@@ -343,8 +303,8 @@ class TestJacobian:
         """Test the qp.jacobian function for multiple argnumss"""
         cost_fn = lambda x, y: np.array([np.sin(x) * np.cos(y), x * y**2])
 
-        x = np.array(0.5, requires_grad=True)
-        y = np.array(0.2, requires_grad=True)
+        x = np.array(0.5)
+        y = np.array(0.2)
 
         jac_fn = qp.jacobian(cost_fn, argnums=[0, 1])
         res = jac_fn(x, y)
@@ -353,24 +313,3 @@ class TestJacobian:
             np.array([-np.sin(x) * np.sin(y), 2 * x * y]),
         )
         assert all(np.allclose(_r, _e, atol=tol, rtol=0) for _r, _e in zip(res, expected))
-
-    def test_no_argnums_jacobian(self, tol):
-        """Test the qp.jacobian function for inferred argnumss"""
-        cost_fn = lambda x, y: np.array([np.sin(x) * np.cos(y), x * y**2])
-
-        x = np.array(0.5, requires_grad=True)
-        y = np.array(0.2, requires_grad=True)
-
-        jac_fn = qp.jacobian(cost_fn)
-        res = jac_fn(x, y)
-        expected = (
-            np.array([np.cos(x) * np.cos(y), y**2]),
-            np.array([-np.sin(x) * np.sin(y), 2 * x * y]),
-        )
-        assert all(np.allclose(_r, _e, atol=tol, rtol=0) for _r, _e in zip(res, expected))
-
-        x = np.array(0.5, requires_grad=False)
-        y = np.array(0.2, requires_grad=True)
-
-        res = jac_fn(x, y)
-        assert np.allclose(res, expected[1], atol=tol, rtol=0)

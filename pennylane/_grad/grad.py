@@ -289,23 +289,11 @@ class grad:  # pylint: disable=too-many-instance-attributes
         For eager differentiation, JAX and Autograd inputs cannot be mixed in the same call.
         Ordinary NumPy arrays and Python constants can accompany either interface.
 
-        With Autograd, gradients are computed for arguments which contain
-        the property ``requires_grad=True``. Alternatively, the ``argnums`` keyword argument
-        can be specified to compute gradients for function arguments without this property,
-        such as scalars, lists, tuples, dicts, or vanilla NumPy arrays. Setting
-        ``argnums`` to the index of an argument with ``requires_grad=False`` will raise
-        a ``NonDifferentiableError``.
-
-        Using the ``cost`` function above, both trainable Autograd arguments are
-        differentiated by default:
-
-        >>> first = qp.numpy.array(2.0, requires_grad=True)
-        >>> second = qp.numpy.array(3.0, requires_grad=True)
-        >>> qp.grad(cost)(first, second)
-        (tensor(7., requires_grad=True), tensor(2., requires_grad=True))
-
-        With Autograd, the most recent forward value is available via the
-        :attr:`~.forward` property.
+        Other inputs, such as Python scalars and NumPy arrays, are differentiated with
+        Autograd. In this case, ``argnums`` must be specified, and the function must be
+        written with operations that Autograd can trace, such as ``autograd.numpy``.
+        QNodes do not support Autograd. With Autograd, the most recent forward value is
+        available via the :attr:`~.forward` property.
 
         With :func:`~.qjit`, ``method`` selects the differentiation method:
 
@@ -369,14 +357,7 @@ class grad:  # pylint: disable=too-many-instance-attributes
         # Inspect the arguments for differentiability, and
         # compute the autograd gradient function with required argnums
         # dynamically.
-        argnums = []
-
-        for idx, arg in enumerate(args):
-            trainable = getattr(arg, "requires_grad", None) or isinstance(arg, ArrayBox)
-            if trainable:
-                if arg.dtype.name[:3] == "int":
-                    raise ValueError("Autograd does not support differentiation of ints.")
-                argnums.append(idx)
+        argnums = _get_argnum(args)
 
         if len(argnums) == 1:
             argnums = argnums[0]
@@ -417,8 +398,8 @@ class grad:  # pylint: disable=too-many-instance-attributes
         if not isinstance(argnum, int) and not argnum:
             warnings.warn(
                 "Attempted to differentiate a function with no trainable parameters. "
-                "If this is unintended, please add trainable parameters via the "
-                "'requires_grad' attribute or 'argnums' keyword."
+                "If this is unintended, please specify trainable parameters via the "
+                "'argnums' keyword."
             )
             self._forward = self._func(*args, **kwargs)
             return ()
@@ -475,8 +456,7 @@ def _get_argnum(args):
     argnum = []
 
     for idx, arg in enumerate(args):
-        trainable = getattr(arg, "requires_grad", None) or isinstance(arg, ArrayBox)
-        if trainable:
+        if isinstance(arg, ArrayBox):
             if arg.dtype.name[:3] == "int":
                 raise ValueError("Autograd does not support differentiation of ints.")
             argnum.append(idx)
@@ -488,8 +468,8 @@ class jacobian:  # pylint: disable=too-few-public-methods
     """Returns the Jacobian as a callable function of vector-valued (functions of) QNodes.
     This function dispatches to JAX when passed JAX arrays.
     With JAX inputs, as within :func:`~.qjit`, the first positional argument is
-    differentiated by default, following JAX. Autograd uses the ``requires_grad``
-    attribute of ``pennylane.numpy`` arrays. Use ``argnums`` to select
+    differentiated by default, following JAX. Other inputs are differentiated with
+    Autograd, which requires ``argnums``. Use ``argnums`` to select
     positional arguments explicitly. This function also supports :func:`~.qjit`.
 
     .. note::
@@ -512,8 +492,8 @@ class jacobian:  # pylint: disable=too-few-public-methods
             with respect to. If a sequence is given, the Jacobian corresponding
             to all marked inputs and all output elements is returned. If ``None``,
             JAX inputs and :func:`~.qjit` programs differentiate the first positional
-            argument, following JAX, while ``pennylane.numpy`` arrays are differentiated
-            if their ``requires_grad`` attribute is ``True``.
+            argument, following JAX, while Autograd only differentiates arguments that are
+            already being traced by Autograd.
 
         method (str): Specifies the gradient method when used with the :func:`~.qjit`
             decorator. Outside of :func:`~.qjit`, this keyword argument
@@ -543,9 +523,9 @@ class jacobian:  # pylint: disable=too-few-public-methods
         or NumPy array arguments.
 
     For ``argnums=None``, JAX inputs and :func:`~.qjit` programs differentiate only the
-    first positional argument, as ``jax.jacobian`` does. For ``pennylane.numpy`` arrays,
-    the trainable arguments are instead inferred from their ``requires_grad`` attribute.
-    To differentiate several arguments in every case, pass their indices as ``argnums``.
+    first positional argument, as ``jax.jacobian`` does. With Autograd, only arguments that
+    are already being traced by Autograd are differentiated. To differentiate several
+    arguments in every case, pass their indices as ``argnums``.
 
     The returned function takes the same arguments as the original function.
     With JAX, its result preserves the output pytree, with a derivative for each
@@ -781,8 +761,8 @@ class jacobian:  # pylint: disable=too-few-public-methods
         if not _argnums:
             warnings.warn(
                 "Attempted to differentiate a function with no trainable parameters. "
-                "If this is unintended, please add trainable parameters via the "
-                "'requires_grad' attribute or 'argnums' keyword."
+                "If this is unintended, please specify trainable parameters via the "
+                "'argnums' keyword."
             )
         jac = tuple(
             _jacobian(_error_if_not_array(self._func), arg)(*args, **kwargs) for arg in _argnums

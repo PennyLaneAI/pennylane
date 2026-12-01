@@ -9,8 +9,7 @@ They are queuing contexts that can record and process quantum operations and mea
 In addition to being created internally by QNodes, quantum tapes can also be created,
 nested, expanded (via :meth:`~.QuantumTape.expand`), and executed manually.
 
-Finally, quantum tapes are fully compatible with autodifferentiating via Autograd, JAX, 
-and PyTorch.
+Finally, quantum tapes are fully compatible with autodifferentiating via JAX and PyTorch.
 
 .. warning::
 

@@ -21,6 +21,7 @@ Unit tests for the get_unitary_matrix transform
 from functools import partial, reduce
 from warnings import catch_warnings
 
+import numpy as np
 import pytest
 import scipy as sp
 from gate_data import CNOT, H, I
@@ -29,7 +30,6 @@ from gate_data import Roty as RY
 from gate_data import S, X, Y, Z
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.pauli import PauliSentence, PauliWord
 from pennylane.transforms import TransformError
 
@@ -676,31 +676,6 @@ class TestInterfaces:
 
         assert np.allclose(matrix, expected_matrix)
 
-    @pytest.mark.core
-    @pytest.mark.autograd
-    def test_autograd(self):
-        """Test with autograd interface"""
-
-        @partial(qp.matrix, wire_order=[0, 1, 2])
-        def circuit(theta):
-            qp.RZ(theta[0], wires=0)
-            qp.RZ(theta[1], wires=1)
-            qp.CRY(theta[2], wires=[1, 2])
-
-        # set input parameters
-        theta = np.array([0.1, 0.2, 0.3], requires_grad=True)
-        matrix = circuit(theta)
-
-        # expected matrix
-        matrix1 = np.kron(
-            qp.RZ(theta[0], wires=0).matrix(),
-            np.kron(qp.RZ(theta[1], wires=1).matrix(), I),
-        )
-        matrix2 = np.kron(I, qp.CRY(theta[2], wires=[1, 2]).matrix())
-        expected_matrix = matrix2 @ matrix1
-
-        assert np.allclose(matrix, expected_matrix)
-
     @pytest.mark.catalyst
     def test_catalyst(self):
         """Test with Catalyst interface"""
@@ -804,26 +779,6 @@ class TestDifferentiation:
         assert isinstance(matrix, torch.Tensor)
         assert np.allclose(l.detach(), 2 * np.cos(v / 2))
         assert np.allclose(dl.detach(), -np.sin(v / 2))
-
-    @pytest.mark.parametrize("v", np.linspace(0.2, 1.6, 8))
-    def test_get_unitary_matrix_autograd_differentiable(self, v):
-        def circuit(theta):
-            qp.RX(theta, wires=0)
-            qp.PauliZ(wires=0)
-            qp.CNOT(wires=[0, 1])
-
-        def loss(theta):
-            U = qp.matrix(circuit, wire_order=[0, 1])(theta)
-            return qp.math.real(qp.math.trace(U))
-
-        x = np.array(v, requires_grad=True)
-        l = loss(x)
-        dl = qp.grad(loss)(x)
-        matrix = qp.matrix(circuit, wire_order=[0, 1])(x)
-
-        assert isinstance(matrix, qp.numpy.tensor)
-        assert np.allclose(l, 2 * np.cos(v / 2))
-        assert np.allclose(dl, -np.sin(v / 2))
 
 
 class TestMeasurements:

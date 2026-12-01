@@ -13,11 +13,10 @@
 # limitations under the License.
 """Unit tests for differentiable matrix-vector expectation values."""
 
-import numpy as onp
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as np
 
 pytestmark = pytest.mark.all_interfaces
 
@@ -47,7 +46,6 @@ class TestExpectationValueMath:
 
     array_funcs = [
         lambda x: x,
-        onp.array,
         np.array,
         jnp.array,
         torch.tensor,

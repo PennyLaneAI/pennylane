@@ -143,7 +143,7 @@ class TestDecomposition:
         for indices, angle in diags + givens[::-1]:
             g_op = qp.PhaseShift if len(indices) == 1 else qp.SingleExcitation
             gate_ops.append(g_op)
-            gate_angles.append(qp.numpy.array(angle))
+            gate_angles.append(np.array(angle))
             gate_wires.append(list(indices))
 
         op = qp.BasisRotation(wires=range(num_wires), unitary_matrix=unitary_matrix)
@@ -168,7 +168,7 @@ class TestDecomposition:
             # The PhaseShift(pi) of a negative determinant is applied as PauliZ.
             g_op = qp.PauliZ if len(indices) == 1 else qp.SingleExcitation
             gate_ops.append(g_op)
-            gate_angles.append(qp.numpy.array(angle))
+            gate_angles.append(np.array(angle))
             gate_wires.append(list(indices))
 
         op = qp.BasisRotation(wires=range(num_wires), unitary_matrix=ortho_matrix)

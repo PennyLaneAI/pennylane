@@ -18,10 +18,10 @@ Tests for the SemiAdder template.
 from collections import Counter
 from functools import partial
 
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.core.operator import abstractify
 from pennylane.ops import CNOT, adjoint
 from pennylane.templates.subroutines.arithmetic.semi_adder import (

@@ -15,10 +15,10 @@
 
 from functools import partial
 
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as pnp
 from pennylane.core.shots import Shots
 from pennylane.resource import CircuitSpecs, PBCSpecsResources, SpecsResources
 from pennylane.typing import Float, Wire
@@ -165,7 +165,7 @@ class TestDeviceLevelSpecs:
         """Test a complex case of qp.specs() against PennyLane"""
 
         dev = qp.device("lightning.qubit", wires=4)
-        U = 1 / pnp.sqrt(2) * pnp.array([[1, 1], [1, -1]], dtype=pnp.complex128)
+        U = 1 / np.sqrt(2) * np.array([[1, 1], [1, -1]], dtype=np.complex128)
 
         @qp.qjit
         @qp.qnode(dev)
@@ -215,8 +215,8 @@ class TestDeviceLevelSpecs:
         @qp.qnode(dev)
         def circuit():
             qp.PauliRot(0.42, pauli_word="Y", wires=0)  # arbitrary angle
-            qp.PauliRot(pnp.pi / 2, pauli_word="YZ", wires=[0, 1])  # pi/2 angle
-            qp.PauliRot(2 * pnp.pi, pauli_word="X", wires=0)  # identity
+            qp.PauliRot(np.pi / 2, pauli_word="YZ", wires=[0, 1])  # pi/2 angle
+            qp.PauliRot(2 * np.pi, pauli_word="X", wires=0)  # identity
             qp.pauli_measure("X", wires=0)
             return qp.probs()
 

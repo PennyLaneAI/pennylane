@@ -124,21 +124,6 @@ class TestDotSum:
         ):
             qp.dot([], [])
 
-    @pytest.mark.core
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("dtype", (float, complex))
-    def test_dot_autograd(self, dtype):
-        """Test the dot function with the autograd interface."""
-        c = qp.numpy.array([1.0, 2.0, 3.0], dtype=dtype)
-        o = [qp.PauliX(0), qp.PauliY(1), qp.PauliZ(2)]
-        op_sum = qp.dot(c, o)
-        op_sum_2 = Sum(
-            qp.PauliX(0),
-            SProd(qp.numpy.array(2.0, dtype=dtype), qp.PauliY(1)),
-            SProd(qp.numpy.array(3.0, dtype=dtype), qp.PauliZ(2)),
-        )
-        qp.assert_equal(op_sum, op_sum_2)
-
     @pytest.mark.torch
     @pytest.mark.parametrize("dtype", ("float64", "complex128"))
     def test_dot_torch(self, dtype):
@@ -317,23 +302,6 @@ class TestDotPauliSentence:
         h = qp.Hamiltonian(coeffs0, ops0)
         h.simplify()
         qp.assert_equal(h_ps, h)
-
-    @pytest.mark.core
-    @pytest.mark.autograd
-    def test_dot_autograd(self):
-        """Test the dot function with the autograd interface."""
-        c = qp.numpy.array([1.0, 2.0, 3.0])
-        o = [qp.PauliX(0), qp.PauliY(1), qp.PauliZ(2)]
-        ps = qp.dot(c, o, pauli=True)
-
-        ps_2 = qp.pauli.PauliSentence(
-            {
-                qp.pauli.PauliWord({0: "X"}): 1.0,
-                qp.pauli.PauliWord({1: "Y"}): 2.0,
-                qp.pauli.PauliWord({2: "Z"}): 3.0,
-            }
-        )
-        assert ps == ps_2
 
     @pytest.mark.torch
     def test_dot_torch(self):

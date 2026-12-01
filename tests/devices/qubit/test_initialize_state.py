@@ -13,11 +13,11 @@
 # limitations under the License.
 """Unit tests for create_initial_state in devices/qubit."""
 
+import numpy as np
 import pytest
 import scipy as sp
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.core.operator import StatePrepBase
 from pennylane.devices.qubit import create_initial_state
 

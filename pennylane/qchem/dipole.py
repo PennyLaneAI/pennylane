@@ -224,13 +224,6 @@ def fermionic_dipole(mol, cutoff=1.0e-18, core=None, active=None):
             f = fermionic_observable(constants[i], integrals[i], cutoff=cutoff)
             d_ferm.append(FermiSentence({FermiWord({}): nd[i][0]}) - f)
 
-        parameters = [mol.coordinates, *mol.alpha, *mol.coeff]
-        if not args and not any(qp.math.requires_grad(parameter) for parameter in parameters):
-            for component in d_ferm:
-                for word, coefficient in component.items():
-                    if qp.math.get_interface(coefficient) == "autograd":
-                        component[word] = qp.math.toarray(coefficient)
-
         return d_ferm
 
     return _fermionic_dipole
@@ -453,10 +446,10 @@ def molecular_dipole(  # pylint: disable=too-many-arguments
     coordinates = molecule.coordinates
 
     if qp.math.shape(coordinates)[0] == len(symbols) * 3:
-        geometry_dhf = qp.numpy.array(coordinates.reshape(len(symbols), 3))
+        geometry_dhf = qp.math.reshape(coordinates, (len(symbols), 3))
         geometry_hf = coordinates
     elif len(coordinates) == len(symbols):
-        geometry_dhf = qp.numpy.array(coordinates)
+        geometry_dhf = coordinates
         geometry_hf = coordinates.flatten()
     else:
         raise ValueError(
@@ -474,8 +467,6 @@ def molecular_dipole(  # pylint: disable=too-many-arguments
 
     if method == "dhf":
 
-        if args is None and isinstance(geometry_dhf, qp.numpy.tensor):
-            geometry_dhf.requires_grad = False
         mol = qp.qchem.Molecule(
             symbols,
             geometry_dhf,

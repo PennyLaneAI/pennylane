@@ -19,7 +19,6 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-import autograd
 import jax.tree_util as jax_tree_util
 
 Leaves = Any
@@ -301,20 +300,3 @@ def _unflatten(new_data, structure):
         return next(new_data)
     children = tuple(_unflatten(new_data, s) for s in structure.children)
     return unflatten_registrations[structure.type_](children, structure.metadata)
-
-
-register_pytree(
-    autograd.builtins.list,
-    lambda obj: (list(obj), ()),
-    lambda data, _: autograd.builtins.list(data),
-)
-register_pytree(
-    autograd.builtins.tuple,
-    lambda obj: (list(obj), ()),
-    lambda data, _: autograd.builtins.tuple(data),
-)
-register_pytree(
-    autograd.builtins.SequenceBox,
-    lambda obj: (list(obj), ()),
-    lambda data, _: autograd.builtins.SequenceBox(data),
-)

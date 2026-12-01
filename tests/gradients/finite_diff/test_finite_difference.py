@@ -17,12 +17,11 @@ Tests for the gradients.finite_difference module.
 
 import jax
 import jax.numpy as jnp
-import numpy
+import numpy as np
 import pytest
 from default_qubit_legacy import DefaultQubitLegacy
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.exceptions import QuantumFunctionError
 from pennylane.gradients import finite_diff, finite_diff_coeffs
 
@@ -148,7 +147,7 @@ class TestFiniteDiff:
     def test_non_differentiable_error(self):
         """Test error raised if attempting to differentiate with
         respect to a non-differentiable argument"""
-        psi = np.array([1, 0, 1, 0], requires_grad=False) / np.sqrt(2)
+        psi = np.array([1, 0, 1, 0]) / np.sqrt(2)
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.StatePrep(psi, wires=[0, 1])
@@ -172,10 +171,10 @@ class TestFiniteDiff:
         res = fn(dev.execute(tapes))
         assert isinstance(res, tuple)
 
-        assert isinstance(res[0], numpy.ndarray)
+        assert isinstance(res[0], np.ndarray)
         assert res[0].shape == (4,)
 
-        assert isinstance(res[1], numpy.ndarray)
+        assert isinstance(res[1], np.ndarray)
         assert res[1].shape == (4,)
 
     def test_independent_parameter(self, mocker):
@@ -196,8 +195,8 @@ class TestFiniteDiff:
         assert isinstance(res, tuple)
         assert len(res) == 2
 
-        assert isinstance(res[0], numpy.ndarray)
-        assert isinstance(res[1], numpy.ndarray)
+        assert isinstance(res[0], np.ndarray)
+        assert isinstance(res[1], np.ndarray)
 
         assert len(spy.call_args_list) == 1
 
@@ -223,7 +222,7 @@ class TestFiniteDiff:
         res = post_processing(qp.execute(g_tapes, dev, None))
 
         assert g_tapes == []
-        assert isinstance(res, numpy.ndarray)
+        assert isinstance(res, np.ndarray)
         assert res.shape == (0,)
 
     def test_no_trainable_params_multiple_return_tape(self):
@@ -581,10 +580,10 @@ class TestFiniteDiffIntegration:
         assert isinstance(res, tuple)
         assert len(res) == 2
 
-        assert isinstance(res[0], numpy.ndarray)
+        assert isinstance(res[0], np.ndarray)
         assert res[0].shape == ()
 
-        assert isinstance(res[1], numpy.ndarray)
+        assert isinstance(res[1], np.ndarray)
         assert res[1].shape == ()
 
         expected = np.array([[-np.sin(y) * np.sin(x), np.cos(y) * np.cos(x)]])
@@ -618,10 +617,10 @@ class TestFiniteDiffIntegration:
         assert isinstance(res, tuple)
         assert len(res) == 2
 
-        assert isinstance(res[0], numpy.ndarray)
+        assert isinstance(res[0], np.ndarray)
         assert res[0].shape == ()
 
-        assert isinstance(res[1], numpy.ndarray)
+        assert isinstance(res[1], np.ndarray)
         assert res[1].shape == ()
 
         expected = np.array([[-np.sin(y) * np.sin(x), np.cos(y) * np.cos(x)]])
@@ -655,10 +654,10 @@ class TestFiniteDiffIntegration:
         assert isinstance(res, tuple)
         assert len(res) == 2
 
-        assert isinstance(res[0], numpy.ndarray)
+        assert isinstance(res[0], np.ndarray)
         assert res[0].shape == ()
 
-        assert isinstance(res[1], numpy.ndarray)
+        assert isinstance(res[1], np.ndarray)
         assert res[1].shape == ()
 
         expected = [0, np.cos(y) * np.cos(x)]
@@ -725,14 +724,14 @@ class TestFiniteDiffIntegration:
         assert isinstance(res[0], tuple)
         assert len(res[0]) == 2
         assert np.allclose(res[0], [-np.sin(x), 0], atol=tol, rtol=0)
-        assert isinstance(res[0][0], numpy.ndarray)
-        assert isinstance(res[0][1], numpy.ndarray)
+        assert isinstance(res[0][0], np.ndarray)
+        assert isinstance(res[0][1], np.ndarray)
 
         assert isinstance(res[1], tuple)
         assert len(res[1]) == 2
         assert np.allclose(res[1], [0, np.cos(y)], atol=tol, rtol=0)
-        assert isinstance(res[1][0], numpy.ndarray)
-        assert isinstance(res[1][1], numpy.ndarray)
+        assert isinstance(res[1][0], np.ndarray)
+        assert isinstance(res[1][1], np.ndarray)
 
     def test_var_expectation_values(self, approx_order, strategy, validate, tol):
         """Tests correct output shape and evaluation for a tape
@@ -760,14 +759,14 @@ class TestFiniteDiffIntegration:
         assert isinstance(res[0], tuple)
         assert len(res[0]) == 2
         assert np.allclose(res[0], [-np.sin(x), 0], atol=tol, rtol=0)
-        assert isinstance(res[0][0], numpy.ndarray)
-        assert isinstance(res[0][1], numpy.ndarray)
+        assert isinstance(res[0][0], np.ndarray)
+        assert isinstance(res[0][1], np.ndarray)
 
         assert isinstance(res[1], tuple)
         assert len(res[1]) == 2
         assert np.allclose(res[1], [0, -2 * np.cos(y) * np.sin(y)], atol=tol, rtol=0)
-        assert isinstance(res[1][0], numpy.ndarray)
-        assert isinstance(res[1][1], numpy.ndarray)
+        assert isinstance(res[1][0], np.ndarray)
+        assert isinstance(res[1][1], np.ndarray)
 
     def test_prob_expectation_values(self, approx_order, strategy, validate, tol):
         """Tests correct output shape and evaluation for a tape
@@ -795,9 +794,9 @@ class TestFiniteDiffIntegration:
         assert isinstance(res[0], tuple)
         assert len(res[0]) == 2
         assert np.allclose(res[0][0], -np.sin(x), atol=tol, rtol=0)
-        assert isinstance(res[0][0], numpy.ndarray)
+        assert isinstance(res[0][0], np.ndarray)
         assert np.allclose(res[0][1], 0, atol=tol, rtol=0)
-        assert isinstance(res[0][1], numpy.ndarray)
+        assert isinstance(res[0][1], np.ndarray)
 
         assert isinstance(res[1], tuple)
         assert len(res[1]) == 2
@@ -812,7 +811,7 @@ class TestFiniteDiffIntegration:
             atol=tol,
             rtol=0,
         )
-        assert isinstance(res[1][0], numpy.ndarray)
+        assert isinstance(res[1][0], np.ndarray)
         assert np.allclose(
             res[1][1],
             [
@@ -824,7 +823,7 @@ class TestFiniteDiffIntegration:
             atol=tol,
             rtol=0,
         )
-        assert isinstance(res[1][1], numpy.ndarray)
+        assert isinstance(res[1][1], np.ndarray)
 
 
 @pytest.mark.parametrize("approx_order", [2])

@@ -21,7 +21,6 @@ import numpy as np
 import pytest
 
 import pennylane as qp
-import pennylane.numpy as qnp
 from pennylane import X, Y, Z, math
 from pennylane.core.operator import Operator
 from pennylane.exceptions import MatrixUndefinedError
@@ -474,13 +473,13 @@ class TestMatrix:
         """Test that observable objects can also be summed with correct matrix representation."""
         wires = [0, 1]
         sum_op = Sum(
-            qp.Hermitian(qnp.array([[0.0, 1.0], [1.0, 0.0]]), wires=0),
-            qp.Projector(state=qnp.array([0, 1]), wires=wires),
+            qp.Hermitian(np.array([[0.0, 1.0], [1.0, 0.0]]), wires=0),
+            qp.Projector(state=np.array([0, 1]), wires=wires),
         )
         mat = sum_op.matrix()
 
-        her_mat = qnp.kron(qnp.array([[0.0, 1.0], [1.0, 0.0]]), qnp.eye(2))
-        proj_mat = qnp.array(
+        her_mat = np.kron(np.array([[0.0, 1.0], [1.0, 0.0]]), np.eye(2))
+        proj_mat = np.array(
             [[0.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0]]
         )
 
@@ -489,13 +488,13 @@ class TestMatrix:
 
     def test_sum_qubit_unitary(self):
         """Test that an arbitrary QubitUnitary can be summed with correct matrix representation."""
-        U = 1 / qnp.sqrt(2) * qnp.array([[1, 1], [1, -1]])  # Hadamard
+        U = 1 / np.sqrt(2) * np.array([[1, 1], [1, -1]])  # Hadamard
         U_op = qp.QubitUnitary(U, wires=0)
 
         sum_op = Sum(U_op, qp.Identity(wires=1))
         mat = sum_op.matrix()
 
-        true_mat = qnp.kron(U, qnp.eye(2)) + qnp.eye(4)
+        true_mat = np.kron(U, np.eye(2)) + np.eye(4)
         assert np.allclose(mat, true_mat)
 
     def test_sum_hamiltonian(self):
@@ -525,9 +524,9 @@ class TestMatrix:
         mat = sum_op.matrix()
 
         true_mat = (
-            jnp.kron(gd.Rot3(rot_params[0], rot_params[1], rot_params[2]), qnp.eye(2))
-            + jnp.kron(qnp.eye(2), gd.Rotx(theta))
-            + qnp.eye(4)
+            jnp.kron(gd.Rot3(rot_params[0], rot_params[1], rot_params[2]), np.eye(2))
+            + jnp.kron(np.eye(2), gd.Rotx(theta))
+            + np.eye(4)
         )
         true_mat = jnp.array(true_mat)
 
@@ -549,9 +548,9 @@ class TestMatrix:
         mat = sum_op.matrix()
 
         true_mat = (
-            qnp.kron(gd.Rot3(rot_params[0], rot_params[1], rot_params[2]), qnp.eye(2))
-            + qnp.kron(qnp.eye(2), gd.Rotx(theta))
-            + qnp.eye(4)
+            np.kron(gd.Rot3(rot_params[0], rot_params[1], rot_params[2]), np.eye(2))
+            + np.kron(np.eye(2), gd.Rotx(theta))
+            + np.eye(4)
         )
         true_mat = torch.tensor(true_mat)
 
@@ -657,7 +656,7 @@ class TestProperties:
         eig_vecs = eig_decomp["eigvec"]
         eig_vals = eig_decomp["eigval"]
 
-        true_eigvecs = qnp.tensor(
+        true_eigvecs = np.array(
             [
                 [0.0, 0.0, 1.0, 0.0],
                 [0.0, 0.0, 0.0, 1.0],
@@ -666,7 +665,7 @@ class TestProperties:
             ]
         )
 
-        true_eigvals = qnp.tensor([0.0, 0.0, 2.0, 2.0])
+        true_eigvals = np.array([0.0, 0.0, 2.0, 2.0])
 
         assert np.allclose(eig_vals, true_eigvals)
         assert np.allclose(eig_vecs, true_eigvecs)
@@ -1151,8 +1150,8 @@ class TestIntegration:
             return qp.expval(sum_op)
 
         exp_val = my_circ()
-        true_exp_val = qnp.array(1 / qnp.sqrt(2))
-        assert qnp.allclose(exp_val, true_exp_val)
+        true_exp_val = np.array(1 / np.sqrt(2))
+        assert np.allclose(exp_val, true_exp_val)
 
     def test_measurement_process_var(self):
         """Test Sum class instance in var measurement process."""
@@ -1165,8 +1164,8 @@ class TestIntegration:
             return qp.var(sum_op)
 
         var = my_circ()
-        true_var = qnp.array(3 / 2)
-        assert qnp.allclose(var, true_var)
+        true_var = np.array(3 / 2)
+        assert np.allclose(var, true_var)
 
     def test_measurement_process_probs(self):
         """Test Sum class instance in probs measurement process raises error."""
@@ -1198,7 +1197,7 @@ class TestIntegration:
         results = my_circ()
 
         assert len(results) == 20
-        assert np.allclose(results, qnp.tensor([2.0] * 20, requires_grad=True))
+        assert np.allclose(results, np.array([2.0] * 20))
 
     def test_measurement_process_count(self):
         """Test Sum class instance in counts measurement process."""
@@ -1235,17 +1234,23 @@ class TestIntegration:
         weights = jnp.array([0.1, 0.2, 0.3])
         grad = qp.grad(circuit)(weights)
 
-        true_grad = qnp.array([-0.09347337, -0.18884787, -0.28818254])
-        assert qnp.allclose(grad, true_grad)
+        true_grad = np.array([-0.09347337, -0.18884787, -0.28818254])
+        assert np.allclose(grad, true_grad)
 
+    @pytest.mark.torch
     def test_params_can_be_considered_trainable(self):
         """Tests that the parameters of a Sum are considered trainable."""
+        import torch
+
         dev = qp.device("default.qubit", wires=2)
 
         @qp.qnode(dev, interface=None)
         def circuit():
             return qp.expval(
-                Sum(qp.s_prod(1.1, qp.PauliX(0)), qp.s_prod(qnp.array(2.2), qp.PauliY(1)))
+                Sum(
+                    qp.s_prod(1.1, qp.PauliX(0)),
+                    qp.s_prod(torch.tensor(2.2, requires_grad=True), qp.PauliY(1)),
+                )
             )
 
         tape = qp.workflow.construct_tape(circuit)()
@@ -1447,8 +1452,8 @@ class TestSupportsBroadcasting:
 
     def test_matrix_all_batched(self):
         """Test that Sum matrix has batching support when all operands are batched."""
-        x = qp.numpy.array([0.1, 0.2, 0.3])
-        y = qp.numpy.array([0.4, 0.5, 0.6])
+        x = np.array([0.1, 0.2, 0.3])
+        y = np.array([0.4, 0.5, 0.6])
         op = Sum(qp.RX(x, wires=0), qp.RY(y, wires=2), qp.PauliZ(1))
         mat = op.matrix()
         sum_list = [Sum(qp.RX(i, wires=0), qp.RY(j, wires=2), qp.PauliZ(1)) for i, j in zip(x, y)]
@@ -1458,9 +1463,9 @@ class TestSupportsBroadcasting:
 
     def test_matrix_not_all_batched(self):
         """Test that Sum matrix has batching support when all operands are not batched."""
-        x = qp.numpy.array([0.1, 0.2, 0.3])
+        x = np.array([0.1, 0.2, 0.3])
         y = 0.5
-        z = qp.numpy.array([0.4, 0.5, 0.6])
+        z = np.array([0.4, 0.5, 0.6])
         op = Sum(qp.RX(x, wires=0), qp.RY(y, wires=2), qp.RZ(z, wires=1))
         mat = op.matrix()
         batched_y = [y for _ in x]

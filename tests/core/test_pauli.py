@@ -19,11 +19,11 @@
 import pickle
 from copy import copy, deepcopy
 
+import numpy as np
 import pytest
 from scipy import sparse
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.core.pauli import PauliSentence, PauliWord
 from pennylane.exceptions import PennyLaneDeprecationWarning
 
@@ -1477,15 +1477,6 @@ class TestPauliArithmeticWithADInterfaces:
         res = PauliSentence(dict(zip(words, tensor)))
         assert all(isinstance(val, torch.Tensor) for val in res.values())
 
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("scalar", [0.0, 0.5, 1, 1j, 0.5j + 1.0])
-    def test_autograd_initialization(self, scalar):
-        """Test initializing PauliSentence from autograd array"""
-
-        tensor = scalar * np.ones(4)
-        res = PauliSentence(dict(zip(words, tensor)))
-        assert all(isinstance(val, np.ndarray) for val in res.values())
-
     @pytest.mark.jax
     @pytest.mark.parametrize("scalar", [0.0, 0.5, 1, 1j, 0.5j + 1.0])
     def test_jax_initialization(self, scalar):
@@ -1515,25 +1506,6 @@ class TestPauliArithmeticWithADInterfaces:
         assert all(isinstance(val, torch.Tensor) for val in res1.values())
         assert all(isinstance(val, torch.Tensor) for val in res2.values())
         assert all(isinstance(val, torch.Tensor) for val in res3.values())
-
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("ps", sentences)
-    @pytest.mark.parametrize("scalar", [0.5, 1, 1j, 0.5j + 1.0])
-    def test_autograd_scalar_multiplication(self, ps, scalar):
-        """Test that multiplying with an autograd array works and results in the correct types"""
-
-        res1 = np.array(scalar) * ps
-        res2 = ps * np.array(scalar)
-        res3 = ps / np.array(scalar)
-        assert isinstance(res1, PauliSentence)
-        assert isinstance(res2, PauliSentence)
-        assert isinstance(res3, PauliSentence)
-        assert list(res1.values()) == [scalar * coeff for coeff in ps.values()]
-        assert list(res2.values()) == [scalar * coeff for coeff in ps.values()]
-        assert list(res3.values()) == [coeff / scalar for coeff in ps.values()]
-        assert all(isinstance(val, np.ndarray) for val in res1.values())
-        assert all(isinstance(val, np.ndarray) for val in res2.values())
-        assert all(isinstance(val, np.ndarray) for val in res3.values())
 
     @pytest.mark.jax
     @pytest.mark.parametrize("ps", sentences)

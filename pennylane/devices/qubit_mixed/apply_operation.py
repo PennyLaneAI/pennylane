@@ -345,7 +345,7 @@ def _apply_operation_default(op, state, is_state_batched, debugger, **_):
 
     # Add another layer of condition to rule out batched op (not channel) for tensordot calling
     if (op.batch_size is None) and (
-        (num_op_wires > 2 and interface in {"autograd", "numpy"}) or num_op_wires > 7
+        (num_op_wires > 2 and interface == "numpy") or num_op_wires > 7
     ):
         return apply_operation_tensordot(op, state, is_state_batched, debugger, **_)
     return apply_operation_einsum(op, state, is_state_batched, debugger, **_)

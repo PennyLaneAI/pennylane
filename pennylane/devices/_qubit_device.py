@@ -31,7 +31,6 @@ import jax
 import numpy as np
 
 from pennylane import math
-from pennylane import numpy as pnp
 from pennylane.core.measurements import (
     MeasurementProcess,
     MeasurementTransform,
@@ -383,7 +382,7 @@ class QubitDevice(Device):  # pylint: disable=too-many-public-methods
                     tuple(self._asarray(r_.T[idx]) for r_ in r) for idx in range(shot_tuple.copies)
                 ]
 
-            if isinstance(r, pnp.ndarray):
+            if isinstance(r, np.ndarray):
                 if shot_tuple.copies > 1:
                     results.extend([self._asarray(r_) for r_ in math.unstack(r.T)])
                 else:
@@ -1442,7 +1441,7 @@ class QubitDevice(Device):  # pylint: disable=too-many-public-methods
 
         **Example**
 
-            >>> from pennylane import numpy as np
+            >>> import numpy as np
             >>> num_wires = 2
             >>> dev = qp.device("default.mixed", wires=num_wires)
             >>> mp = qp.counts()

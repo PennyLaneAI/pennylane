@@ -512,7 +512,7 @@ class TestJacobian:
         assert jac_eqn.params["jaxpr"].eqns[0].primitive == jacobian_prim
 
         # broken by jax 0.5.3
-        # hyperdiag = qp.numpy.zeros((4, 4, 4))
+        # hyperdiag = jnp.zeros((4, 4, 4))
         # for i in range(4):
         #    hyperdiag[i, i, i] = 1
         # expected_2 = (

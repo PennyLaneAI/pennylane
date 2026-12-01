@@ -28,8 +28,8 @@ Here's a quick primer on PennyLane plugins:
 
 .. important::
 
-    In your plugin module, **standard NumPy** (*not* the wrapped Autograd version of NumPy, ``pennylane.numpy``)
-    should be imported in all places (i.e., ``import numpy as np``).
+    In your plugin module, **standard NumPy** should be imported in all places
+    (i.e., ``import numpy as np``).
 
 
 Creating your device

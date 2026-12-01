@@ -24,7 +24,6 @@ import numpy as np
 import pytest
 
 import pennylane as qp
-import pennylane.numpy as qnp
 from pennylane.core.operator import abstractify
 from pennylane.core.operator.base import Operator, Operator1
 from pennylane.exceptions import DeviceError
@@ -328,7 +327,7 @@ class TestInitialization:
 
     def test_batch_size(self):
         """Test that batch size returns the batch size of a base operation if it is batched."""
-        x = qp.numpy.array([1.0, 2.0, 3.0])
+        x = np.array([1.0, 2.0, 3.0])
         change_op_basis_op = ChangeOpBasis(qp.PauliX(0), qp.RX(x, wires=0))
         assert change_op_basis_op.batch_size == 3
 
@@ -453,6 +452,7 @@ class TestIntegration:
         ):
             my_circ()
 
+    @pytest.mark.torch
     def test_params_can_be_considered_trainable(self):
         """Tests that the parameters of a ChangeOpBasis are considered trainable."""
         dev = qp.device("default.qubit", wires=2)
@@ -462,8 +462,10 @@ class TestIntegration:
             qp.RX(x, 0)
             return qp.expval(qp.change_op_basis(qp.Hermitian(U, 0), qp.PauliX(1)))
 
-        x = qnp.array(0.1, requires_grad=False)
-        U = qnp.array([[1.0, 0.0], [0.0, -1.0]], requires_grad=True)
+        import torch
+
+        x = torch.tensor(0.1, requires_grad=False)
+        U = torch.tensor([[1.0, 0.0], [0.0, -1.0]], requires_grad=True)
 
         tape = qp.workflow.construct_tape(circuit)(x, U)
         assert tape.trainable_params == [1, 2]

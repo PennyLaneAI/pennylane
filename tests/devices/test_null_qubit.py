@@ -251,24 +251,6 @@ class TestBasicCircuit:
         assert qp.math.shape(dq_res) == qp.math.shape(result)
         assert qp.math.allequal(result, 0)
 
-    @pytest.mark.core
-    @pytest.mark.autograd
-    def test_autograd_results_and_backprop(self):
-        """Tests execution and gradients with autograd"""
-        phi = qp.numpy.array(-0.52)
-
-        dev = NullQubit()
-
-        def f(x):
-            qs = qp.tape.QuantumScript(
-                [qp.RX(x, wires=0)], [qp.expval(qp.PauliY(0)), qp.expval(qp.PauliZ(0))]
-            )
-            return qp.numpy.array(dev.execute(qs))
-
-        expected = np.zeros(2)
-        assert np.array_equal(f(phi), expected)
-        assert np.array_equal(qp.jacobian(f)(phi), expected)
-
     @pytest.mark.jax
     @pytest.mark.parametrize("use_jit", (True, False))
     def test_jax_results_and_backprop(self, use_jit):

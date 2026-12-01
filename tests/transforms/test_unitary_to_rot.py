@@ -17,13 +17,13 @@ Tests for the QubitUnitary decomposition transforms.
 
 from itertools import product
 
+import numpy as np
 import pytest
 from gate_data import H, I, S, T, X, Z
 from scipy.stats import unitary_group
 from test_optimization.utils import check_matrix_equivalence
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.decomposition_rules import one_qubit_decomposition, two_qubit_decomposition
 from pennylane.ops.qubit.matrix_ops import QubitUnitary
 from pennylane.transforms import unitary_to_rot
@@ -147,7 +147,7 @@ class TestDecomposeSingleQubitUnitaryTransform:
 
     @pytest.mark.parametrize("U,expected_gates,expected_params", single_qubit_decompositions)
     def test_unitary_to_rot(self, U, expected_gates, expected_params):
-        """Test that the transform works in the autograd interface."""
+        """Test that the transform works with NumPy inputs."""
         transformed_qfunc = unitary_to_rot(qfunc)
 
         ops = qp.tape.make_qscript(transformed_qfunc)(U).operations

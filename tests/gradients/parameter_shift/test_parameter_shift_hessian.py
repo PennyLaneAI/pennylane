@@ -19,11 +19,10 @@ from itertools import product
 
 import jax
 import jax.numpy as jnp
-import numpy
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.exceptions import QuantumFunctionError
 from pennylane.gradients.parameter_shift_hessian import (
     _collect_recipes,
@@ -282,7 +281,7 @@ class TestParameterShiftHessian:
         and single expectation value output"""
         dev = qp.device("default.qubit", wires=2)
 
-        x = numpy.array(0.1)
+        x = np.array(0.1)
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.RY(x, wires=0)
@@ -304,7 +303,7 @@ class TestParameterShiftHessian:
         and single probability output"""
         dev = qp.device("default.qubit", wires=2)
 
-        x = numpy.array(0.1)
+        x = np.array(0.1)
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.RY(x, wires=0)
@@ -312,7 +311,7 @@ class TestParameterShiftHessian:
             qp.probs(wires=[0, 1])
 
         tape = qp.tape.QuantumScript.from_queue(q)
-        expected = 0.5 * np.cos(x) * numpy.array([-1, 0, 0, 1])
+        expected = 0.5 * np.cos(x) * np.array([-1, 0, 0, 1])
 
         tapes, fn = qp.gradients.param_shift_hessian(tape)
         hessian = fn(qp.execute(tapes, dev, interface=None, diff_method=None))
@@ -326,7 +325,7 @@ class TestParameterShiftHessian:
         and multiple expval outputs"""
         dev = qp.device("default.qubit", wires=2)
 
-        x = numpy.array(0.1)
+        x = np.array(0.1)
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.RY(x, wires=0)
@@ -353,7 +352,7 @@ class TestParameterShiftHessian:
         and both expval and probability outputs"""
         dev = qp.device("default.qubit", wires=2)
 
-        x = numpy.array(0.1)
+        x = np.array(0.1)
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.RY(x, wires=0)
@@ -362,7 +361,7 @@ class TestParameterShiftHessian:
             qp.probs(wires=[0, 1])
 
         tape = qp.tape.QuantumScript.from_queue(q)
-        expected = (-np.cos(x), 0.5 * np.cos(x) * numpy.array([-1, 0, 0, 1]))
+        expected = (-np.cos(x), 0.5 * np.cos(x) * np.array([-1, 0, 0, 1]))
 
         tapes, fn = qp.gradients.param_shift_hessian(tape)
         hessian = fn(qp.execute(tapes, dev, interface=None, diff_method=None))
@@ -380,7 +379,7 @@ class TestParameterShiftHessian:
         and multiple probability outputs"""
         dev = qp.device("default.qubit", wires=2)
 
-        x = numpy.array(0.1)
+        x = np.array(0.1)
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.RY(x, wires=0)
@@ -390,8 +389,8 @@ class TestParameterShiftHessian:
 
         tape = qp.tape.QuantumScript.from_queue(q)
         expected = (
-            0.5 * np.cos(x) * numpy.array([-1, 1]),
-            0.5 * np.cos(x) * numpy.array([-1, 0, 0, 1]),
+            0.5 * np.cos(x) * np.array([-1, 1]),
+            0.5 * np.cos(x) * np.array([-1, 0, 0, 1]),
         )
 
         tapes, fn = qp.gradients.param_shift_hessian(tape)
@@ -410,7 +409,7 @@ class TestParameterShiftHessian:
         and single expectation value output"""
         dev = qp.device("default.qubit", wires=2)
 
-        x = numpy.array([0.1, 0.4])
+        x = np.array([0.1, 0.4])
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.RY(x[0], wires=0)
@@ -439,7 +438,7 @@ class TestParameterShiftHessian:
         and single probability output"""
         dev = qp.device("default.qubit", wires=2)
 
-        x = numpy.array([0.1, 0.4])
+        x = np.array([0.1, 0.4])
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.RY(x[0], wires=0)
@@ -456,12 +455,12 @@ class TestParameterShiftHessian:
         ]
         expected = (
             (
-                0.5 * np.cos(x[0]) * numpy.array([-a[2], -a[3], a[3], a[2]]),
-                0.25 * np.sin(x[0]) * np.sin(x[1]) * numpy.array([1, -1, 1, -1]),
+                0.5 * np.cos(x[0]) * np.array([-a[2], -a[3], a[3], a[2]]),
+                0.25 * np.sin(x[0]) * np.sin(x[1]) * np.array([1, -1, 1, -1]),
             ),
             (
-                0.25 * np.sin(x[0]) * np.sin(x[1]) * numpy.array([1, -1, 1, -1]),
-                0.5 * np.cos(x[1]) * numpy.array([-a[0], a[0], a[1], -a[1]]),
+                0.25 * np.sin(x[0]) * np.sin(x[1]) * np.array([1, -1, 1, -1]),
+                0.5 * np.cos(x[1]) * np.array([-a[0], a[0], a[1], -a[1]]),
             ),
         )
 
@@ -483,7 +482,7 @@ class TestParameterShiftHessian:
         and multiple expval outputs"""
         dev = qp.device("default.qubit", wires=2)
 
-        x = numpy.array([0.1, 0.4])
+        x = np.array([0.1, 0.4])
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.RY(x[0], wires=0)
@@ -526,7 +525,7 @@ class TestParameterShiftHessian:
         and both expval and probability outputs"""
         dev = qp.device("default.qubit", wires=2)
 
-        x = numpy.array([0.1, 0.4])
+        x = np.array([0.1, 0.4])
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.RY(x[0], wires=0)
@@ -546,12 +545,12 @@ class TestParameterShiftHessian:
             ((-np.cos(x[0]), 0), (0, 0)),
             (
                 (
-                    0.5 * np.cos(x[0]) * numpy.array([-a[2], -a[3], a[3], a[2]]),
-                    0.25 * np.sin(x[0]) * np.sin(x[1]) * numpy.array([1, -1, 1, -1]),
+                    0.5 * np.cos(x[0]) * np.array([-a[2], -a[3], a[3], a[2]]),
+                    0.25 * np.sin(x[0]) * np.sin(x[1]) * np.array([1, -1, 1, -1]),
                 ),
                 (
-                    0.25 * np.sin(x[0]) * np.sin(x[1]) * numpy.array([1, -1, 1, -1]),
-                    0.5 * np.cos(x[1]) * numpy.array([-a[0], a[0], a[1], -a[1]]),
+                    0.25 * np.sin(x[0]) * np.sin(x[1]) * np.array([1, -1, 1, -1]),
+                    0.5 * np.cos(x[1]) * np.array([-a[0], a[0], a[1], -a[1]]),
                 ),
             ),
         )
@@ -578,7 +577,7 @@ class TestParameterShiftHessian:
         and multiple probability outputs"""
         dev = qp.device("default.qubit", wires=2)
 
-        x = numpy.array([0.1, 0.4])
+        x = np.array([0.1, 0.4])
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.RY(x[0], wires=0)
@@ -597,22 +596,22 @@ class TestParameterShiftHessian:
         expected = (
             (
                 (
-                    0.5 * np.cos(x[0]) * np.cos(x[1]) * numpy.array([-1, 1]),
-                    0.5 * np.sin(x[0]) * np.sin(x[1]) * numpy.array([1, -1]),
+                    0.5 * np.cos(x[0]) * np.cos(x[1]) * np.array([-1, 1]),
+                    0.5 * np.sin(x[0]) * np.sin(x[1]) * np.array([1, -1]),
                 ),
                 (
-                    0.5 * np.sin(x[0]) * np.sin(x[1]) * numpy.array([1, -1]),
-                    0.5 * np.cos(x[0]) * np.cos(x[1]) * numpy.array([-1, 1]),
+                    0.5 * np.sin(x[0]) * np.sin(x[1]) * np.array([1, -1]),
+                    0.5 * np.cos(x[0]) * np.cos(x[1]) * np.array([-1, 1]),
                 ),
             ),
             (
                 (
-                    0.5 * np.cos(x[0]) * numpy.array([-a[2], -a[3], a[3], a[2]]),
-                    0.25 * np.sin(x[0]) * np.sin(x[1]) * numpy.array([1, -1, 1, -1]),
+                    0.5 * np.cos(x[0]) * np.array([-a[2], -a[3], a[3], a[2]]),
+                    0.25 * np.sin(x[0]) * np.sin(x[1]) * np.array([1, -1, 1, -1]),
                 ),
                 (
-                    0.25 * np.sin(x[0]) * np.sin(x[1]) * numpy.array([1, -1, 1, -1]),
-                    0.5 * np.cos(x[1]) * numpy.array([-a[0], a[0], a[1], -a[1]]),
+                    0.25 * np.sin(x[0]) * np.sin(x[1]) * np.array([1, -1, 1, -1]),
+                    0.5 * np.cos(x[1]) * np.array([-a[0], a[0], a[1], -a[1]]),
                 ),
             ),
         )
@@ -639,7 +638,7 @@ class TestParameterShiftHessian:
         but not all parameters trainable"""
         dev = qp.device("default.qubit", wires=2)
 
-        x = numpy.array([0.1, 0.4, 0.7])
+        x = np.array([0.1, 0.4, 0.7])
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.RY(x[0], wires=0)
@@ -668,7 +667,7 @@ class TestParameterShiftHessian:
         """Test that an error is raised when computing the gradient of a tape
         that returns state"""
 
-        x = numpy.array(0.1)
+        x = np.array(0.1)
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.RY(x, wires=0)
@@ -684,7 +683,7 @@ class TestParameterShiftHessian:
         """Test that an error is raised when computing the gradient of a tape
         that returns variance"""
 
-        x = numpy.array(0.1)
+        x = np.array(0.1)
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.RY(x, wires=0)
@@ -737,7 +736,7 @@ class TestParameterShiftHessian:
 
             grad_method = "0"
 
-        x = numpy.array(0.1)
+        x = np.array(0.1)
 
         with qp.queuing.AnnotatedQueue() as q:
             DummyOp(x, wires=[0, 1])
@@ -755,7 +754,7 @@ class TestParameterShiftHessian:
         assert isinstance(res, tuple)
         assert len(res) == num_measurements
         assert all(
-            isinstance(r, np.ndarray) and np.allclose(r, numpy.array([0, 0, 0, 0])) for r in res
+            isinstance(r, np.ndarray) and np.allclose(r, np.array([0, 0, 0, 0])) for r in res
         )
 
     def test_error_unsupported_op(self):
@@ -766,7 +765,7 @@ class TestParameterShiftHessian:
 
             grad_method = "F"
 
-        x = numpy.array([0.1, 0.2, 0.3])
+        x = np.array([0.1, 0.2, 0.3])
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.RX(x[0], wires=0)
@@ -1682,7 +1681,11 @@ class TestParamShiftHessianWithKwargs:
 
         X = torch.tensor([0.6, -0.2], dtype=torch.float64, requires_grad=True)
 
-        expected = qp.math.toarray(qp.jacobian(qp.jacobian(wrapper))(X))
+        expected = qp.math.toarray(
+            torch.autograd.functional.jacobian(
+                lambda X: torch.autograd.functional.jacobian(wrapper, X, create_graph=True), X
+            )
+        )
         # Extract "diagonal" across arguments
         expected = np.array([np.diag(sub) for i, sub in enumerate(expected)])
         # Set non-argnum argument entries to 0
@@ -1717,7 +1720,11 @@ class TestParamShiftHessianWithKwargs:
 
         par = torch.tensor([0.6, -0.2, 0.8], dtype=torch.float64, requires_grad=True)
 
-        expected = qp.math.toarray(qp.jacobian(qp.jacobian(circuit))(par))
+        expected = qp.math.toarray(
+            torch.autograd.functional.jacobian(
+                lambda par: torch.autograd.functional.jacobian(circuit, par, create_graph=True), par
+            )
+        )
         # Set non-argnum argument entries to 0
         expected = qp.math.transpose(expected * qp.math.array(argnum, dtype=float)[None], (1, 2, 0))
         hessian = qp.gradients.param_shift_hessian(circuit, argnum=argnum)(par)
@@ -1745,7 +1752,11 @@ class TestParamShiftHessianWithKwargs:
 
         X = torch.tensor([0.6, -0.2], dtype=torch.float64, requires_grad=True)
 
-        expected = qp.math.toarray(qp.jacobian(qp.jacobian(wrapper))(X))
+        expected = qp.math.toarray(
+            torch.autograd.functional.jacobian(
+                lambda X: torch.autograd.functional.jacobian(wrapper, X, create_graph=True), X
+            )
+        )
         # Extract "diagonal" across arguments
         expected = np.array([np.diag(sub) for i, sub in enumerate(expected)])
         # Set non-argnum argument entries to 0
@@ -1778,7 +1789,7 @@ class TestInterfaces:
             qp.CNOT(wires=[0, 1])
             return qp.probs(wires=[0, 1])
 
-        x_np = np.array([0.1, 0.2], requires_grad=True)
+        x_np = jnp.array([0.1, 0.2])
         x_torch = torch.tensor([0.1, 0.2], dtype=torch.float64, requires_grad=True)
 
         expected = qp.jacobian(qp.jacobian(circuit))(x_np)
@@ -1803,7 +1814,7 @@ class TestInterfaces:
             qp.CNOT(wires=[0, 1])
             return qp.probs(wires=[0, 1])
 
-        x = np.array([0.1, 0.2], requires_grad=True)
+        x = jnp.array([0.1, 0.2])
         x_torch = torch.tensor([0.1, 0.2], dtype=torch.float64, requires_grad=True)
 
         expected = qp.jacobian(qp.jacobian(qp.jacobian(circuit)))(x)

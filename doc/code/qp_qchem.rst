@@ -32,7 +32,7 @@ Differentiable Hartree-Fock
 The differentiable Hartree-Fock (HF) solver allows performing differentiable HF calculations and
 computing exact gradients with respect to
 molecular geometry, basis set, and circuit parameters simultaneously using the techniques of
-automatic differentiation available in `Autograd <https://github.com/HIPS/autograd>`__. This makes
+automatic differentiation available in `JAX <https://jax.readthedocs.io>`__. This makes
 the solver more versatile and robust compared to non-differentiable tools that mainly rely
 on numerical approaches for computing gradients, which can lead to inaccuracies and instability.
 Additionally, optimizing the basis set parameters allows reaching lower ground-state energies
@@ -51,18 +51,18 @@ geometry of the molecule and the basis set parameters are all differentiable.
 
 .. code-block:: python3
 
+    import jax.numpy as jnp
     import pennylane as qp
-    from pennylane import numpy as np
 
     symbols = ["H", "H"]
     # This initial geometry is suboptimal and will be optimized by the algorithm
-    geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]], requires_grad=True)
+    geometry = jnp.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]])
 
     # The exponents and contraction coefficients of the Gaussian basis functions
-    alpha = np.array([[3.42525091, 0.62391373, 0.1688554],
-                      [3.42525091, 0.62391373, 0.1688554]], requires_grad = True)
-    coeff = np.array([[0.15432897, 0.53532814, 0.44463454],
-                      [0.15432897, 0.53532814, 0.44463454]], requires_grad = True)
+    alpha = jnp.array([[3.42525091, 0.62391373, 0.1688554],
+                       [3.42525091, 0.62391373, 0.1688554]])
+    coeff = jnp.array([[0.15432897, 0.53532814, 0.44463454],
+                       [0.15432897, 0.53532814, 0.44463454]])
 
 We then construct the Hamiltonian.
 
@@ -140,11 +140,11 @@ integral can be differentiated with respect to the basis set parameters as follo
 .. code-block:: python3
 
     symbols = ["H", "H"]
-    geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]], requires_grad=False)
-    alpha = np.array([[3.42525091, 0.62391373, 0.1688554],
-                    [3.42525091, 0.62391373, 0.1688554]], requires_grad = True)
-    coeff = np.array([[0.15432897, 0.53532814, 0.44463454],
-                    [0.15432897, 0.53532814, 0.44463454]], requires_grad = True)
+    geometry = jnp.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]])
+    alpha = jnp.array([[3.42525091, 0.62391373, 0.1688554],
+                       [3.42525091, 0.62391373, 0.1688554]])
+    coeff = jnp.array([[0.15432897, 0.53532814, 0.44463454],
+                       [0.15432897, 0.53532814, 0.44463454]])
 
     mol = qp.qchem.Molecule(symbols, geometry, alpha=alpha, coeff=coeff)
     args = [alpha, coeff]
@@ -172,8 +172,8 @@ in ``molecular_hamiltonian``:
 
 .. code-block:: python
 
+    import numpy as np
     import pennylane as qp
-    from pennylane import numpy as np
 
     symbols = ["H", "H"]
     geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]])

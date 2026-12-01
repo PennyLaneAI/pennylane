@@ -15,11 +15,10 @@
 Unit tests for the adjoint_metric_tensor function.
 """
 
-import numpy as onp
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as np
 
 fixed_pars = [-0.2, 0.2, 0.5, 0.3, 0.7]
 
@@ -157,13 +156,12 @@ B = np.array(
             [0.25, 0.40, 0.16],
         ],
     ],
-    requires_grad=True,
 )
 fubini_ansatze_tape = [fubini_ansatz0, fubini_ansatz1, fubini_ansatz8]
 fubini_params_tape = [
-    (np.array([0.3434, -0.7245345], requires_grad=True),),
+    (np.array([0.3434, -0.7245345]),),
     (B,),
-    (np.array(-0.1735, requires_grad=True),),
+    (np.array(-0.1735),),
 ]
 
 fubini_ansatze = [
@@ -181,23 +179,23 @@ fubini_ansatze = [
 ]
 
 fubini_params = [
-    (np.array([0.3434, -0.7245345], requires_grad=True),),
+    (np.array([0.3434, -0.7245345]),),
     (B,),
-    (np.array([-0.1111, -0.2222], requires_grad=True),),
-    (np.array([-0.1111, -0.2222, 0.4554], requires_grad=True),),
+    (np.array([-0.1111, -0.2222]),),
+    (np.array([-0.1111, -0.2222, 0.4554]),),
     (
-        np.array(-0.1735, requires_grad=True),
-        np.array([-0.1735, -0.2846, -0.2846], requires_grad=True),
+        np.array(-0.1735),
+        np.array([-0.1735, -0.2846, -0.2846]),
     ),
-    (np.array([-0.1735, -0.2846], requires_grad=True),),
-    (np.array([-0.1735, -0.2846], requires_grad=True),),
+    (np.array([-0.1735, -0.2846]),),
+    (np.array([-0.1735, -0.2846]),),
     (
-        np.array([-0.1735, -0.2846], requires_grad=True),
-        np.array([0.9812, -0.1492], requires_grad=True),
+        np.array([-0.1735, -0.2846]),
+        np.array([0.9812, -0.1492]),
     ),
-    (np.array(-0.1735, requires_grad=True),),
-    (np.array([-0.1111, 0.3333], requires_grad=True),),
-    (np.array([[0.21, 9.29], [-0.2, 0.12], [0.3, -2.1]], requires_grad=True),),
+    (np.array(-0.1735),),
+    (np.array([-0.1111, 0.3333]),),
+    (np.array([[0.21, 9.29], [-0.2, 0.12], [0.3, -2.1]]),),
 ]
 
 
@@ -503,7 +501,7 @@ def test_works_with_state_prep():
     dev = qp.device("default.qubit")
 
     # Some random normalized state, no particular relevance
-    init_state = onp.array([0.16769259, 0.71277864, 0.54562903, 0.4075718])
+    init_state = np.array([0.16769259, 0.71277864, 0.54562903, 0.4075718])
 
     def ansatz(angles, wires):
         qp.StatePrep(init_state, wires=wires)
@@ -517,7 +515,7 @@ def test_works_with_state_prep():
         ansatz(angles, wires=[0, 1])
         return qp.expval(qp.Z(0) @ qp.X(1))
 
-    angles = jnp.array(onp.random.uniform(size=(2,)))
+    angles = jnp.array(np.random.uniform(size=(2,)))
     qfim = qp.adjoint_metric_tensor(circuit)(angles)
     autodiff_qfim = autodiff_metric_tensor(ansatz, 2)(angles)
-    assert onp.allclose(qfim, autodiff_qfim)
+    assert np.allclose(qfim, autodiff_qfim)

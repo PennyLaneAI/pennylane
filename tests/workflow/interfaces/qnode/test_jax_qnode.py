@@ -2488,8 +2488,8 @@ class TestReturn:  # pylint: disable=too-many-public-methods
         if shots is not None and diff_method in ("backprop", "adjoint"):
             pytest.skip("Test does not support finite shots and adjoint/backprop")
 
-        par_0 = qp.numpy.array(0.1)
-        par_1 = qp.numpy.array(0.2)
+        par_0 = np.array(0.1)
+        par_1 = np.array(0.2)
 
         @qp.set_shots(shots=shots)
         @qnode(

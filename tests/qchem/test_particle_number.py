@@ -15,12 +15,11 @@
 Unit tests for functions needed for computing the particle number observable.
 """
 
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import Identity, PauliZ
-from pennylane import numpy as np
-from pennylane import qchem
+from pennylane import Identity, PauliZ, qchem
 
 
 @pytest.mark.parametrize(

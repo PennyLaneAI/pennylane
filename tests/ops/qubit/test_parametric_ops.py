@@ -26,7 +26,6 @@ from helpers.decomposition_helpers import assert_basis_change_decomposition
 from scipy import sparse
 
 import pennylane as qp
-from pennylane import numpy as npp
 from pennylane.core.operator import Operator1, Operator2
 from pennylane.decomposition_rules.qubit.parametric_ops_multi_qubit import controlled_ising_zz
 from pennylane.gradients import parameter_frequencies
@@ -2038,7 +2037,7 @@ class TestGrad:
 
     for phi in phis:
         for device, method in device_methods:
-            configuration.append([device, method, npp.array(phi, requires_grad=True)])
+            configuration.append([device, method, np.array(phi)])
 
     native_configuration = [[device, method, float(phi)] for device, method, phi in configuration]
 
@@ -3215,11 +3214,11 @@ class TestSimplify:
     def get_unsimplified_op(op_class):
         # construct the parameters of the op
         if op_class.num_params == 1:
-            params = npp.array([[-50.0, 3.0, 50.0]])
+            params = np.array([[-50.0, 3.0, 50.0]])
         elif op_class.num_params == 2:
-            params = npp.array([[-50.0, 3.0, 50.0], [3.0, 50.0, -50.0]])
+            params = np.array([[-50.0, 3.0, 50.0], [3.0, 50.0, -50.0]])
         else:
-            params = npp.array([[-50.0, 3.0, 50.0], [3.0, 50.0, -50.0], [50.0, -50.0, 3.0]])
+            params = np.array([[-50.0, 3.0, 50.0], [3.0, 50.0, -50.0], [50.0, -50.0, 3.0]])
 
         # construct the wires
         if hasattr(op_class, "num_wires") and op_class.num_wires == 1:

@@ -67,7 +67,7 @@ Executing this QNode:
 .. code-block:: pycon
 
     >>> func()
-    tensor([0., 1.], requires_grad=True)
+    array([0., 1.])
 
 Postselecting mid-circuit measurements
 **************************************
@@ -160,8 +160,8 @@ Executing this ``QNode``:
 .. code-block:: pycon
 
     >>> func(np.pi / 2, np.pi / 4)
-    (tensor([0.9267767, 0.0732233], requires_grad=True),
-     tensor([0.5, 0.5], requires_grad=True))
+    (array([0.9267767, 0.0732233]),
+     array([0.5, 0.5]))
 
 Users can also collect statistics on mid-circuit measurements manipulated using arithmetic/boolean operators.
 This works for both unary and binary operators. To see a full list of supported operators, refer to the
@@ -332,8 +332,8 @@ memory and simulation time that scale exponentially with the number of measureme
     >>> deferred_qnode = qp.defer_measurements(my_qnode)
     >>> pars = np.array([0.643, 0.246])
     >>> deferred_qnode(*pars)
-    (tensor([0.90165331, 0.09834669], requires_grad=True),
-     tensor(0.09984972, requires_grad=True))
+    (array([0.90165331, 0.09834669]),
+     np.float64(0.09984972))
 
 The effect of deferring measurements becomes clear if we draw the ``QNode``
 before and after applying the transform:

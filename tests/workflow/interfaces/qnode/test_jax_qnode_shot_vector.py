@@ -16,11 +16,11 @@
 # pylint: disable=too-many-arguments
 
 
+import numpy as np
 import pytest
 from flaky import flaky
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane import qnode
 
 pytestmark = pytest.mark.jax
@@ -425,8 +425,8 @@ class TestReturnWithShotVectors:  # pylint: disable=too-many-public-methods
             qp.RX(b, wires=0)
             return qp.expval(qp.PauliZ(0)), qp.probs(wires=[0, 1])
 
-        a = np.array(0.1, requires_grad=True)
-        b = np.array(0.2, requires_grad=True)
+        a = np.array(0.1)
+        b = np.array(0.2)
 
         jac = jacobian(circuit, argnums=[0, 1])(a, b)
 
@@ -748,8 +748,8 @@ class TestReturnWithShotVectors:  # pylint: disable=too-many-public-methods
         """The hessian of multiple measurements with multiple params return a tuple of arrays."""
         dev = qp.device(dev_name, wires=2)
 
-        par_0 = qp.numpy.array(0.1)
-        par_1 = qp.numpy.array(0.2)
+        par_0 = np.array(0.1)
+        par_1 = np.array(0.2)
 
         @qp.set_shots(shots)
         @qnode(

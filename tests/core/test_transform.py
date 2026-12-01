@@ -770,7 +770,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
 
     @pytest.mark.parametrize(
         "fn, type_",
-        [(list, list), (tuple, tuple), (qp.numpy.array, qp.numpy.ndarray)],
+        [(list, list), (tuple, tuple)],
     )
     def test_qfunc_transform_multiple_measurements(self, fn, type_):
         """Ensure that return type is preserved with qfunc transforms."""

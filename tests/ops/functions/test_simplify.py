@@ -15,10 +15,10 @@
 Unit tests for the qp.simplify function
 """
 
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.core.qscript import QuantumScript
 
 

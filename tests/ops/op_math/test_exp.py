@@ -16,10 +16,10 @@
 import copy
 import re
 
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.exceptions import (
     DecompositionUndefinedError,
     GeneratorUndefinedError,
@@ -233,119 +233,6 @@ class TestMatrix:
         isingxx = qp.IsingYY(phi, wires=(0, 1))
 
         assert qp.math.allclose(op.matrix(), isingxx.matrix())
-
-    @pytest.mark.core
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("requires_grad", (True, False))
-    def test_matrix_autograd_rx(self, requires_grad):
-        """Test the matrix comparing to the rx gate."""
-        phi = np.array(1.234, requires_grad=requires_grad)
-        exp_rx = Exp(qp.PauliX(0), -0.5j * phi)
-        rx = qp.RX(phi, 0)
-
-        assert qp.math.allclose(exp_rx.matrix(), rx.matrix())
-
-    @pytest.mark.core
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("requires_grad", (True, False))
-    def test_matrix_autograd_rz(self, requires_grad):
-        """Test the matrix comparing to the rz gate. This is a gate with an
-        autograd coefficient but empty diagonalizing gates."""
-        phi = np.array(1.234, requires_grad=requires_grad)
-        exp_rz = Exp(qp.PauliZ(0), -0.5j * phi)
-        rz = qp.RZ(phi, 0)
-
-        assert qp.math.allclose(exp_rz.matrix(), rz.matrix())
-
-    @pytest.mark.core
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("requires_grad", (True, False))
-    def test_tensor_with_pauliz_autograd(self, requires_grad):
-        """Test the matrix for the case when the coefficient is autograd and
-        the diagonalizing gates don't act on every wire for the matrix."""
-        phi = qp.numpy.array(-0.345, requires_grad=requires_grad)
-        base = qp.PauliZ(0) @ qp.PauliY(1)
-        autograd_op = Exp(base, phi)
-        mat = qp.math.expm(phi * qp.matrix(base))
-
-        assert qp.math.allclose(autograd_op.matrix(), mat)
-
-    @pytest.mark.core
-    @pytest.mark.autograd
-    def test_base_no_diagonalizing_gates_autograd_coeff(self):
-        """Test the matrix when the base matrix doesn't define the diagonalizing gates."""
-        coeff = np.array(0.4)
-        base = qp.RX(2.0, wires=0)
-        op = Exp(base, coeff)
-
-        with pytest.warns(UserWarning, match="The autograd matrix for "):
-            mat = op.matrix()
-        expected = qp.math.expm(coeff * base.matrix())
-        assert qp.math.allclose(mat, expected)
-
-    @pytest.mark.core
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("requires_grad", (True, False))
-    def test_matrix_autograd_composite_base(self, requires_grad):
-        """Test the autograd matrix for a composite (Sum) base with scalar
-        coefficients. The autograd branch reconstructs the matrix from the base
-        eigendecomposition; diagonalizing a Sum constructs intermediate operators
-        that must not pollute the diagonalizing matrix (see issue #6514)."""
-        phi = np.array(0.123, requires_grad=requires_grad)
-        base = 0.5 * qp.X(0) + 0.7 * qp.Z(0)
-        op = Exp(base, -1j * phi)
-        # op.matrix() triggers the autograd eigendecomposition → diagonalizing_gates() path
-        expected = qp.math.expm(-1j * phi * qp.matrix(base, wire_order=[0]))
-        assert qp.math.allclose(op.matrix(), expected)
-
-    @pytest.mark.core
-    @pytest.mark.autograd
-    def test_matrix_autograd_composite_base_in_recording(self):
-        """The autograd matrix for a composite base must be correct even when
-        computed inside an active recording context, which previously caused the
-        intermediate diagonalization operators to be queued and corrupt the
-        result (silently, without raising)."""
-        phi = np.array(0.123, requires_grad=True)
-        base = 0.5 * qp.X(0) + 0.7 * qp.Z(0)
-        expected = qp.math.expm(-1j * phi * qp.matrix(base, wire_order=[0]))
-
-        with qp.queuing.AnnotatedQueue() as q:
-            mat = Exp(base, -1j * phi).matrix()
-
-        assert qp.math.allclose(mat, expected)
-        # Only the Exp op itself is queued; the intermediate Sum/QubitUnitary operators
-        # created during diagonalization must not appear.
-        assert len(q.queue) == 1
-        assert isinstance(q.queue[0], Exp)
-
-    @pytest.mark.core
-    @pytest.mark.autograd
-    def test_matrix_autograd_composite_diagonal_base(self):
-        """A composite base that is already diagonal has empty diagonalizing gates,
-        so the autograd matrix takes the eigenvalue-only branch. It must still match
-        `expm` (guards the `len(diagonalizing_gates) == 0` branch for composites)."""
-        phi = np.array(0.37, requires_grad=True)
-        base = 1.0 * qp.Z(0) + 0.5 * qp.Z(1)
-        assert len(base.diagonalizing_gates()) == 0
-
-        op = Exp(base, -1j * phi)
-        expected = qp.math.expm(-1j * phi * qp.matrix(base, wire_order=[0, 1]))
-        assert qp.math.allclose(op.matrix(), expected)
-
-    @pytest.mark.core
-    @pytest.mark.autograd
-    def test_matrix_autograd_composite_base_batched(self):
-        """A broadcasted (batched) trainable scalar with a composite base must take
-        the `math.ndim(scalar) > 0` branch and match the stacked `expm`."""
-        coeffs = np.array([-0.1j, -0.2j, -0.33j], requires_grad=True)
-        base = 0.5 * qp.X(0) + 0.7 * qp.Z(0)
-
-        mat = Exp(base, coeffs).matrix()
-        expected = qp.math.stack(
-            [qp.math.expm(c * qp.matrix(base, wire_order=[0])) for c in coeffs]
-        )
-        assert qp.math.shape(mat) == (3, 2, 2)
-        assert qp.math.allclose(mat, expected)
 
     @pytest.mark.torch
     def test_torch_matrix_rx(self):
@@ -824,7 +711,7 @@ class TestIntegration:
     def test_draw_integration(self):
         """Test that Exp integrates with drawing."""
 
-        phi = qp.numpy.array(1.2)
+        phi = np.array(1.2)
 
         with qp.queuing.AnnotatedQueue() as q:
             Exp(qp.PauliX(0), -0.5j * phi)

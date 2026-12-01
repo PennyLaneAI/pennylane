@@ -13,7 +13,6 @@
 # limitations under the License.
 """Functions related to interfaces"""
 
-import warnings
 from enum import Enum
 
 import autoray as ar
@@ -86,11 +85,6 @@ def get_interface(*values):
     * Tensors that are incompatible (such as Torch and Jax tensors)
       cannot both be present.
 
-    * Autograd tensors *may* be present alongside Torch and Jax tensors,
-      but Torch and Jax take precedence; the Autograd arrays will
-      be treated as non-differentiable NumPy arrays. A warning will be raised
-      suggesting that vanilla NumPy be used instead.
-
     * Vanilla NumPy arrays and SciPy sparse matrices can be used alongside other tensor objects;
       they will always be treated as non-differentiable constants.
 
@@ -110,26 +104,15 @@ def get_interface(*values):
 
     interfaces = {_get_interface_of_single_tensor(v) for v in values}
 
-    if len(interfaces - {"numpy", "scipy", "autograd"}) > 1:
-        # contains multiple non-autograd interfaces
-        raise ValueError("Tensors contain mixed types; cannot determine dispatch library")
-
-    non_numpy_scipy_interfaces = set(interfaces) - {"numpy", "scipy"}
+    non_numpy_scipy_interfaces = interfaces - {"numpy", "scipy"}
 
     if len(non_numpy_scipy_interfaces) > 1:
-        # contains autograd and another interface
-        warnings.warn(
-            f"Contains tensors of types {non_numpy_scipy_interfaces}; dispatch will prioritize "
-            "PyTorch, and Jax over Autograd. Consider replacing Autograd with vanilla NumPy.",
-            UserWarning,
-        )
+        raise ValueError("Tensors contain mixed types; cannot determine dispatch library")
 
-    priority_queue = ("torch", "jax", "autograd", "scipy")
-    for target_interface in priority_queue:
-        if target_interface in interfaces:
-            return target_interface
+    if non_numpy_scipy_interfaces:
+        return non_numpy_scipy_interfaces.pop()
 
-    return "numpy"
+    return "scipy" if "scipy" in interfaces else "numpy"
 
 
 def _get_interface_of_single_tensor(tensor):
@@ -148,16 +131,7 @@ def _get_interface_of_single_tensor(tensor):
     >>> x = torch.tensor([1., 2.])
     >>> get_interface(x)
     'torch'
-    >>> from pennylane import numpy as np
-    >>> x = np.array([4, 5], requires_grad=True)
-    >>> get_interface(x)
-    'autograd'
     """
-    namespace = tensor.__class__.__module__.split(".")[0]
-
-    if namespace in ("pennylane", "autograd"):
-        return "autograd"
-
     res = ar.infer_backend(tensor)
 
     if res == "builtins":

@@ -22,7 +22,6 @@ import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.templates.subroutines.select_pauli_rot import (
     _select_pauli_rot_standard,
     _SelectPauliRotYBasis,

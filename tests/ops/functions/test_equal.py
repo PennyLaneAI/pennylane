@@ -27,7 +27,6 @@ import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as npp
 from pennylane.core.operator import Operator, Operator2, abstractify
 from pennylane.decomposition.resources import CompressedResourceOp
 from pennylane.drawer.label import LabelledOp
@@ -380,10 +379,10 @@ class TestEqual:  # pylint: disable=too-many-public-methods
 
         param_torch = torch.tensor(0.123)
         param_jax = jax.numpy.array(0.123)
-        param_qp = npp.array(0.123)
+        param_trainable = torch.tensor(0.123, requires_grad=True)
         param_np = np.array(0.123)
 
-        param_list = [param_qp, param_torch, param_jax, param_np]
+        param_list = [param_torch, param_jax, param_np]
         for p1, p2 in itertools.combinations(param_list, 2):
             assert (
                 qp.equal(
@@ -404,12 +403,11 @@ class TestEqual:  # pylint: disable=too-many-public-methods
                 is False
             )
 
-        param_qp_1 = param_qp.copy()
-        param_qp_1.requires_grad = False
+        param_untrainable = param_trainable.detach()
         assert (
             qp.equal(
-                op1(param_qp, wires=wire),
-                op1(param_qp_1, wires=wire),
+                op1(param_trainable, wires=wire),
+                op1(param_untrainable, wires=wire),
                 check_trainability=False,
                 check_interface=False,
             )
@@ -417,8 +415,8 @@ class TestEqual:  # pylint: disable=too-many-public-methods
         )
         assert (
             qp.equal(
-                op1(param_qp, wires=wire),
-                op1(param_qp_1, wires=wire),
+                op1(param_trainable, wires=wire),
+                op1(param_untrainable, wires=wire),
                 check_trainability=True,
                 check_interface=False,
             )
@@ -427,8 +425,8 @@ class TestEqual:  # pylint: disable=too-many-public-methods
 
         with pytest.raises(AssertionError, match=r"(different|differ in) trainability"):
             assert_equal(
-                op1(param_qp, wires=wire),
-                op1(param_qp_1, wires=wire),
+                op1(param_trainable, wires=wire),
+                op1(param_untrainable, wires=wire),
                 check_trainability=True,
                 check_interface=False,
             )
@@ -444,10 +442,10 @@ class TestEqual:  # pylint: disable=too-many-public-methods
 
         param_torch = torch.tensor(0.123)
         param_jax = jax.numpy.array(0.123)
-        param_qp = npp.array(0.123)
+        param_trainable = torch.tensor(0.123, requires_grad=True)
         param_np = np.array(0.123)
 
-        param_list = [param_qp, param_torch, param_jax, param_np]
+        param_list = [param_torch, param_jax, param_np]
         for p1, p2 in itertools.combinations(param_list, 2):
             assert (
                 qp.equal(
@@ -468,12 +466,11 @@ class TestEqual:  # pylint: disable=too-many-public-methods
                 is False
             )
 
-        param_qp_1 = param_qp.copy()
-        param_qp_1.requires_grad = False
+        param_untrainable = param_trainable.detach()
         assert (
             qp.equal(
-                op1(param_qp, wires=wire),
-                op1(param_qp_1, wires=wire),
+                op1(param_trainable, wires=wire),
+                op1(param_untrainable, wires=wire),
                 check_trainability=False,
                 check_interface=False,
             )
@@ -481,8 +478,8 @@ class TestEqual:  # pylint: disable=too-many-public-methods
         )
         assert (
             qp.equal(
-                op1(param_qp, wires=wire),
-                op1(param_qp_1, wires=wire),
+                op1(param_trainable, wires=wire),
+                op1(param_untrainable, wires=wire),
                 check_trainability=True,
                 check_interface=False,
             )
@@ -533,10 +530,10 @@ class TestEqual:  # pylint: disable=too-many-public-methods
 
         param_torch = torch.tensor(0.123)
         param_jax = jax.numpy.array(0.123)
-        param_qp = npp.array(0.123)
+        param_trainable = torch.tensor(0.123, requires_grad=True)
         param_np = np.array(0.123)
 
-        param_list = [param_qp, param_torch, param_jax, param_np]
+        param_list = [param_torch, param_jax, param_np]
         for p1, p2 in itertools.combinations(param_list, 2):
             assert (
                 qp.equal(
@@ -557,12 +554,11 @@ class TestEqual:  # pylint: disable=too-many-public-methods
                 is False
             )
 
-        param_qp_1 = param_qp.copy()
-        param_qp_1.requires_grad = False
+        param_untrainable = param_trainable.detach()
         assert (
             qp.equal(
-                op1(param_qp, wires=wire),
-                op1(param_qp_1, wires=wire),
+                op1(param_trainable, wires=wire),
+                op1(param_untrainable, wires=wire),
                 check_trainability=False,
                 check_interface=False,
             )
@@ -570,8 +566,8 @@ class TestEqual:  # pylint: disable=too-many-public-methods
         )
         assert (
             qp.equal(
-                op1(param_qp, wires=wire),
-                op1(param_qp_1, wires=wire),
+                op1(param_trainable, wires=wire),
+                op1(param_untrainable, wires=wire),
                 check_trainability=True,
                 check_interface=False,
             )
@@ -623,10 +619,10 @@ class TestEqual:  # pylint: disable=too-many-public-methods
 
         param_torch = torch.tensor([1, 2, 3])
         param_jax = jax.numpy.array([1, 2, 3])
-        param_qp = npp.array([1, 2, 3])
+        param_trainable = torch.tensor([1.0, 2.0, 3.0], requires_grad=True)
         param_np = np.array([1, 2, 3])
 
-        param_list = [param_qp, param_torch, param_jax, param_np]
+        param_list = [param_torch, param_jax, param_np]
         for p1, p2 in itertools.combinations(param_list, 2):
             assert (
                 qp.equal(
@@ -647,12 +643,11 @@ class TestEqual:  # pylint: disable=too-many-public-methods
                 is False
             )
 
-        param_qp_1 = param_qp.copy()
-        param_qp_1.requires_grad = False
+        param_untrainable = param_trainable.detach()
         assert (
             qp.equal(
-                op1(*param_qp, wires=wire),
-                op1(*param_qp_1, wires=wire),
+                op1(*param_trainable, wires=wire),
+                op1(*param_untrainable, wires=wire),
                 check_trainability=False,
                 check_interface=False,
             )
@@ -660,8 +655,8 @@ class TestEqual:  # pylint: disable=too-many-public-methods
         )
         assert (
             qp.equal(
-                op1(*param_qp, wires=wire),
-                op1(*param_qp_1, wires=wire),
+                op1(*param_trainable, wires=wire),
+                op1(*param_untrainable, wires=wire),
                 check_trainability=True,
                 check_interface=False,
             )
@@ -711,11 +706,11 @@ class TestEqual:  # pylint: disable=too-many-public-methods
 
         param_torch = torch.tensor([1, 2])
         param_jax = jax.numpy.array([1, 2])
-        param_qp = npp.array([1, 2])
+        param_trainable = torch.tensor([1.0, 2.0], requires_grad=True)
         param_np = np.array([1, 2])
 
         op1 = PARAMETRIZED_OPERATIONS_2P_1W[0]
-        param_list = [param_qp, param_torch, param_jax, param_np]
+        param_list = [param_torch, param_jax, param_np]
         for p1, p2 in itertools.combinations(param_list, 2):
             assert (
                 qp.equal(
@@ -736,12 +731,11 @@ class TestEqual:  # pylint: disable=too-many-public-methods
                 is False
             )
 
-        param_qp_1 = param_qp.copy()
-        param_qp_1.requires_grad = False
+        param_untrainable = param_trainable.detach()
         assert (
             qp.equal(
-                op1(*param_qp, wires=wire),
-                op1(*param_qp_1, wires=wire),
+                op1(*param_trainable, wires=wire),
+                op1(*param_untrainable, wires=wire),
                 check_trainability=False,
                 check_interface=False,
             )
@@ -749,8 +743,8 @@ class TestEqual:  # pylint: disable=too-many-public-methods
         )
         assert (
             qp.equal(
-                op1(*param_qp, wires=wire),
-                op1(*param_qp_1, wires=wire),
+                op1(*param_trainable, wires=wire),
+                op1(*param_untrainable, wires=wire),
                 check_trainability=True,
                 check_interface=False,
             )
@@ -760,11 +754,11 @@ class TestEqual:  # pylint: disable=too-many-public-methods
         wire = [1, 2, 3]
         param_torch = torch.tensor(1)
         param_jax = jax.numpy.array(1)
-        param_qp = npp.array(1)
+        param_trainable = torch.tensor(1.0, requires_grad=True)
         param_np = np.array(1)
 
         op1 = PARAMETRIZED_OPERATIONS_1P_3W[0]
-        param_list = [param_qp, param_torch, param_jax, param_np]
+        param_list = [param_torch, param_jax, param_np]
         for p1, p2 in itertools.combinations(param_list, 2):
             assert (
                 qp.equal(
@@ -785,12 +779,11 @@ class TestEqual:  # pylint: disable=too-many-public-methods
                 is False
             )
 
-        param_qp_1 = param_qp.copy()
-        param_qp_1.requires_grad = False
+        param_untrainable = param_trainable.detach()
         assert (
             qp.equal(
-                op1(param_qp, wires=wire),
-                op1(param_qp_1, wires=wire),
+                op1(param_trainable, wires=wire),
+                op1(param_untrainable, wires=wire),
                 check_trainability=False,
                 check_interface=False,
             )
@@ -798,8 +791,8 @@ class TestEqual:  # pylint: disable=too-many-public-methods
         )
         assert (
             qp.equal(
-                op1(param_qp, wires=wire),
-                op1(param_qp_1, wires=wire),
+                op1(param_trainable, wires=wire),
+                op1(param_untrainable, wires=wire),
                 check_trainability=True,
                 check_interface=False,
             )
@@ -809,11 +802,11 @@ class TestEqual:  # pylint: disable=too-many-public-methods
         wire = [1, 2]
         param_torch = torch.tensor([1, 2, 3])
         param_jax = jax.numpy.array([1, 2, 3])
-        param_qp = npp.array([1, 2, 3])
+        param_trainable = torch.tensor([1.0, 2.0, 3.0], requires_grad=True)
         param_np = np.array([1, 2, 3])
 
         op1 = PARAMETRIZED_OPERATIONS_3P_2W[0]
-        param_list = [param_qp, param_torch, param_jax, param_np]
+        param_list = [param_torch, param_jax, param_np]
         for p1, p2 in itertools.combinations(param_list, 2):
             assert (
                 qp.equal(
@@ -834,12 +827,11 @@ class TestEqual:  # pylint: disable=too-many-public-methods
                 is False
             )
 
-        param_qp_1 = param_qp.copy()
-        param_qp_1.requires_grad = False
+        param_untrainable = param_trainable.detach()
         assert (
             qp.equal(
-                op1(*param_qp, wires=wire),
-                op1(*param_qp_1, wires=wire),
+                op1(*param_trainable, wires=wire),
+                op1(*param_untrainable, wires=wire),
                 check_trainability=False,
                 check_interface=False,
             )
@@ -847,8 +839,8 @@ class TestEqual:  # pylint: disable=too-many-public-methods
         )
         assert (
             qp.equal(
-                op1(*param_qp, wires=wire),
-                op1(*param_qp_1, wires=wire),
+                op1(*param_trainable, wires=wire),
+                op1(*param_untrainable, wires=wire),
                 check_trainability=True,
                 check_interface=False,
             )
@@ -858,11 +850,11 @@ class TestEqual:  # pylint: disable=too-many-public-methods
         wire = 0
         param_torch = torch.tensor(1)
         param_jax = jax.numpy.array(1)
-        param_qp = npp.array(1)
+        param_trainable = torch.tensor(1.0, requires_grad=True)
         param_np = np.array(1)
 
         op1 = PARAMETRIZED_OPERATIONS_Remaining[0]
-        param_list = [param_qp, param_torch, param_jax, param_np]
+        param_list = [param_torch, param_jax, param_np]
         for p1, p2 in itertools.combinations(param_list, 2):
             assert (
                 qp.equal(
@@ -883,12 +875,11 @@ class TestEqual:  # pylint: disable=too-many-public-methods
                 is False
             )
 
-        param_qp_1 = param_qp.copy()
-        param_qp_1.requires_grad = False
+        param_untrainable = param_trainable.detach()
         assert (
             qp.equal(
-                op1(param_qp, "Y", wires=wire),
-                op1(param_qp_1, "Y", wires=wire),
+                op1(param_trainable, "Y", wires=wire),
+                op1(param_untrainable, "Y", wires=wire),
                 check_trainability=False,
                 check_interface=False,
             )
@@ -896,8 +887,8 @@ class TestEqual:  # pylint: disable=too-many-public-methods
         )
         assert (
             qp.equal(
-                op1(param_qp, "Y", wires=wire),
-                op1(param_qp_1, "Y", wires=wire),
+                op1(param_trainable, "Y", wires=wire),
+                op1(param_untrainable, "Y", wires=wire),
                 check_trainability=True,
                 check_interface=False,
             )
@@ -907,11 +898,11 @@ class TestEqual:  # pylint: disable=too-many-public-methods
         wire = 0
         param_torch = torch.tensor([[1, 0], [0, 1]]) * 1j
         param_jax = jax.numpy.eye(2) * 1j
-        param_qp = npp.eye(2) * 1j
+        param_trainable = torch.tensor(np.eye(2) * 1j, requires_grad=True)
         param_np = np.eye(2) * 1j
 
         op1 = PARAMETRIZED_OPERATIONS_Remaining[1]
-        param_list = [param_qp, param_torch, param_jax, param_np]
+        param_list = [param_torch, param_jax, param_np]
         for p1, p2 in itertools.combinations(param_list, 2):
             assert (
                 qp.equal(
@@ -932,12 +923,11 @@ class TestEqual:  # pylint: disable=too-many-public-methods
                 is False
             )
 
-        param_qp_1 = param_qp.copy()
-        param_qp_1.requires_grad = False
+        param_untrainable = param_trainable.detach()
         assert (
             qp.equal(
-                op1(param_qp, wires=wire),
-                op1(param_qp_1, wires=wire),
+                op1(param_trainable, wires=wire),
+                op1(param_untrainable, wires=wire),
                 check_trainability=False,
                 check_interface=False,
             )
@@ -945,8 +935,8 @@ class TestEqual:  # pylint: disable=too-many-public-methods
         )
         assert (
             qp.equal(
-                op1(param_qp, wires=wire),
-                op1(param_qp_1, wires=wire),
+                op1(param_trainable, wires=wire),
+                op1(param_untrainable, wires=wire),
                 check_trainability=True,
                 check_interface=False,
             )
@@ -956,11 +946,11 @@ class TestEqual:  # pylint: disable=too-many-public-methods
         wire = 0
         param_torch = torch.tensor([1.0, 1.0j])
         param_jax = jax.numpy.array([1.0, 1.0j])
-        param_qp = npp.array([1.0, 1.0j])
+        param_trainable = torch.tensor([1.0, 1.0j], requires_grad=True)
         param_np = np.array([1.0, 1.0j])
 
         op1 = PARAMETRIZED_OPERATIONS_Remaining[2]
-        param_list = [param_qp, param_torch, param_jax, param_np]
+        param_list = [param_torch, param_jax, param_np]
         for p1, p2 in itertools.combinations(param_list, 2):
             assert (
                 qp.equal(
@@ -981,12 +971,11 @@ class TestEqual:  # pylint: disable=too-many-public-methods
                 is False
             )
 
-        param_qp_1 = param_qp.copy()
-        param_qp_1.requires_grad = False
+        param_untrainable = param_trainable.detach()
         assert (
             qp.equal(
-                op1(param_qp, wires=wire),
-                op1(param_qp_1, wires=wire),
+                op1(param_trainable, wires=wire),
+                op1(param_untrainable, wires=wire),
                 check_trainability=False,
                 check_interface=False,
             )
@@ -994,8 +983,8 @@ class TestEqual:  # pylint: disable=too-many-public-methods
         )
         assert (
             qp.equal(
-                op1(param_qp, wires=wire),
-                op1(param_qp_1, wires=wire),
+                op1(param_trainable, wires=wire),
+                op1(param_untrainable, wires=wire),
                 check_trainability=True,
                 check_interface=False,
             )
@@ -1005,13 +994,13 @@ class TestEqual:  # pylint: disable=too-many-public-methods
         wire = 0
         param_torch = torch.tensor([[1, 0], [0, 1]]) * 1j
         param_jax = jax.numpy.eye(2) * 1j
-        param_qp = npp.eye(2) * 1j
+        param_trainable = torch.tensor(np.eye(2) * 1j, requires_grad=True)
         param_np = np.eye(2) * 1j
 
         # ControlledQubitUnitary
         op1 = PARAMETRIZED_OPERATIONS_Remaining[3]
         wires = [wire + 1, wire]
-        param_list = [param_qp, param_torch, param_jax, param_np]
+        param_list = [param_torch, param_jax, param_np]
         for p1, p2 in itertools.combinations(param_list, 2):
             assert (
                 qp.equal(
@@ -1032,12 +1021,11 @@ class TestEqual:  # pylint: disable=too-many-public-methods
                 is False
             )
 
-        param_qp_1 = param_qp.copy()
-        param_qp_1.requires_grad = False
+        param_untrainable = param_trainable.detach()
         assert (
             qp.equal(
-                op1(param_qp, wires=wires),
-                op1(param_qp_1, wires=wires),
+                op1(param_trainable, wires=wires),
+                op1(param_untrainable, wires=wires),
                 check_trainability=False,
                 check_interface=False,
             )
@@ -1045,8 +1033,8 @@ class TestEqual:  # pylint: disable=too-many-public-methods
         )
         assert (
             qp.equal(
-                op1(param_qp, wires=wires),
-                op1(param_qp_1, wires=wires),
+                op1(param_trainable, wires=wires),
+                op1(param_untrainable, wires=wires),
                 check_trainability=True,
                 check_interface=False,
             )
@@ -1294,23 +1282,14 @@ class TestEqual:  # pylint: disable=too-many-public-methods
         """Test equal method with two operators with trainable inputs and
         different interfaces.
 
-        This test case tests the 4 interface with each other pairwise,
-        totalling a 4*3/2=6 total assertions in the following order (assuming
-        symmetry doesn't affect the behaviour):
-
-        -JAX and Autograd
-        -JAX and Torch
-        -Autograd and Torch
+        This test case tests JAX and Torch with each other.
         """
         import jax
         import torch
 
-        wire = 0
-
-        pl_tensor = qp.numpy.array(0.3, requires_grad=True)
         torch_tensor = torch.tensor(0.3, requires_grad=True)
 
-        non_jax_tensors = [pl_tensor, torch_tensor]
+        non_jax_tensors = [torch_tensor]
 
         # JAX and the others
         # ------------------
@@ -1326,26 +1305,6 @@ class TestEqual:  # pylint: disable=too-many-public-methods
         par = 0.3
         for tensor in non_jax_tensors:
             jax.grad(jax_assertion_func, argnums=0)(par, tensor)
-
-        # Autograd and Torch
-        # ------------------
-        assert (
-            qp.equal(
-                op1(pl_tensor, wires=wire),
-                op1(torch_tensor, wires=wire),
-                check_trainability=True,
-                check_interface=False,
-            )
-            is True
-        )
-
-        with pytest.raises(AssertionError, match="different interfaces"):
-            assert_equal(
-                op1(pl_tensor, wires=wire),
-                op1(torch_tensor, wires=wire),
-                check_trainability=True,
-                check_interface=True,
-            )
 
     def test_equal_with_different_arithmetic_depth(self):
         """Test equal method with two operators with different arithmetic depth."""
@@ -1464,7 +1423,9 @@ class TestPauliErrorEqual:
     def test_trainability_and_interface(self):
         """Test that trainability and interface are compared correctly."""
 
-        x1 = qp.numpy.array(0.5, requires_grad=True)
+        import torch
+
+        x1 = torch.tensor(0.5, requires_grad=True)
         pes = [qp.PauliError("XY", x1, (0, 1)), qp.PauliError("XY", 0.5, (0, 1))]
 
         assert qp.equal(pes[0], pes[1]) is False
@@ -1538,52 +1499,36 @@ class TestPauliSentencesEqual:
         """Test that trainability and interface are compared correctly."""
         import torch
 
-        x1 = qp.numpy.array(0.5, requires_grad=True)
-        x2 = qp.numpy.array(0.5, requires_grad=False)
+        x2 = np.array(0.5)
         x3 = torch.tensor(0.5, requires_grad=True)
         x4 = torch.tensor(0.5, requires_grad=False)
         pws = [qp.pauli.PauliWord({1: "X", 39: "Y"}), qp.pauli.PauliWord({0: "Z", 1: "Y"})]
-        ps1 = pws[0] * x1 - 0.7 * pws[1]
         ps2 = pws[0] * x2 - 0.7 * pws[1]
         ps3 = pws[0] * x3 - 0.7 * pws[1]
         ps4 = pws[0] * x4 - 0.7 * pws[1]
 
-        assert qp.equal(ps1, ps2) is False
-        with pytest.raises(AssertionError, match="Parameters have different trainability"):
-            assert_equal(ps1, ps2)
-        assert qp.equal(ps1, ps3) is False
-        assert qp.equal(ps1, ps4) is False
         assert qp.equal(ps2, ps3) is False
         assert qp.equal(ps2, ps4) is False
         assert qp.equal(ps3, ps4) is False
+        with pytest.raises(AssertionError, match="Parameters have different trainability"):
+            assert_equal(ps3, ps4)
 
-        assert qp.equal(ps1, ps2, check_trainability=False) is True
-        assert_equal(ps1, ps2, check_trainability=False)
-        assert qp.equal(ps1, ps3, check_trainability=False) is False
-        with pytest.raises(AssertionError, match="Parameters have different interfaces"):
-            assert_equal(ps1, ps3, check_trainability=False)
-        assert qp.equal(ps1, ps4, check_trainability=False) is False
         assert qp.equal(ps2, ps3, check_trainability=False) is False
         assert qp.equal(ps2, ps4, check_trainability=False) is False
+        with pytest.raises(AssertionError, match="Parameters have different interfaces"):
+            assert_equal(ps2, ps4, check_trainability=False)
         assert qp.equal(ps3, ps4, check_trainability=False) is True
+        assert_equal(ps3, ps4, check_trainability=False)
 
-        assert qp.equal(ps1, ps2, check_interface=False) is False
-        with pytest.raises(AssertionError, match="Parameters have different trainability"):
-            assert_equal(ps1, ps2, check_interface=False)
-        assert qp.equal(ps1, ps3, check_interface=False) is True
-        assert_equal(ps1, ps3, check_interface=False)
-        assert qp.equal(ps1, ps4, check_interface=False) is False
         assert qp.equal(ps2, ps3, check_interface=False) is False
         assert qp.equal(ps2, ps4, check_interface=False) is True
+        assert_equal(ps2, ps4, check_interface=False)
         assert qp.equal(ps3, ps4, check_interface=False) is False
 
-        assert qp.equal(ps1, ps2, check_trainability=False, check_interface=False) is True
-        assert_equal(ps1, ps2, check_trainability=False, check_interface=False)
-        assert qp.equal(ps1, ps3, check_trainability=False, check_interface=False) is True
-        assert qp.equal(ps1, ps4, check_trainability=False, check_interface=False) is True
         assert qp.equal(ps2, ps3, check_trainability=False, check_interface=False) is True
         assert qp.equal(ps2, ps4, check_trainability=False, check_interface=False) is True
         assert qp.equal(ps3, ps4, check_trainability=False, check_interface=False) is True
+        assert_equal(ps3, ps4, check_trainability=False, check_interface=False)
 
     @pytest.mark.parametrize(
         "atol, rtol, res", [(1e-9, 0.0, False), (1e-7, 0.0, True), (0.0, 1e-9, True)]
@@ -1613,10 +1558,13 @@ class TestMeasurementsEqual:
         assert qp.equal(qp.expval(ob1), qp.expval(ob2), check_interface=True) is False
         assert qp.equal(qp.expval(ob1), qp.expval(ob2), check_interface=False) is True
 
+    @pytest.mark.torch
     def test_observables_different_trainability(self):
         """Check the check_trainability keyword argument affects comparisons of measurements."""
-        M1 = qp.numpy.eye(2, requires_grad=True)
-        M2 = qp.numpy.eye(2, requires_grad=False)
+        import torch
+
+        M1 = torch.eye(2, requires_grad=True)
+        M2 = torch.eye(2, requires_grad=False)
 
         ob1 = qp.Hermitian(M1, 0)
         ob2 = qp.Hermitian(M2, 0)
@@ -2149,18 +2097,24 @@ class TestSymbolicOpComparison:  # pylint: disable=too-many-public-methods
         assert qp.equal(op1, op2, atol=0, rtol=1e-3) is True
         assert qp.equal(op1, op2, atol=0, rtol=1e-5) is False
 
+    @pytest.mark.torch
     def test_adjoint_base_op_comparison_with_interface(self):
         """Test that equal compares the parameters within a provided interface of the base operator of Adjoint class."""
+        import torch
+
         op1 = qp.adjoint(qp.RX(1.2, wires=0))
-        op2 = qp.adjoint(qp.RX(npp.array(1.2), wires=0))
+        op2 = qp.adjoint(qp.RX(torch.tensor(1.2), wires=0))
 
         assert qp.equal(op1, op2, check_interface=False, check_trainability=False) is True
         assert qp.equal(op1, op2, check_interface=True, check_trainability=False) is False
 
+    @pytest.mark.torch
     def test_adjoint_base_op_comparison_with_trainability(self):
         """Test that equal compares the parameters within a provided trainability of the base operator of Adjoint class."""
-        op1 = qp.adjoint(qp.RX(npp.array(1.2, requires_grad=False), wires=0))
-        op2 = qp.adjoint(qp.RX(npp.array(1.2, requires_grad=True), wires=0))
+        import torch
+
+        op1 = qp.adjoint(qp.RX(torch.tensor(1.2, requires_grad=False), wires=0))
+        op2 = qp.adjoint(qp.RX(torch.tensor(1.2, requires_grad=True), wires=0))
 
         assert qp.equal(op1, op2, check_interface=False, check_trainability=False) is True
         assert qp.equal(op1, op2, check_interface=False, check_trainability=True) is False
@@ -2209,23 +2163,28 @@ class TestSymbolicOpComparison:  # pylint: disable=too-many-public-methods
         assert qp.equal(op1, op2, atol=0, rtol=1e-3) is True
         assert qp.equal(op1, op2, atol=0, rtol=1e-5) is False
 
+    @pytest.mark.torch
     def test_conditional_base_op_comparison_with_interface(self):
         """Test that equal compares the parameters within a provided interface of the base operator of Conditional class."""
+        import torch
+
         m = qp.measure(0)
         base1 = qp.RX(1.2, wires=0)
-        base2 = qp.RX(npp.array(1.2), wires=0)
+        base2 = qp.RX(torch.tensor(1.2), wires=0)
         op1 = Conditional(m, base1)
         op2 = Conditional(m, base2)
 
         assert qp.equal(op1, op2, check_interface=False, check_trainability=False) is True
         assert qp.equal(op1, op2, check_interface=True, check_trainability=False) is False
 
+    @pytest.mark.torch
     def test_conditional_base_op_comparison_with_trainability(self):
         """Test that equal compares the parameters within a provided trainability of the base operator of Conditional class."""
+        import torch
 
         m = qp.measure(0)
-        base1 = qp.RX(npp.array(1.2, requires_grad=False), wires=0)
-        base2 = qp.RX(npp.array(1.2, requires_grad=True), wires=0)
+        base1 = qp.RX(torch.tensor(1.2, requires_grad=False), wires=0)
+        base2 = qp.RX(torch.tensor(1.2, requires_grad=True), wires=0)
         op1 = Conditional(m, base1)
         op2 = Conditional(m, base2)
 
@@ -2260,38 +2219,50 @@ class TestSymbolicOpComparison:  # pylint: disable=too-many-public-methods
         assert qp.equal(op1, op2, atol=0, rtol=1e-3) is True
         assert qp.equal(op1, op2, atol=0, rtol=1e-5) is False
 
+    @pytest.mark.torch
     def test_pow_comparison_with_interface(self):
         """Test that equal compares the parameters within a provided interface of the Pow class."""
+        import torch
+
         op1 = qp.pow(qp.RX(1.2, wires=0), 2)
-        op2 = qp.pow(qp.RX(1.2, wires=0), npp.array(2))
+        op2 = qp.pow(qp.RX(1.2, wires=0), torch.tensor(2))
 
         assert qp.equal(op1, op2, check_interface=False, check_trainability=False) is True
         assert qp.equal(op1, op2, check_interface=True, check_trainability=False) is False
         with pytest.raises(AssertionError, match="Exponent have different interfaces.\n"):
             assert_equal(op1, op2, check_interface=True, check_trainability=False)
 
+    @pytest.mark.torch
     def test_pow_comparison_with_trainability(self):
         """Test that equal compares the parameters within a provided trainability of the Pow class."""
-        op1 = qp.pow(qp.RX(1.2, wires=0), npp.array(2, requires_grad=False))
-        op2 = qp.pow(qp.RX(1.2, wires=0), npp.array(2, requires_grad=True))
+        import torch
+
+        op1 = qp.pow(qp.RX(1.2, wires=0), torch.tensor(2.0, requires_grad=False))
+        op2 = qp.pow(qp.RX(1.2, wires=0), torch.tensor(2.0, requires_grad=True))
 
         assert qp.equal(op1, op2, check_interface=False, check_trainability=False) is True
         assert qp.equal(op1, op2, check_interface=False, check_trainability=True) is False
         with pytest.raises(AssertionError, match="Exponent have different trainability.\n"):
             assert_equal(op1, op2, check_interface=True, check_trainability=True)
 
+    @pytest.mark.torch
     def test_pow_base_op_comparison_with_interface(self):
         """Test that equal compares the parameters within a provided interface of the base operator of Pow class."""
+        import torch
+
         op1 = qp.pow(qp.RX(1.2, wires=0), 2)
-        op2 = qp.pow(qp.RX(npp.array(1.2), wires=0), 2)
+        op2 = qp.pow(qp.RX(torch.tensor(1.2), wires=0), 2)
 
         assert qp.equal(op1, op2, check_interface=False, check_trainability=False) is True
         assert qp.equal(op1, op2, check_interface=True, check_trainability=False) is False
 
+    @pytest.mark.torch
     def test_pow_base_op_comparison_with_trainability(self):
         """Test that equal compares the parameters within a provided trainability of the base operator of Pow class."""
-        op1 = qp.pow(qp.RX(npp.array(1.2, requires_grad=False), wires=0), 2)
-        op2 = qp.pow(qp.RX(npp.array(1.2, requires_grad=True), wires=0), 2)
+        import torch
+
+        op1 = qp.pow(qp.RX(torch.tensor(1.2, requires_grad=False), wires=0), 2)
+        op2 = qp.pow(qp.RX(torch.tensor(1.2, requires_grad=True), wires=0), 2)
 
         assert qp.equal(op1, op2, check_interface=False, check_trainability=False) is True
         assert qp.equal(op1, op2, check_interface=False, check_trainability=True) is False
@@ -2333,10 +2304,13 @@ class TestSymbolicOpComparison:  # pylint: disable=too-many-public-methods
         assert qp.equal(op1, op2, atol=0, rtol=1e-2) is True
         assert qp.equal(op1, op2, atol=0, rtol=1e-5) is False
 
+    @pytest.mark.torch
     def test_exp_comparison_with_interface(self):
         """Test that equal compares the parameters within a provided interface of the Exp class."""
+        import torch
+
         op1 = qp.exp(qp.PauliX(0), 1.2)
-        op2 = qp.exp(qp.PauliX(0), npp.array(1.2))
+        op2 = qp.exp(qp.PauliX(0), torch.tensor(1.2))
 
         assert qp.equal(op1, op2, check_interface=False, check_trainability=False) is True
         assert qp.equal(op1, op2, check_interface=True, check_trainability=False) is False
@@ -2345,10 +2319,13 @@ class TestSymbolicOpComparison:  # pylint: disable=too-many-public-methods
         with pytest.raises(AssertionError, match="Coeffs have different interface"):
             assert_equal(op1, op2, check_interface=True, check_trainability=False)
 
+    @pytest.mark.torch
     def test_exp_comparison_with_trainability(self):
         """Test that equal compares the parameters within a provided trainability of the Exp class."""
-        op1 = qp.exp(qp.PauliX(0), npp.array(1.2, requires_grad=False))
-        op2 = qp.exp(qp.PauliX(0), npp.array(1.2, requires_grad=True))
+        import torch
+
+        op1 = qp.exp(qp.PauliX(0), torch.tensor(1.2, requires_grad=False))
+        op2 = qp.exp(qp.PauliX(0), torch.tensor(1.2, requires_grad=True))
 
         assert qp.equal(op1, op2, check_interface=False, check_trainability=False) is True
         assert qp.equal(op1, op2, check_interface=False, check_trainability=True) is False
@@ -2357,10 +2334,13 @@ class TestSymbolicOpComparison:  # pylint: disable=too-many-public-methods
         with pytest.raises(AssertionError, match="Coeffs have different trainability"):
             assert_equal(op1, op2, check_interface=False, check_trainability=True)
 
+    @pytest.mark.torch
     def test_exp_base_op_comparison_with_interface(self):
         """Test that equal compares the parameters within a provided interface of the base operator of Exp class."""
+        import torch
+
         op1 = qp.exp(qp.RX(0.5, wires=0), 1.2)
-        op2 = qp.exp(qp.RX(npp.array(0.5), wires=0), 1.2)
+        op2 = qp.exp(qp.RX(torch.tensor(0.5), wires=0), 1.2)
 
         assert qp.equal(op1, op2, check_interface=False, check_trainability=False) is True
         assert qp.equal(op1, op2, check_interface=True, check_trainability=False) is False
@@ -2369,10 +2349,13 @@ class TestSymbolicOpComparison:  # pylint: disable=too-many-public-methods
         with pytest.raises(AssertionError, match="different interface"):
             assert_equal(op1, op2, check_interface=True, check_trainability=False)
 
+    @pytest.mark.torch
     def test_exp_base_op_comparison_with_trainability(self):
         """Test that equal compares the parameters within a provided trainability of the base operator of Exp class."""
-        op1 = qp.exp(qp.RX(npp.array(0.5, requires_grad=False), wires=0), 1.2)
-        op2 = qp.exp(qp.RX(npp.array(0.5, requires_grad=True), wires=0), 1.2)
+        import torch
+
+        op1 = qp.exp(qp.RX(torch.tensor(0.5, requires_grad=False), wires=0), 1.2)
+        op2 = qp.exp(qp.RX(torch.tensor(0.5, requires_grad=True), wires=0), 1.2)
 
         assert qp.equal(op1, op2, check_interface=False, check_trainability=False) is True
         assert qp.equal(op1, op2, check_interface=False, check_trainability=True) is False
@@ -2425,38 +2408,50 @@ class TestSymbolicOpComparison:  # pylint: disable=too-many-public-methods
         assert qp.equal(op1, op2, atol=0, rtol=1e-3) is True
         assert qp.equal(op1, op2, atol=0, rtol=1e-5) is False
 
+    @pytest.mark.torch
     def test_s_prod_comparison_with_interface(self):
         """Test that equal compares the parameters within a provided interface of the SProd class."""
+        import torch
+
         op1 = qp.s_prod(0.12, qp.PauliX(0))
-        op2 = qp.s_prod(npp.array(0.12), qp.PauliX(0))
+        op2 = qp.s_prod(torch.tensor(0.12), qp.PauliX(0))
 
         assert qp.equal(op1, op2, check_interface=False, check_trainability=False) is True
         assert qp.equal(op1, op2, check_interface=True, check_trainability=False) is False
         with pytest.raises(AssertionError, match="Scalars have different interfaces."):
             assert_equal(op1, op2)
 
+    @pytest.mark.torch
     def test_s_prod_comparison_with_trainability(self):
         """Test that equal compares the parameters within a provided trainability of the SProd class."""
-        op1 = qp.s_prod(npp.array(0.12, requires_grad=False), qp.PauliX(0))
-        op2 = qp.s_prod(npp.array(0.12, requires_grad=True), qp.PauliX(0))
+        import torch
+
+        op1 = qp.s_prod(torch.tensor(0.12, requires_grad=False), qp.PauliX(0))
+        op2 = qp.s_prod(torch.tensor(0.12, requires_grad=True), qp.PauliX(0))
 
         assert qp.equal(op1, op2, check_interface=False, check_trainability=False) is True
         assert qp.equal(op1, op2, check_interface=False, check_trainability=True) is False
         with pytest.raises(AssertionError, match="Scalars have different trainability."):
             assert_equal(op1, op2)
 
+    @pytest.mark.torch
     def test_s_prod_base_op_comparison_with_interface(self):
         """Test that equal compares the parameters within a provided interface of the base operator of SProd class."""
+        import torch
+
         op1 = qp.s_prod(0.12, qp.RX(0.5, wires=0))
-        op2 = qp.s_prod(0.12, qp.RX(npp.array(0.5), wires=0))
+        op2 = qp.s_prod(0.12, qp.RX(torch.tensor(0.5), wires=0))
 
         assert qp.equal(op1, op2, check_interface=False, check_trainability=False) is True
         assert qp.equal(op1, op2, check_interface=True, check_trainability=False) is False
 
+    @pytest.mark.torch
     def test_s_prod_base_op_comparison_with_trainability(self):
         """Test that equal compares the parameters within a provided trainability of the base operator of SProd class."""
-        op1 = qp.s_prod(0.12, qp.RX(npp.array(0.5, requires_grad=False), wires=0))
-        op2 = qp.s_prod(0.12, qp.RX(npp.array(0.5, requires_grad=True), wires=0))
+        import torch
+
+        op1 = qp.s_prod(0.12, qp.RX(torch.tensor(0.5, requires_grad=False), wires=0))
+        op2 = qp.s_prod(0.12, qp.RX(torch.tensor(0.5, requires_grad=True), wires=0))
 
         assert qp.equal(op1, op2, check_interface=False, check_trainability=False) is True
         assert qp.equal(op1, op2, check_interface=False, check_trainability=True) is False
@@ -2871,21 +2866,13 @@ class TestHilbertSchmidt:
 
     u_tape1 = qp.tape.QuantumScript([qp.RX(0.2, 0)])
     u_tape1_eps = qp.tape.QuantumScript([qp.RX(0.2 + 1e-7, 0)])
-    u_tape1_trainable = qp.tape.QuantumScript([qp.RX(npp.array(0.2, requires_grad=True), 0)])
-    u_tape1_untrainable = qp.tape.QuantumScript([qp.RX(npp.array(0.2, requires_grad=False), 0)])
     u_tape2 = qp.tape.QuantumScript([qp.Hadamard(2)])
 
     v_params1 = [0.2, 0.3]
     v_params2 = [0.1, 0.5]
     v_params1_eps = [0.2 + 1e-7, 0.3]
-    v_params1_trainable = npp.array(v_params1, requires_grad=True)
-    v_params1_untrainable = npp.array(v_params1, requires_grad=False)
 
     op1 = qp.HilbertSchmidt(V=v_function1(v_params1), U=u_tape1.operations)
-
-    op1_trainable = qp.HilbertSchmidt(V=v_function1(v_params1), U=u_tape1_trainable.operations)
-
-    op1_untrainable = qp.HilbertSchmidt(V=v_function1(v_params1), U=u_tape1_untrainable.operations)
 
     op1_eps = qp.HilbertSchmidt(V=v_function1(v_params1_eps), U=u_tape1.operations)
 
@@ -2898,10 +2885,6 @@ class TestHilbertSchmidt:
     op3_fundiff = qp.HilbertSchmidt(V=v_function4(v_params1), U=u_tape1.operations)
 
     op4 = qp.HilbertSchmidt(V=v_function1(v_params1), U=u_tape2.operations)
-
-    op5 = qp.HilbertSchmidt(V=v_function1(v_params1_trainable), U=u_tape1.operations)
-
-    op6 = qp.HilbertSchmidt(V=v_function1(v_params1_untrainable), U=u_tape1.operations)
 
     op7 = qp.HilbertSchmidt(V=v_function3(v_params1), U=u_tape1.operations)
 
@@ -2952,21 +2935,55 @@ class TestHilbertSchmidt:
         new_other_op.hyperparameters["V"] = op.hyperparameters["V"]
         assert qp.equal(op, new_other_op) is True
 
-    @pytest.mark.parametrize("op, other_op", [(op5, op6), (op1_trainable, op1_untrainable)])
+    def _torch_ops(self):
+        """Return HilbertSchmidt operators with trainable and untrainable Torch parameters."""
+        import torch
+
+        u_tape1_trainable = qp.tape.QuantumScript([qp.RX(torch.tensor(0.2, requires_grad=True), 0)])
+        u_tape1_untrainable = qp.tape.QuantumScript([qp.RX(torch.tensor(0.2), 0)])
+        v_params1_trainable = torch.tensor(self.v_params1, requires_grad=True)
+        v_params1_untrainable = torch.tensor(self.v_params1)
+
+        return {
+            "op1": self.op1,
+            "op1_trainable": qp.HilbertSchmidt(
+                V=self.v_function1(self.v_params1), U=u_tape1_trainable.operations
+            ),
+            "op1_untrainable": qp.HilbertSchmidt(
+                V=self.v_function1(self.v_params1), U=u_tape1_untrainable.operations
+            ),
+            "op5": qp.HilbertSchmidt(
+                V=self.v_function1(v_params1_trainable), U=self.u_tape1.operations
+            ),
+            "op6": qp.HilbertSchmidt(
+                V=self.v_function1(v_params1_untrainable), U=self.u_tape1.operations
+            ),
+        }
+
+    @pytest.mark.torch
+    @pytest.mark.parametrize("op, other_op", [("op5", "op6"), ("op1_trainable", "op1_untrainable")])
     def test_trainability(self, op, other_op):
         """Test that differing trainabilities are found."""
+        ops = self._torch_ops()
+        op, other_op = ops[op], ops[other_op]
         assert qp.equal(op, other_op) is False
         assert qp.equal(op, other_op, check_trainability=False) is True
 
-    @pytest.mark.parametrize("op, other_op", [(op1, op6), (op1, op1_untrainable)])
+    @pytest.mark.torch
+    @pytest.mark.parametrize("op, other_op", [("op1", "op6"), ("op1", "op1_untrainable")])
     def test_interface(self, op, other_op):
         """Test that differing interfaces are found."""
+        ops = self._torch_ops()
+        op, other_op = ops[op], ops[other_op]
         assert qp.equal(op, other_op) is False
         assert qp.equal(op, other_op, check_interface=False) is True
 
-    @pytest.mark.parametrize("op, other_op", [(op1, op5), (op1, op1_trainable)])
+    @pytest.mark.torch
+    @pytest.mark.parametrize("op, other_op", [("op1", "op5"), ("op1", "op1_trainable")])
     def test_interface_and_trainability(self, op, other_op):
         """Test that simultaneously differing interfaces and trainabilities are found."""
+        ops = self._torch_ops()
+        op, other_op = ops[op], ops[other_op]
         assert qp.equal(op, other_op) is False
         assert qp.equal(op, other_op, check_interface=False) is False
         assert qp.equal(op, other_op, check_trainability=False) is False
@@ -3172,8 +3189,10 @@ class TestCompareSubroutines:
         with pytest.raises(AssertionError, match="have different pytree structures"):
             qp.assert_equal(op1, op2)
 
+    @pytest.mark.torch
     def test_different_data(self):
         """Test that if there is different data, they are different operators."""
+        import torch
 
         @qp.templates.Subroutine
         def f(x, wires):  # pylint: disable=unused-argument
@@ -3186,11 +3205,11 @@ class TestCompareSubroutines:
         assert qp.equal(op1, op2, rtol=1e-4)
         assert qp.equal(op1, op2, atol=1e-4)
 
-        op3 = qp.tape.make_qscript(f)(qp.numpy.array(0.5, requires_grad=False), 0)[0]
+        op3 = qp.tape.make_qscript(f)(torch.tensor(0.5), 0)[0]
         assert not qp.equal(op1, op3)
         assert qp.equal(op1, op3, check_interface=False)
 
-        op4 = qp.tape.make_qscript(f)(qp.numpy.array(0.5), 0)[0]
+        op4 = qp.tape.make_qscript(f)(torch.tensor(0.5, requires_grad=True), 0)[0]
         assert not qp.equal(op3, op4)
         assert qp.equal(op3, op4, check_trainability=False)
 

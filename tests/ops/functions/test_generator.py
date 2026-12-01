@@ -21,11 +21,11 @@ Unit tests for the qp.generator transform
 from functools import reduce
 from operator import matmul
 
+import numpy as np
 import pytest
 from scipy import sparse
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.exceptions import QuantumFunctionError
 from pennylane.ops import Prod, SProd, Sum
 

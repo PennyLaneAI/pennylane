@@ -582,11 +582,6 @@ def apply_hadamard(op: ops.Hadamard, state, is_state_batched: bool = False, debu
     n_dim = math.ndim(state)
     state_interface = math.get_interface(state)
 
-    if state_interface == "autograd":
-        if n_dim < EINSUM_STATE_WIRECOUNT_PERF_THRESHOLD:
-            return apply_operation_einsum(op, state, is_state_batched=is_state_batched)
-        return apply_operation_tensordot(op, state, is_state_batched=is_state_batched)
-
     if state_interface == "numpy":
         # H uses direct matrix application since its coefficients are constant;
         # no parameter-dependent logic needed unlike RX/RY/RZ.
@@ -619,11 +614,6 @@ def _apply_rotation_1q(op, state, is_state_batched, compute_coeffs):
     """
     n_dim = math.ndim(state)
     state_interface = math.get_interface(state)
-
-    if state_interface == "autograd":
-        if n_dim < EINSUM_STATE_WIRECOUNT_PERF_THRESHOLD:
-            return apply_operation_einsum(op, state, is_state_batched=is_state_batched)
-        return apply_operation_tensordot(op, state, is_state_batched=is_state_batched)
 
     axis = op.wires[0] + is_state_batched
 

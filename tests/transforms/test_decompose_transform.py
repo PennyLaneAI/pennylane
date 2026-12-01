@@ -22,7 +22,6 @@ import numpy as np
 import pytest
 
 import pennylane as qp
-import pennylane.numpy as qnp
 from pennylane.core.operator import Operation
 from pennylane.core.queuing import AnnotatedQueue
 from pennylane.ops import Conditional, MidMeasure
@@ -88,9 +87,9 @@ class TestDecompose:
             [qp.Hadamard(0)],
             {qp.RX, qp.RZ, qp.GlobalPhase},
             [
-                qp.RZ(qnp.pi / 2, 0),
-                qp.RX(qnp.pi / 2, 0),
-                qp.RZ(qnp.pi / 2, 0),
+                qp.RZ(np.pi / 2, 0),
+                qp.RX(np.pi / 2, 0),
+                qp.RZ(np.pi / 2, 0),
                 qp.GlobalPhase(-np.pi / 2),
             ],
             None,
@@ -106,9 +105,9 @@ class TestDecompose:
             [qp.Hadamard(0)],
             {qp.RX: 1, qp.RZ: 2, qp.GlobalPhase: 1},
             [
-                qp.RZ(qnp.pi / 2, 0),
-                qp.RX(qnp.pi / 2, 0),
-                qp.RZ(qnp.pi / 2, 0),
+                qp.RZ(np.pi / 2, 0),
+                qp.RX(np.pi / 2, 0),
+                qp.RZ(np.pi / 2, 0),
                 qp.GlobalPhase(-np.pi / 2),
             ],
             None,

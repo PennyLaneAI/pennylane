@@ -25,7 +25,6 @@ from scipy.sparse import csr_matrix
 from scipy.stats import unitary_group
 
 import pennylane as qp
-from pennylane import numpy as pnp
 from pennylane.math import expand_vector, sqrt_matrix, sqrt_matrix_sparse
 from pennylane.math.quantum import _denman_beavers_iterations
 
@@ -34,14 +33,13 @@ dtypes = ["complex64", "complex128"]
 
 ml_frameworks_list = [
     "numpy",
-    pytest.param("autograd", marks=(pytest.mark.core, pytest.mark.autograd)),
     pytest.param("jax", marks=pytest.mark.jax),
     pytest.param("torch", marks=pytest.mark.torch),
 ]
 
 Toffoli_broadcasted = np.tensordot([0.1, -4.2j], Toffoli, axes=0)
 CNOT_broadcasted = np.tensordot([1.4], CNOT, axes=0)
-I_broadcasted = I[pnp.newaxis]
+I_broadcasted = I[np.newaxis]
 
 
 class TestExpandMatrix:  # pylint: disable=too-many-public-methods
@@ -179,25 +177,6 @@ class TestExpandMatrix:  # pylint: disable=too-many-public-methods
         expected_autodiff_broadcasted[:, ind[0], ind[1], :, ind[2], ind[3]] = np.eye(3)
 
     expected_autodiff = [expected_autodiff_nobatch, expected_autodiff_broadcasted]
-
-    @pytest.mark.core
-    @pytest.mark.autograd
-    @pytest.mark.parametrize(
-        "i, base_matrix",
-        [
-            (0, [[0.2, 1.1], [-1.3, 1.9]]),
-            (1, [[[0.2, 0.5], [1.2, 1.1]], [[-0.3, -0.2], [-1.3, 1.9]], [[0.2, 0.1], [0.2, 0.7]]]),
-        ],
-    )
-    def test_autograd(self, i, base_matrix, tol):
-        """Tests differentiation in autograd by computing the Jacobian of
-        the expanded matrix with respect to the canonical matrix."""
-
-        base_matrix = pnp.array(base_matrix, requires_grad=True)
-        jac_fn = qp.jacobian(self.func_for_autodiff)
-        jac = jac_fn(base_matrix)
-
-        assert np.allclose(jac, self.expected_autodiff[i], atol=tol)
 
     @pytest.mark.torch
     @pytest.mark.parametrize(

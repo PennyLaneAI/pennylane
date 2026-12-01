@@ -18,10 +18,10 @@ Unit tests for the optimization transform ``pattern_matching_optimization``.
 # pylint: disable=too-many-statements
 
 
+import numpy as np
 import pytest
 
 import pennylane as qp
-import pennylane.numpy as np
 from pennylane.exceptions import QuantumFunctionError
 from pennylane.transforms.commutation_dag import commutation_dag
 from pennylane.transforms.optimization.pattern_matching import (

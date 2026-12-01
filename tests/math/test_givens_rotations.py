@@ -15,13 +15,12 @@
 Unit tests for functions needed for performing givens decomposition of a unitary.
 """
 
-import numpy as onp
+import numpy as np
 import pytest
 from scipy.linalg import expm
 from scipy.stats import ortho_group, unitary_group
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.math.decomposition import _givens_matrix, _set_unitary_matrix, givens_decomposition
 
 
@@ -148,10 +147,10 @@ def test_givens_decomposition(shape, seed):
 @pytest.mark.parametrize(
     "matrix",
     [
-        onp.eye(4, dtype=complex),
-        onp.diag(onp.exp(1j * onp.array([0.3, -1.2, 2.5, 0.7]))),
-        onp.eye(4, dtype=complex)[[1, 0, 3, 2]],
-        onp.kron(onp.eye(2), unitary_group.rvs(2, random_state=12)),
+        np.eye(4, dtype=complex),
+        np.diag(np.exp(1j * np.array([0.3, -1.2, 2.5, 0.7]))),
+        np.eye(4, dtype=complex)[[1, 0, 3, 2]],
+        np.kron(np.eye(2), unitary_group.rvs(2, random_state=12)),
     ],
 )
 def test_givens_decomposition_exact_zeros(matrix):
@@ -159,14 +158,14 @@ def test_givens_decomposition_exact_zeros(matrix):
     zeros, for which some Givens rotations have a vanishing sine or cosine."""
 
     phase_mat, ordered_rotations = givens_decomposition(matrix)
-    decomposed_matrix = onp.diag(phase_mat)
+    decomposed_matrix = np.diag(phase_mat)
     for grot_mat, (i, _) in ordered_rotations:
-        rotation_matrix = onp.eye(len(matrix), dtype=complex)
+        rotation_matrix = np.eye(len(matrix), dtype=complex)
         rotation_matrix[i : i + 2, i : i + 2] = grot_mat
         decomposed_matrix = decomposed_matrix @ rotation_matrix
 
-    assert onp.all(onp.isfinite(decomposed_matrix))
-    assert onp.allclose(matrix, decomposed_matrix)
+    assert np.all(np.isfinite(decomposed_matrix))
+    assert np.allclose(matrix, decomposed_matrix)
 
 
 @pytest.mark.parametrize("matrix_type", ["orthogonal", "unitary"])
@@ -174,7 +173,7 @@ def test_givens_decomposition_exact_zeros(matrix):
 def test_givens_decomposition_close_to_identity(matrix_type, dt, seed):
     r"""Test that `givens_decomposition` is accurate for orthogonal and unitary matrices
     close to the identity."""
-    rng = onp.random.default_rng(seed)
+    rng = np.random.default_rng(seed)
     if matrix_type == "orthogonal":
         h = rng.normal(size=(4, 4))
         matrix = expm(dt * (h - h.T))
@@ -183,27 +182,27 @@ def test_givens_decomposition_close_to_identity(matrix_type, dt, seed):
         matrix = expm(1j * dt * (h + h.conj().T))
 
     phase_mat, ordered_rotations = givens_decomposition(matrix)
-    decomposed_matrix = onp.diag(phase_mat)
+    decomposed_matrix = np.diag(phase_mat)
     for grot_mat, (i, _) in ordered_rotations:
-        rotation_matrix = onp.eye(len(matrix), dtype=complex)
+        rotation_matrix = np.eye(len(matrix), dtype=complex)
         rotation_matrix[i : i + 2, i : i + 2] = grot_mat
         decomposed_matrix = decomposed_matrix @ rotation_matrix
 
-    assert onp.allclose(matrix, decomposed_matrix, atol=1e-14, rtol=0)
+    assert np.allclose(matrix, decomposed_matrix, atol=1e-14, rtol=0)
 
 
 def test_givens_decomposition_complex64():
     """Test that phase commuting preserves complex64 reconstruction accuracy."""
-    matrix = unitary_group.rvs(4, random_state=1955).astype(onp.complex64)
+    matrix = unitary_group.rvs(4, random_state=1955).astype(np.complex64)
 
     phase_mat, ordered_rotations = givens_decomposition(matrix)
-    decomposed_matrix = onp.diag(phase_mat)
+    decomposed_matrix = np.diag(phase_mat)
     for grot_mat, (i, _) in ordered_rotations:
-        rotation_matrix = onp.eye(len(matrix), dtype=onp.complex64)
+        rotation_matrix = np.eye(len(matrix), dtype=np.complex64)
         rotation_matrix[i : i + 2, i : i + 2] = grot_mat
         decomposed_matrix = decomposed_matrix @ rotation_matrix
 
-    assert onp.allclose(matrix, decomposed_matrix)
+    assert np.allclose(matrix, decomposed_matrix)
 
 
 @pytest.mark.parametrize("shape", [2, 3, 7])
@@ -363,39 +362,39 @@ def test_givens_matrix_jaxpr():
 @pytest.mark.parametrize(
     ("use_jax", "unitary_matrix", "index", "value", "like", "expected_matrix"),
     [
-        (False, onp.array([[1, 0], [0, 1]]), (0, 0), 5, None, onp.array([[5, 0], [0, 1]])),
-        (False, onp.array([[1.0, 0], [0, 1]]), (0, 0), 5, "numpy", onp.array([[5.0, 0], [0, 1]])),
+        (False, np.array([[1, 0], [0, 1]]), (0, 0), 5, None, np.array([[5, 0], [0, 1]])),
+        (False, np.array([[1.0, 0], [0, 1]]), (0, 0), 5, "numpy", np.array([[5.0, 0], [0, 1]])),
         (
             False,
-            onp.array([[1, 0], [0, 1]]),
+            np.array([[1, 0], [0, 1]]),
             (0, Ellipsis),
             [1, 2],
             None,
-            onp.array([[1, 2], [0, 1]]),
+            np.array([[1, 2], [0, 1]]),
         ),
         (
             False,
-            onp.array([[1, 0], [0.0, 1]]),
+            np.array([[1, 0], [0.0, 1]]),
             (0, Ellipsis),
             [1, 2],
             "numpy",
-            onp.array([[1, 2.0], [0, 1]]),
+            np.array([[1, 2.0], [0, 1]]),
         ),
         (
             False,
-            onp.array([[1, 0], [0, 1]]),
+            np.array([[1, 0], [0, 1]]),
             (1, (0, 1)),
             [1, 2],
             None,
-            onp.array([[1, 0], [1, 2]]),
+            np.array([[1, 0], [1, 2]]),
         ),
         (
             False,
-            onp.array([[1, 0.0], [0, 1]]),
+            np.array([[1, 0.0], [0, 1]]),
             (1, (0, 1)),
             [1, 2 + 1e-17j],
             "numpy",
-            onp.array([[1, 0.0], [1, 2]]),
+            np.array([[1, 0.0], [1, 2]]),
         ),
         (True, [[1, 0.0], [0, 1]], (0, 0), 5 + 0j, None, [[5.0, 0], [0, 1]]),
         (True, [[1.0, 0], [0, 1]], (0, 0), 5, "jax", [[5, 0.0], [0, 1]]),
@@ -424,7 +423,7 @@ def test_set_unitary_matrix_real(  # pylint: disable=too-many-arguments
         unitary_matrix = jnp.array(unitary_matrix)
         value = jnp.array(value)
     else:
-        value = onp.array(value)
+        value = np.array(value)
 
     if compiler == "jit":
         fn = jax.jit(_set_unitary_matrix, static_argnums=[1, 3, 4])
@@ -446,39 +445,39 @@ def test_set_unitary_matrix_real(  # pylint: disable=too-many-arguments
 @pytest.mark.parametrize(
     ("use_jax", "unitary_matrix", "index", "value", "like", "expected_matrix"),
     [
-        (False, onp.array([[1j, 0], [0, 1]]), (0, 0), 0.5j, None, onp.array([[0.5j, 0], [0, 1]])),
-        (False, onp.array([[1, 0j], [0, 1]]), (0, 0), 5, "numpy", onp.array([[5, 0j], [0, 1]])),
+        (False, np.array([[1j, 0], [0, 1]]), (0, 0), 0.5j, None, np.array([[0.5j, 0], [0, 1]])),
+        (False, np.array([[1, 0j], [0, 1]]), (0, 0), 5, "numpy", np.array([[5, 0j], [0, 1]])),
         (
             False,
-            onp.array([[1, 0], [0, 1j]]),
+            np.array([[1, 0], [0, 1j]]),
             (0, Ellipsis),
             [1, 2j],
             None,
-            onp.array([[1, 2j], [0, 1j]]),
+            np.array([[1, 2j], [0, 1j]]),
         ),
         (
             False,
-            onp.array([[0.1j, 0], [0, 1]]),
+            np.array([[0.1j, 0], [0, 1]]),
             (0, Ellipsis),
             [1, 2],
             "numpy",
-            onp.array([[1.0, 2], [0j, 1]]),
+            np.array([[1.0, 2], [0j, 1]]),
         ),
         (
             False,
-            onp.array([[1j, 0], [0, 1]]),
+            np.array([[1j, 0], [0, 1]]),
             (1, (0, 1)),
             [1, 2],
             None,
-            onp.array([[1j, 0], [1, 2]]),
+            np.array([[1j, 0], [1, 2]]),
         ),
         (
             False,
-            onp.array([[1, 0], [0j, 1]]),
+            np.array([[1, 0], [0j, 1]]),
             (1, (0, 1)),
             [1, 2 + 1e-17j],
             "numpy",
-            onp.array([[1, 0], [1, 2 + 1e-17j]]),
+            np.array([[1, 0], [1, 2 + 1e-17j]]),
         ),
         (True, [[1, 0], [0j, 1]], (0, 0), 5, None, [[5, 0], [0j, 1]]),
         (True, [[1 + 1j, 0], [0, 1]], (0, 0), 5, "jax", [[5 + 0j, 0], [0, 1]]),
@@ -522,7 +521,7 @@ def test_set_unitary_matrix_complex(  # pylint: disable=too-many-arguments
         unitary_matrix = jnp.array(unitary_matrix)
         value = jnp.array(value)
     else:
-        value = onp.array(value)
+        value = np.array(value)
 
     if compiler == "jit":
         fn = jax.jit(_set_unitary_matrix, static_argnums=[1, 3, 4])

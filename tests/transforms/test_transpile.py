@@ -4,10 +4,10 @@ Unit tests for transpiler function.
 
 from math import isclose
 
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.transforms.transpile import transpile
 
 

@@ -20,10 +20,10 @@ import os
 import sys
 from unittest.mock import patch
 
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane import qchem
 from pennylane.fermi import FermiWord
 from pennylane.templates.subroutines import UCCSD
@@ -339,11 +339,11 @@ def test_hf_state(electrons, orbitals, basis, exp_state):
 @pytest.mark.parametrize(
     ("electrons", "symbols", "geometry", "charge"),
     [
-        (2, ["H", "H"], np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.4]], requires_grad=False), 0),
+        (2, ["H", "H"], np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.4]]), 0),
         (
             2,
             ["H", "H", "H"],
-            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 0.0, 2.0]], requires_grad=False),
+            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 0.0, 2.0]]),
             1,
         ),
     ],

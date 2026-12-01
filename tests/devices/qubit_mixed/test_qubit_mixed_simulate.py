@@ -143,24 +143,6 @@ class TestBasicCircuit:
         assert len(result) == 3
         assert np.allclose(result, expected_measurements)
 
-    @pytest.mark.core
-    @pytest.mark.autograd
-    def test_autograd_results_and_backprop(self, wires):
-        """Tests execution and gradients with autograd"""
-        phi = qp.numpy.array(-0.52)
-
-        def f(x):
-            qs = self.get_quantum_script(x, wires)
-            return qp.numpy.array(simulate(qs))
-
-        result = f(phi)
-        expected = (0, -np.sin(phi), np.cos(phi))
-        assert qp.math.allclose(result, expected)
-
-        g = qp.jacobian(f)(phi)
-        expected = (0, -np.cos(phi), -np.sin(phi))
-        assert qp.math.allclose(g, expected)
-
     @pytest.mark.jax
     @pytest.mark.parametrize("use_jit", (True, False))
     def test_jax_results_and_backprop(self, use_jit, wires):

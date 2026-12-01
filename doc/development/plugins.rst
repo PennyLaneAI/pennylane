@@ -10,8 +10,8 @@ For adding a plugin that inherits from the legacy interface, see :doc:`/developm
 
 .. important::
 
-    In your plugin module, **standard NumPy** (*not* the wrapped Autograd version of NumPy)
-    should be imported in all places (i.e., ``import numpy as np``).
+    In your plugin module, **standard NumPy** should be imported in all places
+    (i.e., ``import numpy as np``).
 
 PennyLane allows external quantum libraries to take advantage of the automatic differentiation
 ability of PennyLane via plugins. Writing your own plugin is a simple and easy process. In this section, we discuss

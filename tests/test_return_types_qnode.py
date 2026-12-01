@@ -955,9 +955,9 @@ class TestIntegrationMultipleReturns:
         else:
             assert isinstance(res[0], dict)
 
-        assert isinstance(res[1], (qp.numpy.ndarray, qp.numpy.float64))
+        assert isinstance(res[1], (np.ndarray, np.float64))
         assert res[1].shape == ()
-        assert isinstance(res[2], (qp.numpy.ndarray, qp.numpy.float64))
+        assert isinstance(res[2], (np.ndarray, np.float64))
         assert res[2].shape == (2,)
 
 

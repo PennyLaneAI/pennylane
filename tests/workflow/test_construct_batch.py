@@ -267,7 +267,7 @@ class TestConstructBatch:
 
         dummy_res = (1.0, 2.0)
         expected_res = (1.0 - 2.0) / 2
-        assert qp.numpy.allclose(fn(dummy_res)[0], expected_res)
+        assert np.allclose(fn(dummy_res)[0], expected_res)
 
     def test_user_transform_multiple_tapes(self):
         """Test a user transform that creates multiple tapes."""

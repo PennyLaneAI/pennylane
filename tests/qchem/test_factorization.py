@@ -15,10 +15,10 @@
 Unit tests for functions needed for two-electron integral tensor factorization.
 """
 
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as np
 
 
 @pytest.mark.parametrize(
@@ -26,7 +26,7 @@ from pennylane import numpy as np
     [
         # two-electron tensor computed as
         # symbols  = ['H', 'H']
-        # geometry = np.array([[0.0, 0.0, 0.0], [0.74, 0.0, 0.0]], requires_grad = False) / 0.529177
+        # geometry = np.array([[0.0, 0.0, 0.0], [0.74, 0.0, 0.0]]) / 0.529177
         # mol = qp.qchem.Molecule(symbols, geometry, basis_name='sto-3g')
         # core, one, two = qp.qchem.electron_integrals(mol)()
         # two = np.swapaxes(two, 1, 3) # convert to chemist notation
@@ -93,7 +93,7 @@ def test_factorize(two_tensor, tol_f, tol_s, factors_ref):
     [
         # two-electron tensor computed as
         # symbols  = ['H', 'H']
-        # geometry = np.array([[0.0, 0.0, 0.0], [0.74, 0.0, 0.0]], requires_grad = False) / 0.529177
+        # geometry = np.array([[0.0, 0.0, 0.0], [0.74, 0.0, 0.0]]) / 0.529177
         # mol = qp.qchem.Molecule(symbols, geometry, basis_name='sto-3g')
         # core, one, two = qp.qchem.electron_integrals(mol)()
         # two = np.swapaxes(two, 1, 3) # convert to chemist notation
@@ -126,7 +126,7 @@ def test_factorize_reproduce(two_tensor):
     [
         # two-electron tensor computed as
         # symbols  = ['H', 'H']
-        # geometry = np.array([[0.0, 0.0, 0.0], [0.74, 0.0, 0.0]], requires_grad = False) / 0.529177
+        # geometry = np.array([[0.0, 0.0, 0.0], [0.74, 0.0, 0.0]]) / 0.529177
         # mol = qp.qchem.Molecule(symbols, geometry, basis_name='sto-3g')
         # core, one, two = qp.qchem.electron_integrals(mol)()
         # two = np.swapaxes(two, 1, 3) # convert to chemist notation
@@ -172,7 +172,7 @@ def test_factorize_compressed_reproduce(two_tensor, cholesky, regularization):
     [
         # two-electron tensor computed as
         # symbols  = ['H', 'H']
-        # geometry = np.array([[0.0, 0.0, 0.0], [0.74, 0.0, 0.0]], requires_grad = False) / 0.529177
+        # geometry = np.array([[0.0, 0.0, 0.0], [0.74, 0.0, 0.0]]) / 0.529177
         # mol = qp.qchem.Molecule(symbols, geometry, basis_name='sto-3g')
         # core, one, two = qp.qchem.electron_integrals(mol)()
         # two = np.swapaxes(two, 1, 3) # convert to chemist notation
@@ -250,7 +250,7 @@ def test_empty_error(two_tensor):
     [
         (  # one_matrix and two_tensor are obtained with:
             # symbols  = ['H', 'H']
-            # geometry = np.array([[0.0, 0.0, 0.0], [1.39839789, 0.0, 0.0]], requires_grad = False)
+            # geometry = np.array([[0.0, 0.0, 0.0], [1.39839789, 0.0, 0.0]])
             # mol = qp.qchem.Molecule(symbols, geometry)
             # core, one_matrix, two_tensor = qp.qchem.electron_integrals(mol)()
             np.array([[-1.25330978e00, -2.11164419e-13], [-2.10831352e-13, -4.75068865e-01]]),
@@ -835,7 +835,7 @@ def test_chemist_transform(
 def test_symmetry_shift(core_shifted, one_body_shifted, two_body_shifted):
     """Test that `symmetry_shift` builds correct two-body tensors with accurate correction terms"""
     symbols = ["He", "H"]
-    geometry = qp.numpy.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]], requires_grad=False)
+    geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
     mol = qp.qchem.Molecule(symbols, geometry, charge=1, basis_name="STO-3G")
     core, one, two = qp.qchem.electron_integrals(mol)()
 

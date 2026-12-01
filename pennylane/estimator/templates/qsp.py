@@ -15,9 +15,9 @@
 Contains templates for Quantum Signal Processing (QSP) based subroutines.
 """
 
+import numpy as qnp
 import scipy.special as sps
 
-import pennylane.numpy as qnp
 from pennylane.estimator.ops.op_math.symbolic import Adjoint, Controlled
 from pennylane.estimator.ops.qubit.parametric_ops_multi_qubit import PCPhase
 from pennylane.estimator.ops.qubit.parametric_ops_single_qubit import RX, RZ, Rot

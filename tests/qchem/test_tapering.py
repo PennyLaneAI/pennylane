@@ -20,11 +20,11 @@ Unit tests for functions needed for qubit tapering.
 
 import functools
 
+import numpy as np
 import pytest
 import scipy
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.pauli import pauli_sentence
 from pennylane.qchem.tapering import (
     _kernel,
@@ -126,7 +126,7 @@ def test_generate_paulis(generators, num_qubits, result):
     [
         (
             ["H", "H"],
-            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.40104295]], requires_grad=False),
+            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.40104295]]),
             [
                 qp.Hamiltonian([1.0], [qp.PauliZ(0) @ qp.PauliZ(1)]),
                 qp.Hamiltonian([1.0], [qp.PauliZ(0) @ qp.PauliZ(2)]),
@@ -189,7 +189,7 @@ def test_clifford(generator, paulixops, result):
     [
         (
             ["H", "H"],
-            np.array([[0.0, 0.0, -0.69440367], [0.0, 0.0, 0.69440367]], requires_grad=False),
+            np.array([[0.0, 0.0, -0.69440367], [0.0, 0.0, 0.69440367]]),
             [
                 qp.Hamiltonian([1.0], [qp.PauliZ(0) @ qp.PauliZ(1)]),
                 qp.Hamiltonian([1.0], [qp.PauliZ(0) @ qp.PauliZ(2)]),
@@ -223,7 +223,7 @@ def test_transform_hamiltonian(symbols, geometry, generator, paulixops, paulix_s
     [
         (
             ["H", "H"],
-            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.40104295]], requires_grad=False),
+            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.40104295]]),
             0,
             [
                 qp.Hamiltonian([1.0], [qp.PauliZ(0) @ qp.PauliZ(1)]),
@@ -235,7 +235,7 @@ def test_transform_hamiltonian(symbols, geometry, generator, paulixops, paulix_s
         ),
         (
             ["He", "H"],
-            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.4588684632]], requires_grad=False),
+            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.4588684632]]),
             1,
             [
                 qp.Hamiltonian([1.0], [qp.PauliZ(0) @ qp.PauliZ(2)]),
@@ -246,10 +246,7 @@ def test_transform_hamiltonian(symbols, geometry, generator, paulixops, paulix_s
         ),
         (
             ["H", "H", "H"],
-            np.array(
-                [[-0.84586466, 0.0, 0.0], [0.84586466, 0.0, 0.0], [0.0, 1.46508057, 0.0]],
-                requires_grad=False,
-            ),
+            np.array([[-0.84586466, 0.0, 0.0], [0.84586466, 0.0, 0.0], [0.0, 1.46508057, 0.0]]),
             1,
             [
                 qp.Hamiltonian([1.0], [qp.PauliZ(0) @ qp.PauliZ(2) @ qp.PauliZ(4)]),
@@ -274,7 +271,7 @@ def test_optimal_sector(symbols, geometry, charge, generators, num_electrons, re
     [
         (
             ["H", "H"],
-            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.40104295]], requires_grad=False),
+            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.40104295]]),
             [
                 qp.Hamiltonian([1.0], [qp.PauliZ(0) @ qp.PauliZ(1)]),
                 qp.Hamiltonian([1.0], [qp.PauliZ(0) @ qp.PauliZ(2)]),
@@ -383,31 +380,22 @@ def test_transform_hf(generators, paulixops, paulix_sector, num_electrons, num_w
     [
         (
             ["H", "H"],
-            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.40104295]], requires_grad=True),
+            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.40104295]]),
             0,
         ),
         (
             ["He", "H"],
-            np.array(
-                [[0.0, 0.0, 0.0], [0.0, 0.0, 1.4588684632]],
-                requires_grad=True,
-            ),
+            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.4588684632]]),
             1,
         ),
         (
             ["H", "H", "H"],
-            np.array(
-                [[-0.84586466, 0.0, 0.0], [0.84586466, 0.0, 0.0], [0.0, 1.46508057, 0.0]],
-                requires_grad=True,
-            ),
+            np.array([[-0.84586466, 0.0, 0.0], [0.84586466, 0.0, 0.0], [0.0, 1.46508057, 0.0]]),
             1,
         ),
         (
             ["H", "H", "H", "H"],
-            np.array(
-                [[0.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 0.0, 2.0], [0.0, 0.0, 3.0]],
-                requires_grad=True,
-            ),
+            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 0.0, 2.0], [0.0, 0.0, 3.0]]),
             0,
         ),
     ],
@@ -464,7 +452,7 @@ def test_taper_obs(symbols, geometry, charge):
     [
         (
             ["H", "H"],
-            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.40104295]], requires_grad=True),
+            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.40104295]]),
             0,
             [
                 qp.Hamiltonian([1.0], [qp.PauliZ(0) @ qp.PauliZ(1)]),
@@ -477,10 +465,7 @@ def test_taper_obs(symbols, geometry, charge):
         ),
         (
             ["He", "H"],
-            np.array(
-                [[0.0, 0.0, 0.0], [0.0, 0.0, 1.4588684632]],
-                requires_grad=True,
-            ),
+            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.4588684632]]),
             1,
             [
                 qp.Hamiltonian([1.0], [qp.PauliZ(0) @ qp.PauliZ(2)]),
@@ -492,10 +477,7 @@ def test_taper_obs(symbols, geometry, charge):
         ),
         (
             ["H", "H", "H"],
-            np.array(
-                [[-0.84586466, 0.0, 0.0], [0.84586466, 0.0, 0.0], [0.0, 1.46508057, 0.0]],
-                requires_grad=True,
-            ),
+            np.array([[-0.84586466, 0.0, 0.0], [0.84586466, 0.0, 0.0], [0.0, 1.46508057, 0.0]]),
             1,
             [
                 qp.Hamiltonian([1.0], [qp.PauliZ(0) @ qp.PauliZ(2) @ qp.PauliZ(4)]),
@@ -926,15 +908,12 @@ def test_taper_wire_order(symbols, geometry):
     [
         (
             ["H", "H"],
-            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.40104295]], requires_grad=True),
+            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.40104295]]),
             0,
         ),
         (
             ["He", "H"],
-            np.array(
-                [[0.0, 0.0, 0.0], [0.0, 0.0, 1.4588684632]],
-                requires_grad=True,
-            ),
+            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.4588684632]]),
             1,
         ),
     ],

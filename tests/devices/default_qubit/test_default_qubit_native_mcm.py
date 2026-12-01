@@ -257,8 +257,10 @@ def composite_mcm_gradient_measure_obs(shots, postselect, reset, measure_f, seed
     measurement and a conditional gate. A single measurement of a common observable is
     performed at the end."""
 
+    import jax
+
     dev = qp.device("default.qubit", seed=seed)
-    param = qp.numpy.array([np.pi / 3, np.pi / 6])
+    param = jax.numpy.array([np.pi / 3, np.pi / 6])
     obs = qp.PauliZ(0) @ qp.PauliZ(1)
 
     @qp.set_shots(shots)
@@ -280,8 +282,8 @@ def composite_mcm_gradient_measure_obs(shots, postselect, reset, measure_f, seed
 
     mcm_utils.validate_measurements(measure_f, shots, results1, results2)
 
-    grad1 = qp.grad(func)(*param)
-    grad2 = qp.grad(func2)(*param)
+    grad1 = jax.grad(func, argnums=[0, 1])(*param)
+    grad2 = jax.grad(func2, argnums=[0, 1])(*param)
 
     assert np.allclose(grad1, grad2, atol=0.01, rtol=0.3)
 

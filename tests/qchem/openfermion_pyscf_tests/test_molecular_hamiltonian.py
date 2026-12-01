@@ -18,12 +18,11 @@ Unit tests for molecular Hamiltonians.
 # pylint: disable=too-many-arguments
 
 
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import I, X, Y, Z
-from pennylane import numpy as np
-from pennylane import qchem
+from pennylane import I, X, Y, Z, qchem
 
 test_symbols = ["C", "C", "N", "H", "H", "H", "H", "H"]
 test_coordinates = np.array(
@@ -348,30 +347,16 @@ def test_differentiable_hamiltonian(symbols, geometry, mapping, h_ref_data):
     r"""Test that molecular_hamiltonian returns the correct Hamiltonian with the differentiable
     backend."""
 
-    geometry.requires_grad = True
-    args = [geometry.reshape(2, 3)]
-    h_args = qchem.molecular_hamiltonian(
-        symbols, geometry, method="dhf", args=args, mapping=mapping
-    )[0]
-
-    geometry.requires_grad = False
     h_noargs = qchem.molecular_hamiltonian(symbols, geometry, method="dhf", mapping=mapping)[0]
 
     ops = list(map(qp.simplify, h_ref_data[1]))
     h_ref = qp.Hamiltonian(h_ref_data[0], ops)
 
     h_ref_coeffs, h_ref_ops = h_ref.terms()
-    h_args_coeffs, h_args_ops = h_args.terms()
     h_noargs_coeffs, h_noargs_ops = h_noargs.terms()
 
-    assert all(coeff.requires_grad is True for coeff in h_args_coeffs)
     assert all(qp.math.get_interface(coeff) == "numpy" for coeff in h_noargs_coeffs)
     assert not any(qp.math.requires_grad(coeff) for coeff in h_noargs_coeffs)
-
-    assert np.allclose(np.sort(h_args_coeffs), np.sort(h_ref_coeffs))
-    assert qp.Hamiltonian(np.ones(len(h_args_coeffs)), h_args_ops) == (
-        qp.Hamiltonian(np.ones(len(h_ref_coeffs)), h_ref_ops)
-    )
 
     assert np.allclose(np.sort(h_noargs_coeffs), np.sort(h_ref_coeffs))
     assert qp.Hamiltonian(np.ones(len(h_noargs_coeffs)), h_noargs_ops) == (
@@ -577,12 +562,6 @@ def test_differentiable_hamiltonian_molecule_class(symbols, geometry, mapping, h
     r"""Test that molecular_hamiltonian generated using the molecule class
     returns the correct Hamiltonian with the differentiable backend."""
 
-    geometry.requires_grad = True
-    args = [geometry.reshape(2, 3)]
-    molecule = qchem.Molecule(symbols, geometry)
-    h_args = qchem.molecular_hamiltonian(molecule, method="dhf", args=args, mapping=mapping)[0]
-
-    geometry.requires_grad = False
     molecule = qchem.Molecule(symbols, geometry)
     h_noargs = qchem.molecular_hamiltonian(molecule, method="dhf", mapping=mapping)[0]
 
@@ -590,17 +569,10 @@ def test_differentiable_hamiltonian_molecule_class(symbols, geometry, mapping, h
     h_ref = qp.Hamiltonian(h_ref_data[0], ops)
 
     h_ref_coeffs, h_ref_ops = h_ref.terms()
-    h_args_coeffs, h_args_ops = h_args.terms()
     h_noargs_coeffs, h_noargs_ops = h_noargs.terms()
 
-    assert all(coeff.requires_grad is True for coeff in h_args_coeffs)
     assert all(qp.math.get_interface(coeff) == "numpy" for coeff in h_noargs_coeffs)
     assert not any(qp.math.requires_grad(coeff) for coeff in h_noargs_coeffs)
-
-    assert np.allclose(np.sort(h_args_coeffs), np.sort(h_ref_coeffs))
-    assert qp.Hamiltonian(np.ones(len(h_args_coeffs)), h_args_ops) == (
-        qp.Hamiltonian(np.ones(len(h_ref_coeffs)), h_ref_ops)
-    )
 
     assert np.allclose(np.sort(h_noargs_coeffs), np.sort(h_ref_coeffs))
     assert qp.Hamiltonian(np.ones(len(h_noargs_coeffs)), h_noargs_ops) == (
@@ -666,10 +638,6 @@ def test_custom_wiremap_hamiltonian_pyscf_molecule_class(wiremap, tmpdir):
             [0, 11, 3, 7],
             None,
         ),
-        (
-            [0, 11, 3, 7],
-            [np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]])],
-        ),
     ],
 )
 def test_custom_wiremap_hamiltonian_dhf(wiremap, args, tmpdir):
@@ -705,10 +673,6 @@ def test_custom_wiremap_hamiltonian_dhf(wiremap, args, tmpdir):
         (
             [0, 11, 3, 7],
             None,
-        ),
-        (
-            [0, 11, 3, 7],
-            [np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]])],
         ),
     ],
 )
@@ -834,10 +798,6 @@ def test_diff_hamiltonian_error_molecule_class():
             "dhf",
             None,
         ),
-        (
-            "dhf",
-            [np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]])],
-        ),
     ],
 )
 @pytest.mark.usefixtures("skip_if_no_openfermion_support")
@@ -868,10 +828,6 @@ def test_real_hamiltonian(method, args, tmpdir):
         (
             "dhf",
             None,
-        ),
-        (
-            "dhf",
-            [np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]])],
         ),
     ],
 )
@@ -1225,7 +1181,6 @@ def test_mapped_hamiltonian_pyscf_openfermion(
     backend."""
     methods = ["openfermion", "pyscf"]
     for method in methods:
-        geometry.requires_grad = False
         molecule = qchem.Molecule(symbols, geometry, charge=charge)
         h = qchem.molecular_hamiltonian(
             molecule, method=method, mapping=mapping, outpath=tmpdir.strpath

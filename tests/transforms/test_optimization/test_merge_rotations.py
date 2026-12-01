@@ -15,11 +15,11 @@
 Unit tests for the optimization transform ``merge_rotations``.
 """
 
+import numpy as np
 import pytest
 from utils import compare_operation_lists
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.transforms.optimization import merge_rotations
 from pennylane.wires import Wires
 

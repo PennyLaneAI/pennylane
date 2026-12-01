@@ -13,15 +13,15 @@
 # limitations under the License.
 """Unit tests for initialize_state in devices/qubit_mixed/initialize_state."""
 
+import numpy as np
 import pytest
 
 import pennylane as qp
 from pennylane import BasisState, StatePrep, math
-from pennylane import numpy as np
 from pennylane.core.operator import StatePrepBase
 from pennylane.devices.qubit_mixed import create_initial_state
 
-ml_interfaces = ["numpy", "autograd", "jax", "torch"]
+ml_interfaces = ["numpy", "jax", "torch"]
 
 
 def allzero_vec(num_wires, interface="numpy"):

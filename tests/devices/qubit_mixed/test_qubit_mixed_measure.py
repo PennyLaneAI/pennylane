@@ -34,7 +34,6 @@ from pennylane.devices.qubit_mixed.measure import (
 
 ml_frameworks_list = [
     "numpy",
-    pytest.param("autograd", marks=(pytest.mark.core, pytest.mark.autograd)),
     pytest.param("jax", marks=pytest.mark.jax),
     pytest.param("torch", marks=pytest.mark.torch),
 ]
@@ -101,10 +100,13 @@ class TestMeasurementDispatch:
         state = np.zeros(2)
         assert get_measurement_function(qp.expval(H), state) is csr_dot_products_density_matrix
 
+    @pytest.mark.torch
     def test_hamiltonian_sum_of_terms_when_backprop(self):
         """Check that the sum of terms method is used when the state is trainable."""
+        import torch
+
         H = qp.Hamiltonian([2], [qp.PauliX(0)])
-        state = qp.numpy.zeros(2)
+        state = torch.zeros(2)
         assert get_measurement_function(qp.expval(H), state) is sum_of_terms_method
 
     def test_sum_sparse_method_when_large_and_nonoverlapping(self):
@@ -114,10 +116,13 @@ class TestMeasurementDispatch:
         state = np.zeros(2)
         assert get_measurement_function(qp.expval(S), state) is csr_dot_products_density_matrix
 
+    @pytest.mark.torch
     def test_sum_sum_of_terms_when_backprop(self):
         """Check that the sum of terms method is used when"""
+        import torch
+
         S = qp.prod(*(qp.PauliX(i) for i in range(8))) + qp.prod(*(qp.PauliY(i) for i in range(8)))
-        state = qp.numpy.zeros(2)
+        state = torch.zeros(2)
         assert get_measurement_function(qp.expval(S), state) is sum_of_terms_method
 
     def test_sparse_method_for_density_matrix(self):
@@ -577,41 +582,6 @@ class TestSumOfTermsDifferentiability:
         sines = qp.math.sin(phase)
         sign = (-1) ** n_wires  # For n_wires=5, sign = -1
         return coeffs[1] * sign * qp.math.prod(sines)
-
-    @pytest.mark.core
-    @pytest.mark.autograd
-    @pytest.mark.parametrize(
-        "coeffs",
-        [
-            (qp.numpy.array(2.5), qp.numpy.array(6.2)),
-            (qp.numpy.array(2.5, requires_grad=False), qp.numpy.array(6.2, requires_grad=False)),
-        ],
-    )
-    def test_autograd_backprop(self, coeffs):
-        """Test that backpropagation derivatives work in autograd with
-        Hamiltonians using new and old math."""
-
-        x = qp.numpy.array(self.x)
-        out = self.f(x, coeffs)
-        expected_out = self.expected(x, coeffs)
-        assert qp.math.allclose(out, expected_out)
-
-        gradient = qp.grad(self.f)(x, coeffs)
-        expected_gradient = qp.grad(self.expected)(x, coeffs)
-        assert qp.math.allclose(expected_gradient, gradient)
-
-    @pytest.mark.core
-    @pytest.mark.autograd
-    def test_autograd_backprop_coeffs(self):
-        """Test that backpropagation derivatives work in autograd with
-        the coefficients of Hamiltonians using new and old math."""
-
-        coeffs = qp.numpy.array((2.5, 6.2), requires_grad=True)
-        gradient = qp.grad(self.f, argnums=1)(self.x, coeffs)
-        expected_gradient = qp.grad(self.expected)(self.x, coeffs)
-
-        assert len(gradient) == 2
-        assert qp.math.allclose(expected_gradient, gradient)
 
     @pytest.mark.jax
     @pytest.mark.parametrize("use_jit", (True, False))

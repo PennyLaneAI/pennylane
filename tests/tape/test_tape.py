@@ -568,7 +568,7 @@ class TestParameters:
     @pytest.fixture
     def make_tape_with_hermitian(self):
         params = [0.432, 0.123, 0.546, 0.32, 0.76]
-        hermitian = qp.numpy.eye(2, requires_grad=False)
+        hermitian = np.eye(2)
 
         with QuantumTape() as tape:
             qp.RX(params[0], wires=0)
@@ -1338,7 +1338,7 @@ class TestTapeDraw:
         """Test show_matrices keyword argument."""
 
         with QuantumTape() as tape:
-            qp.QubitUnitary(qp.numpy.eye(2), wires=0)
+            qp.QubitUnitary(np.eye(2), wires=0)
 
         assert tape.draw() == qp.drawer.tape_text(tape)
         assert tape.draw(show_matrices=True) == qp.drawer.tape_text(tape, show_matrices=True)

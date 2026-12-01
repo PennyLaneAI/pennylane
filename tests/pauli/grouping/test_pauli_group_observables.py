@@ -22,7 +22,6 @@ import pytest
 
 import pennylane as qp
 from pennylane import Identity, PauliX, PauliY, PauliZ
-from pennylane import numpy as pnp
 from pennylane.pauli import are_identical_pauli_words, are_pauli_words_qwc
 from pennylane.pauli.grouping.group_observables import (
     PauliGroupingStrategy,
@@ -590,21 +589,6 @@ class TestComputePartitionIndices:
 class TestDifferentiable:
     """Tests that grouping observables is differentiable with respect to the coefficients."""
 
-    def test_differentiation_autograd(self, tol):
-        """Test that grouping is differentiable with autograd tensors as coefficient"""
-        coeffs = pnp.array([1.0, 2.0, 3.0], requires_grad=True)
-        obs = [PauliX(wires=0), PauliX(wires=1), PauliZ(wires=1)]
-
-        def group(coeffs, select=None):
-            _, grouped_coeffs = group_observables(obs, coeffs)
-            return grouped_coeffs[select]
-
-        jac_fn = qp.jacobian(group)
-        assert pnp.allclose(
-            jac_fn(coeffs, select=0), pnp.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]), atol=tol
-        )
-        assert pnp.allclose(jac_fn(coeffs, select=1), pnp.array([[0.0, 0.0, 1.0]]), atol=tol)
-
     @pytest.mark.jax
     def test_differentiation_jax(self, tol):
         """Test that grouping is differentiable with jax tensors as coefficient"""
@@ -620,9 +604,9 @@ class TestDifferentiable:
 
         jac_fn = jax.jacobian(group)
         assert np.allclose(
-            jac_fn(coeffs, select=0), pnp.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]), atol=tol
+            jac_fn(coeffs, select=0), np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]), atol=tol
         )
-        assert np.allclose(jac_fn(coeffs, select=1), pnp.array([[0.0, 0.0, 1.0]]), atol=tol)
+        assert np.allclose(jac_fn(coeffs, select=1), np.array([[0.0, 0.0, 1.0]]), atol=tol)
 
     @pytest.mark.torch
     def test_differentiation_torch(self, tol):

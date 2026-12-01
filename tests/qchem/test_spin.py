@@ -15,12 +15,11 @@
 Unit tests for functions needed for computing the spin observables.
 """
 
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import Identity, PauliX, PauliY, PauliZ
-from pennylane import numpy as np
-from pennylane import qchem, simplify
+from pennylane import Identity, PauliX, PauliY, PauliZ, qchem, simplify
 
 
 @pytest.mark.parametrize(

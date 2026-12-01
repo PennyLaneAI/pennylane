@@ -15,10 +15,10 @@
 Unit tests for the optimization transform ``merge_amplitude_embedding``.
 """
 
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.exceptions import DeviceError
 from pennylane.transforms.optimization import merge_amplitude_embedding
 

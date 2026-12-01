@@ -20,7 +20,6 @@ be found in pennylane/math/fidelity_gradient.md
 
 from functools import lru_cache
 
-import autograd
 import autoray as ar
 import jax
 
@@ -220,7 +219,7 @@ def _compute_fidelity_vjp0(dm0, dm1, grad_out):
         grad_dm0 = sqrt_dm1 @ u0 @ (1 / math.sqrt(evs0)[..., None] * u0_dag) @ sqrt_dm1
 
         # torch uses the Wirtinger derivative which is a different convention
-        # than the one autograd and jax use for complex differentiation
+        # than the one jax uses for complex differentiation
         if math.get_interface(dm0) == "torch":
             grad_dm0 = math.sum(math.sqrt(evs0), -1) * grad_dm0
         else:
@@ -234,7 +233,7 @@ def _compute_fidelity_vjp0(dm0, dm1, grad_out):
     grad_dm0 = sqrt_dm1 @ u0 @ (1 / math.sqrt(evs0)[..., None] * u0_dag) @ sqrt_dm1
 
     # torch uses the Wirtinger derivative which is a different convention
-    # than the one autograd and jax use for complex differentiation
+    # than the one jax uses for complex differentiation
     if math.get_interface(dm0) == "torch":
         grad_dm0 = math.sum(math.sqrt(evs0), -1)[:, None, None] * grad_dm0
     else:
@@ -259,33 +258,6 @@ def _compute_fidelity_grad(dm0, dm1, grad_out):
 ################################ numpy ###################################
 
 ar.register_function("numpy", "compute_fidelity", _compute_fidelity_vanilla)
-
-################################ autograd ################################
-
-
-@autograd.extend.primitive
-def _compute_fidelity_autograd(dm0, dm1):
-    return _compute_fidelity_vanilla(dm0, dm1)
-
-
-def _compute_fidelity_autograd_vjp0(_, dm0, dm1):
-    def vjp(grad_out):
-        return _compute_fidelity_vjp0(dm0, dm1, grad_out)
-
-    return vjp
-
-
-def _compute_fidelity_autograd_vjp1(_, dm0, dm1):
-    def vjp(grad_out):
-        return _compute_fidelity_vjp1(dm0, dm1, grad_out)
-
-    return vjp
-
-
-autograd.extend.defvjp(
-    _compute_fidelity_autograd, _compute_fidelity_autograd_vjp0, _compute_fidelity_autograd_vjp1
-)
-ar.register_function("autograd", "compute_fidelity", _compute_fidelity_autograd)
 
 ################################# jax #####################################
 

@@ -41,7 +41,6 @@ from pennylane.operation import _UNSET_BATCH_SIZE
 
 ml_frameworks_list = [
     "numpy",
-    pytest.param("autograd", marks=(pytest.mark.core, pytest.mark.autograd)),
     pytest.param("jax", marks=pytest.mark.jax),
     pytest.param("torch", marks=pytest.mark.torch),
 ]
@@ -180,7 +179,7 @@ class TestOperation:
 
         Args:
             op (Operation): Quantum operation to apply.
-            ml_framework (str): The machine learning framework in use (numpy, autograd, etc.).
+            ml_framework (str): The machine learning framework in use (numpy, jax, etc.).
         """
         state = math.asarray(random_mixed_state(num_q), like=ml_framework)
         res = apply_operation(op, state)
@@ -204,7 +203,7 @@ class TestOperation:
 
         Args:
             op (Operation): Quantum operation to apply.
-            ml_framework (str): The machine learning framework in use (numpy, autograd, etc.).
+            ml_framework (str): The machine learning framework in use (numpy, jax, etc.).
         """
         state_np = random_mixed_state(num_q)
         state = math.asarray(state_np, like=ml_framework)
@@ -387,16 +386,13 @@ class TestApplyMultiControlledX:
             (3, "numpy", "tensordot"),
             (8, "numpy", "tensordot"),
             (9, "numpy", "custom"),
-            (3, "autograd", "tensordot"),
-            (8, "autograd", "tensordot"),
-            (9, "autograd", "custom"),
         ],
     )
     def test_dispatch_method(
         self, num_wires, expected_method, interface, mocker, random_mixed_state
     ):
         """Test that the correct dispatch method is used based on the number of wires
-        for numpy and autograd."""
+        for numpy."""
         state = random_mixed_state(num_wires)
         # Convert to interface
         state = math.asarray(state, like=interface)
@@ -418,7 +414,7 @@ class TestApplyMultiControlledX:
             assert not spy_einsum.called
             assert not spy_tensordot.called
 
-    @pytest.mark.parametrize("interface", ml_frameworks_list[2:])
+    @pytest.mark.parametrize("interface", ml_frameworks_list[1:])
     @pytest.mark.parametrize(
         "num_wires, expected_method",
         [

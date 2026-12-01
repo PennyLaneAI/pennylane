@@ -1690,6 +1690,12 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
+* The ``pennylane.numpy`` module (``qp.numpy``) has been removed, including its Autograd-backed
+  ``tensor`` class with the ``requires_grad`` attribute and its ``fft``, ``linalg`` and ``random``
+  wrappers. Use standard NumPy for non-differentiable data, and JAX or PyTorch for automatic
+  differentiation. Datasets saved with ``pennylane.numpy`` arrays load as NumPy arrays.
+  `(#XXXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXXX>`__
+
 * The public decomposition functions ``one_qubit_decomposition``,
   ``two_qubit_decomposition``, and ``multi_qubit_decomposition`` have moved from
   ``pennylane.ops`` to ``pennylane.decomposition_rules``.

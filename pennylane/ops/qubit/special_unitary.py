@@ -545,8 +545,6 @@ class SpecialUnitary(Operation):
                 computation. Has to be one of ``["jax", "torch"]``.
 
         Raises:
-            NotImplementedError: If the chosen interface is ``"autograd"``. Autograd
-                does not support differentiation of ``linalg.expm``.
             ValueError: If the chosen interface is not supported.
 
         Returns:
@@ -611,12 +609,6 @@ class SpecialUnitary(Operation):
 
             rjac, ijac = torch.autograd.functional.jacobian(split_matrix, theta)
             jac = rjac + 1j * ijac
-
-        elif interface == "autograd":
-            # TODO check whether we can add support for Autograd using eigenvalue decomposition
-            raise NotImplementedError(
-                "The matrix exponential expm is not differentiable in Autograd."
-            )
 
         else:
             raise ValueError(f"The interface {interface} is not supported.")

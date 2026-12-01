@@ -19,7 +19,6 @@ import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as pnp
 
 
 def get_device(name="default.qubit", wires=2, seed=None):
@@ -316,7 +315,7 @@ class TestBroadcastExpand:
         torch_params = tuple(
             torch.tensor(p, requires_grad=True, dtype=torch.float64) for p in params
         )
-        params = tuple(pnp.array(p, requires_grad=True) for p in params)
+        params = tuple(np.array(p) for p in params)
 
         @qp.transforms.broadcast_expand
         @qp.qnode(get_device(seed=seed), interface="torch", diff_method=diff_method)

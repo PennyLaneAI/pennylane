@@ -15,10 +15,10 @@
 Tests for the ModExp template.
 """
 
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.testing import assert_decomposable
 
 

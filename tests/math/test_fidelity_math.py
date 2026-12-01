@@ -13,11 +13,10 @@
 # limitations under the License.
 """Unit tests for differentiable quantum entropies."""
 
-import numpy as onp
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as np
 
 pytestmark = pytest.mark.all_interfaces
 
@@ -44,7 +43,6 @@ class TestFidelityMath:
 
     array_funcs = [
         lambda x: x,
-        onp.array,
         np.array,
         jnp.array,
         torch.tensor,
@@ -298,18 +296,6 @@ class TestGradient:
         (cost_fn_multi2, expected_res_multi2, expected_grad_multi2),
     ]
 
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("x", [0.0, 1e-7, 0.456, np.pi / 2 - 1e-7, np.pi / 2])
-    @pytest.mark.parametrize("cost_fn, expected_res, expected_grad", cost_fns)
-    def test_grad_autograd(self, x, cost_fn, expected_res, expected_grad, tol):
-        """Test gradients are correct for autograd"""
-        x = np.array(x)
-        res = cost_fn(x)
-        grad = qp.grad(cost_fn)(x)
-
-        assert qp.math.allclose(res, expected_res(x), tol)
-        assert qp.math.allclose(grad, expected_grad(x), tol)
-
     @pytest.mark.jax
     @pytest.mark.parametrize("x", [0.0, 1e-7, 0.456, np.pi / 2 - 1e-7, np.pi / 2])
     @pytest.mark.parametrize("cost_fn, expected_res, expected_grad", cost_fns)
@@ -345,17 +331,6 @@ class TestGradient:
         res = cost_fn(x)
         res.backward()
         grad = x.grad
-
-        assert qp.math.allclose(res, expected_res(x), tol)
-        assert qp.math.allclose(grad, expected_grad(x), tol)
-
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("cost_fn, expected_res, expected_grad", cost_fns)
-    def test_broadcast_autograd(self, cost_fn, expected_res, expected_grad, tol):
-        """Test gradients are correct for a broadcasted input for autograd"""
-        x = np.array([0.0, 1e-7, 0.456, np.pi / 2 - 1e-7, np.pi / 2])
-        res = cost_fn(x)
-        grad = qp.math.diag(qp.jacobian(cost_fn)(x))
 
         assert qp.math.allclose(res, expected_res(x), tol)
         assert qp.math.allclose(grad, expected_grad(x), tol)

@@ -13,10 +13,10 @@
 # limitations under the License.
 """Tests that a device gives the correct output for multiple measurement."""
 
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as np  # Import from PennyLane to mirror the standard approach in demos
 
 pytestmark = pytest.mark.skip_unsupported
 

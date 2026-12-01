@@ -26,8 +26,7 @@ def _nested_stack(res):
     """
     Given a list of identical nested tuple structures, stack the arrays at the leaves
     """
-    # for some reason pylint thinks qp.numpy.builtins is a dict
-    if not isinstance(res[0], (tuple, qp.numpy.builtins.SequenceBox)):
+    if not isinstance(res[0], tuple):
         return qp.math.stack(res)
 
     stacked_results = []

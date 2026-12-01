@@ -107,6 +107,7 @@ class Device(abc.ABC):
         If an arbitrary, non-preprocessed circuit is provided, :meth:`~.execute` has no responsibility to perform any
         validation or provide clearer error messages.
 
+        >>> import numpy as np
         >>> import pennylane as qp
         >>> op = qp.Permute([4, 3, 1, 2, 0], wires=[3, 2, 1, 0, 4])
         >>> circuit = qp.tape.QuantumScript([op], [qp.state()])
@@ -116,7 +117,7 @@ class Device(abc.ABC):
         Traceback (most recent call last):
         ...
         pennylane.exceptions.MatrixUndefinedError
-        >>> angles = qp.numpy.array([1.2, 2.3, 3.4])
+        >>> angles = np.array([1.2, 2.3, 3.4])
         >>> circuit = qp.tape.QuantumScript([qp.Rot(*angles, 0)], [qp.expval(qp.Z(0))])
         >>> config = ExecutionConfig(gradient_method="adjoint")
         >>> dev.compute_derivatives(circuit, config)  # the result will be incorrect

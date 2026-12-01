@@ -15,11 +15,11 @@
 Tests for the CommutingEvolution template.
 """
 
+import numpy as np
 import pytest
 from scipy.linalg import expm
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.testing import assert_decomposable
 
 
@@ -211,7 +211,7 @@ class TestGradients:
     def test_grad_method_and_recipe(self):
         """Tests that CommutingEvolution returns the correct grad method and recipe."""
 
-        time = qp.numpy.array(0.1)
+        time = np.array(0.1)
         H = qp.Hamiltonian([0.5, 0.5], [qp.X(0), qp.Y(0)])
         op = qp.CommutingEvolution(H, time, frequencies=(2,))
         assert op.grad_method == "A"
@@ -220,18 +220,18 @@ class TestGradients:
         )
         assert op.grad_recipe[1:] == (None, None)
 
-    @pytest.mark.unit
-    @pytest.mark.parametrize(
-        "H",
-        [
-            qp.Hamiltonian(qp.numpy.array([0.5, 0.5]), [qp.X(0), qp.Y(0)]),
-            qp.X(0) + qp.numpy.array(0.5) * qp.Y(0),
-        ],
-    )
-    def test_grad_method_is_none_when_trainable_hamiltonian(self, H):
+    @pytest.mark.torch
+    @pytest.mark.parametrize("use_sum", [False, True])
+    def test_grad_method_is_none_when_trainable_hamiltonian(self, use_sum):
         """Tests that the grad method is None for a trainable Hamiltonian."""
+        import torch
 
-        time = qp.numpy.array(0.1)
+        if use_sum:
+            H = qp.X(0) + torch.tensor(0.5, requires_grad=True) * qp.Y(0)
+        else:
+            H = qp.Hamiltonian(torch.tensor([0.5, 0.5], requires_grad=True), [qp.X(0), qp.Y(0)])
+
+        time = torch.tensor(0.1, requires_grad=True)
         op = qp.CommutingEvolution(H, time, frequencies=(2,))
         assert op.grad_method is None
         assert op.grad_recipe == [None] * (len(H.data) + 1)

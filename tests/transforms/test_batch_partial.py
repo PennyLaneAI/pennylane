@@ -20,10 +20,10 @@ Unit tests for the batch partial transform.
 
 import re
 
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as np
 
 
 @pytest.mark.torch
@@ -604,7 +604,7 @@ def test_different_batchdim_error():
     x = np.random.uniform(size=batch_size1)
     z = np.random.uniform(size=batch_size2)
 
-    batched_partial_circuit = qp.batch_partial(circuit, y=y)
+    batched_partial_circuit = qp.batch_partial(circuit, all_operations=True, y=y)
 
     msg = "has incorrect batch dimension. Expecting first dimension of length 5."
     msg = re.escape(msg)

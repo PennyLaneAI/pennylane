@@ -29,7 +29,6 @@ from operator2_utils import (
 )
 
 import pennylane as qp
-from pennylane import numpy as pnp
 from pennylane.core.operator import Operator2
 from pennylane.typing import AbstractArray, AbstractWires, Wire
 
@@ -129,33 +128,45 @@ class TestDynamicArgs:
         with pytest.raises(AssertionError, match="different values for 'theta'"):
             qp.assert_equal(op1, op2)
 
+    @pytest.mark.torch
     def test_different_interfaces_not_equal(self):
         """Test that operators with the same value but different interfaces are unequal."""
+        import torch
+
         op1 = DynOp(np.array(0.5), wires=0)
-        op2 = DynOp(pnp.array(0.5, requires_grad=False), wires=0)
+        op2 = DynOp(torch.tensor(0.5), wires=0)
         assert qp.equal(op1, op2) is False
         with pytest.raises(AssertionError, match="different interfaces for 'phi'"):
             qp.assert_equal(op1, op2)
 
+    @pytest.mark.torch
     def test_different_interfaces_equal_when_disabled(self):
         """Test that ``check_interface=False`` ignores interface differences."""
+        import torch
+
         op1 = DynOp(np.array(0.5), wires=0)
-        op2 = DynOp(pnp.array(0.5, requires_grad=False), wires=0)
+        op2 = DynOp(torch.tensor(0.5), wires=0)
         assert qp.equal(op1, op2, check_interface=False) is True
         qp.assert_equal(op1, op2, check_interface=False)
 
+    @pytest.mark.torch
     def test_different_trainability_not_equal(self):
         """Test that operators differing only in trainability are unequal."""
-        op1 = DynOp(pnp.array(0.5, requires_grad=True), wires=0)
-        op2 = DynOp(pnp.array(0.5, requires_grad=False), wires=0)
+        import torch
+
+        op1 = DynOp(torch.tensor(0.5, requires_grad=True), wires=0)
+        op2 = DynOp(torch.tensor(0.5), wires=0)
         assert qp.equal(op1, op2) is False
         with pytest.raises(AssertionError, match="differ in trainability for 'phi'"):
             qp.assert_equal(op1, op2)
 
+    @pytest.mark.torch
     def test_different_trainability_equal_when_disabled(self):
         """Test that ``check_trainability=False`` ignores trainability differences."""
-        op1 = DynOp(pnp.array(0.5, requires_grad=True), wires=0)
-        op2 = DynOp(pnp.array(0.5, requires_grad=False), wires=0)
+        import torch
+
+        op1 = DynOp(torch.tensor(0.5, requires_grad=True), wires=0)
+        op2 = DynOp(torch.tensor(0.5), wires=0)
         assert qp.equal(op1, op2, check_trainability=False) is True
         qp.assert_equal(op1, op2, check_trainability=False)
 
@@ -329,33 +340,45 @@ class TestHybridArgs:
         assert qp.equal(op1, op2, atol=1e-9, rtol=0) is True
         qp.assert_equal(op1, op2, atol=1e-9, rtol=0)
 
+    @pytest.mark.torch
     def test_numeric_leaves_different_interfaces_not_equal(self):
         """Test that operators with the same value but different interfaces are unequal."""
+        import torch
+
         op1 = FullOp(0.5, static="", hybrid=[np.array(0.5)], wires=0)
-        op2 = FullOp(0.5, static="", hybrid=[pnp.array(0.5, requires_grad=False)], wires=0)
+        op2 = FullOp(0.5, static="", hybrid=[torch.tensor(0.5)], wires=0)
         assert qp.equal(op1, op2) is False
         with pytest.raises(AssertionError, match="different interfaces for 'hybrid'"):
             qp.assert_equal(op1, op2)
 
+    @pytest.mark.torch
     def test_numeric_leaves_different_interfaces_equal_when_disabled(self):
         """Test that ``check_interface=False`` ignores interface differences."""
+        import torch
+
         op1 = FullOp(0.5, static="", hybrid=[np.array(0.5)], wires=0)
-        op2 = FullOp(0.5, static="", hybrid=[pnp.array(0.5, requires_grad=False)], wires=0)
+        op2 = FullOp(0.5, static="", hybrid=[torch.tensor(0.5)], wires=0)
         assert qp.equal(op1, op2, check_interface=False) is True
         qp.assert_equal(op1, op2, check_interface=False)
 
+    @pytest.mark.torch
     def test_numeric_leaves_different_trainability_not_equal(self):
         """Test that operators differing only in trainability are unequal."""
-        op1 = FullOp(0.5, static="", hybrid=[pnp.array(0.5, requires_grad=True)], wires=0)
-        op2 = FullOp(0.5, static="", hybrid=[pnp.array(0.5, requires_grad=False)], wires=0)
+        import torch
+
+        op1 = FullOp(0.5, static="", hybrid=[torch.tensor(0.5, requires_grad=True)], wires=0)
+        op2 = FullOp(0.5, static="", hybrid=[torch.tensor(0.5)], wires=0)
         assert qp.equal(op1, op2) is False
         with pytest.raises(AssertionError, match="differ in trainability for 'hybrid'"):
             qp.assert_equal(op1, op2)
 
+    @pytest.mark.torch
     def test_numeric_leaves_different_trainability_equal_when_disabled(self):
         """Test that ``check_trainability=False`` ignores trainability differences."""
-        op1 = FullOp(0.5, static="", hybrid=[pnp.array(0.5, requires_grad=True)], wires=0)
-        op2 = FullOp(0.5, static="", hybrid=[pnp.array(0.5, requires_grad=False)], wires=0)
+        import torch
+
+        op1 = FullOp(0.5, static="", hybrid=[torch.tensor(0.5, requires_grad=True)], wires=0)
+        op2 = FullOp(0.5, static="", hybrid=[torch.tensor(0.5)], wires=0)
         assert qp.equal(op1, op2, check_trainability=False) is True
         qp.assert_equal(op1, op2, check_trainability=False)
 
@@ -377,18 +400,24 @@ class TestHybridArgs:
         with pytest.raises(AssertionError, match="different values for 'ops'"):
             qp.assert_equal(op1, op2)
 
+    @pytest.mark.torch
     def test_nested_operator_trainability_propagates(self):
         """Test that operator-leaf trainability differences are reported."""
-        op1 = HybridOp([DynOp(pnp.array(0.5, requires_grad=True), wires=1)], wires=0)
-        op2 = HybridOp([DynOp(pnp.array(0.5, requires_grad=False), wires=1)], wires=0)
+        import torch
+
+        op1 = HybridOp([DynOp(torch.tensor(0.5, requires_grad=True), wires=1)], wires=0)
+        op2 = HybridOp([DynOp(torch.tensor(0.5), wires=1)], wires=0)
         assert qp.equal(op1, op2) is False
         assert qp.equal(op1, op2, check_trainability=False) is True
         qp.assert_equal(op1, op2, check_trainability=False)
 
+    @pytest.mark.torch
     def test_nested_operator_interface_propagates(self):
         """Test that operator-leaf interface differences are reported."""
+        import torch
+
         op1 = HybridOp([DynOp(np.array(0.5), wires=1)], wires=0)
-        op2 = HybridOp([DynOp(pnp.array(0.5, requires_grad=False), wires=1)], wires=0)
+        op2 = HybridOp([DynOp(torch.tensor(0.5), wires=1)], wires=0)
         assert qp.equal(op1, op2) is False
         assert qp.equal(op1, op2, check_interface=False) is True
         qp.assert_equal(op1, op2, check_interface=False)

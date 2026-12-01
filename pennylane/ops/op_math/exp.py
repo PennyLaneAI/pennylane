@@ -16,7 +16,6 @@ This submodule defines the symbolic operation that stands for an exponential of 
 """
 
 from functools import lru_cache
-from warnings import warn
 
 import numpy as np
 from scipy.sparse.linalg import expm as sparse_expm
@@ -34,7 +33,6 @@ from pennylane.decomposition import (
 from pennylane.exceptions import (
     DecompositionUndefinedError,
     GeneratorUndefinedError,
-    OperatorPropertyUndefined,
 )
 from pennylane.typing import Float, Wire
 from pennylane.wires import Wires
@@ -374,45 +372,6 @@ class Exp(ScalarSymbolicOp, Operation):
         )
         pauli_word = qp.pauli.pauli_word_to_string(base)
         return [qp.PauliRot(theta=coeff, pauli_word=pauli_word, wires=base.wires)]
-
-    def matrix(self, wire_order=None):
-        coeff_interface = math.get_interface(self.scalar)
-        if coeff_interface == "autograd" and math.requires_grad(self.scalar):
-            # math.expm is not differentiable with autograd
-            # So we try to do a differentiable construction if possible
-            #
-            # This won't catch situations when the base matrix is autograd,
-            # but at least this provides as much trainablility as possible
-            try:
-                # Compute the eigendecomposition without recording. Diagonalizing a
-                # composite base (e.g. a Sum/Hamiltonian) constructs intermediate
-                # operators; if those are queued into an active recording context,
-                # ``qp.matrix`` below would pick them up and return an incorrect
-                # diagonalizing matrix, silently producing a wrong (exception-free)
-                # result and incorrect gradients.
-                with queuing.QueuingManager.stop_recording():
-                    eigvals = self.eigvals()
-                    diagonalizing_gates = self.diagonalizing_gates()
-                eigvals_mat = (
-                    math.stack([math.diag(e) for e in eigvals])
-                    if math.ndim(self.scalar) > 0
-                    else math.diag(eigvals)
-                )
-                if len(diagonalizing_gates) == 0:
-                    return math.expand_matrix(eigvals_mat, wires=self.wires, wire_order=wire_order)
-                with queuing.QueuingManager.stop_recording():
-                    diagonalizing_mat = qp.matrix(
-                        qp.tape.QuantumScript(diagonalizing_gates), wire_order=self.wires
-                    )
-                mat = diagonalizing_mat.conj().T @ eigvals_mat @ diagonalizing_mat
-                return math.expand_matrix(mat, wires=self.wires, wire_order=wire_order)
-            except OperatorPropertyUndefined:
-                warn(
-                    f"The autograd matrix for {self} is not differentiable. "
-                    "Use a different interface if you need backpropagation.",
-                    UserWarning,
-                )
-        return super().matrix(wire_order=wire_order)
 
     @staticmethod
     def _matrix(scalar, mat):

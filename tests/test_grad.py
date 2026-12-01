@@ -16,6 +16,7 @@ Unit tests for qp.grad
 """
 
 import jax
+import numpy as np
 import pytest
 
 import pennylane as qp
@@ -28,7 +29,7 @@ def test_kwarg_errors_without_qjit(grad_fn):
     def f(x):
         return x**2
 
-    x = qp.numpy.array(0.5)
+    x = np.array(0.5)
 
     with pytest.raises(ValueError, match="method = 'fd' unsupported without QJIT."):
         grad_fn(f, method="fd")(x)
@@ -104,8 +105,8 @@ def test_vjp_without_qjit():
 
         return qp.vjp(f, [params], [cotangent])
 
-    x = qp.numpy.array([0.1, 0.2])
-    dy = qp.numpy.array([-0.5, 0.1, 0.3])
+    x = np.array([0.1, 0.2])
+    dy = np.array([-0.5, 0.1, 0.3])
 
     with pytest.raises(
         qp.exceptions.CompileError,
@@ -124,8 +125,8 @@ def test_jvp_without_qjit():
 
         return qp.jvp(f, [params], [dparams])
 
-    x = qp.numpy.array([0.1, 0.2])
-    dy = qp.numpy.array([-0.5, 0.1])
+    x = np.array([0.1, 0.2])
+    dy = np.array([-0.5, 0.1])
 
     with pytest.raises(
         qp.exceptions.CompileError,
@@ -144,7 +145,7 @@ def test_value_and_grad_without_qjit():
 
         return qp.value_and_grad(f)(params)
 
-    x = qp.numpy.array([0.1, 0.2])
+    x = np.array([0.1, 0.2])
 
     with pytest.raises(
         qp.exceptions.CompileError,
@@ -251,7 +252,7 @@ def test_jax_pytree_jacobian():
 def test_autograd_jacobian_with_iterator_argnums():
     """Backend selection and repeated calls reuse all indices from a one-shot iterator."""
     derivative = qp.jacobian(lambda x, y: x**2 + x * y, argnums=iter((0, 1)))
-    x, y = qp.numpy.array(2.0), qp.numpy.array(3.0)
+    x, y = np.array(2.0), np.array(3.0)
     assert qp.math.allclose(derivative(x, y), (7.0, 2.0))
     assert qp.math.allclose(derivative(x, y), (7.0, 2.0))
 
@@ -264,39 +265,6 @@ def test_jax_jacobian_output_pytree_with_multiple_arguments():
     expected = ((4.0, 0.0), (3.0, 2.0))
     assert jax.tree_util.tree_structure(result) == jax.tree_util.tree_structure(expected)
     assert qp.math.allclose(result, expected)
-
-
-@pytest.mark.jax
-@pytest.mark.parametrize("diff_function", [qp.grad, qp.jacobian])
-def test_mixed_autograd_jax_inputs_rejected(diff_function):
-    """Mixed Autograd/JAX inputs are rejected whether passed positionally or by keyword."""
-    first, second = qp.numpy.array(2.0), qp.numpy.array(3.0)
-    data = jax.numpy.array([1.0])
-    derivative = diff_function(lambda x, y, aux: x**2 + y**2)
-    with pytest.raises(ValueError, match="Autograd and JAX inputs cannot be mixed"):
-        derivative(first, second, aux=data)
-    with pytest.raises(ValueError, match="Autograd and JAX inputs cannot be mixed"):
-        derivative(first, second, data)
-
-
-@pytest.mark.jax
-@pytest.mark.parametrize("diff_function", [qp.grad, qp.jacobian])
-def test_mixed_autograd_jax_inputs_rejected_with_argnums(diff_function):
-    """Explicit argument indices do not permit mixed Autograd/JAX inputs."""
-    derivative = diff_function(lambda data, value: value**2, argnums=1)
-    value = qp.numpy.array(3.0)
-    with pytest.raises(ValueError, match="Autograd and JAX inputs cannot be mixed"):
-        derivative(jax.numpy.array([1.0]), value)
-
-
-@pytest.mark.jax
-@pytest.mark.parametrize("diff_function", [qp.grad, qp.jacobian])
-def test_nontrainable_autograd_input_rejected_with_jax(diff_function):
-    """Non-trainable Autograd data cannot silently change JAX differentiation."""
-    derivative = diff_function(lambda value, data: value**2)
-    data = qp.numpy.array(3.0, requires_grad=False)
-    with pytest.raises(ValueError, match="Autograd and JAX inputs cannot be mixed"):
-        derivative(jax.numpy.array(2.0), data)
 
 
 @pytest.mark.jax

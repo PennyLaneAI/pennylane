@@ -18,12 +18,11 @@ Unit tests for molecular dipole.
 # pylint: disable=too-many-arguments
 
 
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import I, X, Y, Z
-from pennylane import numpy as np
-from pennylane import qchem
+from pennylane import I, X, Y, Z, qchem
 
 h2 = ["H", "H"]
 x_h2 = np.array([0.0, 0.0, -0.661, 0.0, 0.0, 0.661])
@@ -370,10 +369,6 @@ def test_molecular_dipole_error():
         (
             "dhf",
             None,
-        ),
-        (
-            "dhf",
-            [np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]])],
         ),
     ],
 )

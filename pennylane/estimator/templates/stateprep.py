@@ -15,8 +15,9 @@ r"""Resource operators for state preparation templates."""
 
 import math
 
+import numpy as np
+
 import pennylane.estimator as qre
-import pennylane.numpy as np
 from pennylane.estimator.compact_hamiltonian import THCHamiltonian
 from pennylane.estimator.resource_operator import (
     CompressedResourceOp,

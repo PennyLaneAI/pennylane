@@ -13,12 +13,11 @@
 # limitations under the License.
 """Unit tests for the ``Evolution`` operator."""
 
-import numpy as onp
+import numpy as np
 import pytest
 from scipy.linalg import expm
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.exceptions import QuantumFunctionError
 from pennylane.ops.op_math import Evolution, Exp
 
@@ -176,14 +175,14 @@ class TestEvolution:  # pylint: disable=too-many-public-methods
 
         h_mat = qp.matrix(base, wire_order=[0])
         z_mat = qp.matrix(qp.Z(0), wire_order=[0])
-        psi0 = onp.array([1.0, 0.0], dtype=complex)
+        psi0 = np.array([1.0, 0.0], dtype=complex)
         res = circuit(t)
         grad_res = qp.grad(circuit)(t)
 
         def ref(tv):
             u = expm(-1j * tv * h_mat)
             psi = u @ psi0
-            return onp.real(onp.conj(psi) @ z_mat @ psi)
+            return np.real(np.conj(psi) @ z_mat @ psi)
 
         eps = 1e-6
         ref_res = ref(float(t))

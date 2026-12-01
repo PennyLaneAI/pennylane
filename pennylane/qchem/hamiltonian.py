@@ -87,9 +87,9 @@ def electron_integrals(mol, core=None, active=None):
     **Example**
 
     >>> symbols  = ['H', 'H']
-    >>> geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]], requires_grad = False)
+    >>> geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
     >>> alpha = np.array([[3.42525091, 0.62391373, 0.1688554],
-    >>>                   [3.42525091, 0.62391373, 0.1688554]], requires_grad=True)
+    >>>                   [3.42525091, 0.62391373, 0.1688554]])
     >>> mol = qp.qchem.Molecule(symbols, geometry, alpha=alpha)
     >>> args = [alpha]
     >>> electron_integrals(mol)(*args)
@@ -164,9 +164,9 @@ def fermionic_hamiltonian(mol, cutoff=1.0e-12, core=None, active=None):
     **Example**
 
     >>> symbols  = ['H', 'H']
-    >>> geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]], requires_grad = False)
+    >>> geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
     >>> alpha = np.array([[3.42525091, 0.62391373, 0.1688554],
-    >>>                   [3.42525091, 0.62391373, 0.1688554]], requires_grad=True)
+    >>>                   [3.42525091, 0.62391373, 0.1688554]])
     >>> mol = qp.qchem.Molecule(symbols, geometry, alpha=alpha)
     >>> args = [alpha]
     >>> h = fermionic_hamiltonian(mol)(*args)
@@ -185,11 +185,6 @@ def fermionic_hamiltonian(mol, cutoff=1.0e-12, core=None, active=None):
         core_constant, one, two = electron_integrals(mol, core, active)(*args)
 
         observable = fermionic_observable(core_constant, one, two, cutoff)
-        parameters = [mol.coordinates, *mol.alpha, *mol.coeff]
-        if not args and not any(qp.math.requires_grad(parameter) for parameter in parameters):
-            for word, coefficient in observable.items():
-                if qp.math.get_interface(coefficient) == "autograd":
-                    observable[word] = qp.math.toarray(coefficient)
         return observable
 
     return _fermionic_hamiltonian
@@ -211,11 +206,11 @@ def diff_hamiltonian(mol, cutoff=1.0e-12, core=None, active=None, mapping="jorda
 
     **Example**
 
-    >>> from pennylane import numpy as np
+    >>> import numpy as np
     >>> symbols  = ['H', 'H']
-    >>> geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]], requires_grad = False)
+    >>> geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
     >>> alpha = np.array([[3.42525091, 0.62391373, 0.1688554],
-    >>>                   [3.42525091, 0.62391373, 0.1688554]], requires_grad=True)
+    >>>                   [3.42525091, 0.62391373, 0.1688554]])
     >>> mol = qp.qchem.Molecule(symbols, geometry, alpha=alpha)
     >>> args = [alpha]
     >>> h = qp.qchem.diff_hamiltonian(mol)(*args)
@@ -452,8 +447,6 @@ def _dhf_molecular_hamiltonian(  # pylint: disable=too-many-arguments
     load_data=False,
 ):
 
-    if args is None and isinstance(geometry_dhf, qp.numpy.tensor):
-        geometry_dhf.requires_grad = False
     mol = qp.qchem.Molecule(
         symbols,
         geometry_dhf,
@@ -470,11 +463,7 @@ def _dhf_molecular_hamiltonian(  # pylint: disable=too-many-arguments
 
     requires_grad = args is not None
     interface = qp.math.get_interface(coordinates, alpha, coeff)
-    if interface == "autograd":
-        interface_args = (
-            {"like": "autograd", "requires_grad": True} if requires_grad else {"like": "numpy"}
-        )
-    elif interface in {"numpy", "jax"}:
+    if interface in {"numpy", "jax"}:
         interface_args = {"like": interface}
     else:
         raise ValueError(f"unsupported interface {interface} for molecular_hamiltonian")

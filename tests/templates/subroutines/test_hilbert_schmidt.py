@@ -630,7 +630,7 @@ class TestLocalHilbertSchmidt:
         def cost_lhst(V, U):
             return 1 - local_hilbert_test(V, U)[0]
 
-        v_params = [3 * qp.numpy.pi / 2, 3 * qp.numpy.pi / 2, qp.numpy.pi / 2]
+        v_params = [3 * np.pi / 2, 3 * np.pi / 2, np.pi / 2]
         V = V_function(v_params)
         res = cost_lhst(V, U)
 

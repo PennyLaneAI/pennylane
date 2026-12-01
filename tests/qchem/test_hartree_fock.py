@@ -18,10 +18,10 @@ Unit tests for Hartree-Fock functions.
 # pylint: disable=too-many-arguments
 
 
+import numpy as np
 import pytest
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane import qchem
 
 
@@ -29,16 +29,12 @@ def test_scf_leaves_random_seed_unchanged():
     """Tests that the scf function leaves the global numpy sampling state unchanged."""
 
     symbols = ["H", "H"]
-    geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]], requires_grad=False)
-    alpha = np.array(
-        [[3.42525091, 0.62391373, 0.1688554], [3.42525091, 0.62391373, 0.1688554]],
-        requires_grad=True,
-    )
+    geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
+    alpha = np.array([[3.42525091, 0.62391373, 0.1688554], [3.42525091, 0.62391373, 0.1688554]])
     mol = qchem.Molecule(symbols, geometry, alpha=alpha)
-    args = [alpha]
 
     initial_numpy_state = np.random.get_state()
-    qchem.scf(mol)(*args)
+    qchem.scf(mol)()
     final_numpy_state = np.random.get_state()
 
     assert initial_numpy_state[0] == final_numpy_state[0]
@@ -50,7 +46,7 @@ def test_scf_leaves_random_seed_unchanged():
     [
         (
             ["H", "H"],
-            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]], requires_grad=False),
+            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]]),
             np.array([-0.67578019, 0.94181155]),
             np.array([[-0.52754647, -1.56782303], [-0.52754647, 1.56782303]]),
             np.array([[-0.51126165, -0.70283714], [-0.70283714, -0.51126165]]),
@@ -85,7 +81,7 @@ def test_scf(symbols, geometry, v_fock, coeffs, fock_matrix, h_core, repulsion_t
 def test_scf_openshell_error():
     r"""Test that scf raises an error when an open-shell molecule is provided."""
     symbols = ["H", "H", "H"]
-    geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 0.0, 2.0]], requires_grad=False)
+    geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 0.0, 2.0]])
     mol = qchem.Molecule(symbols, geometry)
 
     with pytest.raises(ValueError, match="Open-shell systems are not supported."):
@@ -97,7 +93,7 @@ def test_scf_openshell_error():
     [
         (
             ["H", "H"],
-            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]], requires_grad=False),
+            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]]),
             0,
             "sto-3g",
             # HF energy computed with pyscf using scf.hf.SCF(mol_pyscf).kernel()
@@ -105,7 +101,7 @@ def test_scf_openshell_error():
         ),
         (
             ["H", "H", "H"],
-            np.array([[0.0, 1.0, 0.0], [0.0, 0.0, 0.0], [1.0, 0.0, 0.0]], requires_grad=False),
+            np.array([[0.0, 1.0, 0.0], [0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]),
             1,
             "sto-3g",
             # HF energy computed with pyscf using scf.hf.SCF(mol_pyscf).kernel()
@@ -113,7 +109,7 @@ def test_scf_openshell_error():
         ),
         (
             ["H", "F"],
-            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]], requires_grad=False),
+            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]]),
             0,
             "sto-3g",
             # HF energy computed with pyscf using scf.hf.SCF(mol_pyscf).kernel()
@@ -121,7 +117,7 @@ def test_scf_openshell_error():
         ),
         (
             ["H", "He"],
-            np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 0.0]], requires_grad=False),
+            np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 0.0]]),
             1,
             "6-31G",
             # HF energy computed with pyscf using scf.hf.SCF(mol_pyscf).kernel()
@@ -129,7 +125,7 @@ def test_scf_openshell_error():
         ),
         (
             ["H", "He"],
-            np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 0.0]], requires_grad=False),
+            np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 0.0]]),
             1,
             "6-311G",
             # HF energy computed with pyscf using scf.hf.SCF(mol_pyscf).kernel()
@@ -137,7 +133,7 @@ def test_scf_openshell_error():
         ),
         (
             ["H", "He"],
-            np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 0.0]], requires_grad=False),
+            np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 0.0]]),
             1,
             "cc-pvdz",
             # HF energy computed with pyscf using scf.hf.SCF(mol_pyscf).kernel()
@@ -158,10 +154,10 @@ def test_hf_energy(symbols, geometry, charge, basis_name, e_ref):
     [
         (
             ["H", "H"],
-            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]], requires_grad=True),
+            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]]),
             [
-                np.array([3.42525091, 0.62391373, 0.1688554], requires_grad=True),
-                np.array([3.42525091, 0.62391373, 0.1688554], requires_grad=True),
+                np.array([3.42525091, 0.62391373, 0.1688554]),
+                np.array([3.42525091, 0.62391373, 0.1688554]),
             ],
             0,
             "sto-3g",
@@ -170,14 +166,14 @@ def test_hf_energy(symbols, geometry, charge, basis_name, e_ref):
         ),
         (
             ["H", "H", "H"],
-            np.array([[0.0, 1.0, 0.0], [0.0, 0.0, 0.0], [1.0, 0.0, 0.0]], requires_grad=True),
+            np.array([[0.0, 1.0, 0.0], [0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]),
             [
-                np.array([18.73113696, 2.82539437, 0.64012169], requires_grad=True),
-                np.array([0.16127776], requires_grad=True),
-                np.array([18.73113696, 2.82539437, 0.64012169], requires_grad=True),
-                np.array([0.16127776], requires_grad=True),
-                np.array([18.73113696, 2.82539437, 0.64012169], requires_grad=True),
-                np.array([0.16127776], requires_grad=True),
+                np.array([18.73113696, 2.82539437, 0.64012169]),
+                np.array([0.16127776]),
+                np.array([18.73113696, 2.82539437, 0.64012169]),
+                np.array([0.16127776]),
+                np.array([18.73113696, 2.82539437, 0.64012169]),
+                np.array([0.16127776]),
             ],
             1,
             "6-31g",
@@ -189,37 +185,9 @@ def test_hf_energy(symbols, geometry, charge, basis_name, e_ref):
 def test_hf_energy_diff(symbols, geometry, alpha, charge, basis_name, e_ref):
     r"""Test that hf_energy returns the correct energy with differentiable parameters."""
     mol = qchem.Molecule(symbols, geometry, alpha=alpha, charge=charge, basis_name=basis_name)
-    args = [geometry, alpha]
-    e = qchem.hf_energy(mol)(*args)
+    e = qchem.hf_energy(mol)()
 
     assert np.allclose(e, e_ref)
-
-
-@pytest.mark.parametrize(
-    ("symbols", "geometry", "g_ref"),
-    [
-        (
-            ["H", "H"],
-            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]], requires_grad=True),
-            # HF gradient computed with pyscf using rnuc_grad_method().kernel()
-            np.array([[0.0, 0.0, 0.3650435], [0.0, 0.0, -0.3650435]]),
-        ),
-        (
-            ["H", "Li"],
-            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]], requires_grad=True),
-            # HF gradient computed with pyscf using rnuc_grad_method().kernel()
-            np.array([[0.0, 0.0, 0.21034957], [0.0, 0.0, -0.21034957]]),
-        ),
-    ],
-)
-def test_hf_energy_gradient(symbols, geometry, g_ref):
-    r"""Test that the gradient of the Hartree-Fock energy wrt differentiable parameters is
-    correct."""
-    mol = qchem.Molecule(symbols, geometry)
-    args = [mol.coordinates]
-    g = qp.grad(qchem.hf_energy(mol))(*args)
-
-    assert np.allclose(g, g_ref)
 
 
 @pytest.mark.parametrize(
@@ -228,17 +196,17 @@ def test_hf_energy_gradient(symbols, geometry, g_ref):
         # e_repulsion = \sum_{ij} (q_i * q_j / r_{ij})
         (
             ["H", "H"],
-            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]], requires_grad=False),
+            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]]),
             np.array([1.0]),
         ),
         (
             ["H", "F"],
-            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]], requires_grad=True),
+            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]]),
             np.array([4.5]),
         ),
         (
             ["H", "O", "H"],
-            np.array([[0.0, 1.0, 0.0], [0.0, 0.0, 0.0], [1.0, 0.0, 0.0]], requires_grad=True),
+            np.array([[0.0, 1.0, 0.0], [0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]),
             np.array([16.707106781186546]),
         ),
     ],
@@ -249,30 +217,6 @@ def test_nuclear_energy(symbols, geometry, e_ref):
     args = [mol.coordinates]
     e = qchem.nuclear_energy(mol.nuclear_charges, mol.coordinates)(*args)
     assert np.allclose(e, e_ref)
-
-
-@pytest.mark.parametrize(
-    ("symbols", "geometry", "g_ref"),
-    [
-        # gradient = d(q_i * q_j / (xi - xj)) / dxi, ...
-        (
-            ["H", "H"],
-            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]], requires_grad=True),
-            np.array([[0.0, 0.0, 1.0], [0.0, 0.0, -1.0]]),
-        ),
-        (
-            ["H", "F"],
-            np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]], requires_grad=True),
-            np.array([[0.0, 0.0, 2.25], [0.0, 0.0, -2.25]]),
-        ),
-    ],
-)
-def test_nuclear_energy_gradient(symbols, geometry, g_ref):
-    r"""Test that nuclear energy gradients are correct."""
-    mol = qchem.Molecule(symbols, geometry)
-    args = [mol.coordinates]
-    g = qp.grad(qchem.nuclear_energy(mol.nuclear_charges, mol.coordinates))(*args)
-    assert np.allclose(g, g_ref)
 
 
 @pytest.mark.jax

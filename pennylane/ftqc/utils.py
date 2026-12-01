@@ -26,7 +26,7 @@ from pennylane.ops import MeasurementValue
 def parity(*args):
     """Get the parity of the arguments"""
     if isinstance(args[0], MeasurementValue):
-        # special handling needed until we stop casting everything from the pennylane namespace to autograd
+        # MeasurementValue objects are combined without dispatching to a specific interface
         return math.reduce(math.bitwise_xor, math.array([*args]))
     return math.reduce(
         math.bitwise_xor, math.array([*args], like=math.interface_utils.get_interface(args[0]))

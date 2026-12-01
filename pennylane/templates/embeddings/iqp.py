@@ -157,7 +157,7 @@ class IQPEmbedding(Operator2):
 
         .. code-block:: python
 
-            from pennylane import numpy as np
+            import numpy as np
 
             pattern1 = [[1, 2], [0, 2], [1, 0]]
             pattern2 = [[1, 0], [0, 2], [1, 2]]  # a reshuffling of pattern1

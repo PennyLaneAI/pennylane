@@ -22,7 +22,6 @@ import numpy as np
 import pytest
 
 import pennylane as qp
-import pennylane.numpy as pnp
 from pennylane.core.operator.base import AbstractOperator
 from pennylane.typing import (
     AbstractArray,
@@ -56,10 +55,6 @@ class TestTensorLike:
     def test_isinstance_numpy_array(self):
         """Tests that a numpy array is a Tensor"""
         assert isinstance(np.array(1), TensorLike)
-
-    def test_isinstance_pennylane_tensor(self):
-        """Tests that a PennyLane numpy tensor is a Tensor"""
-        assert isinstance(pnp.array(1), TensorLike)
 
     @pytest.mark.jax
     def test_isinstance_jax_array_is_tensor_like(self):
@@ -131,10 +126,6 @@ class TestTensorLike:
     def test_subclass_numpy_array(self):
         """Tests that a numpy array is a Tensor"""
         assert issubclass(np.ndarray, TensorLike)
-
-    def test_subclass_pennylane_tensor(self):
-        """Tests that a PennyLane numpy tensor is a Tensor"""
-        assert issubclass(pnp.ndarray, TensorLike)
 
     @pytest.mark.jax
     def test_subclass_jax_array_is_tensor_like(self):

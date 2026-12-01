@@ -15,11 +15,11 @@
 Unit tests for the optimization transform ``commute_controlled``.
 """
 
+import numpy as np
 import pytest
 from utils import check_matrix_equivalence, compare_operation_lists
 
 import pennylane as qp
-from pennylane import numpy as np
 from pennylane.transforms.optimization import commute_controlled
 from pennylane.wires import Wires
 

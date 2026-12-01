@@ -24,7 +24,6 @@ from pennylane.transforms.convert_to_numpy_parameters import (
 )
 
 ml_frameworks_list = [
-    pytest.param("autograd", marks=(pytest.mark.core, pytest.mark.autograd)),
     pytest.param("jax", marks=pytest.mark.jax),
     pytest.param("torch", marks=pytest.mark.torch),
 ]
@@ -33,7 +32,7 @@ ml_frameworks_list = [
 @pytest.mark.parametrize("framework", ml_frameworks_list)
 @pytest.mark.parametrize("shots", [None, 100])
 def test_convert_arrays_to_numpy(framework, shots):
-    """Tests that convert_to_numpy_parameters works with autograd arrays."""
+    """Tests that convert_to_numpy_parameters works with ML framework arrays."""
 
     x = qp.math.asarray(np.array(1.234), like=framework)
     y = qp.math.asarray(np.array(0.652), like=framework)
@@ -74,23 +73,28 @@ def test_convert_arrays_to_numpy(framework, shots):
     assert new_qs.shots == qs.shots
 
 
-@pytest.mark.core
-@pytest.mark.autograd
+@pytest.mark.torch
 def test_preserves_trainable_params():
     """Test that convert_to_numpy_parameters preserves the trainable parameters property."""
-    ops = [qp.RX(qp.numpy.array(2.0), 0), qp.RY(qp.numpy.array(3.0), 0)]
+    import torch
+
+    ops = [
+        qp.RX(torch.tensor(2.0, requires_grad=True), 0),
+        qp.RY(torch.tensor(3.0, requires_grad=True), 0),
+    ]
     qs = qp.tape.QuantumScript(ops)
     qs.trainable_params = {0}
     output, _ = convert_to_numpy_parameters(qs)
     assert output[0].trainable_params == [0]
 
 
-@pytest.mark.core
-@pytest.mark.autograd
+@pytest.mark.torch
 def test_unwraps_arithmetic_op():
     """Test that the operator helper function can handle operator arithmetic objects."""
-    op1 = qp.s_prod(qp.numpy.array(2.0), qp.PauliX(0))
-    op2 = qp.s_prod(qp.numpy.array(3.0), qp.PauliY(0))
+    import torch
+
+    op1 = qp.s_prod(torch.tensor(2.0), qp.PauliX(0))
+    op2 = qp.s_prod(torch.tensor(3.0), qp.PauliY(0))
 
     sum_op = qp.sum(op1, op2)
 
@@ -99,12 +103,13 @@ def test_unwraps_arithmetic_op():
     assert qp.math.get_interface(*unwrapped_op.data) == "numpy"
 
 
-@pytest.mark.core
-@pytest.mark.autograd
+@pytest.mark.torch
 def test_unwraps_arithmetic_op_measurement():
     """Test that the measurement helper function can handle operator arithmetic objects."""
-    op1 = qp.s_prod(qp.numpy.array(2.0), qp.PauliX(0))
-    op2 = qp.s_prod(qp.numpy.array(3.0), qp.PauliY(0))
+    import torch
+
+    op1 = qp.s_prod(torch.tensor(2.0), qp.PauliX(0))
+    op2 = qp.s_prod(torch.tensor(3.0), qp.PauliY(0))
 
     sum_op = qp.sum(op1, op2)
     m = qp.expval(sum_op)
@@ -115,11 +120,12 @@ def test_unwraps_arithmetic_op_measurement():
     assert qp.math.get_interface(*unwrapped_op.data) == "numpy"
 
 
-@pytest.mark.core
-@pytest.mark.autograd
+@pytest.mark.torch
 def test_unwraps_prod_observables():
     """Test that the measurement helper function can set data on a prod observable."""
-    mat = qp.numpy.eye(2)
+    import torch
+
+    mat = torch.eye(2)
     obs = qp.prod(qp.PauliZ(0), qp.Hermitian(mat, 1))
     m = qp.expval(obs)
 
@@ -129,7 +135,7 @@ def test_unwraps_prod_observables():
 
 @pytest.mark.torch
 def test_unwraps_mp_eigvals():
-    """Test that a measurememnt process with autograd eigvals unwraps them to numpy."""
+    """Test that a measurememnt process with torch eigvals unwraps them to numpy."""
     import torch
 
     eigvals = torch.tensor([0.5, 0.5])

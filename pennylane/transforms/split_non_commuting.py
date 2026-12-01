@@ -892,16 +892,12 @@ def _sum_terms(
     # The shape of res at this point is (n_terms, [,n_shots] [,batch_size])
     dot_products = []
     for c, r in zip(coeffs, res, strict=True):
-        if qp.math.get_interface(r) == "autograd":
-            r = qp.math.array(r)
         if isinstance(r, (list, tuple)):
             r = qp.math.stack(r)
         dot_products.append(qp.math.dot(c, qp.math.squeeze(r)))
     if len(dot_products) == 0:
         return qp.math.ones(shape) * offset
     summed_dot_products = qp.math.sum(qp.math.stack(dot_products), axis=0)
-    if qp.math.get_interface(offset) == "autograd" and qp.math.requires_grad(summed_dot_products):
-        offset = qp.math.array(offset)
     return summed_dot_products + offset
 
 

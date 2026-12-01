@@ -19,7 +19,7 @@ import pytest
 
 import pennylane as qp
 from pennylane.core.transforms import BoundTransform
-from pennylane.core.transforms.cotransform_cache import CotransformCache, _get_interface
+from pennylane.core.transforms.cotransform_cache import CotransformCache
 
 
 def test_classical_jacobian_error_if_not_in_cache():
@@ -228,19 +228,3 @@ def test_no_argnums_nonjax_interface():
 
     cc = CotransformCache(c, (x, y), {})
     assert cc.get_argnums(ps_container) is None
-
-
-@pytest.mark.parametrize("use_keyword_argument", [False, True])
-def test_auto_rejects_autograd_interface(use_keyword_argument):
-    """Test that automatic cotransform inference rejects Autograd tensors."""
-
-    @qp.qnode(qp.device("default.qubit"))
-    def circuit(angle):
-        qp.RX(angle, 0)
-        return qp.expval(qp.Z(0))
-
-    angle = qp.numpy.array(0.5)
-    args = () if use_keyword_argument else (angle,)
-    kwargs = {"angle": angle} if use_keyword_argument else {}
-    with pytest.raises(ValueError, match="'autograd' is not a valid Interface"):
-        _get_interface(circuit, args, kwargs)

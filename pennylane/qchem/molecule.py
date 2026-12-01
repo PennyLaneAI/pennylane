@@ -64,14 +64,14 @@ class Molecule:  # pylint: disable=too-many-instance-attributes
 
     Import necessary modules:
 
-    >>> from pennylane import numpy as np
+    >>> import numpy as np
     >>> from pennylane.qchem import Molecule
 
     Define molecular symbols and geometry:
 
     >>> symbols  = ['H', 'H']
     >>> geometry = np.array([[0.0, 0.0, -0.694349],
-    ...                      [0.0, 0.0,  0.694349]], requires_grad = True)
+    ...                      [0.0, 0.0,  0.694349]])
     >>> mol = Molecule(symbols, geometry)
     >>> print(mol.n_electrons)
     2
@@ -139,7 +139,7 @@ class Molecule:  # pylint: disable=too-many-instance-attributes
             l = [i[0] for i in self.basis_data]
 
         use_jax = any(qp.math.get_interface(x) == "jax" for x in [coordinates, alpha, coeff])
-        interface_args = [{"like": "autograd", "requires_grad": False}, {"like": "jax"}][use_jax]
+        interface_args = [{"like": "numpy"}, {"like": "jax"}][use_jax]
         if alpha is None:
             alpha = [qp.math.array(i[1], **interface_args) for i in self.basis_data]
 
@@ -209,7 +209,7 @@ class Molecule:  # pylint: disable=too-many-instance-attributes
         **Example**
 
         >>> symbols  = ['H', 'H']
-        >>> geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]], requires_grad = False)
+        >>> geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
         >>> mol = qp.qchem.Molecule(symbols, geometry)
         >>> ao = mol.atomic_orbital(0)
         >>> ao(0.0, 0.0, 0.0)
@@ -257,7 +257,7 @@ class Molecule:  # pylint: disable=too-many-instance-attributes
         **Example**
 
         >>> symbols  = ['H', 'H']
-        >>> geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]], requires_grad = False)
+        >>> geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
         >>> mol = qp.qchem.Molecule(symbols, geometry)
         >>> qp.qchem.scf(mol)() # run scf to obtain the optimized molecular orbitals
         >>> mo = mol.molecular_orbital(1)
