@@ -29,8 +29,6 @@ jobs:
   #     use_large_runner: true
 
   upload:
-    environment:
-      name: release
     runs-on: ${{ needs.determine_runner.outputs.runner_group }}
     # Make sure that the PennyLane is not released unless the tests are passing.
     needs:
@@ -63,3 +61,5 @@ jobs:
 
       - name: Publish
         uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
