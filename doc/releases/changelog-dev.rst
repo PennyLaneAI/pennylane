@@ -2114,9 +2114,8 @@ Breaking changes 💔
 * The phase-gradient decomposition rule factories ``make_rz_to_phase_gradient_decomp``,
   ``make_crz_to_phase_gradient_decomp``, ``make_selectpaulirot_to_phase_gradient_decomp``,
   ``make_phase_gradient_distillation_decomp``, and the helper ``phase_gradient_precision_stats``
-  have moved from ``pennylane.transforms.decompositions`` to
-  ``pennylane.decomposition_rules.phase_gradient``.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  have moved from ``pennylane.transforms.decompositions`` to ``pennylane.decomposition_rules``.
+  `(#10634) <https://github.com/PennyLaneAI/pennylane/pull/10634>`__
 
 Deprecations 👋
 ~~~~~~~~~~~~~~~
@@ -2152,7 +2151,7 @@ Internal changes ⚙️
   `(#10596) <https://github.com/PennyLaneAI/pennylane/pull/10596>`__
   `(#10610) <https://github.com/PennyLaneAI/pennylane/pull/10610>`__
   `(#10627) <https://github.com/PennyLaneAI/pennylane/pull/10627>`__
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10634) <https://github.com/PennyLaneAI/pennylane/pull/10634>`__
 
 * The helper that inserts the resource analysis passes for :func:`~.analyze` and
   :func:`~pennylane.estimate` now inserts the requested analysis pass at every level, instead of

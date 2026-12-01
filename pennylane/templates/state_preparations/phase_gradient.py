@@ -84,7 +84,7 @@ class PhaseGradientStatePrep(StatePrepBase2):
     ``fixed_decomps``:
 
     >>> registers = qp.registers({"grad": 5, "aux": 5, "work": 4})
-    >>> rule = qp.decomposition_rules.phase_gradient.make_phase_gradient_distillation_decomp(
+    >>> rule = qp.decomposition_rules.make_phase_gradient_distillation_decomp(
     ...     registers["aux"], registers["work"], mode="postselect"
     ... )
     >>> @qp.transforms._tape_decompose(
