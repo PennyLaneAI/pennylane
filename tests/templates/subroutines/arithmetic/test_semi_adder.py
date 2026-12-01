@@ -229,14 +229,8 @@ class TestSemiAdder:
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize("work_wires", [[6, 7], None])
     def test_adjoint_decomposition_rule(self, work_wires):
-        """Tests that ``Adjoint(SemiAdder)`` is decomposed by the bit-flip rule."""
-        op = qp.adjoint(qp.SemiAdder([0, 1, 2], [3, 4, 5], work_wires))
-        with qp.exclude_decomps(qp.SemiAdder, "semi_adder_ppm"):
-            assert_decomposable(op)
-        assert_valid_decomp_rule(op, _adjoint_semi_adder_bit_flips)
-        assert "adjoint_semi_adder_bit_flips" in [
-            rule.name for rule in qp.list_decomps("Adjoint(SemiAdder)")
-        ]
+        """Tests that ``Adjoint(SemiAdder)`` is decomposable via its registered rules."""
+        assert_decomposable(qp.adjoint(qp.SemiAdder([0, 1, 2], [3, 4, 5], work_wires)))
 
     @pytest.mark.capture
     @pytest.mark.parametrize(

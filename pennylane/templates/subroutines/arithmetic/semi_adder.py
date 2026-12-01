@@ -957,11 +957,11 @@ def _adjoint_semi_adder_bit_flips(base):
     """Decompose subtraction into addition conjugated by bit flips on ``y``,
     ``y - x = ~(~y + x)``."""
     y_wires = base.y_wires
-    ones = [1] * len(y_wires)
+    flips = MultiX([1] * len(y_wires), y_wires)
     change_op_basis(
-        MultiX(ones, y_wires),
+        flips,
         SemiAdder(base.x_wires, y_wires, work_wires=base.work_wires),
-        MultiX(ones, y_wires),
+        flips,
     )
 
 
