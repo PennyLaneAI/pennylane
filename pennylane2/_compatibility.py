@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Reject Classic before initializing PennyLane2 global state."""
+"""Reject PennyLane Classic before initializing PennyLane2 global state."""
 
 import sys
 
