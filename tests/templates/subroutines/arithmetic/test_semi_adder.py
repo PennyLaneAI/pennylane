@@ -25,6 +25,7 @@ from pennylane import numpy as np
 from pennylane.core.operator import abstractify
 from pennylane.ops import CNOT, adjoint
 from pennylane.templates.subroutines.arithmetic.semi_adder import (
+    _adjoint_semi_adder_bit_flips,
     _controlled_semi_adder_ppm,
     _controlled_semi_adder_ppm_condition,
     _controlled_semi_adder_ppm_work_wires,
@@ -187,6 +188,56 @@ class TestSemiAdder:
         with qp.exclude_decomps(qp.SemiAdder, "semi_adder_ppm"):
             assert_decomposable(qp.SemiAdder(x_wires, [5, 6, 7, 8], work_wires))
 
+    @pytest.mark.parametrize(
+        "case",
+        [
+            ([0], [1], None, 1, 0),
+            ([0], [1], None, 1, 1),
+            ([0, 1], [2, 3], [4], 2, 0),
+            ([0, 1], [2, 3], [4], 1, 2),
+            ([0, 1, 2], [3, 4, 5], [6, 7], 1, 2),
+            ([0, 1, 2], [3, 4, 5], [6, 7], 5, 6),
+            ([0, 1], [2, 3, 4], [5, 6], 3, 2),
+            ([0, 1, 2], [3, 4, 5, 6], [7, 8, 9], 6, 5),
+            ([0, 1, 2], [3, 4, 5], None, 5, 6),
+        ],
+    )
+    def test_adjoint_decomposition_correct(self, case):
+        """Validates that the ``Adjoint(SemiAdder)`` bit-flip rule subtracts ``x`` from ``y``."""
+        x_wires, y_wires, work_wires, x, y = case
+        base = qp.SemiAdder(x_wires, y_wires, work_wires)
+        expected = (y - x) % (2 ** len(y_wires))
+        dev = qp.device("default.qubit")
+
+        @qp.set_shots(1)
+        @qp.qnode(dev)
+        def circuit():
+            qp.BasisEmbedding(qp.math.int_to_binary(x, len(x_wires)), wires=x_wires)
+            qp.BasisEmbedding(qp.math.int_to_binary(y, len(y_wires)), wires=y_wires)
+            _adjoint_semi_adder_bit_flips(base)
+            if work_wires:
+                return qp.sample(wires=y_wires), qp.probs(wires=work_wires)
+            return qp.sample(wires=y_wires)
+
+        output = circuit()
+        sample = output[0] if work_wires else output
+        int_sample = 2 ** np.arange(len(sample[0, :])) @ sample[0, ::-1]
+        assert np.allclose(int_sample, expected)
+        if work_wires:
+            assert np.isclose(output[1][0], 1.0)
+
+    @pytest.mark.usefixtures("enable_and_disable_capture")
+    @pytest.mark.parametrize("work_wires", [[6, 7], None])
+    def test_adjoint_decomposition_rule(self, work_wires):
+        """Tests that ``Adjoint(SemiAdder)`` is decomposed by the bit-flip rule."""
+        op = qp.adjoint(qp.SemiAdder([0, 1, 2], [3, 4, 5], work_wires))
+        with qp.exclude_decomps(qp.SemiAdder, "semi_adder_ppm"):
+            assert_decomposable(op)
+        assert_valid_decomp_rule(op, _adjoint_semi_adder_bit_flips)
+        assert "adjoint_semi_adder_bit_flips" in [
+            rule.name for rule in qp.list_decomps("Adjoint(SemiAdder)")
+        ]
+
     @pytest.mark.capture
     @pytest.mark.parametrize(
         "wire_lens",
@@ -208,6 +259,10 @@ class TestSemiAdder:
                 continue
             # pylint: disable-next=protected-access
             jax.make_jaxpr(qp.capture.subroutine(rule._impl))(**kwargs)
+
+        base = qp.SemiAdder(**kwargs)
+        # pylint: disable-next=protected-access
+        jax.make_jaxpr(qp.capture.subroutine(_adjoint_semi_adder_bit_flips._impl))(base)
 
     @pytest.mark.jax
     def test_jit_compatible(self):

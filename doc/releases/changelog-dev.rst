@@ -1021,6 +1021,12 @@ New features since last release
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* Added a decomposition rule for :class:`Adjoint(SemiAdder) <~.SemiAdder>` that sandwiches a
+  :class:`~.SemiAdder` with :class:`~.MultiX` on the ``y`` register, realizing
+  :math:`y - x = \overline{(\overline{y}+x)}`. This lets adjoint addition reuse forward
+  decompositions such as the PPM rule.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * :func:`~.grad` and :func:`~.jacobian` now use JAX to differentiate functions of JAX arrays
   outside of :func:`~.qjit`. For example, ``qp.grad(lambda x: x**2)(jax.numpy.array(2.0))``
   returns a JAX gradient. As within :func:`~.qjit`, JAX inputs follow JAX's ``argnums``

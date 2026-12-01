@@ -20,12 +20,25 @@ from pennylane.allocation import allocate
 from pennylane.core.operator import Operator2
 from pennylane.decomposition import add_decomps, register_condition, register_resources
 from pennylane.decomposition.resources import resolve_work_wire_type
-from pennylane.ops import CNOT, PPR_8, GlobalPhase, X, Z, adjoint, cond, ctrl, pauli_measure
+from pennylane.ops import (
+    CNOT,
+    PPR_8,
+    GlobalPhase,
+    X,
+    Z,
+    adjoint,
+    change_op_basis,
+    cond,
+    ctrl,
+    pauli_measure,
+)
 from pennylane.ops.mid_measure.pauli_measure import PauliMeasure
+from pennylane.ops.op_math.change_op_basis2 import _change_op_basis_abstract
 from pennylane.ops.op_math.controlled2 import flip_zero_control as flip_zero_control2
-from pennylane.typing import Float, Wire
+from pennylane.typing import Bool, Float, Wire
 from pennylane.wires import Wires, WiresLike, validate_no_wire_overlaps
 
+from ..multix import MultiX
 from .temporary_and import TemporaryAND, _temporary_and_to_ppr
 
 
@@ -323,6 +336,16 @@ class SemiAdder(Operator2):
                 :class:`~.X` | :math:`\leq 5n + c - 3` | :math:`\leq 3`
                 :class:`~.Z` | :math:`\leq 13n + 3c - 10` | :math:`\leq 6`
                 :class:`~.GlobalPhase` | :math:`\leq 4n + c - 3` | :math:`\leq 2`
+
+        .. decomposition-table:: qp.SemiAdder
+            :symbols: :math:`m` ``x_wires`` and :math:`n \geq 1` ``y_wires``
+            :example: :math:`m=n=3`
+
+            .. decomposition-rule:: adjoint_semi_adder_bit_flips
+                :region: adjoint
+
+                :class:`~.MultiX` on :math:`n` wires | :math:`2`
+                :class:`~.SemiAdder` | :math:`1`
     """
 
     grad_method = None
@@ -918,6 +941,30 @@ add_decomps(
     flip_zero_control2(_controlled_semi_adder_standard, name="controlled_carry_ladder"),
     flip_zero_control2(_controlled_semi_adder_ppm),
 )
+
+
+def _adjoint_semi_adder_resources(base):
+    num_x_wires = len(base.x_wires)
+    num_y_wires = len(base.y_wires)
+    multix = MultiX(Bool[num_y_wires], Wire[num_y_wires])
+    semi_adder = SemiAdder(Wire[num_x_wires], Wire[num_y_wires], Wire[len(base.work_wires)])
+    return {_change_op_basis_abstract(multix, semi_adder, multix): 1}
+
+
+@register_resources(_adjoint_semi_adder_resources, name="adjoint_semi_adder_bit_flips")
+def _adjoint_semi_adder_bit_flips(base):
+    """Decompose subtraction into addition conjugated by bit flips on ``y``,
+    ``y - x = ~(~y + x)``."""
+    y_wires = base.y_wires
+    ones = [1] * len(y_wires)
+    change_op_basis(
+        MultiX(ones, y_wires),
+        SemiAdder(base.x_wires, y_wires, work_wires=base.work_wires),
+        MultiX(ones, y_wires),
+    )
+
+
+add_decomps("Adjoint(SemiAdder)", _adjoint_semi_adder_bit_flips)
 
 
 def _self_ctrl_one_sparse_add_resources(
