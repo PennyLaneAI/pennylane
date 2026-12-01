@@ -125,12 +125,10 @@ class UCCSD(Operation):
 
         .. code-block:: python
 
-            import pennylane as qp
             import numpy as np
-            import jax
-            import jax.numpy as jnp
+            import torch
 
-            jax.config.update("jax_enable_x64", True)
+            import pennylane as qp
 
             # Define the molecule
             symbols  = ['H', 'H', 'H']
@@ -162,19 +160,20 @@ class UCCSD(Operation):
                 return qp.expval(H)
 
             # Define the initial values of the circuit parameters
-            params = jnp.zeros(len(singles) + len(doubles))
+            params = torch.zeros(len(singles) + len(doubles), dtype=torch.float64, requires_grad=True)
 
-            # Compute gradients with JAX
-            grad_fn = qp.grad(circuit)
+            # Define the optimizer
+            optimizer = torch.optim.SGD([params], lr=0.5)
 
             # Optimize the circuit parameters and compute the energy
             for n in range(21):
-                gradient = grad_fn(params,
-                    wires=range(qubits), s_wires=s_wires, d_wires=d_wires, hf_state=hf_state)
-                energy = grad_fn.forward
-                params = params - 0.5 * gradient
+                optimizer.zero_grad()
+                energy = circuit(params, wires=range(qubits), s_wires=s_wires,
+                                 d_wires=d_wires, hf_state=hf_state)
+                energy.backward()
+                optimizer.step()
                 if n % 2 == 0:
-                    print("step = {:},  E = {:.8f} Ha".format(n, energy))
+                    print("step = {:},  E = {:.8f} Ha".format(n, energy.item()))
 
         .. code-block:: none
 
