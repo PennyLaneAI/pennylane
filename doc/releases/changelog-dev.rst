@@ -1136,9 +1136,10 @@ Improvements 🛠
   installed Catalyst is older.
   `(#10369) <https://github.com/PennyLaneAI/pennylane/pull/10369>`__
 
-* :class:`~.Backline` takes a ``frame`` argument to choose the layout its messages travel in.
-  ``"auto"``, the default, leaves the choice to the compiler as before; ``"cuqr"`` selects
-  cudaq-realtime's format, to talk to a cudaq-realtime peer over RDMA.
+* The documentation of :attr:`~.Node.init_args` now describes the frame keys of a node's
+  ``config``: ``frame=`` chooses the layout Backline's messages travel in, where ``frame=cuqr``
+  selects cudaq-realtime's format to talk to a cudaq-realtime peer over RDMA, and ``frame_slots=``
+  sets each ring's slot count.
   `(#10379) <https://github.com/PennyLaneAI/pennylane/pull/10379>`__
 
 * The ``_mcx_no_work_wires`` decomposition rule for :class:`~.MultiControlledX` now only
