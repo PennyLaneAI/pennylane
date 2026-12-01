@@ -2637,7 +2637,7 @@ Internal changes ⚙️
 * The decomposition of :class:`~.TrotterVibronic` is now structured into private operators for the
   electronic diagonalization, the position fragments and the kinetic fragment, without changing
   the emitted gates.
-  `(#XXXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXXX>`__
+  `(#10632) <https://github.com/PennyLaneAI/pennylane/pull/10632>`__
 
 Documentation 📝
 ~~~~~~~~~~~~~~~~
