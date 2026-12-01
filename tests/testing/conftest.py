@@ -69,6 +69,12 @@ from pennylane.templates.subroutines.select_pauli_rot import (
 )
 from pennylane.templates.subroutines.select_thc import _SelectTHCBasis, _THCIndexSwaps
 from pennylane.templates.subroutines.time_evolution.trotter import TrotterizedQfunc
+from pennylane.templates.subroutines.time_evolution.trotter_vibronic import (
+    _HalfSignedOutMultiplier,
+    _VibronicKineticFragment,
+    _VibronicPositionFragment,
+    _XorDiagonalization,
+)
 from pennylane.transforms.decompositions.crz_phase_gradient import _CRZPhaseGradientCompute
 from pennylane.transforms.decompositions.select_pauli_rot_phase_gradient import (
     _SelectPauliRotPhaseGradientCompute,
@@ -131,6 +137,39 @@ def _subcircuit_instances():
         (_HammingWeight([0, 1, 2], [3]), {}),
         (_HWPPhaseShifts(0.37, [0, 1], [2]), {}),
         (_GivensPairFrame([0, 1, 2, 3]), {}),
+        (_XorDiagonalization(3, [0, 1], num_fragments=4, inverse=True), {}),
+        (_HalfSignedOutMultiplier([0, 1], [2, 3], [4, 5], [6, 7, 8]), {}),
+        (
+            _VibronicPositionFragment(
+                (
+                    np.array([0.1, -0.2]),
+                    np.array([[0.1, 0.2], [0.3, 0.4]]),
+                    np.array([[0.2, 0.1], [0.4, 0.3]]),
+                    np.array([[0.2, 0.1]]),
+                ),
+                electronic_wires=[0],
+                vib_wires=[1, 2],
+                coefficient_wires=[3, 4],
+                phase_gradient_wires=[5, 6],
+                cache_wires=[7, 8],
+                work_wires=[9, 10, 11, 12],
+                branch_probs=None,
+            ),
+            {},
+        ),
+        (
+            _VibronicKineticFragment(
+                np.array([0.3]),
+                vib_wires=[0, 1],
+                coefficient_wires=[2, 3],
+                phase_gradient_wires=[4, 5],
+                cache_wires=[6, 7, 8, 9],
+                work_wires=[10, 11, 12, 13, 14, 15],
+                aqft_order=1,
+                branch_probs=None,
+            ),
+            {},
+        ),
     ]
 
 
