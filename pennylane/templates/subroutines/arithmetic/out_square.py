@@ -199,6 +199,28 @@ class OutSquare(_SquareArithmeticOp):
                 qp.OutSquare(x_wires, output_wires, work_wires, output_wires_zeroed=zeroed)
                 return qp.counts(wires=output_wires)
 
+        To compare the resources of both variants, we can use :func:`~.analyze` on a compiled
+        version of the circuit:
+
+        .. code-block:: python
+
+            def compiled_circuit(zeroed):
+                @qp.qjit
+                @qp.decompose(gate_set=qp.gate_sets.ROTATIONS_PLUS_CNOT)
+                @qp.qnode(qp.device("null.qubit", wires=20))
+                def circuit():
+                    qp.OutSquare(x_wires, output_wires, work_wires, output_wires_zeroed=zeroed)
+                    return qp.probs(wires=output_wires)
+
+                return circuit
+
+        Passing the information to the template reduces the required resources by a lot:
+
+        >>> qp.analyze(compiled_circuit(False))().resources.quantum_operations["CNOT"]
+        238
+        >>> qp.analyze(compiled_circuit(True))().resources.quantum_operations["CNOT"]
+        116
+
         Both decompositions correctly implement the squaring operation:
 
         >>> print(circuit(False))
