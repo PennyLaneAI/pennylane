@@ -21,7 +21,7 @@ This submodule tests strategy structure for defining custom plxpr interpreters
 import pytest
 
 import pennylane as qp
-from pennylane.core.operator.operator2 import Operator
+from pennylane.core.operator.operator import Operator
 
 jax = pytest.importorskip("jax")
 jnp = pytest.importorskip("jax.numpy")

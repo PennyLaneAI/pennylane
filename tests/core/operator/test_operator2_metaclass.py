@@ -20,7 +20,7 @@ from operator2_utils import CompilableOp, DynOp, StaticOp
 
 import pennylane as qp
 from pennylane.core.operator import Operator
-from pennylane.core.operator.operator2 import operator_p
+from pennylane.core.operator.operator import operator_p
 from pennylane.testing import find_eqns
 from pennylane.typing import AbstractArray, Bool, Complex, Float, Int, Wire
 from pennylane.wires import Wires

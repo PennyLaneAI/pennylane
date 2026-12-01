@@ -22,7 +22,7 @@ from pennylane import math
 from pennylane._class_property import classproperty
 from pennylane.capture.op_eqns import pop_op_eqns
 from pennylane.core.operator import LegacyOperator, Operator, abstractify
-from pennylane.core.operator.operator2 import operator_p  # tach-ignore
+from pennylane.core.operator.operator import operator_p  # tach-ignore
 from pennylane.core.pauli import PauliSentence
 from pennylane.core.queuing import remove_from_program
 from pennylane.decomposition.decomposition_rule import (

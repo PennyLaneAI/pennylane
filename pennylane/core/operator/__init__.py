@@ -137,11 +137,11 @@ these objects are located in ``pennylane.ops.qubit.attributes``, not ``pennylane
 """
 
 from .base import LegacyOperator, Operation, Operator1
-from .operator2 import Operator, StatePrepBase2
+from .operator import Operator, StatePrepBase2
 from .channel import Channel
 from .state_prep import StatePrepBase
 from .utils import abstractify
-from .operator2 import get_op_class_by_name
+from .operator import get_op_class_by_name
 
 __all__ = [
     "LegacyOperator",

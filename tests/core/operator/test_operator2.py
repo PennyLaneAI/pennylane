@@ -37,7 +37,7 @@ from scipy.sparse import csr_matrix
 import pennylane as qp
 from pennylane.core.apply import apply
 from pennylane.core.operator import Operator, StatePrepBase2, abstractify
-from pennylane.core.operator.operator2 import OperatorRegistry, get_op_class_by_name
+from pennylane.core.operator.operator import OperatorRegistry, get_op_class_by_name
 from pennylane.core.queuing import AnnotatedQueue
 from pennylane.exceptions import (
     AdjointUndefinedError,

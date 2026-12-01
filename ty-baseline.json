@@ -849,7 +849,7 @@
         "lineCount": 1
       }
     ],
-    "pennylane/core/operator/operator2.py": [
+    "pennylane/core/operator/operator.py": [
       {
         "rule": "invalid-assignment",
         "startColumn": 40,

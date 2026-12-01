@@ -17,7 +17,7 @@ This module defines StatePrepBase.
 
 import abc
 
-from pennylane.core.operator.operator2 import StatePrepBase2
+from pennylane.core.operator.operator import StatePrepBase2
 from pennylane.typing import TensorLike
 from pennylane.wires import WiresLike
 

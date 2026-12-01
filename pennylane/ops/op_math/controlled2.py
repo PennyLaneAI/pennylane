@@ -26,7 +26,7 @@ import pennylane as qp
 from pennylane import allocation, capture, compiler, math
 from pennylane.capture.op_eqns import pop_op_eqns
 from pennylane.core.operator import LegacyOperator, abstractify
-from pennylane.core.operator.operator2 import _to_symbolic_array, operator_p  # tach-ignore
+from pennylane.core.operator.operator import _to_symbolic_array, operator_p  # tach-ignore
 from pennylane.core.queuing import remove_from_program
 from pennylane.decomposition.decomposition_rule import (
     DecompCollection,
