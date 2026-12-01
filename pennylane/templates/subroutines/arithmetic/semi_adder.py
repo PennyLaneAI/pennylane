@@ -342,6 +342,7 @@ class SemiAdder(Operator2):
             :example: :math:`m=n=3`
 
             .. decomposition-rule:: adjoint_semi_adder_bit_flips
+                :image: /_static/decomposition_thumbnails/semi_adder_adjoint.svg
                 :region: adjoint
 
                 :class:`~.MultiX` on :math:`n` wires | :math:`2`
