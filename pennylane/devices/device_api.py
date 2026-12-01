@@ -157,6 +157,10 @@ class Device(abc.ABC):
     capabilities: DeviceCapabilities | None = None
     """A :class:`~.DeviceCapabilities` object describing the capabilities of the backend device."""
 
+    tracking_file: str | None = None
+    """The file Catalyst writes the resources used while executing on this device to. If ``None``,
+    resources are not tracked."""
+
     def __init_subclass__(cls, **kwargs):
         if cls.config_filepath is not None:
             cls.capabilities = DeviceCapabilities.from_toml_file(cls.config_filepath)

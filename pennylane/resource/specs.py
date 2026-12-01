@@ -15,17 +15,54 @@
 
 from __future__ import annotations
 
+import copy
 import warnings
 from collections.abc import Callable, Iterable
 from functools import partial
+from typing import Any
 
 from pennylane.workflow import QNode
 from pennylane.workflow.get_compile_pipeline import unwrap_qjit_qnode
 
 from ._utils import apply_partial_args, build_circuit_specs, unwrap_partial
 from .analyze import _run_resource_analysis
-from .resource import CircuitSpecs
-from .track import _run_with_resource_tracking
+from .resource import CircuitSpecs, SpecsResources
+from .track import _load_tracked_resources, _temporary_tracking_file
+
+
+def _run_with_resource_tracking(
+    func, original_qnode, *args, compute_depth: bool, **kwargs
+) -> tuple[Any, SpecsResources]:
+    """Execute a qjit'd QNode on ``null.qubit`` with resource tracking enabled.
+
+    Returns the result of the execution along with the resources counted while running it.
+    """
+    # Have to import locally to prevent circular imports as well as accounting for Catalyst not being installed
+    # pylint: disable=import-outside-toplevel
+    from catalyst import QJIT
+
+    from ..devices import NullQubit
+
+    with _temporary_tracking_file() as filepath:
+        # When running at the device level, execute on null.qubit directly with resource tracking,
+        # which will give resource usage information for after all transforms have completed
+        # TODO: Find a way to inherit all devices args from input
+        original_device = original_qnode.device
+        spoofed_dev = NullQubit(
+            target_device=original_device,
+            wires=original_device.wires,
+            track_resources=True,
+            resources_filename=str(filepath),
+            compute_depth=compute_depth,
+        )
+
+        new_qnode = original_qnode.update(device=spoofed_dev)
+        new_qjit = QJIT(new_qnode, copy.deepcopy(func.compile_options))
+
+        # Execute on null.qubit with resource tracking
+        results = new_qjit(*args, **kwargs)
+
+        return results, _load_tracked_resources(filepath)
 
 
 def _specs_qjit(qjit, level, compute_depth, *args, **kwargs) -> CircuitSpecs:
