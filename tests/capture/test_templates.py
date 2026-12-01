@@ -215,6 +215,10 @@ unmodified_templates_cases = [
     (qp.Permute, (np.array([1, 2, 0]), [0, 1, 2]), {}),
     (qp.Permute, (np.array([1, 2, 0]),), {"wires": [0, 1, 2]}),
     (qp.MultiX, (jnp.array([True, False, True]), [0, 1, 2]), {}),
+    (qp.RZLayer, (jnp.array(0.1), [0, 1, 2, 3]), {}),
+    (qp.RZLayer, (0.5, [0, 1], [2]), {}),
+    (qp.GivensPair, (jnp.array(0.4), [0, 1, 2, 3]), {}),
+    (qp.GivensPair, (jnp.array(0.4), [0, 1, 2, 3], [4, 5]), {}),
     (
         qp.TwoLocalSwapNetwork,
         ([0, 1, 2, 3, 4],),

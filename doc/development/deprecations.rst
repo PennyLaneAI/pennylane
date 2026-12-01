@@ -99,6 +99,25 @@ for details on how to port your legacy code to the new system. The following fun
 Completed deprecation cycles
 ----------------------------
 
+* The differentiable Hartree-Fock solver and ``method="dhf"`` have been removed from the
+  ``qp.qchem`` module, including ``hf_energy``, ``scf``, ``nuclear_energy``,
+  ``electron_integrals``, ``fermionic_hamiltonian``, ``diff_hamiltonian``, ``dipole_integrals``,
+  ``fermionic_dipole``, ``dipole_moment``, ``load_basisset``, ``BasisFunction``,
+  ``atom_basis_data``, ``mol_basis_data``, and the Gaussian integral and matrix functions.
+  :func:`~.qchem.molecular_hamiltonian` now uses ``method="pyscf"`` by default, and
+  :func:`~.qchem.molecular_dipole` uses ``method="openfermion"``. Use
+  :func:`~.qchem.molecular_integrals` to compute the one- and two-electron integrals.
+
+  - Removed in releases after v0.45
+
+* The ``pennylane.optimize`` module has been removed, including all PennyLane optimizers (such as
+  ``GradientDescentOptimizer``, ``AdamOptimizer``, ``QNGOptimizer``, ``QNGOptimizerQJIT`` and
+  ``MomentumQNGOptimizerQJIT``) and ``reconstruct``. Use the native optimizers of your
+  interface instead, such as `Optax <https://optax.readthedocs.io>`__ with JAX and Catalyst, or
+  ``torch.optim`` with PyTorch.
+
+  - Removed in releases after v0.45
+
 * PyQuil and Qualtran interoperability has been removed from ``qp.io`` and the top-level
   PennyLane namespace. The removed APIs are ``from_pyquil``, ``from_quil``, ``from_quil_file``,
   ``FromBloq``, ``ToBloq``, ``to_bloq``, and ``bloq_registers``.
@@ -133,8 +152,8 @@ Completed deprecation cycles
 
 * The ``pennylane.fourier`` module has been removed. This includes ``circuit_spectrum``, ``coefficients``,
   ``qnode_spectrum``, ``mark``, ``get_spectrum``, ``join_spectra`` and the
-  ``qp.fourier.visualize`` plotting functions. Also, ``qp.fourier.reconstruct`` has moved to
-  ``pennylane.optimize.reconstruct``.
+  ``qp.fourier.visualize`` plotting functions. At the time, ``qp.fourier.reconstruct`` was moved to
+  ``pennylane.optimize.reconstruct``, which has since been removed.
 
   - Removed in releases after v0.45
 
@@ -148,6 +167,12 @@ Completed deprecation cycles
 
 * The ``pennylane.qcut`` module, including ``pennylane.cut_circuit``,
   ``pennylane.cut_circuit_mc``, and the ``WireCut`` operator, has been removed.
+
+  - Removed in releases after v0.45
+
+* The ``pennylane.noise`` module has been removed, including ``NoiseModel``, ``add_noise``,
+  ``insert``, noise mitigation transforms, and ``from_qiskit_noise``. Noise channels such as
+  :class:`~.AmplitudeDamping` are unaffected.
 
   - Removed in releases after v0.45
 
@@ -383,7 +408,7 @@ Completed deprecation cycles
   - Removed in v0.44
 
 * Access to ``add_noise``, ``insert`` and noise mitigation transforms from the ``pennylane.transforms`` module has been removed.
-  Instead, these functions should be imported from the ``pennylane.noise`` module.
+  At the time, these functions were moved to the ``pennylane.noise`` module, which has since been removed.
 
   - Deprecated in v0.43
   - Removed in v0.44

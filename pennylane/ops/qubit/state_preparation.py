@@ -26,7 +26,6 @@ from scipy.sparse import csr_array, csr_matrix
 import pennylane as qp
 from pennylane import math
 from pennylane.core.operator import Operation, Operator, StatePrepBase, StatePrepBase2
-from pennylane.decomposition import add_decomps, register_resources
 from pennylane.exceptions import WireError
 from pennylane.templates.state_preparations import MottonenStatePreparation
 from pennylane.typing import AbstractArray, AbstractWires, Bool, TensorLike, Wire
@@ -155,29 +154,6 @@ class BasisState(StatePrepBase2):
             ket[tuple(indices)] = 1
 
         return math.convert_like(ket, prep_vals)
-
-
-def _basis_state_standard_resources(state, wires):  # pylint: disable=unused-argument
-    num_wires = len(wires)
-    return {qp.X: num_wires - num_wires // 2}  # Estimate 50% of wires (rounded up) to get flipped
-
-
-@register_resources(_basis_state_standard_resources, exact=False, name="to_x")
-def _basis_state_standard(state, wires):
-    if qp.capture.enabled() or qp.compiler.active():
-        # This branch makes sure that state and wires are cast to objects into which
-        # a traced loop index is allowed to index (if they aren't already traced)
-        state = qp.math.array(state, like="jax")
-        wires = qp.math.array(wires, like="jax")
-
-    @qp.for_loop(len(state))
-    def _loop(i):
-        qp.cond(qp.math.allclose(state[i], 1), qp.X)(wires[i])
-
-    _loop()  # pylint: disable=no-value-for-parameter
-
-
-add_decomps(BasisState, _basis_state_standard)
 
 
 class StatePrep(StatePrepBase):
@@ -557,18 +533,6 @@ class StatePrep(StatePrepBase):
         return state
 
 
-def _state_prep_standard_resources(num_wires):
-    return {qp.resource_rep(qp.MottonenStatePreparation, num_wires=num_wires): 1}
-
-
-@register_resources(_state_prep_standard_resources, name="mottonen")
-def _state_prep_standard(state, wires, **_):
-    qp.MottonenStatePreparation(state, wires)
-
-
-add_decomps(StatePrep, _state_prep_standard)
-
-
 class QubitDensityMatrix(Operation):
     r"""QubitDensityMatrix(state, wires)
     Prepare subsystems using the given density matrix.
@@ -594,28 +558,19 @@ class QubitDensityMatrix(Operation):
     .. details::
         :title: Usage Details
 
-        Example:
+        No device included with PennyLane can execute this operation, since it has no
+        decomposition and requires native density-matrix support. It can still be constructed
+        with a mixed-state density matrix:
 
         .. code-block:: python
 
             import pennylane as qp
-            nr_wires = 2
-            rho = np.zeros((2 ** nr_wires, 2 ** nr_wires), dtype=np.complex128)
-            rho[0, 0] = 1  # initialize the pure state density matrix for the |0><0| state
+            rho = np.diag([0.75, 0.25])
+            op = qp.QubitDensityMatrix(rho, wires=0)
 
-            dev = qp.device("default.mixed", wires=2)
-            @qp.qnode(dev)
-            def circuit():
-                qp.QubitDensityMatrix(rho, wires=[0, 1])
-                return qp.state()
-
-        Running this circuit:
-
-        >>> circuit()
-        array([[1.+0.j, 0.+0.j, 0.+0.j, 0.+0.j],
-               [0.+0.j, 0.+0.j, 0.+0.j, 0.+0.j],
-               [0.+0.j, 0.+0.j, 0.+0.j, 0.+0.j],
-               [0.+0.j, 0.+0.j, 0.+0.j, 0.+0.j]])
+        >>> op.parameters[0]
+        array([[0.75, 0.  ],
+               [0.  , 0.25]])
     """
 
     num_params = 1

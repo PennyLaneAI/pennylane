@@ -44,14 +44,11 @@ def state_transposition(results, mps, new_wire_order, original_wire_order):
     return tuple(new_results)
 
 
-def _process_measurements(expanded_tape, device_wires, is_default_mixed):
+def _process_measurements(expanded_tape, device_wires):
     measurements = expanded_tape.measurements.copy()
     if device_wires:
         for i, m in enumerate(measurements):
-            if isinstance(m, qp.measurements.StateMP):
-                if is_default_mixed:
-                    measurements[i] = qp.density_matrix(wires=device_wires)
-            elif not m.wires:
+            if not isinstance(m, qp.measurements.StateMP) and not m.wires:
                 measurements[i] = type(m)(wires=device_wires)
 
     return measurements
@@ -69,12 +66,12 @@ def transpile(
         is passed which contains these types of measurements, a ``NotImplementedError`` will be raised.
 
     Args:
-        tape (QNode or QuantumTape or Callable): A quantum circuit (QNode or quantum function).
+        tape (QNode or QuantumScript or Callable): A quantum circuit (QNode or quantum function).
         coupling_map: Data specifying the couplings between different qubits. This data can be any format accepted by ``nx.to_networkx_graph()``,
             currently including edge list, dict of dicts, dict of lists, NetworkX graph, 2D NumPy array, SciPy sparse matrix, or PyGraphviz graph.
 
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[.QuantumTape], function]: The transformed circuit as described in :func:`qp.transform <pennylane.transform>`.
+        qnode (QNode) or quantum function (Callable) or tuple[List[.QuantumScript], function]: The transformed circuit as described in :func:`qp.transform <pennylane.transform>`.
 
     **Example**
 
@@ -125,10 +122,8 @@ def transpile(
     """
     if device:
         device_wires = device.wires
-        is_default_mixed = device.name == "default.mixed"
     else:
         device_wires = None
-        is_default_mixed = False
     # init connectivity graph
     import networkx as nx  # pylint: disable=import-outside-toplevel
 
@@ -171,7 +166,7 @@ def transpile(
         # make copy of ops
         list_op_copy = expanded_tape.operations.copy()
         wire_order = device_wires or tape.wires
-        measurements = _process_measurements(expanded_tape, device_wires, is_default_mixed)
+        measurements = _process_measurements(expanded_tape, device_wires)
 
         gates = []
 
@@ -229,7 +224,7 @@ def transpile(
 
         def null_postprocessing(results):
             """A postprocessing function returned by a transform that only converts the batch of results
-            into a result for a single ``QuantumTape``.
+            into a result for a single ``QuantumScript``.
             """
             return results[0]
 

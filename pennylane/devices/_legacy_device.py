@@ -23,7 +23,6 @@ from functools import lru_cache
 
 import numpy as np
 
-from pennylane.boolean_fn import BooleanFn
 from pennylane.core.measurements import MeasurementProcess
 from pennylane.core.operator import Operation, Operator, StatePrepBase
 from pennylane.core.qscript import QuantumScript
@@ -246,10 +245,10 @@ class Device(abc.ABC, metaclass=_LegacyMeta):
 
         **Example**
 
-        >>> dev = qp.device("default.mixed", wires=2, shots=[3, 1, 2, 2, 2, 2, 6, 1, 1, 5, 12, 10, 10])
-        >>> dev.shots
+        >>> shots = qp.measurements.Shots([3, 1, 2, 2, 2, 2, 6, 1, 1, 5, 12, 10, 10])
+        >>> shots.total_shots
         57
-        >>> dev.shot_vector
+        >>> list(shots.shot_vector)
         [ShotCopies(3 shots x 1),
          ShotCopies(1 shots x 1),
          ShotCopies(2 shots x 4),
@@ -468,7 +467,7 @@ class Device(abc.ABC, metaclass=_LegacyMeta):
         circuits on a backend, for example using parallel and/or asynchronous executions.
 
         Args:
-            circuits (list[.tape.QuantumTape]): circuits to execute on the device
+            circuits (list[.tape.QuantumScript]): circuits to execute on the device
 
         Returns:
             list[array[float]]: list of measured value(s)
@@ -502,7 +501,7 @@ class Device(abc.ABC, metaclass=_LegacyMeta):
         Jacobians.
 
         Args:
-            circuits (list[.tape.QuantumTape]): circuits to execute on the device
+            circuits (list[.tape.QuantumScript]): circuits to execute on the device
             method (str): the device method to call to compute the Jacobian of a single circuit
             **kwargs: keyword argument to pass when calling ``method``
 
@@ -538,7 +537,7 @@ class Device(abc.ABC, metaclass=_LegacyMeta):
         backend, for example using parallel and/or asynchronous executions.
 
         Args:
-            circuits (list[.tape.QuantumTape]): circuits to execute on the device
+            circuits (list[.tape.QuantumScript]): circuits to execute on the device
             method (str): the device method to call to compute the Jacobian of a single circuit
             **kwargs: keyword argument to pass when calling ``method``
 
@@ -554,12 +553,11 @@ class Device(abc.ABC, metaclass=_LegacyMeta):
 
     @property
     def stopping_condition(self):
-        """.BooleanFn: Returns the stopping condition for the device. The returned
+        """Callable: Returns the stopping condition for the device. The returned
         function accepts a queuable object (including a PennyLane operation
         and observable) and returns ``True`` if supported by the device."""
-        return BooleanFn(
-            lambda obj: not isinstance(obj, QuantumScript)
-            and (isinstance(obj, MeasurementProcess) or self.supports_operation(obj.name))
+        return lambda obj: not isinstance(obj, QuantumScript) and (
+            isinstance(obj, MeasurementProcess) or self.supports_operation(obj.name)
         )
 
     def default_expand_fn(self, circuit, max_expansion=10):
@@ -575,7 +573,7 @@ class Device(abc.ABC, metaclass=_LegacyMeta):
         - multiple observables are measured on the same wire.
 
         Args:
-            circuit (.QuantumTape): the circuit to expand.
+            circuit (.QuantumScript): the circuit to expand.
             max_expansion (int): The number of times the circuit should be
                 expanded. Expansion occurs when an operation or measurement is not
                 supported, and results in a gate decomposition. If any operations
@@ -583,7 +581,7 @@ class Device(abc.ABC, metaclass=_LegacyMeta):
                 expansion occurs.
 
         Returns:
-            .QuantumTape: The expanded/decomposed circuit, such that the device
+            .QuantumScript: The expanded/decomposed circuit, such that the device
             will natively support all operations.
         """
 
@@ -622,7 +620,7 @@ class Device(abc.ABC, metaclass=_LegacyMeta):
         details.
 
         Args:
-            circuit (.QuantumTape): the circuit to expand.
+            circuit (.QuantumScript): the circuit to expand.
             max_expansion (int): The number of times the circuit should be
                 expanded. Expansion occurs when an operation or measurement is not
                 supported, and results in a gate decomposition. If any operations
@@ -630,7 +628,7 @@ class Device(abc.ABC, metaclass=_LegacyMeta):
                 expansion occurs.
 
         Returns:
-            .QuantumTape: The expanded/decomposed circuit, such that the device
+            .QuantumScript: The expanded/decomposed circuit, such that the device
             will natively support all operations.
         """
         return self.default_expand_fn(circuit, max_expansion=max_expansion)
@@ -654,10 +652,10 @@ class Device(abc.ABC, metaclass=_LegacyMeta):
             if required.
 
         Args:
-            circuit (.QuantumTape): the circuit to preprocess
+            circuit (.QuantumScript): the circuit to preprocess
 
         Returns:
-            tuple[Sequence[.QuantumTape], callable]: Returns a tuple containing
+            tuple[Sequence[.QuantumScript], callable]: Returns a tuple containing
             the sequence of circuits to be executed, and a post-processing function
             to be applied to the list of evaluated circuit results.
         """

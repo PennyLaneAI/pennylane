@@ -38,7 +38,7 @@ from pennylane.capture.autograph import wraps
 from pennylane.capture.custom_primitives import QpPrimitive
 from pennylane.capture.op_eqns import pop_op_eqns
 from pennylane.compiler import compiler
-from pennylane.core import Operator2
+from pennylane.core import Operator2, queuing
 from pennylane.core.operator import Operation, Operator
 from pennylane.decomposition.resources import resolve_work_wire_type
 from pennylane.exceptions import (
@@ -50,7 +50,6 @@ from pennylane.typing import AbstractArray, AbstractWires, Bool
 from pennylane.wires import Wires, WiresLike
 
 from .controlled2 import Controlled2, ControlledOp2
-from .decompositions.controlled_decompositions import ctrl_decomp_bisect, ctrl_decomp_zyz
 from .symbolicop import SymbolicOp
 
 
@@ -73,6 +72,8 @@ def ctrl(
 def ctrl(op, control: Any, control_values=None, work_wires=None, work_wire_type="borrowed"):
     r"""Construct a symbolic controlled operator or a function that applies controlled operators.
     :func:`~.qjit` compatible.
+
+    If the control wires are empty, the operator or callable is returned without adding controls.
 
     .. note::
 
@@ -160,6 +161,14 @@ def ctrl(op, control: Any, control_values=None, work_wires=None, work_wire_type=
     >>> workflow(jnp.pi/4, 1, 0)
     Array([0.25      , 0.25      , 0.03661165, 0.46338835], dtype=float64)
     """
+
+    control = Wires(control)
+    if len(control) == 0:
+        if isinstance(op, Operator):
+            queuing.remove_from_program(op)
+            return _apply_if_recording(op)
+        if callable(op) or math.is_tracer(op):
+            return op
 
     if (active_jit := compiler.active_compiler()) and not isinstance(op, Operator2):
         available_eps = compiler.AvailableCompilers.names_entrypoints
@@ -1048,6 +1057,9 @@ def _decompose_no_control_values(op: Controlled) -> list[Operator] | None:
 
     is_su2 = _is_single_qubit_special_unitary(op.base)
     if not math.is_tracer(is_su2) and is_su2:
+        # pylint: disable-next=import-outside-toplevel
+        from pennylane.decomposition_rules import ctrl_decomp_bisect, ctrl_decomp_zyz
+
         if len(op.control_wires) >= 2 and math.get_interface(*op.data) == "numpy":
             return ctrl_decomp_bisect(op.base, op.control_wires)
         return ctrl_decomp_zyz(

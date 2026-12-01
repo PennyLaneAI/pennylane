@@ -224,6 +224,10 @@ like VQE to perform quantum chemistry simulations.
     :figure: _static/templates/subroutines/basis_rotation.jpeg
 
 .. gallery-item::
+    :description: :doc:`GivensPair <../code/api/pennylane.GivensPair>`
+    :figure: _static/templates/subroutines/givens_pair.jpeg
+
+.. gallery-item::
     :description: :doc:`GateFabric <../code/api/pennylane.GateFabric>`
     :figure: _static/templates/layers/gate_fabric_layer.png
 
@@ -443,6 +447,10 @@ Other useful templates which do not belong to the previous categories can be fou
 .. gallery-item::
     :description: :doc:`SelectPauliRot <../code/api/pennylane.SelectPauliRot>`
     :figure: _static/templates/subroutines/select_pauli_rot_cropped.png
+
+.. gallery-item::
+    :description: :doc:`RZLayer <../code/api/pennylane.RZLayer>`
+    :figure: _static/templates/subroutines/rz_layer.png
 
 .. gallery-item::
     :description: :doc:`TemporaryAND <../code/api/pennylane.TemporaryAND>`

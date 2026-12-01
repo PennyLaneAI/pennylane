@@ -19,7 +19,6 @@ from pennylane import math
 from pennylane.core.operator import Operator
 from pennylane.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane.core.queuing import QueuingManager
-from pennylane.ops.op_math.decompositions import one_qubit_decomposition, two_qubit_decomposition
 from pennylane.ops.qubit.matrix_ops import QubitUnitary
 from pennylane.transforms import transform
 from pennylane.typing import PostprocessingFn
@@ -32,7 +31,7 @@ def unitary_to_rot(tape: QuantumScript) -> tuple[QuantumScriptBatch, Postprocess
     Single-qubit gates will be converted to a sequence of Y and Z rotations in the form
     :math:`RZ(\omega) RY(\theta) RZ(\phi)` that implements the original operation up
     to a global phase. Two-qubit gates will be decomposed according to the
-    :func:`pennylane.transforms.two_qubit_decomposition` function.
+    :func:`pennylane.decomposition_rules.two_qubit_decomposition` function.
 
     .. warning::
 
@@ -40,10 +39,10 @@ def unitary_to_rot(tape: QuantumScript) -> tuple[QuantumScriptBatch, Postprocess
         operations. See usage details below.
 
     Args:
-        tape (QNode or QuantumTape or Callable): A quantum circuit (QNode or quantum function).
+        tape (QNode or QuantumScript or Callable): A quantum circuit (QNode or quantum function).
 
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumTape], function]: The transformed circuit as described in :func:`qp.transform <pennylane.transform>`.
+        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The transformed circuit as described in :func:`qp.transform <pennylane.transform>`.
 
     **Example**
 
@@ -155,7 +154,7 @@ def unitary_to_rot(tape: QuantumScript) -> tuple[QuantumScriptBatch, Postprocess
 
     def null_postprocessing(results):
         """A postprocessing function returned by a transform that only converts the batch of results
-        into a result for a single ``QuantumTape``.
+        into a result for a single ``QuantumScript``.
         """
         return results[0]
 
@@ -172,6 +171,9 @@ def _recursively_decompose_qubit_unitary(op: QubitUnitary) -> list[Operator]:
         list[Operator]: The decomposition that does not contain any single or two-qubit unitaries.
 
     """
+    # pylint: disable-next=import-outside-toplevel
+    from pennylane.decomposition_rules import one_qubit_decomposition, two_qubit_decomposition
+
     decomposition = [op]
 
     while True:
