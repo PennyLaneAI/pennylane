@@ -16,12 +16,15 @@ differences, and how to easily bring your workflows over to PennyLane2.
 New features since last release 🎁
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Operator2
-^^^^^^^^^
+Powerful operator abstractions
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 A new, experimental operator base class, :class:`~.Operator2`, is being built to make operators
 easier to define, compile and analyze, and :func:`~.subcircuit` creates such operators directly from
-quantum functions.
+quantum functions. Operators also describe their resource requirements through decomposition rules,
+which the graph-based decomposition system uses to find the cheapest way to compile an operator to
+the gates of your target. New tools give you control over this search and over the precision of the
+compiled gates.
 
 * A new decorator is available called :func:`pennylane.subcircuit`, which can be used to
   create operators directly from quantum functions. This enables fast research and
@@ -190,13 +193,6 @@ quantum functions.
 
   - The way that :class:`~.Wires` arguments in pytree leaves are read out of HDF5 was changed to be compatible with :class:`~.Operator2` in the data module.
     `(#10012) <https://github.com/PennyLaneAI/pennylane/pull/10012>`__
-
-Decompositions
-^^^^^^^^^^^^^^
-
-Decomposition rules now describe their resource requirements, and the graph-based decomposition
-system uses them to find the cheapest way to compile an operator to the gates of your target. New
-tools give you control over this search and over the precision of the compiled gates.
 
 * A new :func:`~.decomposition.exclude_decomps` function excludes decomposition rules of an operator by name, so
   that they are hidden from :func:`~.decomposition.list_decomps` and the graph-based decomposition system without
