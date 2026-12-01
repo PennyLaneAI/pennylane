@@ -336,29 +336,6 @@ def quantum_monte_carlo(
 
         >>> (1 - np.cos(np.pi * phase_estimated)) / 2
         np.float64(0.426...)
-
-        It is also possible to explore the resources required to perform the quantum Monte Carlo
-        algorithm
-
-        >>> specs = qp.track(qp.qjit(qmc, capture=False))()[1]
-        >>> from pprint import pprint
-        >>> pprint(specs)
-        CircuitSpecs(device_name='lightning.qubit',
-                     num_device_wires=12,
-                     shots=Shots(total_shots=None, shot_vector=()),
-                     level='device',
-                     resources=SpecsResources(counts={'6C(PauliX)': 126,
-                                                      'CNOT': 15686,
-                                                      'CZ': 126,
-                                                      'ControlledPhaseShift': 15,
-                                                      'Hadamard': 264,
-                                                      'PauliX': 252,
-                                                      'RY': 6325,
-                                                      'SWAP': 3},
-                                              measurement_processes={'probs(6 wires)': 1},
-                                              num_wires=12,
-                                              circuit_depth=21502,
-                                              total_quantum_operations=22797))
     """
     operations = tape.operations.copy()
     wires = Wires(wires)

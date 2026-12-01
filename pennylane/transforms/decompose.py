@@ -477,9 +477,6 @@ def _tape_decompose(  # pylint: disable=too-many-arguments
                 qp.IsingXX(0.5, wires=[0, 1])
                 return qp.state()
 
-        >>> qp.track(qp.qjit(circuit, capture=False))()[1].resources.quantum_operations
-        {'GlobalPhase': 6, 'CZ': 3, 'RX': 7, 'RZ': 12}
-
         **Degenerate Graph Solutions**
 
         There could be cases that arise where the decomposition graph solution is non-deterministic
