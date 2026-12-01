@@ -115,10 +115,8 @@ See the links below for walkthroughs of each specific interface:
 Optimizers
 ----------
 
-Optimizers are objects which can be used to automatically update the parameters of a quantum
-or hybrid machine learning model. The optimizers you should use are dependent on your choice
-of the classical autodifferentiation library, and are available from different access
-points.
+PennyLane does not provide its own optimizers. Instead, use the native optimizers of the
+classical machine learning library that matches your chosen interface.
 
 PyTorch
 ~~~~~~~
@@ -131,20 +129,9 @@ JAX
 
 Check out the `JAXopt <https://github.com/google/jaxopt>`_ and the `Optax
 <https://optax.readthedocs.io/en/latest/>`_ packages to find optimizers for the
-:ref:`PennyLane JAX framework <jax_interf>`.
-
-For quantum-specific optimizers (not available in `Optax <https://optax.readthedocs.io/en/latest/>`_),
-PennyLane offers a built-in Jax-based implementation compatible with ``jax.jit`` and ``qp.qjit``.
-
-:html:`<div class="summary-table">`
-
-.. autosummary::
-    :nosignatures:
-
-    ~pennylane.QNGOptimizerQJIT
-    ~pennylane.MomentumQNGOptimizerQJIT
-
-:html:`</div>`
+:ref:`PennyLane JAX framework <jax_interf>`. Optax optimizers are compatible with ``jax.jit`` and
+:func:`~.qjit`; see the :doc:`Catalyst quickstart guide <catalyst:dev/quick_start>` for examples of
+using them in just-in-time compiled workflows.
 
 Gradients
 ---------

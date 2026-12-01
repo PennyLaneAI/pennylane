@@ -27,7 +27,7 @@ from scipy.sparse import csr_matrix
 import pennylane as qp
 from pennylane import QNode, qnode
 from pennylane.core.qscript import QuantumScript, QuantumScriptBatch
-from pennylane.decomposition.decomposition_rule import null_decomp
+from pennylane.decomposition_rules import null_decomp
 from pennylane.exceptions import (
     DecompositionWarning,
     DeviceError,
