@@ -236,7 +236,7 @@ def diagonalize_measurements(tape, supported_base_obs=_default_supported_obs, to
     if any(mp.mv is not None for mp in tape.measurements):
         raise ValueError(
             "diagonalize_measurements is not currently compatible"
-            f"with measurements of mcms. Got {tape.measurements}"
+            f" with measurements of mcms. Got {tape.measurements}"
         )
 
     bad_obs_input = [
