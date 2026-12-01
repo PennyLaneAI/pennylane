@@ -597,8 +597,8 @@ New features since last release
 
 * A new function called :func:`~.track` is available, which executes a ``qjit``-compiled QNode while
   tracking the resources it uses, returning both the result of the execution and the corresponding
-  :class:`~.resource.CircuitSpecs`. This is the same device-level tracking that ``qp.specs``
-  performs with ``level="device"``, but the result of the circuit execution is no longer discarded.
+  :class:`~.resource.CircuitSpecs`. This is the same device-level tracking that the now removed ``qp.specs``
+performed with ``level="device"``, but the result of the circuit execution is no longer discarded.
   `(#10228) <https://github.com/PennyLaneAI/pennylane/pull/10228>`__
 
   .. code-block:: python
@@ -622,8 +622,8 @@ New features since last release
 
 * A new function called :func:`~.analyze` is available, which estimates the resources of a
   ``qjit``-compiled QNode by compiling it up to the given ``level`` and analyzing the resulting
-  program, without executing it. This is the same pass-by-pass analysis that ``qp.specs``
-  performs for ``qjit``-compiled QNodes, with further support for device-specific transformations
+  program, without executing it. This is the same pass-by-pass analysis that  the removed ``qp.specs``
+performed for ``qjit``-compiled QNodes, with further support for device-specific transformations
   in ``level``.
   `(#10237) <https://github.com/PennyLaneAI/pennylane/pull/10237>`__
   `(#10285) <https://github.com/PennyLaneAI/pennylane/pull/10285>`__
