@@ -53,6 +53,22 @@ class RZLayer(Operator2):
 
                 :class:`~.RZ` | :math:`m` | 3
 
+            .. decomposition-rule:: hamming_weight_phasing
+                :image: /_static/decomposition_thumbnails/rz_layer_hwp_synthesis.svg
+                :lightbox:
+                :requires: :math:`m \geq 3` and :math:`a` work wires
+                :where: :math:`n = m - 1` if :math:`m` is a power of two and :math:`n = m`
+                    otherwise, :math:`a = n - \|n\|_H` with the Hamming weight :math:`\|n\|_H` of
+                    :math:`n`, and
+                    :math:`\ell(x) = \lfloor \log_2 x \rfloor + 1` is the number of bits of
+                    :math:`x`
+
+                :class:`~.TemporaryAND` | :math:`a` | 1
+                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`a` | 1
+                :class:`~.CNOT` | :math:`2(5n - 4\ell(n) - \|n\|_H)` | 10
+                :class:`~.PhaseShift` | :math:`\ell(m)` | 2
+                :class:`~.GlobalPhase` | :math:`1` | 1
+
             .. decomposition-rule:: negate_angle
                 :image: /_static/decomposition_thumbnails/rz_layer_adjoint.svg
                 :region: adjoint

@@ -56,6 +56,7 @@ Decompose rotations into Clifford+T-friendly arithmetic via a
 
     make_rz_to_phase_gradient_decomp
     make_crz_to_phase_gradient_decomp
+    make_rzlayer_to_phase_gradient_decomp
     make_selectpaulirot_to_phase_gradient_decomp
     make_phase_gradient_distillation_decomp
     phase_gradient_precision_stats
@@ -74,6 +75,7 @@ from .phase_gradient import (
     make_crz_to_phase_gradient_decomp,
     make_phase_gradient_distillation_decomp,
     make_rz_to_phase_gradient_decomp,
+    make_rzlayer_to_phase_gradient_decomp,
     make_selectpaulirot_to_phase_gradient_decomp,
     phase_gradient_precision_stats,
     phase_gradient_state_prep_to_clifford_t,
@@ -92,6 +94,7 @@ __all__ = [
     "make_crz_to_phase_gradient_decomp",
     "make_phase_gradient_distillation_decomp",
     "make_rz_to_phase_gradient_decomp",
+    "make_rzlayer_to_phase_gradient_decomp",
     "make_selectpaulirot_to_phase_gradient_decomp",
     "phase_gradient_precision_stats",
     "phase_gradient_state_prep_to_clifford_t",

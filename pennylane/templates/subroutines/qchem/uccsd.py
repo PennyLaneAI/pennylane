@@ -121,14 +121,16 @@ class UCCSD(Operation):
 
         .. code-block:: python
 
+            import numpy as np
+            import torch
+
             import pennylane as qp
-            from pennylane import numpy as np
 
             # Define the molecule
             symbols  = ['H', 'H', 'H']
             geometry = np.array([[0.01076341,  0.04449877,  0.0],
                                  [0.98729513,  1.63059094,  0.0],
-                                 [1.87262415, -0.00815842,  0.0]], requires_grad = False)
+                                 [1.87262415, -0.00815842,  0.0]])
             electrons = 2
             charge = 1
 
@@ -154,17 +156,20 @@ class UCCSD(Operation):
                 return qp.expval(H)
 
             # Define the initial values of the circuit parameters
-            params = np.zeros(len(singles) + len(doubles))
+            params = torch.zeros(len(singles) + len(doubles), dtype=torch.float64, requires_grad=True)
 
             # Define the optimizer
-            optimizer = qp.GradientDescentOptimizer(stepsize=0.5)
+            optimizer = torch.optim.SGD([params], lr=0.5)
 
             # Optimize the circuit parameters and compute the energy
             for n in range(21):
-                params, energy = optimizer.step_and_cost(circuit, params,
-                wires=range(qubits), s_wires=s_wires, d_wires=d_wires, hf_state=hf_state)
+                optimizer.zero_grad()
+                energy = circuit(params, wires=range(qubits), s_wires=s_wires,
+                                 d_wires=d_wires, hf_state=hf_state)
+                energy.backward()
+                optimizer.step()
                 if n % 2 == 0:
-                    print("step = {:},  E = {:.8f} Ha".format(n, energy))
+                    print("step = {:},  E = {:.8f} Ha".format(n, energy.item()))
 
         .. code-block:: none
 

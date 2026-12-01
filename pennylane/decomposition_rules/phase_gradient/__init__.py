@@ -21,6 +21,7 @@ initialization and can be imported from this package.
 
     common
     rz
+    rz_layer
     crz
     select_pauli_rot
     state_preparation
@@ -28,6 +29,7 @@ initialization and can be imported from this package.
 
 from .common import phase_gradient_precision_stats, validate_phase_gradient_wires
 from .rz import make_rz_to_phase_gradient_decomp
+from .rz_layer import make_rzlayer_to_phase_gradient_decomp
 from .select_pauli_rot import (
     _SelectPauliRotPhaseGradientCompute,
     make_selectpaulirot_to_phase_gradient_decomp,
@@ -45,6 +47,7 @@ __all__ = [
     "make_crz_to_phase_gradient_decomp",
     "make_phase_gradient_distillation_decomp",
     "make_rz_to_phase_gradient_decomp",
+    "make_rzlayer_to_phase_gradient_decomp",
     "make_selectpaulirot_to_phase_gradient_decomp",
     "phase_gradient_precision_stats",
     "phase_gradient_state_prep_to_clifford_t",
