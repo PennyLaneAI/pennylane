@@ -181,8 +181,8 @@ Level: Before MLIR Passes
 <BLANKLINE>
 Quantum operations:
 - Total: 4
+  - 1C(RX): 1
   - Adjoint(S): 1
-  - C(RX): 1
   - Evolution: 1
   - Pow2: 1
 Measurement processes:
