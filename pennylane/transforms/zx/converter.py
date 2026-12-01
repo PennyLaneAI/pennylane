@@ -23,7 +23,6 @@ import pennylane as qp
 from pennylane.core.operator import Operator
 from pennylane.core.qscript import QuantumScript
 from pennylane.decomposition import gate_sets
-from pennylane.decomposition.decomposition_rule import null_decomp
 from pennylane.exceptions import QuantumFunctionError
 from pennylane.transforms import transform
 from pennylane.wires import Wires
@@ -108,12 +107,12 @@ def to_zx(tape, expand_measurements=False):
     The graph can be optimized and transformed by well-known ZX-calculus reductions.
 
     Args:
-        tape(QNode or QuantumTape or Callable or Operation): The PennyLane quantum circuit.
+        tape(QNode or QuantumScript or Callable or Operation): The PennyLane quantum circuit.
         expand_measurements(bool): The expansion will be applied on measurements that are not in the Z-basis and
             rotations will be added to the operations.
 
     Returns:
-        pyzx.Graph or QNode or quantum function (Callable) or tuple[List[QuantumTape], function]:
+        pyzx.Graph or QNode or quantum function (Callable) or tuple[List[QuantumScript], function]:
             The transformed circuit as described in :func:`qp.transform <pennylane.transform>`. Executing this circuit
             will provide the ZX graph in the form of a PyZX graph.
 
@@ -123,7 +122,7 @@ def to_zx(tape, expand_measurements=False):
     **Example**
 
     You can use the transform decorator directly on your :class:`~.QNode`, quantum function and executing it will produce a
-    PyZX graph. You can also use the transform directly on the :class:`~.QuantumTape`.
+    PyZX graph. You can also use the transform directly on the :class:`~.core.QuantumScript`.
 
     .. code-block:: python
 
@@ -171,7 +170,7 @@ def to_zx(tape, expand_measurements=False):
                 qp.SWAP(wires=[0, 1]),
             ]
 
-        tape = qp.tape.QuantumTape(operations)
+        tape = qp.core.QuantumScript(operations)
         g = qp.transforms.to_zx(tape)
 
     >>> g
@@ -326,6 +325,9 @@ def to_zx(tape, expand_measurements=False):
     from packaging.version import Version
     from pyzx.circuit.gates import TargetMapper
     from pyzx.graph import Graph
+
+    # The rule package is initialized after transforms during PennyLane import.
+    from pennylane.decomposition_rules import null_decomp
 
     _pyzx_010 = Version(pyzx.__version__) >= Version("0.10")
 

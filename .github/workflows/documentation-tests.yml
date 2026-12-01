@@ -87,7 +87,6 @@ jobs:
           --ignore=pennylane/compiler
           --ignore=pennylane/capture
           --ignore=pennylane/gradients
-          --ignore=pennylane/optimize
           --ignore=pennylane/io
           --ignore=pennylane/data
           --ignore=pennylane/debugging
@@ -113,7 +112,6 @@ jobs:
           TO_DO="
           --ignore=doc/development
           --ignore=doc/news
-          --ignore=doc/introduction/chemistry.rst
           --ignore=doc/introduction/compiling_circuits.rst
           --ignore=doc/introduction/compiling_workflows.rst
           --ignore=doc/introduction/circuits.rst
