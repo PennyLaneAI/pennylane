@@ -631,7 +631,7 @@ def _list_mcx_decomps(op: MultiControlledX):
         return [to_cnot_or_toffoli]
     if len(op.wires) == 3:
         return [to_cnot_or_toffoli, two_controls_elbows]
-    return [many_work_wires, two_work_wires, one_work_wire, no_work_wires]
+    return [many_work_wires, one_work_wire, two_work_wires, no_work_wires]
 
 
 def _list_mcx_no_work_wire_decomps(op: MultiControlledX):
@@ -676,15 +676,15 @@ add_decomps(
     "MultiControlledX",
     to_cnot_or_toffoli,
     two_controls_elbows,
-    many_work_wires,
-    two_work_wires,
     one_work_wire,
+    two_work_wires,
+    many_work_wires,
     no_work_wires,
+    wrap_with_alloc(one_work_wire, 1, "zeroed", "one_zeroed_work_wire"),
+    wrap_with_alloc(one_work_wire, 1, "borrowed", "one_borrowed_work_wire"),
     wrap_with_alloc(two_controls_elbows, 1, "zeroed", name="two_controls_elbows_allocated"),
     wrap_with_alloc(two_work_wires, 2, "zeroed", "two_zeroed_work_wires"),
     wrap_with_alloc(two_work_wires, 2, "borrowed", "two_borrowed_work_wires"),
-    wrap_with_alloc(one_work_wire, 1, "zeroed", "one_zeroed_work_wire"),
-    wrap_with_alloc(one_work_wire, 1, "borrowed", "one_borrowed_work_wire"),
     # TODO: include the allocation-wrapped versions of _mcx_many_work_wires
     # after we support tracer indexing into allocated wires. [sc-129521]
 )
