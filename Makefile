@@ -38,7 +38,6 @@ dist:
 .PHONY : clean
 clean:
 	rm -rf pennylane/__pycache__
-	rm -rf pennylane/optimize/__pycache__
 	rm -rf pennylane/expectation/__pycache__
 	rm -rf pennylane/ops/__pycache__
 	rm -rf pennylane/devices/__pycache__
@@ -68,11 +67,11 @@ coverage:
 .PHONY:format
 format:
 ifdef check
-	$(PYTHON) -m isort --py 312 --profile black -l 100 -o autoray -p ./pennylane --skip __init__.py --filter-files ./pennylane ./tests --check
-	$(PYTHON) -m black -t py312 -t py313 -t py314 -l 100 ./pennylane ./tests --check
+	$(PYTHON) -m isort --settings-path ./pyproject.toml ./pennylane ./tests --check
+	$(PYTHON) -m black --config ./pyproject.toml ./pennylane ./tests --check
 else
-	$(PYTHON) -m isort --py 312 --profile black -l 100 -o autoray -p ./pennylane --skip __init__.py --filter-files ./pennylane ./tests
-	$(PYTHON) -m black -t py312 -t py313 -t py314 -l 100 ./pennylane ./tests
+	$(PYTHON) -m isort --settings-path ./pyproject.toml ./pennylane ./tests
+	$(PYTHON) -m black --config ./pyproject.toml ./pennylane ./tests
 endif
 
 .PHONY: lint

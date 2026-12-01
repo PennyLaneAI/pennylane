@@ -26,7 +26,7 @@ from pennylane.workflow._setup_transform_program import _setup_transform_program
 
 def null_postprocessing(results):
     """A postprocessing function returned by a transform that only converts the batch of results
-    into a result for a single ``QuantumTape``.
+    into a result for a single ``QuantumScript``.
     """
     return results[0]
 
@@ -90,14 +90,6 @@ def test_interface_data_supported():
     """Test that convert_to_numpy_parameters transform is not added for these cases."""
     config = ExecutionConfig(interface="autograd", gradient_method="backprop")
 
-    device = qp.device("default.mixed", wires=1)
-
-    _, inner_tp = _setup_transform_program(device, config)
-
-    assert qp.transforms.convert_to_numpy_parameters not in inner_tp
-
-    config = ExecutionConfig(interface="autograd", gradient_method="backprop")
-
     device = qp.device("default.qubit")
 
     _, inner_tp = _setup_transform_program(device, config)
@@ -127,8 +119,8 @@ def test_cache_handling():
     device.preprocess_transforms = MagicMock(return_value=CompilePipeline())
 
     full_tp, inner_tp = _setup_transform_program(device, config, cache=True)
-    # pylint: disable=protected-access
     assert inner_tp == CompilePipeline(
+        # pylint: disable-next=protected-access
         BoundTransform(qp.workflow._cache_transform, kwargs={"cache": LRUCache(maxsize=10000)})
     )
     assert not full_tp

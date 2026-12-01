@@ -34,6 +34,9 @@ from pennylane.measurements import ExpectationMP, VarianceMP, expval
 from pennylane.ops import (
     U2,
     U3,
+    CPhaseShift00,
+    CPhaseShift01,
+    CPhaseShift10,
     CRot,
     DoubleExcitation,
     FermionicSWAP,
@@ -46,7 +49,7 @@ from pennylane.ops import (
 )
 from pennylane.ops.functions import eigvals, generator
 from pennylane.ops.op_math.adjoint2 import Adjoint2
-from pennylane.transforms import _tape_decompose as decompose  # pylint: disable=protected-access
+from pennylane.transforms import _tape_decompose as decompose
 from pennylane.transforms import split_to_single_terms
 from pennylane.transforms.core import transform
 from pennylane.typing import PostprocessingFn
@@ -72,9 +75,6 @@ from .gradient_transform import (
     find_and_validate_gradient_methods,
     reorder_grads,
 )
-
-# pylint: disable=too-many-arguments,unused-argument
-
 
 NONINVOLUTORY_OBS = {
     "Hermitian": lambda obs: obs.__class__(obs.matrix() @ obs.matrix(), wires=obs.wires),
@@ -266,7 +266,7 @@ def _get_operation_recipe(tape, t_idx, shifts, order=1):
     t_idx on tape.
 
     Args:
-        tape (.QuantumTape): Tape containing the operation to differentiate
+        tape (.core.QuantumScript): Tape containing the operation to differentiate
         t_idx (int): Parameter index of the operation to differentiate within the tape
         shifts (Sequence[float or int]): Shift values to use if no static ``grad_recipe`` is
             provided by the operation to differentiate
@@ -351,8 +351,7 @@ def _make_zero_rep(g, single_measure, has_partitioned_shots, par_shapes=None):
     return tuple(tuple(map(zero_entry, shot_comp_g)) for shot_comp_g in g)
 
 
-# pylint: disable=too-many-positional-arguments
-def expval_param_shift(
+def expval_param_shift(  # pylint: disable=too-many-arguments
     tape, argnum=None, shifts=None, gradient_recipes=None, f0=None, broadcast=False
 ):
     r"""Generate the parameter-shift tapes and postprocessing methods required
@@ -363,7 +362,7 @@ def expval_param_shift(
     stacking resaults.
 
         Args:
-            tape (.QuantumTape): quantum tape to differentiate
+            tape (.core.QuantumScript): quantum tape to differentiate
             argnum (int or list[int] or None): Trainable parameter indices to differentiate
                 with respect to. If not provided, the derivatives with respect to all
                 trainable indices are returned. Note that the indices are with respect to
@@ -382,7 +381,7 @@ def expval_param_shift(
                 a single broadcasted tape per operation instead of one tape per shift angle.
 
         Returns:
-            tuple[list[QuantumTape], function]: A tuple containing a
+            tuple[list[QuantumScript], function]: A tuple containing a
             list of generated tapes, together with a post-processing
             function to be applied to the results of the evaluated tapes
             in order to obtain the Jacobian matrix.
@@ -605,8 +604,7 @@ def _single_variance_gradient(tape, var_mask, pdA2, f0, pdA):
     return tuple(var_grad)
 
 
-# pylint: disable=too-many-positional-arguments
-def _create_variance_proc_fn(
+def _create_variance_proc_fn(  # pylint: disable=too-many-arguments
     tape, var_mask, var_indices, pdA_fn, pdA2_fn, tape_boundary, non_involutory_indices
 ):
     """Auxiliary function to define the processing function for computing the
@@ -678,7 +676,7 @@ def _get_non_involuntory_indices(tape, var_indices):
     return non_involutory_indices
 
 
-# pylint: disable=too-many-positional-arguments
+# pylint: disable-next=too-many-arguments
 def var_param_shift(tape, argnum, shifts=None, gradient_recipes=None, f0=None, broadcast=False):
     r"""Generate the parameter-shift tapes and postprocessing methods required
     to compute the gradient of a gate parameter with respect to a
@@ -687,7 +685,7 @@ def var_param_shift(tape, argnum, shifts=None, gradient_recipes=None, f0=None, b
     The post-processing function returns a tuple instead of stacking results.
 
     Args:
-        tape (.QuantumTape): quantum tape to differentiate
+        tape (.core.QuantumScript): quantum tape to differentiate
         argnum (int or list[int] or None): Trainable parameter indices to differentiate
             with respect to. If not provided, the derivative with respect to all
             trainable indices are returned.
@@ -705,7 +703,7 @@ def var_param_shift(tape, argnum, shifts=None, gradient_recipes=None, f0=None, b
             a single broadcasted tape per operation instead of one tape per shift angle.
 
     Returns:
-        tuple[list[QuantumTape], function]: A tuple containing a
+        tuple[list[QuantumScript], function]: A tuple containing a
         list of generated tapes, together with a post-processing
         function to be applied to the results of the evaluated tapes
         in order to obtain the Jacobian matrix.
@@ -802,8 +800,7 @@ def _inplace_set_trainable_params(tape):
     tape.trainable_params = math.get_trainable_indices(params)
 
 
-# pylint: disable=too-many-positional-arguments
-def _expand_transform_param_shift(
+def _expand_transform_param_shift(  # pylint: disable=too-many-arguments,unused-argument
     tape: QuantumScript,
     argnum=None,
     shifts=None,
@@ -840,8 +837,7 @@ def _expand_transform_param_shift(
     classical_cotransform=contract_qjac_with_cjac,
     final_transform=True,
 )
-# pylint: disable=too-many-positional-arguments
-def param_shift(
+def param_shift(  # pylint: disable=too-many-arguments
     tape: QuantumScript,
     argnum=None,
     shifts=None,
@@ -854,7 +850,7 @@ def param_shift(
     parameters with respect to its inputs.
 
     Args:
-        tape (QNode or QuantumTape): quantum circuit to differentiate
+        tape (QNode or QuantumScript): quantum circuit to differentiate
         argnum (int or list[int] or None): Trainable parameter indices to differentiate
             with respect to. If not provided, the derivative with respect to all
             trainable indices are returned.
@@ -885,7 +881,7 @@ def param_shift(
             a single broadcasted tape per operation instead of one tape per shift angle.
 
     Returns:
-        qnode (QNode) or tuple[List[QuantumTape], function]:
+        qnode (QNode) or tuple[List[QuantumScript], function]:
 
         The transformed circuit as described in :func:`qp.transform <pennylane.transform>`. Executing this circuit
         will provide the Jacobian in the form of a tensor, a tuple, or a nested tuple depending upon the nesting
@@ -1039,13 +1035,13 @@ def param_shift(
          Array([0.69916862, 0.34072424, 0.69202359], dtype=float64))
 
         This quantum gradient transform can also be applied to low-level
-        :class:`~.QuantumTape` objects. This will result in no implicit quantum
+        :class:`~.core.QuantumScript` objects. This will result in no implicit quantum
         device evaluation. Instead, the processed tapes, and post-processing
         function, which together define the gradient are directly returned:
 
         >>> ops = [qp.RX(params[0], 0), qp.RY(params[1], 0), qp.RX(params[2], 0)]
         >>> measurements = [qp.expval(qp.Z(0)), qp.var(qp.Z(0))]
-        >>> tape = qp.tape.QuantumTape(ops, measurements)
+        >>> tape = qp.core.QuantumScript(ops, measurements)
         >>> gradient_tapes, fn = qp.gradients.param_shift(tape)
         >>> gradient_tapes
         [<QuantumScript: wires=[0], params=3>,
@@ -1113,7 +1109,7 @@ def param_shift(
         >>> params = np.array([0.1, 0.2, 0.3], requires_grad=True)
         >>> ops = [qp.RX(params[0], 0), qp.RY(params[1], 0), qp.RX(params[2], 0)]
         >>> measurements = [qp.expval(qp.Z(0))]
-        >>> tape = qp.tape.QuantumTape(ops, measurements)
+        >>> tape = qp.core.QuantumScript(ops, measurements)
         >>> gradient_tapes, fn = qp.gradients.param_shift(tape, broadcast=True)
         >>> len(gradient_tapes)
         3
@@ -1364,12 +1360,18 @@ def _handle_orbital_rotation(op: OrbitalRotation):
     return [(0.5, 1.0, 1.5, 2.0)]
 
 
-def _handle_double_excitation(op: DoubleExcitation):
+def _handle_double_excitation(op: DoubleExcitation):  # pylint: disable=unused-argument
     return [(0.5, 1.0)]
 
 
 @parameter_frequencies.register
 def _handle_fermionic_swap(op: FermionicSWAP):
+    return [(1,)]
+
+
+@parameter_frequencies.register
+def _handle_cphase_shift(op: CPhaseShift00 | CPhaseShift01 | CPhaseShift10):
+    """Returns the parameter frequencies for the controlled phase shifts."""
     return [(1,)]
 
 

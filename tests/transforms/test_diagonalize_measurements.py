@@ -33,8 +33,6 @@ from pennylane.transforms.diagonalize_measurements import (
     null_postprocessing,
 )
 
-# pylint: disable=protected-access
-
 
 class TestDiagonalizeObservable:
     """Tests for the _diagonalize_observable method"""
@@ -216,8 +214,7 @@ class TestDiagonalizeObservable:
     def test_diagonalizing_unknown_observable(self):
         """Test that an unknown observable is left undiagonalized"""
 
-        # pylint: disable=too-few-public-methods
-        class MyObs(qp.operation.Operator):
+        class MyObs(qp.operation.Operator):  # pylint: disable=too-few-public-methods
 
             @property
             def name(self):
@@ -271,6 +268,22 @@ class TestDiagonalizeObservable:
 class TestDiagonalizeTapeMeasurements:
     """Tests the diagonalize_measurements transform"""
 
+    def test_no_observables_mp_on_all_wires(self):
+        """Test a circuit on a measurement on all wires without an observable."""
+
+        tape = qp.core.QuantumScript([], [qp.probs()])
+        out = qp.transforms.diagonalize_measurements(tape)[0][0]
+        qp.assert_equal(out.measurements[0], qp.probs())
+
+    def test_mcm_measurements_raise_error(self):
+        """Test that an error is raised if the tape contains measurements of mid-circuit measurements."""
+
+        m0 = qp.measure(0)
+        tape = QuantumScript(m0.measurements, [qp.expval(X(1)), qp.expval(m0)])
+
+        with pytest.raises(ValueError, match="not currently compatible with measurements of mcms"):
+            diagonalize_measurements(tape)
+
     @pytest.mark.parametrize("to_eigvals", [True, False])
     def test_diagonalize_all_measurements(self, to_eigvals):
         """Test that the diagonalize_measurements transform diagonalizes the measurements on the tape"""
@@ -287,9 +300,12 @@ class TestDiagonalizeTapeMeasurements:
             assert isinstance(new_tape.measurements[1], VarianceMP)
             assert new_tape.measurements[0].wires == qp.wires.Wires([0])
             assert new_tape.measurements[1].wires == qp.wires.Wires([1, 2])
+            # pylint: disable-next=protected-access
             assert qp.math.allclose(sorted(new_tape.measurements[0]._eigvals), [-1.0, 1.0])
             assert qp.math.allclose(
-                sorted(new_tape.measurements[1]._eigvals), [-2.0, 0.0, 0.0, 2.0]
+                # pylint: disable-next=protected-access
+                sorted(new_tape.measurements[1]._eigvals),
+                [-2.0, 0.0, 0.0, 2.0],
             )
         else:
             assert new_tape.measurements == [qp.expval(Z(0)), qp.var(Z(1) + Z(2))]
@@ -361,6 +377,7 @@ class TestDiagonalizeTapeMeasurements:
     def test_with_duplicate_measurements(self, to_eigvals, supported_base_obs):
         """Test that the diagonalize_measurements transform diagonalizes the measurements
         on the tape correctly when the same observable is used more than once"""
+        # pylint: disable=protected-access
 
         if to_eigvals and supported_base_obs != {qp.Z}:
             pytest.skip("to_eigvals is not supported when not diagonalizing all gates")

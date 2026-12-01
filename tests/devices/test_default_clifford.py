@@ -17,7 +17,6 @@ This module contains the tests for the clifford simulator based on stim
 
 import numpy as np
 import pytest
-import scipy as sp
 from dummy_debugger import Debugger
 
 import pennylane as qp
@@ -30,13 +29,12 @@ stim = pytest.importorskip("stim")
 pytestmark = pytest.mark.external
 
 
-# pylint: disable=protected-access
 def test_applied_modifiers():
     """Test that default qubit has the `single_tape_support` and `simulator_tracking`
     modifiers applied.
     """
     dev = qp.device("default.clifford")
-    assert dev._applied_modifiers == [
+    assert dev._applied_modifiers == [  # pylint: disable=protected-access
         qp.devices.modifiers.single_tape_support,
         qp.devices.modifiers.simulator_tracking,
     ]
@@ -417,7 +415,7 @@ def test_prep_snap_clifford(circuit):
     "pl_op,stim_op",
     [
         (qp.PauliX(0), ("X", [0])),
-        (qp.CNOT(["a", "b"]), ("CNOT", ["a", "b"])),
+        (qp.CNOT([5, 7]), ("CNOT", [5, 7])),
         (qp.GlobalPhase(1.0), (None, [])),
         (qp.Snapshot(), (None, [])),
         (qp.DepolarizingChannel(0.2, [2]), ("DEPOLARIZE1(0.2)", [2])),
@@ -426,7 +424,7 @@ def test_prep_snap_clifford(circuit):
 )
 def test_pl_to_stim(pl_op, stim_op):
     """Test that the PennyLane operation get converted to Stim operation"""
-    op, wires = _pl_op_to_stim(pl_op)  # pylint:disable=protected-access
+    op, wires = _pl_op_to_stim(pl_op)
     assert op == stim_op[0]
     assert wires == " ".join(map(str, stim_op[1]))
 
@@ -671,7 +669,7 @@ def test_clifford_error(check):
         DeviceError,
         match=r"Operator LegacyRX\(1.0, wires=\[0\]\) not supported with default.clifford and does not provide a decomposition",
     ):
-        if qp.decomposition.enabled_graph() and check:
+        if check:
             with pytest.warns(DecompositionWarning):
                 circuit()
         else:
@@ -719,11 +717,10 @@ def test_meas_error_noisy():
         qp.DepolarizingChannel(0.75, wires=[2]),
     ],
 )
-def test_meas_noisy_distribution(channel_op):
-    """Test error distribution of samples matches with that from `default.mixed` device."""
+def test_meas_noisy_distribution(channel_op, seed):
+    """Test noisy samples against the channel's exact Kraus probabilities."""
 
-    dev_c = qp.device("default.clifford", wires=4)
-    dev_q = qp.device("default.mixed", wires=4)
+    dev_c = qp.device("default.clifford", wires=4, seed=seed)
 
     def circuit():
         qp.Hadamard(wires=[0])
@@ -733,10 +730,16 @@ def test_meas_noisy_distribution(channel_op):
         return qp.probs()
 
     qnode_clfrd = qp.set_shots(qp.QNode(circuit, dev_c), shots=10000)
-    qnode_qubit = qp.set_shots(qp.QNode(circuit, dev_q), shots=10000)
 
-    kl_d = np.ma.masked_invalid(sp.special.rel_entr(qnode_clfrd(), qnode_qubit()))
-    assert qp.math.allclose(np.abs(kl_d.sum()), 0.0, atol=1e-1)
+    ghz_state = qp.math.array([1, *([0] * 14), 1]) / qp.math.sqrt(2)
+    expected = sum(
+        qp.math.abs(
+            qp.math.expand_matrix(kraus, wires=channel_op.wires, wire_order=range(4)) @ ghz_state
+        )
+        ** 2
+        for kraus in channel_op.kraus_matrices()
+    )
+    assert qp.math.allclose(qnode_clfrd(), expected, atol=0.03)
 
 
 def test_fail_import_stim(monkeypatch):

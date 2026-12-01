@@ -16,7 +16,9 @@ This module contains the functions needed for resource estimation with the doubl
 method.
 """
 
-# pylint: disable=no-self-use, too-many-arguments, too-many-instance-attributes, too-many-positional-arguments
+# pylint: disable=too-many-arguments
+
+
 import numpy as np
 
 from pennylane.core.operator import Operation
@@ -24,7 +26,7 @@ from pennylane.math import ceil_log2
 from pennylane.qchem import factorize
 
 
-class DoubleFactorization(Operation):
+class DoubleFactorization(Operation):  # pylint: disable=too-many-instance-attributes
     r"""Estimate the number of non-Clifford gates and logical qubits for a quantum phase estimation
     algorithm in second quantization with a double-factorized Hamiltonian.
 
@@ -53,7 +55,7 @@ class DoubleFactorization(Operation):
     ...                      [0.00000000,  1.45278171, -1.00662237],
     ...                      [0.00000000, -1.45278171, -1.00662237]])
     >>> mol = qp.qchem.Molecule(symbols, geometry, basis_name='sto-3g')
-    >>> core, one, two = qp.qchem.electron_integrals(mol)()
+    >>> core, one, two = qp.qchem.molecular_integrals(mol)
     >>> algo = qp.estimator.DoubleFactorization(one, two)
     >>> algo.lamb # the 1-Norm of the Hamiltonian
     np.float64(53.6...)
@@ -598,7 +600,7 @@ class DoubleFactorization(Operation):
         ...                      [0.00000000,  1.45278171, -1.00662237],
         ...                      [0.00000000, -1.45278171, -1.00662237]])
         >>> mol = qp.qchem.Molecule(symbols, geometry, basis_name='sto-3g')
-        >>> core, one, two = qp.qchem.electron_integrals(mol)()
+        >>> core, one, two = qp.qchem.molecular_integrals(mol)
         >>> two = np.swapaxes(two, 1, 3) # convert to the chemists notation
         >>> _, eigvals, _ = qp.qchem.factorize(two, 1e-5)
         >>> print(qp.estimator.DoubleFactorization.norm(one, two, eigvals))

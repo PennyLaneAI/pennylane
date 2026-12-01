@@ -27,15 +27,13 @@ from pennylane.transforms import transform
 from pennylane.typing import PostprocessingFn
 from pennylane.wires import Wires
 
-# pylint: disable=too-many-branches, protected-access, too-many-statements
-
 
 def _check_tape_validity(tape: QuantumScript):
     """Helper function to check that the tape is valid."""
 
     for mp in tape.measurements:
         if isinstance(mp, (CountsMP, ProbabilityMP, SampleMP)) and not (
-            mp.obs or mp._wires or mp.mv is not None
+            mp.obs or mp._wires or mp.mv is not None  # pylint: disable=protected-access
         ):
             raise ValueError(
                 f"Cannot use {mp.__class__.__name__} as a measurement without specifying wires "
@@ -92,14 +90,13 @@ def _collect_mid_measure_info(tape: QuantumScript):
 
 def null_postprocessing(results):
     """A postprocessing function returned by a transform that only converts the batch of results
-    into a result for a single ``QuantumTape``.
+    into a result for a single ``QuantumScript``.
     """
     return results[0]
 
 
-# pylint: disable=unused-argument
 @transform
-def defer_measurements(
+def defer_measurements(  # pylint: disable=too-many-branches,unused-argument
     tape: QuantumScript,
     reduce_postselected: bool = True,
     allow_postselect: bool = True,
@@ -150,7 +147,7 @@ def defer_measurements(
         or an observable are explicitly specified.
 
     Args:
-        tape (QNode or QuantumTape or Callable): a quantum circuit.
+        tape (QNode or QuantumScript or Callable): a quantum circuit.
         reduce_postselected (bool): Whether to use postselection information to reduce the number
             of operations and control wires in the output tape. Active by default. This is currently
             ignored if program capture is enabled.
@@ -161,7 +158,7 @@ def defer_measurements(
             only used if program capture is enabled.
 
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumTape], function]: The
+        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The
             transformed circuit as described in :func:`qp.transform <pennylane.transform>`.
 
     Raises:

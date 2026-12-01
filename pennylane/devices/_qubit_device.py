@@ -15,9 +15,11 @@
 This module contains the :class:`QubitDevice` abstract base class.
 """
 
+# pylint: disable=arguments-differ,too-many-branches,arguments-renamed
+
+
 # For now, arguments may be different from the signatures provided in Device
 # e.g. instead of expval(self, observable, wires, par) have expval(self, observable)
-# pylint: disable=arguments-differ,too-many-branches,no-member,arguments-renamed,too-many-arguments
 import abc
 import inspect
 import itertools
@@ -70,7 +72,7 @@ def _sample_to_str(sample):
     return "".join(map(str, sample))
 
 
-class QubitDevice(Device):
+class QubitDevice(Device):  # pylint: disable=too-many-public-methods
     """Abstract base class for PennyLane qubit devices.
 
     The following abstract method **must** be defined:
@@ -99,9 +101,9 @@ class QubitDevice(Device):
       into the observable eigenbasis.
 
     Args:
-        wires (int, Iterable[Number, str]]): Number of subsystems represented by the device,
-            or iterable that contains unique labels for the subsystems as numbers (i.e., ``[-1, 0, 2]``)
-            or strings (``['auxiliary', 'q1', 'q2']``). Default 1 if not specified.
+        wires (int, Iterable[int]): Number of subsystems represented by the device,
+            or an iterable of unique non-negative integer labels (e.g., ``[0, 2, 5]``). Default 1 if
+            not specified.
         shots (None, int, list[int]): Number of circuit evaluations/random samples used to estimate
             expectation values of observables. If ``None``, the device calculates probability, expectation values,
             and variances analytically. If an integer, it specifies the number of samples to estimate these quantities.
@@ -109,8 +111,6 @@ class QubitDevice(Device):
         r_dtype: Real floating point precision type.
         c_dtype: Complex floating point precision type.
     """
-
-    # pylint: disable=too-many-public-methods
 
     _asarray = staticmethod(np.asarray)
     _dot = staticmethod(np.dot)
@@ -234,7 +234,7 @@ class QubitDevice(Device):
         the ``QNode`` hash that can be used later for parametric compilation.
 
         Args:
-            circuit (~.tape.QuantumTape): circuit to execute on the device
+            circuit (~.tape.QuantumScript): circuit to execute on the device
 
         Raises:
             QuantumFunctionError: if the observable is not supported
@@ -290,7 +290,7 @@ class QubitDevice(Device):
                 self.apply(diagonalizing_gates)
             self._samples = self.generate_samples()
             if is_lightning and diagonalizing_gates:  # pragma: no cover
-                # pylint: disable=bad-reversed-sequence
+                # pylint: disable-next=bad-reversed-sequence
                 self.apply([_adjoint_eager(g, True) for g in reversed(diagonalizing_gates)])
 
         # compute the required statistics
@@ -337,7 +337,7 @@ class QubitDevice(Device):
         vector are contained in a tuple.
 
         Args:
-            circuit (~.tape.QuantumTape): circuit to execute on the device
+            circuit (~.tape.QuantumScript): circuit to execute on the device
 
         Raises:
             QuantumFunctionError: if the observable is not supported
@@ -451,7 +451,7 @@ class QubitDevice(Device):
         circuits on a backend, for example using parallel and/or asynchronous executions.
 
         Args:
-            circuits (list[~.tape.QuantumTape]): circuits to execute on the device
+            circuits (list[~.tape.QuantumScript]): circuits to execute on the device
 
         Returns:
             list[array[float]]: list of measured value(s)
@@ -576,16 +576,15 @@ class QubitDevice(Device):
             samples=self._samples, wire_order=self.wires, shot_range=shot_range, bin_size=bin_size
         )
 
-    def statistics(
-        self, circuit: QuantumScript, shot_range=None, bin_size=None
-    ):  # pylint: disable=too-many-statements
+    # pylint: disable-next=too-many-statements
+    def statistics(self, circuit: QuantumScript, shot_range=None, bin_size=None):
         """Process measurement results from circuit execution and return statistics.
 
         This includes returning expectation values, variance, samples, probabilities, states, and
         density matrices.
 
         Args:
-            circuit (~.tape.QuantumTape): the quantum tape currently being executed
+            circuit (~.tape.QuantumScript): the quantum tape currently being executed
             shot_range (tuple[int]): 2-tuple of integers specifying the range of samples
                 to use. If not specified, all samples are used.
             bin_size (int): Divides the shot range into bins of size ``bin_size``, and
@@ -667,7 +666,7 @@ class QubitDevice(Device):
                     self.apply(diagonalizing_gates)
                 result = self.probability(wires=m.wires, shot_range=shot_range, bin_size=bin_size)
                 if is_lightning and diagonalizing_gates:  # pragma: no cover
-                    # pylint: disable=bad-reversed-sequence
+                    # pylint: disable-next=bad-reversed-sequence
                     self.apply([_adjoint_eager(g, True) for g in reversed(diagonalizing_gates)])
             elif isinstance(m, StateMP):
                 if len(measurements) > 1:
@@ -863,7 +862,6 @@ class QubitDevice(Device):
         shots = self.shots
 
         basis_states = np.arange(number_of_states)
-        # pylint:disable = import-outside-toplevel
         if math.is_tracer(state_probability) and math.get_interface(state_probability) == "jax":
 
             key = jax.random.PRNGKey(np.random.randint(0, 2**31))
@@ -1064,7 +1062,7 @@ class QubitDevice(Device):
 
         Args:
             obs (~.pennylane.measurements.ClassicalShadowMP): The classical shadow measurement process
-            circuit (~.tape.QuantumTape): The quantum tape that is being executed
+            circuit (~.tape.QuantumScript): The quantum tape that is being executed
 
         Returns:
             tensor_like[int]: A tensor with shape ``(2, T, n)``, where the first row represents
@@ -1112,7 +1110,7 @@ class QubitDevice(Device):
                 outcomes[t] = self.generate_samples()[0][mapped_wires]
         finally:
             self.shots = original_shots
-            # pylint: disable=attribute-defined-outside-init
+            # pylint: disable-next=attribute-defined-outside-init
             self._shot_vector = original_shot_vector
 
         return self._cast(self._stack([outcomes, recipes]), dtype=np.int8)
@@ -1125,7 +1123,7 @@ class QubitDevice(Device):
         Args:
             obs (~.pennylane.measurements.ClassicalShadowMP): The classical shadow expectation
                 value measurement process
-            circuit (~.tape.QuantumTape): The quantum tape that is being executed
+            circuit (~.tape.QuantumScript): The quantum tape that is being executed
 
         Returns:
             float: expectation value estimate.
@@ -1156,7 +1154,7 @@ class QubitDevice(Device):
             to calculate the marginal probability distribution.
 
         Args:
-            wires (Iterable[Number, str], Number, str, Wires): wires to return
+            wires (Iterable[int], int, Wires): wires to return
                 marginal probabilities for. Wires not provided are traced out of the system.
 
         Returns:
@@ -1169,7 +1167,7 @@ class QubitDevice(Device):
         using the generated samples.
 
         Args:
-            wires (Iterable[Number, str], Number, str, Wires): wires to calculate
+            wires (Iterable[int], int, Wires): wires to calculate
                 marginal probabilities for. Wires not provided are traced out of the system.
             shot_range (tuple[int]): 2-tuple of integers specifying the range of samples
                 to use. If not specified, all samples are used.
@@ -1266,7 +1264,7 @@ class QubitDevice(Device):
         estimated probability.
 
         Args:
-            wires (Iterable[Number, str], Number, str, Wires): wires to return
+            wires (Iterable[int], int, Wires): wires to return
                 marginal probabilities for. Wires not provided are traced out of the system.
 
         Returns:
@@ -1279,11 +1277,10 @@ class QubitDevice(Device):
         return self.estimate_probability(wires=wires, shot_range=shot_range, bin_size=bin_size)
 
     @staticmethod
-    def _get_batch_size(tensor, expected_shape, expected_size):
+    def _get_batch_size(tensor, expected_shape, expected_size):  # pylint: disable=unused-argument
         """Determine whether a tensor has an additional batch dimension for broadcasting,
         compared to an expected_shape. As QubitDevice does not natively support broadcasting,
         it always reports no batch size, that is ``batch_size=None``"""
-        # pylint: disable=unused-argument
         return None
 
     def marginal_prob(self, prob, wires=None):
@@ -1313,7 +1310,7 @@ class QubitDevice(Device):
         Args:
             prob: The probabilities to return the marginal probabilities
                 for
-            wires (Iterable[Number, str], Number, str, Wires): wires to return
+            wires (Iterable[int], int, Wires): wires to return
                 marginal probabilities for. Wires not provided
                 are traced out of the system.
 
@@ -1447,14 +1444,13 @@ class QubitDevice(Device):
 
             >>> from pennylane import numpy as np
             >>> num_wires = 2
-            >>> dev = qp.device("default.mixed", wires=num_wires)
             >>> mp = qp.counts()
             >>> samples = np.array([[0, 0], [0, 0], [1, 0]])
-            >>> dev._samples_to_counts(samples, mp, num_wires)
-            {'00': 2, '10': 1}
+            >>> mp.process_samples(samples, wire_order=qp.wires.Wires(range(num_wires)))
+            {np.str_('00'): np.int64(2), np.str_('10'): np.int64(1)}
             >>> mp = qp.counts(all_outcomes=True)
-            >>> dev._samples_to_counts(samples, mp, num_wires)
-            {'00': 2, '01': 0, '10': 1, '11': 0}
+            >>> mp.process_samples(samples, wire_order=qp.wires.Wires(range(num_wires)))
+            {'00': np.int64(2), '01': np.int64(0), '10': np.int64(1), '11': np.int64(0)}
 
             The variable all_outcomes can be set when running measurements.counts, i.e.:
 
@@ -1621,7 +1617,7 @@ class QubitDevice(Device):
               :class:`~.ops.LinearCombination` or :class:`~.Hermitian`.
 
         Args:
-            tape (.QuantumTape): circuit that the function takes the gradient of
+            tape (.QuantumScript): circuit that the function takes the gradient of
 
         Keyword Args:
             starting_state (tensor_like): post-forward pass state to start execution with. It should be
@@ -1638,6 +1634,7 @@ class QubitDevice(Device):
             QuantumFunctionError: if the input tape has measurements that are not expectation values
                 or contains a multi-parameter operation aside from :class:`~.Rot`
         """
+        # pylint: disable=no-member
         if tape.batch_size is not None:
             raise QuantumFunctionError(
                 "Parameter broadcasting is not supported with adjoint differentiation"
@@ -1645,7 +1642,7 @@ class QubitDevice(Device):
 
         # broadcasted inner product not summing over first dimension of b
         sum_axes = tuple(range(1, self.num_wires + 1))
-        # pylint: disable=unnecessary-lambda-assignment
+        # pylint: disable-next=unnecessary-lambda-assignment
         dot_product_real = lambda b, k: self._real(qpsum(self._conj(b) * k, axis=sum_axes))
 
         for m in tape.measurements:
@@ -1763,12 +1760,11 @@ class QubitDevice(Device):
         gates for a measurement that doesn't need them).
 
         Args:
-            circuit (~.tape.QuantumTape): The circuit containing observables that may need diagonalizing
+            circuit (~.tape.QuantumScript): The circuit containing observables that may need diagonalizing
 
         Returns:
             List[~.Operation]: the operations that diagonalize the observables
         """
-        # pylint:disable=no-self-use
         return circuit.diagonalizing_gates
 
     def _is_lightning_device(self):

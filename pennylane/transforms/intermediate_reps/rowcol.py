@@ -249,7 +249,7 @@ def _eliminate(P: TensorLike, connectivity, idx: int, mode: str):
 
     cnots = []
     # i.1.1/i.2.1 Find Steiner tree within S (S').
-    # pylint: disable=import-outside-toplevel
+    # pylint: disable-next=import-outside-toplevel
     from networkx.algorithms.approximation import steiner_tree
 
     T = steiner_tree(connectivity, list(S))
@@ -372,7 +372,7 @@ def rowcol(tape: QuantumScript, connectivity=None) -> tuple[QuantumScriptBatch, 
 
     def null_postprocessing(results):
         """A postprocessing function returned by a transform that only converts the batch of results
-        into a result for a single ``QuantumTape``.
+        into a result for a single ``QuantumScript``.
         """
         return results[0]
 

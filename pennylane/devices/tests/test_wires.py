@@ -13,13 +13,12 @@
 # limitations under the License.
 """Tests that a device has the right attributes, arguments and methods."""
 
-# pylint: disable=no-self-use
 import pytest
 
 import pennylane as qp
 from pennylane import numpy as np
 
-# ===== Factories for circuits using arbitrary wire labels and numbers
+# ===== Factories for circuits using integer wire labels
 
 
 def make_simple_circuit_expval(device, wires, shots):
@@ -41,24 +40,22 @@ def make_simple_circuit_expval(device, wires, shots):
 # =====
 
 
-# pylint: disable=too-few-public-methods
-class TestWiresIntegration:
+class TestWiresIntegration:  # pylint: disable=too-few-public-methods
     """Test that the device integrates with PennyLane's wire management."""
 
     @pytest.mark.parametrize(
         "wires1, wires2",
         [
-            (["a", "c", "d"], [2, 3, 0]),
-            ([-1, -2, -3], ["q1", "auxiliary", 2]),
-            (["a", "c"], [3, 0]),
-            ([-1, -2], ["auxiliary", 2]),
-            (["a"], ["nothing"]),
+            ([10, 11, 12], [2, 3, 0]),
+            ([4, 5, 6], [13, 14, 2]),
+            ([10, 11], [3, 0]),
+            ([4, 5], [14, 2]),
+            ([10], [15]),
         ],
     )
     @pytest.mark.parametrize("circuit_factory", [make_simple_circuit_expval])
-    def test_wires_expval(
-        self, device, circuit_factory, wires1, wires2, shots, tol
-    ):  # pylint: disable=too-many-arguments
+    # pylint: disable-next=too-many-arguments
+    def test_wires_expval(self, device, circuit_factory, wires1, wires2, shots, tol):
         """Test that the expectation of a circuit is independent from the wire labels used."""
         dev1 = device(wires1)
         dev2 = device(wires2)

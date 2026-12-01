@@ -358,7 +358,7 @@ def debug_probs(wires=None, op=None):
     next operation in the circuit.
 
     Args:
-        wires (Union[Iterable, int, str, list]): the wires the operation acts on
+        wires (Union[Iterable, int, list]): the wires the operation acts on
         op (Union[Operator, MeasurementValue]): an observable (with a ``diagonalizing_gates``
             attribute) that rotates the computational basis, or a  ``MeasurementValue``
             corresponding to mid-circuit measurements.
@@ -435,16 +435,16 @@ def _measure(measurement):
 def debug_tape():
     """Access the tape of the quantum circuit.
 
-    The tape can then be used to access all properties stored in :class:`~pennylane.tape.QuantumTape`.
+    The tape can then be used to access all properties stored in :class:`~pennylane.tape.QuantumScript`.
     This can be used to visualize the gates that have
     been applied from the quantum circuit so far or otherwise process the operations.
 
     Returns:
-        QuantumTape: the quantum tape representing the circuit
+        QuantumScript: the quantum tape representing the circuit
 
     **Example**
 
-    While in a "debugging context", we can access the :code:`QuantumTape` representing the
+    While in a "debugging context", we can access the :code:`QuantumScript` representing the
     operations we have applied so far:
 
     .. code-block:: python3

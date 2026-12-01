@@ -13,8 +13,6 @@
 # limitations under the License.
 """Tests that various templates work correctly on a device."""
 
-# pylint: disable=no-self-use
-
 # Can generate a list of all templates using the following code:
 #
 # from inspect import getmembers, isclass
@@ -32,7 +30,6 @@ from pennylane.exceptions import DeviceError
 
 pytestmark = [
     pytest.mark.skip_unsupported,
-    pytest.mark.usefixtures("enable_and_disable_graph_decomp"),
 ]
 
 
@@ -50,7 +47,7 @@ def check_op_supported(op, dev):
             pytest.skip("operation not supported on the device")
 
 
-class TestTemplates:  # pylint:disable=too-many-public-methods
+class TestTemplates:  # pylint: disable=too-many-public-methods
     """Test various templates."""
 
     def test_AQFT(self, device, tol, shots):
@@ -382,8 +379,7 @@ class TestTemplates:  # pylint:disable=too-many-public-methods
             return qp.probs()
 
         def cost_hst(V, U):
-            # pylint:disable=unsubscriptable-object
-            return 1 - hilbert_test(V, U)[0]
+            return 1 - hilbert_test(V, U)[0]  # pylint: disable=unsubscriptable-object
 
         res = cost_hst(V, U)
         expected = 1.0
@@ -423,8 +419,7 @@ class TestTemplates:  # pylint:disable=too-many-public-methods
             return qp.probs()
 
         def cost_lhst(V, U):
-            # pylint:disable=unsubscriptable-object
-            return 1 - local_hilbert_test(V, U)[0]
+            return 1 - local_hilbert_test(V, U)[0]  # pylint: disable=unsubscriptable-object
 
         v_params = [3 * np.pi / 2, 3 * np.pi / 2, np.pi / 2]
         V = V_function(v_params)
@@ -633,7 +628,7 @@ class TestTemplates:  # pylint:disable=too-many-public-methods
             )
             return qp.probs(estimation_wires)
 
-        # pylint:disable=unsubscriptable-object
+        # pylint: disable-next=unsubscriptable-object
         phase_estimated = np.argmax(circuit()[: int(N / 2)]) / N
         res = (1 - np.cos(np.pi * phase_estimated)) / 2
         expected = 0.3086582838174551
@@ -775,7 +770,7 @@ class TestTemplates:  # pylint:disable=too-many-public-methods
         """Test the TwoLocalSwapNetwork template."""
         dev = device(3)
 
-        def acquaintances(index, wires, param=None):  # pylint:disable=unused-argument
+        def acquaintances(index, wires, param=None):  # pylint: disable=unused-argument
             return qp.CNOT(index)
 
         @qp.qnode(dev, shots=shots)
@@ -798,11 +793,28 @@ class TestMoleculeTemplates:
     @pytest.fixture(scope="class")
     def h2(self):
         """Return attributes needed for H2."""
-        symbols, coordinates = (["H", "H"], np.array([0.0, 0.0, -0.66140414, 0.0, 0.0, 0.66140414]))
-        h, qubits = qp.qchem.molecular_hamiltonian(symbols, coordinates)
-        electrons = 2
+        # STO-3G Hamiltonian of H2 at a bond length of 1.32280828 Bohr. It is hard-coded so
+        # that the device tests don't require an electronic structure package.
+        x, y, z = qp.X, qp.Y, qp.Z
+        hamiltonian = (
+            -0.042078970162 * qp.I(0)
+            + 0.177712875346 * (z(0) + z(1))
+            - 0.242742807303 * (z(2) + z(3))
+            + 0.122933050811 * (z(0) @ z(2) + z(1) @ z(3))
+            + 0.167683194768 * (z(0) @ z(3) + z(1) @ z(2))
+            + 0.170597383493 * (z(0) @ z(1))
+            + 0.176276408246 * (z(2) @ z(3))
+            + 0.044750143957
+            * (
+                y(0) @ x(1) @ x(2) @ y(3)
+                - y(0) @ y(1) @ x(2) @ x(3)
+                - x(0) @ x(1) @ y(2) @ y(3)
+                + x(0) @ y(1) @ y(2) @ x(3)
+            )
+        )
+        qubits, electrons = 4, 2
         ref_state = qp.qchem.hf_state(electrons, qubits)
-        return qubits, ref_state, h
+        return qubits, ref_state, hamiltonian.simplify()
 
     def test_GateFabric(self, device, tol, h2, shots):
         """Test the GateFabric template."""

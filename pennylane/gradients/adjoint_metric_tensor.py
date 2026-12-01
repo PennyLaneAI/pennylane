@@ -28,7 +28,7 @@ from pennylane.exceptions import TermsUndefinedError
 from pennylane.gradients.metric_tensor import _contract_metric_tensor_with_cjac
 from pennylane.ops import StatePrep, adjoint
 from pennylane.ops.functions import generator, map_wires
-from pennylane.transforms import _tape_decompose as decompose  # pylint: disable=protected-access
+from pennylane.transforms import _tape_decompose as decompose
 from pennylane.transforms.core import transform
 from pennylane.typing import PostprocessingFn
 
@@ -134,10 +134,10 @@ def adjoint_metric_tensor(
           Note also that this makes the metric tensor strictly real-valued.
 
     Args:
-        tape (QNode or QuantumTape): Circuit to compute the metric tensor of
+        tape (QNode or QuantumScript): Circuit to compute the metric tensor of
 
     Returns:
-        qnode (QNode) or tuple[List[QuantumTape], function]:
+        qnode (QNode) or tuple[List[QuantumScript], function]:
 
         The transformed circuit as described in :func:`qp.transform <pennylane.transform>`. Executing this circuit
         will provide the metric tensor in the form of a tensor. Dimensions are ``(tape.num_params, tape.num_params)``.

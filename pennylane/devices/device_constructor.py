@@ -49,11 +49,10 @@ def refresh_devices():
     # as re-importing metadata can be a very slow operation on systems
     # with a large number of installed packages.
 
-    global plugin_devices  # pylint:disable=global-statement
+    global plugin_devices  # pylint: disable=global-statement
     plugin_devices = _get_device_entrypoints()
 
 
-# pylint: disable=protected-access
 def device(name, *args, **kwargs):
     r"""Load a device and return the instance.
 
@@ -64,9 +63,6 @@ def device(name, *args, **kwargs):
 
     * :mod:`'default.qubit' <pennylane.devices.default_qubit>`: a simple
       state simulator of qubit-based quantum circuit architectures.
-
-    * :mod:`'default.mixed' <pennylane.devices.default_mixed>`: a mixed-state
-      simulator of qubit-based quantum circuit architectures.
 
     * ``'lightning.qubit'``: a more performant state simulator of qubit-based
       quantum circuit architectures written in C++.
@@ -107,17 +103,18 @@ def device(name, *args, **kwargs):
             qp.CNOT(wires=[3, 4])
             ...
 
-    The ``wires`` argument can also be a sequence of unique numbers or strings, specifying custom wire labels
+    The ``wires`` argument can also be a sequence of unique non-negative integers, specifying labels
     that the user employs to address the wires:
 
     .. code-block:: python
 
-        dev = qp.device('default.qubit', wires=['auxiliary', 'q11', 'q12', -1, 1])
+        dev = qp.device("default.qubit", wires=[2, 6, 7, 8, 1])
+
 
         def circuit():
-            qp.Hadamard(wires='q11')
-            qp.Hadamard(wires=['auxiliary'])
-            qp.CNOT(wires=['q12', -1])
+            qp.Hadamard(wires=6)
+            qp.Hadamard(wires=[2])
+            qp.CNOT(wires=[7, 8])
             ...
 
     On some newer devices, such as ``default.qubit``, the ``wires`` argument can be omitted altogether,

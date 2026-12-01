@@ -14,8 +14,6 @@
 """Simulate a quantum script."""
 
 import logging
-
-# pylint: disable=protected-access
 from collections import Counter
 from functools import partial, singledispatch
 
@@ -106,8 +104,7 @@ class TreeTraversalStack:
 class _FlexShots(Shots):
     """Shots class that allows zero shots."""
 
-    # pylint: disable=super-init-not-called
-    def __init__(self, shots=None):
+    def __init__(self, shots=None):  # pylint: disable=super-init-not-called
         if isinstance(shots, int):
             self.total_shots = shots
             self.shot_vector = (ShotCopies(shots, 1),)
@@ -229,7 +226,7 @@ def get_final_state(circuit, debugger=None, **execution_kwargs):
             state, new_shots = _postselection_postprocess(
                 state, is_state_batched, circuit.shots, prng_key=key, **execution_kwargs
             )
-            circuit._shots = new_shots
+            circuit._shots = new_shots  # pylint: disable=protected-access
 
         # new state is batched if i) the old state is batched, or ii) the new op adds a batch dim
         is_state_batched = is_state_batched or (op.batch_size is not None)
@@ -316,7 +313,7 @@ def simulate(
     This is an internal function that is used by``default.qubit``.
 
     Args:
-        circuit (QuantumTape): The single circuit to simulate
+        circuit (QuantumScript): The single circuit to simulate
         debugger (_Debugger): The debugger to use
         state_cache=None (Optional[dict]): A dictionary mapping the hash of a circuit to
             the pre-rotated state. Used to pass the state between forward passes and vjp
@@ -390,12 +387,8 @@ def simulate(
     )
 
 
-# pylint: disable=too-many-branches,too-many-statements
-def simulate_tree_mcm(
-    circuit: QuantumScript,
-    debugger=None,
-    **execution_kwargs,
-) -> Result:
+# pylint: disable-next=too-many-branches,too-many-statements
+def simulate_tree_mcm(circuit: QuantumScript, debugger=None, **execution_kwargs) -> Result:
     """Simulate a single quantum script with native mid-circuit measurements using the tree-traversal algorithm.
 
     The tree-traversal algorithm recursively explores all combinations of mid-circuit measurement
@@ -405,7 +398,7 @@ def simulate_tree_mcm(
     at a leaf at once and stops exploring more branches when a single shot is allocated to a sub-tree.
 
     Args:
-        circuit (QuantumTape): The single circuit to simulate
+        circuit (QuantumScript): The single circuit to simulate
         rng (Union[None, int, array_like[int], SeedSequence, BitGenerator, Generator]): A
             seed-like parameter matching that of ``seed`` for ``numpy.random.default_rng``.
             If no value is provided, a default RNG will be used.
@@ -637,10 +630,10 @@ def split_circuit_at_mcms(circuit):
     the last segment retains the original terminal measurements.
 
     Args:
-        circuit (QuantumTape): The circuit to simulate
+        circuit (QuantumScript): The circuit to simulate
 
     Returns:
-        Sequence[QuantumTape]: Circuit segments.
+        Sequence[QuantumScript]: Circuit segments.
     """
 
     mcm_gen = ((i, op) for i, op in enumerate(circuit) if isinstance(op, MidMeasure))
@@ -950,7 +943,7 @@ def simulate_one_shot_native_mcm(
     Assumes that the circuit has been transformed by `dynamic_one_shot`.
 
     Args:
-        circuit (QuantumTape): The single circuit to simulate
+        circuit (QuantumScript): The single circuit to simulate
         debugger (_Debugger): The debugger to use
         rng (Optional[numpy.random._generator.Generator]): A NumPy random number generator.
         prng_key (Optional[jax.random.PRNGKey]): An optional ``jax.random.PRNGKey``. This is

@@ -23,7 +23,7 @@ import numpy as np
 from pennylane import math
 from pennylane.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane.decomposition import gate_sets
-from pennylane.transforms import _tape_decompose as decompose  # pylint: disable=protected-access
+from pennylane.transforms import _tape_decompose as decompose
 from pennylane.transforms.core import transform
 from pennylane.typing import PostprocessingFn
 
@@ -38,10 +38,8 @@ from .gradient_transform import (
     find_and_validate_gradient_methods,
 )
 
-# pylint: disable=too-many-arguments,unused-argument
 
-
-def _rademacher_sampler(indices, num_params, *args, rng):
+def _rademacher_sampler(indices, num_params, *args, rng):  # pylint: disable=unused-argument
     r"""Sample a random vector with (independent) entries from {+1, -1} with balanced probability.
     That is, each entry follows the
     `Rademacher distribution. <https://en.wikipedia.org/wiki/Rademacher_distribution>`_
@@ -57,7 +55,6 @@ def _rademacher_sampler(indices, num_params, *args, rng):
         tensor_like: Vector of size ``num_params`` with non-zero entries at positions indicated
         by ``indices``, each entry sampled independently from the Rademacher distribution.
     """
-    # pylint: disable=unused-argument
     direction = np.zeros(num_params)
     direction[indices] = rng.choice([-1, 1], size=len(indices))
     return direction
@@ -67,8 +64,7 @@ def _stop_at_expand_invalid_trainable(obj):
     return not any(math.requires_grad(d) for d in obj.data) or obj.grad_method is not None
 
 
-# pylint: disable=too-many-positional-arguments
-def _expand_transform_spsa(
+def _expand_transform_spsa(  # pylint: disable=too-many-arguments,unused-argument
     tape: QuantumScript,
     argnum=None,
     h=1e-5,
@@ -90,7 +86,7 @@ def _expand_transform_spsa(
 
     def null_postprocessing(results):
         """A postprocessing function returned by a transform that only converts the batch of results
-        into a result for a single ``QuantumTape``.
+        into a result for a single ``QuantumScript``.
         """
         return results[0]
 
@@ -103,8 +99,7 @@ def _expand_transform_spsa(
     classical_cotransform=contract_qjac_with_cjac,
     final_transform=True,
 )
-# pylint: disable=too-many-positional-arguments
-def spsa_grad(
+def spsa_grad(  # pylint: disable=too-many-arguments
     tape: QuantumScript,
     argnum=None,
     h=1e-5,
@@ -123,7 +118,7 @@ def spsa_grad(
     finite-difference method.
 
     Args:
-        tape (QNode or QuantumTape): quantum circuit to differentiate
+        tape (QNode or QuantumScript): quantum circuit to differentiate
         argnum (int or list[int] or None): Trainable parameter indices to differentiate
             with respect to. If not provided, the derivatives with respect to all
             trainable parameters are returned. Note that the indices are with respect to
@@ -181,7 +176,7 @@ def spsa_grad(
             ``spsa_grad`` in each call.
 
     Returns:
-        qnode (QNode) or tuple[List[QuantumTape], function]:
+        qnode (QNode) or tuple[List[QuantumScript], function]:
 
         The transformed circuit as described in :func:`qp.transform <pennylane.transform>`. Executing this circuit
         will provide the Jacobian in the form of a tensor, a tuple, or a nested tuple depending upon the nesting
@@ -234,13 +229,13 @@ def spsa_grad(
         executions.
 
         This quantum gradient transform can also be applied to low-level
-        :class:`~.QuantumTape` objects. This will result in no implicit quantum
+        :class:`~.core.QuantumScript` objects. This will result in no implicit quantum
         device evaluation. Instead, the processed tapes, and post-processing
         function, which together define the gradient are directly returned:
 
         >>> ops = [qp.RX(params[0], 0), qp.RY(params[1], 0), qp.RX(params[2], 0)]
         >>> measurements = [qp.expval(qp.Z(0)), qp.var(qp.Z(0))]
-        >>> tape = qp.tape.QuantumTape(ops, measurements)
+        >>> tape = qp.core.QuantumScript(ops, measurements)
         >>> gradient_tapes, fn = qp.gradients.spsa_grad(tape)
         >>> gradient_tapes
         [<QuantumScript: wires=[0], params=3>, <QuantumScript: wires=[0], params=3>]

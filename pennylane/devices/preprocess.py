@@ -12,10 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""This module contains functions for preprocessing `QuantumTape` objects to ensure
+"""This module contains functions for preprocessing `QuantumScript` objects to ensure
 that they are supported for execution by a device."""
 
-# pylint: disable=protected-access, too-many-arguments
+# pylint: disable=protected-access
+
 
 import os
 import warnings
@@ -25,7 +26,6 @@ from copy import copy
 from pennylane.core.measurements import SampleMeasurement, StateMeasurement
 from pennylane.core.operator import Operator, StatePrepBase
 from pennylane.core.qscript import QuantumScript, QuantumScriptBatch
-from pennylane.decomposition import enabled_graph
 from pennylane.exceptions import (
     AllocationError,
     DecompositionUndefinedError,
@@ -54,7 +54,7 @@ from pennylane.wires import Wires
 
 def null_postprocessing(results):
     """A postprocessing function returned by a transform that only converts the batch of results
-    into a result for a single ``QuantumTape``.
+    into a result for a single ``QuantumScript``.
     """
     return results[0]
 
@@ -69,11 +69,11 @@ def no_sampling(
     """Raises an error if the tape has finite shots.
 
     Args:
-        tape (QuantumTape or .QNode or Callable): a quantum circuit
+        tape (QuantumScript or .QNode or Callable): a quantum circuit
         name (str): name to use in error message.
 
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[.QuantumTape], function]:
+        qnode (QNode) or quantum function (Callable) or tuple[List[.QuantumScript], function]:
 
         The unaltered input circuit. The output type is explained in :func:`qp.transform <pennylane.transform>`.
 
@@ -92,10 +92,10 @@ def no_analytic(
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
     """Raises an error if the tape does not have finite shots.
     Args:
-        tape (QuantumTape or .QNode or Callable): a quantum circuit
+        tape (QuantumScript or .QNode or Callable): a quantum circuit
         name (str): name to use in error message.
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[.QuantumTape], function]:
+        qnode (QNode) or quantum function (Callable) or tuple[List[.QuantumScript], function]:
         The unaltered input circuit. The output type is explained in :func:`qp.transform <pennylane.transform>`.
 
 
@@ -116,13 +116,13 @@ def validate_device_wires(
     across all available wires.
 
     Args:
-        tape (QuantumTape or QNode or Callable): a quantum circuit.
+        tape (QuantumScript or QNode or Callable): a quantum circuit.
         wires=None (Optional[Wires]): the allowed wires. Wires of ``None`` allows any wires
             to be present in the tape.
         name="device" (str): the name of the device to use in error messages.
 
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumTape], function]:
+        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
 
         The unaltered input circuit. The output type is explained in :func:`qp.transform <pennylane.transform>`.
 
@@ -161,7 +161,7 @@ def validate_device_wires(
                     new_ops = list(tape.operations)
                 modified = True
                 new_mp = copy(mp)
-                new_mp._wires = wires  # pylint:disable=protected-access
+                new_mp._wires = wires
                 new_ops[i] = Snapshot(
                     measurement=new_mp, tag=op.tag, shots=op.hyperparameters["shots"]
                 )
@@ -173,7 +173,7 @@ def validate_device_wires(
         if not mp.obs and not mp.wires:
             modified = True
             new_mp = copy(mp)
-            new_mp._wires = wires  # pylint:disable=protected-access
+            new_mp._wires = wires
             measurements[m_idx] = new_mp
     if modified:
         tape = tape.copy(ops=new_ops, measurements=measurements)
@@ -192,12 +192,12 @@ def validate_multiprocessing_workers(
     threads per worker.
 
     Args:
-        tape (QuantumTape or .QNode or Callable): a quantum circuit.
+        tape (QuantumScript or .QNode or Callable): a quantum circuit.
         max_workers (int): Maximal number of multiprocessing workers
         device (pennylane.devices.Device): The device to be checked.
 
     Returns:
-        qnode (pennylane.QNode) or quantum function (callable) or tuple[List[.QuantumTape], function]:
+        qnode (pennylane.QNode) or quantum function (callable) or tuple[List[.QuantumScript], function]:
 
         The unaltered input circuit. The output type is explained in :func:`qp.transform <pennylane.transform>`.
 
@@ -266,7 +266,7 @@ def validate_adjoint_trainable_params(
 
 
 @transform
-def decompose(  # pylint: disable = too-many-positional-arguments
+def decompose(  # pylint: disable=too-many-arguments
     tape: QuantumScript,
     stopping_condition: Callable[[Operator], bool],
     stopping_condition_shots: Callable[[Operator], bool] | None = None,
@@ -296,20 +296,20 @@ def decompose(  # pylint: disable = too-many-positional-arguments
             if and only if the tape has shots.
         skip_initial_state_prep (bool): If ``True``, the first operator will not be decomposed if
             it inherits from :class:`~.StatePrepBase`. Defaults to ``True``.
-        decomposer (Callable): an optional callable that takes an operator and implements the
-            relevant decomposition. If ``None``, defaults to using a callable returning
-            ``op.decomposition()`` for any :class:`~.Operator` .
-        device_wires (Wires): The device wires. If provided along with ``target_gates`` and
-            graph-based decomposition is enabled, will be used to infer available work wires.
-        num_work_wires (int): Number of work wires to be used if the graph-based decomposition
-            is enabled. If ``device_wires`` are given, they take precedence over ``num_work_wires``
-        target_gates (set or dict): Target gate set to be used if the graph-based decomposition
-            is enabled. See :func:`qp.decompose <pennylane.transforms.decompose>` for more details.
-        fixed_decomps (dict): Fixed decomposition rules to be used if the graph-based decomposition
-            is enabled. See :func:`qp.decompose <pennylane.transforms.decompose>` for more details.
-        alt_decomps (dict): Alternative decomposition rules to be used if the graph-based
-            decomposition is enabled. See :func:`qp.decompose <pennylane.transforms.decompose>`
-            for more details.
+        decomposer (Callable): an optional fallback callable that takes an operator and
+            implements its decomposition when no graph rule is selected. If ``None``,
+            uses ``op.decomposition()``.
+        device_wires (Wires): The device wires. If provided along with ``target_gates``,
+            will be used to infer available work wires.
+        num_work_wires (int): Number of work wires available for graph-based decomposition.
+            If ``device_wires`` are given, they take precedence over ``num_work_wires``.
+        target_gates (set or dict): The target gate set for graph-based decomposition.
+            If omitted, the transform uses recursive operator or custom decompositions.
+            See :func:`~pennylane.transforms._tape_decompose` for more details.
+        fixed_decomps (dict): Fixed decomposition rules for graph-based decomposition.
+            See :func:`~pennylane.transforms._tape_decompose` for more details.
+        alt_decomps (dict): Alternative decomposition rules for graph-based decomposition.
+            See :func:`~pennylane.transforms._tape_decompose` for more details.
         name (str): The name of the transform, process or device using decompose. Used in the
             error message. Defaults to "device".
         error (type): An error type to raise if it is not possible to obtain a decomposition that
@@ -325,8 +325,8 @@ def decompose(  # pylint: disable = too-many-positional-arguments
     .. seealso::
 
         This transform is intended for device developers. See
-        :func:`qp.decompose <pennylane.transforms.decompose>` for a more user-friendly
-        interface.
+        :func:`~pennylane.transforms._tape_decompose` for tape-based user workflows, or
+        :func:`~pennylane.transforms.decompose` for workflows compiled with :func:`~.qjit`.
 
     Raises:
         Exception: Type defaults to ``DeviceError`` but can be modified via keyword argument.
@@ -371,13 +371,13 @@ def decompose(  # pylint: disable = too-many-positional-arguments
     if stopping_condition_shots is not None and tape.shots:
         stopping_condition = stopping_condition_shots
 
-    num_available_work_wires = None  # no constraint on work wires / not applicable with old system
+    num_available_work_wires = None  # no constraint on work wires
     graph_solution = None
     if device_wires is not None:
         # Calculate work wires as device wires that are not used by the tape
         num_available_work_wires = len(set(device_wires) - set(tape.wires))
 
-    if target_gates is not None and enabled_graph():
+    if target_gates is not None:
         # Compute parameters for graph decomposition if device_wires and target_gates are provided
         if num_available_work_wires is None:
             num_available_work_wires = num_work_wires
@@ -442,7 +442,7 @@ def validate_observables(
     """Validates the observables and measurements for a circuit.
 
     Args:
-        tape (QuantumTape or QNode or Callable): a quantum circuit.
+        tape (QuantumScript or QNode or Callable): a quantum circuit.
         stopping_condition (callable): a function that specifies whether an observable is accepted.
         stopping_condition_shots (callable): a function that specifies whether an observable is
             accepted in finite-shots mode. This replaces ``stopping_condition`` if and only if the
@@ -450,7 +450,7 @@ def validate_observables(
         name (str): the name of the device to use in error messages.
 
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[.QuantumTape], function]:
+        qnode (QNode) or quantum function (Callable) or tuple[List[.QuantumScript], function]:
 
         The unaltered input circuit. The output type is explained in :func:`qp.transform <pennylane.transform>`.
 
@@ -485,7 +485,7 @@ def validate_measurements(
     """Validates the supported state and sample based measurement processes.
 
     Args:
-        tape (QuantumTape, .QNode, Callable): a quantum circuit.
+        tape (QuantumScript, .QNode, Callable): a quantum circuit.
         analytic_measurements (Callable[[MeasurementProcess], bool]): a function from a measurement process
             to whether or not it is accepted in analytic simulations.
         sample_measurements (Callable[[MeasurementProcess], bool]): a function from a measurement process
@@ -493,7 +493,7 @@ def validate_measurements(
         name (str): the name to use in error messages.
 
     Returns:
-        qnode (pennylane.QNode) or quantum function (callable) or tuple[List[.QuantumTape], function]:
+        qnode (pennylane.QNode) or quantum function (callable) or tuple[List[.QuantumScript], function]:
 
         The unaltered input circuit. The output type is explained in :func:`qp.transform <pennylane.transform>`.
 
@@ -579,10 +579,10 @@ def measurements_from_samples(tape):
         transform can be applied.
 
     Args:
-        tape (QNode or QuantumTape or Callable): A quantum circuit.
+        tape (QNode or QuantumScript or Callable): A quantum circuit.
 
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumTape], function]: The
+        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The
         transformed circuit as described in :func:`qp.transform <pennylane.transform>`.
 
     **Example**
@@ -674,10 +674,10 @@ def measurements_from_counts(tape):
         transform can be applied.
 
     Args:
-        tape (QNode or QuantumTape or Callable): A quantum circuit.
+        tape (QNode or QuantumScript or Callable): A quantum circuit.
 
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumTape], function]: The
+        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The
         transformed circuit as described in :func:`qp.transform <pennylane.transform>`.
 
     **Example**
@@ -785,11 +785,11 @@ def device_resolve_dynamic_wires(
     ...     with qp.allocation.allocate(1) as wires:
     ...         qp.X(wires)
 
-    >>> transformed = device_resolve_dynamic_wires(f, wires=(0, "a", "b"))
+    >>> transformed = device_resolve_dynamic_wires(f, wires=(0, 1, 2))
     >>> print(qp.draw(transformed)())
     0: ──H─┤
-    a: ──X─┤
-    b: ──X─┤
+    1: ──X─┤
+    2: ──X─┤
 
     If the device has no wires, then wires are allocated starting at the smallest
     integer that is larger than all integer wires present in the ``tape``.

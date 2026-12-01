@@ -16,6 +16,8 @@ This module contains the default.tensor device to perform tensor network simulat
 """
 
 # pylint: disable=protected-access
+
+
 import copy
 import warnings
 from collections.abc import Callable
@@ -188,10 +190,9 @@ def _warn_unused_kwarg_tn(max_bond_dim: None, cutoff: None):
         warnings.warn("The keyword argument 'cutoff' is not used for the 'tn' method. ")
 
 
-# pylint: disable=unused-argument
 @simulator_tracking
 @single_tape_support
-class DefaultTensor(Device):
+class DefaultTensor(Device):  # pylint: disable=too-many-instance-attributes
     """A PennyLane device to perform tensor network simulations of quantum circuits using
     `quimb <https://github.com/jcmgray/quimb/>`_.
 
@@ -206,9 +207,8 @@ class DefaultTensor(Device):
     Finally, ``UserWarnings`` from the ``cotengra`` package may appear when using this device.
 
     Args:
-        wires (int, Iterable[Number, str]): Number of wires present on the device, or iterable that
-            contains unique labels for the wires as numbers (e.g., ``[-1, 0, 2]``) or strings
-            (e.g., ``['aux_wire', 'q1', 'q2']``).
+        wires (int, Iterable[int]): Number of wires present on the device, or iterable that
+            contains unique non-negative integer wire labels (e.g., ``[0, 2, 5]``).
         method (str): Supported method. The supported methods are ``"mps"`` (Matrix Product State) and ``"tn"`` (Tensor Network).
         c_dtype (type): Complex data type for the tensor representation. Must be one of ``numpy.complex64`` or ``numpy.complex128``.
         **kwargs: Keyword arguments for the device, passed to the ``quimb`` backend.
@@ -368,8 +368,6 @@ class DefaultTensor(Device):
             using the ``MPS`` method of the ``default.tensor`` device is approximately three orders of magnitude slower.
             Similarly, using the ``default.qubit`` device results in a much slower simulation.
     """
-
-    # pylint: disable=too-many-instance-attributes
 
     _device_options = (
         "contract",
@@ -616,7 +614,7 @@ class DefaultTensor(Device):
                 parameters needed to fully describe the execution.
 
         Returns:
-            CompilePipeline, ExecutionConfig: A compile pipeline that when called returns :class:`~.QuantumTape`'s that the
+            CompilePipeline, ExecutionConfig: A compile pipeline that when called returns :class:`~.QuantumScript`'s that the
             device can natively execute as well as a postprocessing function to be called after execution, and a configuration
             with unset specifications filled in.
 
@@ -657,7 +655,7 @@ class DefaultTensor(Device):
         """Execute a circuit or a batch of circuits and turn it into results.
 
         Args:
-            circuits (Union[QuantumTape, Sequence[QuantumTape]]): the quantum circuits to be executed.
+            circuits (Union[QuantumScript, Sequence[QuantumScript]]): the quantum circuits to be executed.
             execution_config (ExecutionConfig): a data structure with additional information required for execution.
 
         Returns:
@@ -850,13 +848,13 @@ class DefaultTensor(Device):
     def supports_derivatives(
         self,
         execution_config: ExecutionConfig | None = None,
-        circuit: qp.tape.QuantumTape | None = None,
+        circuit: qp.core.qscript.QuantumScript | None = None,
     ) -> bool:
         """Check whether or not derivatives are available for a given configuration and circuit.
 
         Args:
             execution_config (ExecutionConfig): The configuration of the desired derivative calculation.
-            circuit (QuantumTape): An optional circuit to check derivatives support for.
+            circuit (QuantumScript): An optional circuit to check derivatives support for.
 
         Returns:
             Bool: Whether or not a derivative can be calculated provided the given information.
@@ -872,7 +870,7 @@ class DefaultTensor(Device):
         """Calculate the Jacobian of either a single or a batch of circuits on the device.
 
         Args:
-            circuits (Union[QuantumTape, Sequence[QuantumTape]]): the circuits to calculate derivatives for.
+            circuits (Union[QuantumScript, Sequence[QuantumScript]]): the circuits to calculate derivatives for.
             execution_config (ExecutionConfig): a data structure with all additional information required for execution.
 
         Returns:
@@ -890,7 +888,7 @@ class DefaultTensor(Device):
         """Compute the results and Jacobians of circuits at the same time.
 
         Args:
-            circuits (Union[QuantumTape, Sequence[QuantumTape]]): the circuits or batch of circuits.
+            circuits (Union[QuantumScript, Sequence[QuantumScript]]): the circuits or batch of circuits.
             execution_config (ExecutionConfig): a data structure with all additional information required for execution.
 
         Returns:
@@ -909,7 +907,7 @@ class DefaultTensor(Device):
 
         Args:
             execution_config (ExecutionConfig): The configuration of the desired derivative calculation.
-            circuit (QuantumTape): An optional circuit to check derivatives support for.
+            circuit (QuantumScript): An optional circuit to check derivatives support for.
 
         Returns:
             Bool: Whether or not a derivative can be calculated provided the given information.
@@ -925,7 +923,7 @@ class DefaultTensor(Device):
         r"""The vector-Jacobian product used in reverse-mode differentiation.
 
         Args:
-            circuits (Union[QuantumTape, Sequence[QuantumTape]]): the circuit or batch of circuits.
+            circuits (Union[QuantumScript, Sequence[QuantumScript]]): the circuit or batch of circuits.
             cotangents (Tuple[Number, Tuple[Number]]): Gradient-output vector. Must have shape matching the output shape of the
                 corresponding circuit. If the circuit has a single output, ``cotangents`` may be a single number, not an iterable
                 of numbers.
@@ -947,7 +945,7 @@ class DefaultTensor(Device):
         """Calculate both the results and the vector-Jacobian product used in reverse-mode differentiation.
 
         Args:
-            circuits (Union[QuantumTape, Sequence[QuantumTape]]): the circuit or batch of circuits to be executed.
+            circuits (Union[QuantumScript, Sequence[QuantumScript]]): the circuit or batch of circuits to be executed.
             cotangents (Tuple[Number, Tuple[Number]]): Gradient-output vector. Must have shape matching the output shape of the
                 corresponding circuit.
             execution_config (ExecutionConfig): a data structure with all additional information required for execution.
@@ -960,7 +958,6 @@ class DefaultTensor(Device):
         )
 
 
-# pylint: disable=no-member
 @singledispatch
 def apply_operation_core(ops: Operation, device):
     """Dispatcher for _apply_operation."""
@@ -1041,7 +1038,7 @@ def apply_operation_core_trotter_product(ops: qp.TrotterProduct, device):
     ops = ops._hyperparameters["base"].operands
     decomp = _recursive_expression(time / n, order, ops)[::-1] * n
     for o in decomp:
-        mat = qp.matrix(o).astype(device._c_dtype)  # pylint: disable=no-member
+        mat = qp.matrix(o).astype(device._c_dtype)
         device._quimb_circuit.apply_gate(mat, *o.wires, parametrize=None)
 
 
@@ -1056,7 +1053,7 @@ def expval_core_prod(obs: Prod, device) -> float:
     """Computes the expval of a Prod."""
     ket = device._quimb_circuit.copy()
     for op in obs:
-        mat = qp.matrix(op).astype(device._c_dtype)  # pylint: disable=no-member
+        mat = qp.matrix(op).astype(device._c_dtype)
         ket.apply_gate(mat, *op.wires, parametrize=None)
     return np.real((device._quimb_circuit.psi.H & ket.psi).contract(all, output_inds=()))
 

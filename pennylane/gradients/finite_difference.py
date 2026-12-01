@@ -20,8 +20,6 @@ import functools
 from collections.abc import Callable
 from functools import partial
 from typing import Literal
-
-# pylint: disable=too-many-arguments,too-many-branches,too-many-statements,unused-argument
 from warnings import warn
 
 import numpy as np
@@ -170,7 +168,7 @@ def finite_diff_coeffs(n, approx_order, strategy):
     return coeffs_and_shifts
 
 
-def finite_diff_jvp(
+def finite_diff_jvp(  # pylint: disable=too-many-arguments
     f: Callable,
     args: tuple,
     tangents: tuple,
@@ -278,8 +276,7 @@ def _finite_diff_stopping_condition(op) -> bool:
     return True
 
 
-# pylint: disable=too-many-positional-arguments
-def _expand_transform_finite_diff(
+def _expand_transform_finite_diff(  # pylint: disable=too-many-arguments,unused-argument
     tape: QuantumScript,
     argnum=None,
     h: float = 1e-7,
@@ -305,14 +302,13 @@ def _expand_transform_finite_diff(
     return [new_tape], postprocessing
 
 
-# pylint: disable=too-many-positional-arguments
 @partial(
     transform,
     expand_transform=_expand_transform_finite_diff,
     classical_cotransform=contract_qjac_with_cjac,
     final_transform=True,
 )
-def finite_diff(
+def finite_diff(  # pylint: disable=too-many-arguments,too-many-statements
     tape: QuantumScript,
     argnum=None,
     h: float = 1e-7,
@@ -325,7 +321,7 @@ def finite_diff(
     r"""Transform a circuit to compute the finite-difference gradient of all gate parameters with respect to its inputs.
 
     Args:
-        tape (QNode or QuantumTape): quantum circuit to differentiate
+        tape (QNode or QuantumScript): quantum circuit to differentiate
         argnum (int or list[int] or None): Trainable parameter indices to differentiate
             with respect to. If not provided, the derivatives with respect to all
             trainable parameters are returned. Note that the indices are with respect to
@@ -350,7 +346,7 @@ def finite_diff(
             If ``False``, the finite-difference method will be applied to all parameters.
 
     Returns:
-        qnode (QNode) or tuple[List[QuantumTape], function]:
+        qnode (QNode) or tuple[List[QuantumScript], function]:
 
         The transformed circuit as described in :func:`qp.transform <pennylane.transform>`. Executing this circuit
         will provide the Jacobian in the form of a tensor, a tuple, or a nested tuple depending upon the nesting
@@ -411,16 +407,16 @@ def finite_diff(
          tensor([0.69916868, 0.34072432, 0.69202365], requires_grad=True))
 
         This quantum gradient transform can also be applied to low-level
-        :class:`~.QuantumTape` objects. This will result in no implicit quantum
+        :class:`~.core.QuantumScript` objects. This will result in no implicit quantum
         device evaluation. Instead, the processed tapes, and post-processing
         function, which together define the gradient are directly returned:
 
         >>> ops = [qp.RX(p, wires=0) for p in params]
         >>> measurements = [qp.expval(qp.Z(0)), qp.var(qp.Z(0))]
-        >>> tape = qp.tape.QuantumTape(ops, measurements)
+        >>> tape = qp.core.QuantumScript(ops, measurements)
         >>> gradient_tapes, fn = qp.gradients.finite_diff(tape)
         >>> gradient_tapes
-        [<QuantumTape: wires=[0], params=3>,
+        [<QuantumScript: wires=[0], params=3>,
          <QuantumScript: wires=[0], params=3>,
          <QuantumScript: wires=[0], params=3>,
          <QuantumScript: wires=[0], params=3>]
@@ -524,7 +520,7 @@ def finite_diff(
         gradient_tapes.extend(g_tapes)
         shapes.append(len(g_tapes))
 
-    def _single_shot_batch_result(results):
+    def _single_shot_batch_result(results):  # pylint: disable=too-many-branches
         """Auxiliary function for post-processing one batch of results corresponding to finite shots or a single
         component of a shot vector"""
         grads = []

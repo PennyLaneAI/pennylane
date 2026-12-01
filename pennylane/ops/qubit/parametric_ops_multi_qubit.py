@@ -18,7 +18,6 @@ core parametrized gates.
 """
 
 import functools
-from collections import Counter
 from operator import matmul
 from typing import Literal
 from warnings import warn
@@ -27,24 +26,12 @@ import numpy as np
 
 import pennylane as qp
 from pennylane import math
-from pennylane.capture.autograph import disable_autograph
-
-# pylint: disable=arguments-differ
 from pennylane.core.operator import Operation, Operator, Operator2
-from pennylane.decomposition import add_decomps, register_resources
-from pennylane.decomposition.symbolic_decomposition import adjoint_rotation, pow_rotation
 from pennylane.exceptions import PennyLaneDeprecationWarning
-from pennylane.math.decomposition import decomp_int_to_powers_of_two
-from pennylane.ops.op_math.adjoint2 import adjoint_rotation as adjoint_rotation2
-from pennylane.ops.op_math.change_op_basis2 import _change_op_basis_abstract
-from pennylane.ops.op_math.controlled2 import flip_zero_control
-from pennylane.ops.op_math.pow2 import pow_rotation as pow_rotation2
-from pennylane.ops.op_math.prod2 import Prod2
-from pennylane.typing import Bool, Float, TensorLike, Wire
+from pennylane.ops.qubit.non_parametric_ops import PauliX, PauliY, PauliZ
+from pennylane.ops.qubit.parametric_ops_single_qubit import PhaseShift, _can_replace, stack_last
+from pennylane.typing import Float, TensorLike, Wire
 from pennylane.wires import Wires, WiresLike
-
-from .non_parametric_ops import Hadamard, PauliX, PauliY, PauliZ
-from .parametric_ops_single_qubit import RX, RY, RZ, PhaseShift, _can_replace, stack_last
 
 
 class MultiRZ(Operator2):
@@ -79,25 +66,25 @@ class MultiRZ(Operator2):
             :symbols: :math:`n` wires
             :example: :math:`n=3`
 
-            .. decomposition-rule:: _multi_rz_decomposition
+            .. decomposition-rule:: cnot_ladder
                 :image: /_static/decomposition_thumbnails/multirz_cnot_ladder.svg
 
                 :class:`~.CNOT` | :math:`2(n-1)` | 4
                 :class:`~.RZ` | :math:`1` | 1
 
-            .. decomposition-rule:: _multi_rz_to_ppr
+            .. decomposition-rule:: to_paulirot
                 :image: /_static/decomposition_thumbnails/multirz_to_ppr.svg
 
                 :class:`PauliRot("Z...Z") <.PauliRot>` on :math:`n` wires | :math:`1` | 1
 
-            .. decomposition-rule:: adjoint_rotation
+            .. decomposition-rule:: negate_angle
                 :image: /_static/decomposition_thumbnails/multirz_adjoint.svg
                 :region: adjoint
                 :where: ``theta`` changes sign
 
                 :class:`~.MultiRZ` | :math:`1`
 
-            .. decomposition-rule:: pow_rotation
+            .. decomposition-rule:: scale_angle
                 :image: /_static/decomposition_thumbnails/multirz_pow.svg
                 :region: pow
                 :where: ``theta`` is multiplied by the power :math:`z`
@@ -125,6 +112,7 @@ class MultiRZ(Operator2):
             )
 
     @staticmethod
+    # pylint: disable-next=arguments-differ
     def compute_matrix(theta: TensorLike, wires: WiresLike) -> TensorLike:
         r"""Representation of the operator as a canonical matrix in the computational basis (static method).
 
@@ -168,6 +156,7 @@ class MultiRZ(Operator2):
         return len(self.wires)
 
     @staticmethod
+    # pylint: disable-next=arguments-differ
     def compute_eigvals(theta: TensorLike, wires: WiresLike) -> TensorLike:
         r"""Eigenvalues of the operator in the computational basis (static method).
 
@@ -219,55 +208,6 @@ class MultiRZ(Operator2):
         return MultiRZ(theta, wires=self.wires)
 
 
-# pylint: disable=unused-argument
-def _multi_rz_decomposition_resources(theta: TensorLike, wires: WiresLike):
-    num_wires = len(wires)
-    if num_wires == 1:
-        return {qp.RZ: 1}
-    cnots = tuple(qp.CNOT(wires=Wire[2]) for _ in range(num_wires - 1))
-    # a two-wire ladder is a lone CNOT, which ``change_op_basis`` does not wrap in a product
-    ladder = cnots[0] if num_wires == 2 else Prod2(cnots)
-    # Reversing identical abstract CNOT reps would produce the same resource key.
-    unladder = ladder
-    return {_change_op_basis_abstract(ladder, RZ(Float, wires=Wire[1]), unladder): 1}
-
-
-@register_resources(_multi_rz_decomposition_resources)
-def _multi_rz_decomposition(theta: TensorLike, wires: WiresLike):
-    """CNOT ladder around an ``RZ``, so a control applies only to the rotation."""
-    if len(wires) == 1:
-        qp.RZ(theta, wires=wires[0])
-        return
-
-    if qp.compiler.active() or qp.capture.enabled():
-        wires = math.array(wires, like="jax")
-
-    def _cnots(i):
-        qp.CNOT(wires=(wires[i], wires[i - 1]))
-
-    num_wires = len(wires)
-    qp.change_op_basis(
-        qp.for_loop(num_wires - 1, 0, -1)(_cnots),
-        qp.RZ(theta, wires=wires[0]),
-        qp.for_loop(1, num_wires)(_cnots),
-    )
-
-
-def _multi_rz_to_ppr_resources(theta: TensorLike, wires: WiresLike):
-    num_wires = len(wires)
-    return {qp.PauliRot(Float, pauli_word="Z" * num_wires, wires=Wire[num_wires]): 1}
-
-
-@register_resources(_multi_rz_to_ppr_resources)
-def _multi_rz_to_ppr(theta: TensorLike, wires: WiresLike):
-    qp.PauliRot(theta, "Z" * len(wires), wires=wires)
-
-
-add_decomps(MultiRZ, _multi_rz_decomposition, _multi_rz_to_ppr)
-add_decomps("Adjoint(MultiRZ)", adjoint_rotation2)
-add_decomps("Pow(MultiRZ)", pow_rotation2)
-
-
 class PauliRot(Operator2):
     r"""
     Arbitrary Pauli word rotation.
@@ -293,7 +233,7 @@ class PauliRot(Operator2):
     Args:
         theta (float): rotation angle :math:`\theta`
         pauli_word (string): the Pauli word defining the rotation
-        wires (Sequence[int] or int): the wire the operation acts on
+        wires (Sequence[int] or int): the wires the operation acts on
 
     **Example**
 
@@ -313,7 +253,7 @@ class PauliRot(Operator2):
                 :math:`z` ``"Z"`` entries, and :math:`k = x + y + z`
             :example: :math:`P=` ``"XYZ"``
 
-            .. decomposition-rule:: _pauli_rot_decomposition
+            .. decomposition-rule:: basis_change_multirz
                 :image: /_static/decomposition_thumbnails/paulirot_basis_change.svg
                 :where: :math:`[\cdot]` equal to 1 if the condition holds and 0 otherwise
 
@@ -323,14 +263,14 @@ class PauliRot(Operator2):
                 :class:`~.MultiRZ` on :math:`k` wires | :math:`[k > 0]` | 1
                 :class:`~.GlobalPhase` | :math:`[k = 0]` | 0
 
-            .. decomposition-rule:: adjoint_rotation
+            .. decomposition-rule:: negate_angle
                 :image: /_static/decomposition_thumbnails/paulirot_adjoint.svg
                 :region: adjoint
                 :where: ``theta`` changes sign
 
                 :class:`~.PauliRot` | :math:`1`
 
-            .. decomposition-rule:: pow_rotation
+            .. decomposition-rule:: scale_angle
                 :image: /_static/decomposition_thumbnails/paulirot_pow.svg
                 :region: pow
                 :where: ``theta`` is multiplied by the power :math:`z`
@@ -351,7 +291,6 @@ class PauliRot(Operator2):
     dynamic_argnames = ("theta",)
     compilable_argnames = ("pauli_word",)
     wire_argnames = ("wires",)
-    wire_sizes = (None,)
     arg_specs = {"theta": Float, "wires": Wire[-1]}
 
     grad_recipe = (None,)
@@ -451,9 +390,8 @@ class PauliRot(Operator2):
         return all(pauli in PauliRot._ALLOWED_CHARACTERS for pauli in set(pauli_word))
 
     @staticmethod
-    def compute_matrix(  # pylint: disable=unused-argument
-        theta: TensorLike, pauli_word: str, wires=None
-    ) -> TensorLike:
+    # pylint: disable-next=arguments-differ,unused-argument
+    def compute_matrix(theta: TensorLike, pauli_word: str, wires=None) -> TensorLike:
         r"""Representation of the operator as a canonical matrix in the computational basis (static method).
 
         The canonical matrix is the textbook matrix representation that does not consider wires.
@@ -519,9 +457,8 @@ class PauliRot(Operator2):
         )
 
     @staticmethod
-    def compute_eigvals(  # pylint: disable=unused-argument
-        theta: TensorLike, pauli_word: str, wires=None
-    ) -> TensorLike:
+    # pylint: disable-next=arguments-differ,unused-argument
+    def compute_eigvals(theta: TensorLike, pauli_word: str, wires=None) -> TensorLike:
         r"""Eigenvalues of the operator in the computational basis (static method).
 
         If :attr:`diagonalizing_gates` are specified and implement a unitary :math:`U^{\dagger}`,
@@ -559,70 +496,6 @@ class PauliRot(Operator2):
         ]
 
 
-def _pauli_rot_resources(theta, pauli_word, wires):  # pylint: disable=unused-argument
-    if set(pauli_word) == {"I"}:
-        return {qp.GlobalPhase: 1}
-    num_active_wires = len(pauli_word.replace("I", ""))
-    # non-Z gates in matrix order, i.e. reversed relative to the order they are applied in
-    basis_word = [gate for gate in reversed(pauli_word) if gate in "XY"]
-    if not basis_word:
-        # a pure-Z word needs no basis change, so there is nothing to conjugate
-        return {qp.MultiRZ(Float, Wire[num_active_wires]): 1}
-
-    # A Y is an X rotation by ``±π/2``, i.e. ``PPR_4(±1, "X")``; an X uses a Hadamard.
-    # Hadamard is required here: a ``PPR_4`` on Y decomposes back into ``PauliRot``, which
-    # would cycle with the Y basis change. The compute and uncompute bases differ only
-    # in the sign of the Y rotation.
-    def _basis(sign):
-        gates = tuple(
-            qp.Hadamard(wires=Wire[1]) if gate == "X" else qp.PPR_4(sign, "X", wires=Wire[1])
-            for gate in basis_word
-        )
-        # a single-gate basis change is not wrapped in a product
-        return gates[0] if len(gates) == 1 else Prod2(gates)
-
-    return {
-        _change_op_basis_abstract(
-            _basis(1), qp.MultiRZ(Float, Wire[num_active_wires]), _basis(-1)
-        ): 1
-    }
-
-
-@register_resources(_pauli_rot_resources)
-@disable_autograph
-def _pauli_rot_decomposition(theta: TensorLike, pauli_word: str, wires: WiresLike):
-    if set(pauli_word) == {"I"}:
-        qp.GlobalPhase(theta / 2)
-        return
-    active_wires, active_gates = zip(
-        *[(wire, gate) for wire, gate in zip(wires, pauli_word, strict=True) if gate != "I"],
-        strict=True,
-    )
-
-    if set(active_gates) == {"Z"}:
-        # a pure-Z word needs no basis change, so there is nothing to conjugate
-        qp.MultiRZ(theta, wires=list(active_wires))
-        return
-
-    def _apply_basis_change(sign):
-        for wire, gate in zip(active_wires, active_gates, strict=True):
-            if gate == "X":
-                qp.Hadamard(wires=[wire])
-            elif gate == "Y":
-                qp.PPR_4(sign, "X", wires=[wire])
-
-    qp.change_op_basis(
-        functools.partial(_apply_basis_change, 1),
-        qp.MultiRZ(theta, wires=list(active_wires)),
-        functools.partial(_apply_basis_change, -1),
-    )
-
-
-add_decomps(PauliRot, _pauli_rot_decomposition)
-add_decomps("Adjoint(PauliRot)", adjoint_rotation2)
-add_decomps("Pow(PauliRot)", pow_rotation2)
-
-
 class PCPhase(Operator2):
     r"""PCPhase(phi, dim, wires)
     A projector-controlled phase gate.
@@ -651,7 +524,7 @@ class PCPhase(Operator2):
     Args:
         phi (float): rotation angle :math:`\phi`
         dim (int): the dimension of the subspace
-        wires (Iterable[int, str], Wires): the wires the operation acts on
+        wires (Iterable[int] or Wires): the wires the operation acts on
 
     **Example:**
 
@@ -704,7 +577,7 @@ class PCPhase(Operator2):
             :symbols: :math:`n` wires and ``dim`` :math:`=d`
             :example: :math:`n=4`, :math:`d=3`
 
-            .. decomposition-rule:: _decompose_pcphase
+            .. decomposition-rule:: controlled_phase_shifts
                 :image: /_static/decomposition_thumbnails/pcphase_ctrl_phase_shifts.svg
                 :where: :math:`d = f\,2^n + \sum_{i=0}^{n-1} p_i 2^{n-1-i}` in non-adjacent form,
                     i.e., :math:`f\in\{0, 1\}` and :math:`p_i\in\{-1, 0, 1\}` with no two adjacent
@@ -716,7 +589,7 @@ class PCPhase(Operator2):
                 :class:`~.X` | :math:`2M_+` | 2
                 :class:`~.GlobalPhase` | :math:`1` | 1
 
-            .. decomposition-rule:: adjoint_rotation
+            .. decomposition-rule:: negate_angle
                 :image: /_static/decomposition_thumbnails/pcphase_adjoint.svg
                 :region: adjoint
                 :where: ``phi`` changes sign
@@ -863,6 +736,7 @@ class PCPhase(Operator2):
         super().__init__(phi, dim, wires=wires)
 
     @staticmethod
+    # pylint: disable-next=arguments-differ
     def compute_matrix(phi: TensorLike, dim: int, wires: WiresLike) -> TensorLike:
         """Get the matrix representation of Pi-controlled phase unitary."""
         d, t = (dim, 2 ** len(wires))
@@ -877,6 +751,7 @@ class PCPhase(Operator2):
         return math.stack([math.diag(d) for d in diags])
 
     @staticmethod
+    # pylint: disable-next=arguments-differ
     def compute_eigvals(phi: TensorLike, dim: int, wires: WiresLike) -> TensorLike:
         """Get the eigvals for the Pi-controlled phase unitary."""
         d, t = (dim, 2 ** len(wires))
@@ -922,174 +797,6 @@ class PCPhase(Operator2):
         return super().label(decimals=decimals, base_label=base_label or "∏_ϕ", cache=cache)
 
 
-def _ctrl_phase_shift_resource(subspace, n_control_wires, n_work_wires):
-    if n_control_wires == 0:
-        return {qp.PhaseShift: 1}
-    return {
-        qp.ctrl(
-            qp.PhaseShift(Float, Wire[1]),
-            control=Wire[n_control_wires],
-            work_wires=Wire[n_work_wires],
-            control_values=Bool[n_control_wires],
-        ): 1,
-        qp.X: 2 * (1 - subspace),
-    }
-
-
-def _ctrl_phase_shift(
-    phi, target_wire, subspace, control_wires, control_values, work_wires
-):  # pylint: disable=too-many-arguments
-    r"""Implement a ((multi-)controlled) phase shift on the specified subspace of a
-    target qubit/wire.
-
-    Args:
-        phi (float): Phase shift angle
-        target_wire (~.Wires): the target wire to apply phase shift to.
-        subspace (int): which subspace of the target wire the phase shift is applied to. 0 or 1.
-        control_wires (WiresLike): the control wires
-        control_values (Iterable[bool | int]): the control values.
-        work_wires (WiresLike): the work wires
-
-    Returns:
-        float: any global phase produced in the process.
-
-    The decomposition for subspace=1 always is a simple ``PhaseShift`` gate, or its controlled
-    counterpart. The decomposition of a non-controlled phase shift for subspace=0 can be achieved
-    in two ways: The first is to flip the angle of the phase shift and complementing it with a
-    global phase, so that the (diagonal of the) gate is decomposed as
-
-    .. math::
-
-        (\exp(i\phi), 1) = (1, \exp(-i\phi)) (\exp(i\phi), \exp(i\phi)).
-
-    The second is to conjugate a phase shift by Pauli-X operators on the same qubit, decomposing
-    the gate matrix as
-
-    / e^(i\phi)   0 \ -- / 0   1 \/ 1     0     \/ 0   1 \
-    \     0       1 / -- \ 1   0 /\ 0 e^(i\phi) /\ 1   0 /.
-
-    Without controls, the first approach is nicer, because global phases usually are free
-    operations. With controls, however, this approach would lead to a controlled global
-    phase, which is equivalent to a phase shift on top of the controlled phase shift. For the
-    second approach, we may use
-    `the ctrl(compute-uncompute) pattern <https://iopscience.iop.org/article/10.1088/2058-9565/aaa5cc>`__
-    to avoid controlling the Pauli-X operations, yielding two non-controlled Pauli-X gates and the
-    "main" controlled phase shift operation. We deem this decomposition to be better.
-
-    """
-
-    if subspace == 1:
-        # If there are no control wires, we are dealing with the very first phase shift of
-        # the decomposition, which should be adding projectors. So subspace should have been 0.
-        assert len(control_wires) > 0
-        qp.ctrl(
-            qp.PhaseShift(phi, wires=target_wire),
-            control=control_wires,
-            control_values=control_values,
-            work_wires=work_wires,
-        )
-        return 0.0
-
-    if len(control_wires) == 0:
-        # Flip angle for phase_shift(subspace=0) = phase_shift(subspace=1)*global_phase
-        qp.PhaseShift(-phi, wires=target_wire)
-        return -phi
-
-    qp.X(target_wire)
-    qp.ctrl(
-        qp.PhaseShift(phi, wires=target_wire),
-        control=control_wires,
-        control_values=control_values,
-        work_wires=work_wires,
-    )
-    qp.X(target_wire)
-    return 0.0
-
-
-# pylint: disable-next=unused-argument
-def _decompose_pcphase_resource(phi: TensorLike, dim: int, wires: WiresLike):
-    """Decompose the PCPhase operation into controlled phase shifts and Pauli-X gates."""
-
-    num_wires = len(wires)
-    gate_count = Counter()
-    flipped, *powers_of_two = decomp_int_to_powers_of_two(dim, num_wires + 1)
-    sigma = (-1) ** flipped
-    powers_of_two = [sigma * val for val in powers_of_two]
-
-    for i, c_i in enumerate(powers_of_two):
-        if c_i != 0:
-            subspace = int(c_i < 0)
-            if flipped:
-                subspace = 1 - subspace
-            gate_count.update(
-                _ctrl_phase_shift_resource(
-                    subspace,
-                    n_control_wires=i,
-                    n_work_wires=num_wires - i - 1,
-                )
-            )
-
-    gate_count[qp.GlobalPhase] += 1
-    return dict(gate_count)
-
-
-@register_resources(_decompose_pcphase_resource)
-def _decompose_pcphase(phi: TensorLike, dim: int, wires: WiresLike):
-    """Decompose the PCPhase operation into controlled phase shifts and Pauli-X gates."""
-
-    # Use one more bit than there are wires, according to flipping all relevant bits for the
-    # projector decomposition, or a global phase on the gate level. Afterwards, we have
-    # dim <= 2**len(wires)=2**(n-1), which is a requirement of decomp_int_to_powers_of_two.
-    flipped, *powers_of_two = decomp_int_to_powers_of_two(dim, len(wires) + 1)
-
-    sigma = (-1) ** flipped
-
-    # Overall global phase to implement I_N part of the generator
-    global_phase = sigma * phi
-
-    phi = 2 * sigma * phi
-
-    # If in flipped (sigma=-1) mode, reverse the sign of all coefficients
-    powers_of_two = [sigma * val for val in powers_of_two]
-
-    assert len(powers_of_two) == len(wires)
-
-    control_values = []
-    for i, c_i in enumerate(powers_of_two):
-        if c_i != 0:
-            # Projector with rank 2**(n-1-i) needs to be added/subtracted
-            subspace = int(c_i < 0)  # If c_i < 0, target |1> subspace, else target |0> subspace
-            if flipped:  # Flip subspace if in flipped (sigma=-1) mode
-                subspace = 1 - subspace
-            global_phase += _ctrl_phase_shift(
-                c_i * phi,
-                target_wire=wires[i],
-                subspace=subspace,
-                control_wires=wires[:i],
-                control_values=control_values,
-                work_wires=wires[i + 1 :],  # Unused wires of PCPhase can be used as work wires
-            )
-
-        # The control value to be used on the current wire (it will be the same for all
-        # subsequent operations) depends on whether we add or subtract next)
-        d_i = next(iter(val for val in powers_of_two[i + 1 :] if val != 0), None)
-        # If we add next, control into the |1> subspace, otherwise into |0> subspace
-        # The control value is modified both if we are in the flipped global phase mode and if
-        # the current loop iteration did not add a bit string/projector/gate (c_i==0)
-        next_cval = d_i == 1
-        if c_i == 0:
-            next_cval = not next_cval
-        if flipped:
-            next_cval = not next_cval
-        control_values.append(next_cval)
-
-    qp.GlobalPhase(global_phase)
-
-
-add_decomps(PCPhase, _decompose_pcphase)
-add_decomps("Adjoint(PCPhase)", adjoint_rotation2)
-
-
 class IsingXX(Operator2):
     r"""
     Ising XX coupling gate
@@ -1126,25 +833,25 @@ class IsingXX(Operator2):
 
         .. decomposition-table:: qp.IsingXX
 
-            .. decomposition-rule:: _isingxx_to_cnot_rx_cnot
+            .. decomposition-rule:: to_cnot_rx_cnot
                 :image: /_static/decomposition_thumbnails/isingxx_cnot_rx.svg
 
                 :class:`~.CNOT` | :math:`2`
                 :class:`~.RX` | :math:`1`
 
-            .. decomposition-rule:: _isingxx_to_ppr
+            .. decomposition-rule:: to_paulirot
                 :image: /_static/decomposition_thumbnails/isingxx_ppr.svg
 
                 :class:`PauliRot("XX") <.PauliRot>` | :math:`1`
 
-            .. decomposition-rule:: adjoint_rotation
+            .. decomposition-rule:: negate_angle
                 :image: /_static/decomposition_thumbnails/isingxx_adjoint.svg
                 :region: adjoint
                 :where: ``phi`` changes sign
 
                 :class:`~.IsingXX` | :math:`1`
 
-            .. decomposition-rule:: pow_rotation
+            .. decomposition-rule:: scale_angle
                 :image: /_static/decomposition_thumbnails/isingxx_pow.svg
                 :region: pow
                 :where: ``phi`` is multiplied by the power :math:`z`
@@ -1169,7 +876,7 @@ class IsingXX(Operator2):
         super().__init__(phi, wires=wires)
 
     @staticmethod
-    # pylint: disable-next=unused-argument
+    # pylint: disable-next=arguments-differ,unused-argument
     def compute_matrix(phi: TensorLike, wires: WiresLike | None = None) -> TensorLike:
         r"""Representation of the operator as a canonical matrix in the computational basis (static method).
 
@@ -1220,37 +927,6 @@ class IsingXX(Operator2):
         return IsingXX(phi, wires=self.wires)
 
 
-# pylint: disable-next=unused-argument
-def _isingxx_to_cnot_rx_cnot_resources(phi: TensorLike, wires: WiresLike | None = None):
-    return {
-        _change_op_basis_abstract(
-            qp.CNOT(wires=Wire[2]),
-            RX(Float, wires=Wire[1]),
-            qp.CNOT(wires=Wire[2]),
-        ): 1
-    }
-
-
-@register_resources(_isingxx_to_cnot_rx_cnot_resources)
-def _isingxx_to_cnot_rx_cnot(phi: TensorLike, wires: WiresLike, **__):
-    qp.change_op_basis(qp.CNOT(wires=wires), RX(phi, wires=[wires[0]]), qp.CNOT(wires=wires))
-
-
-# pylint: disable-next=unused-argument
-def _isingxx_to_ppr_resource(phi: TensorLike, wires: WiresLike | None = None):
-    return {PauliRot(Float, pauli_word="XX", wires=Wire[2]): 1}
-
-
-@register_resources(_isingxx_to_ppr_resource)
-def _isingxx_to_ppr(phi: TensorLike, wires: WiresLike, **_):
-    qp.PauliRot(phi, "XX", wires=wires)
-
-
-add_decomps(IsingXX, _isingxx_to_cnot_rx_cnot, _isingxx_to_ppr)
-add_decomps("Adjoint(IsingXX)", adjoint_rotation2)
-add_decomps("Pow(IsingXX)", pow_rotation2)
-
-
 class IsingYY(Operator2):
     r"""
     Ising YY coupling gate
@@ -1287,25 +963,25 @@ class IsingYY(Operator2):
 
         .. decomposition-table:: qp.IsingYY
 
-            .. decomposition-rule:: _isingyy_to_cy_ry_cy
+            .. decomposition-rule:: to_cy_ry_cy
                 :image: /_static/decomposition_thumbnails/isingyy_cy_ry.svg
 
                 :class:`~.CY` | :math:`2`
                 :class:`~.RY` | :math:`1`
 
-            .. decomposition-rule:: _isingyy_to_ppr
+            .. decomposition-rule:: to_paulirot
                 :image: /_static/decomposition_thumbnails/isingyy_ppr.svg
 
                 :class:`PauliRot("YY") <.PauliRot>` | :math:`1`
 
-            .. decomposition-rule:: adjoint_rotation
+            .. decomposition-rule:: negate_angle
                 :image: /_static/decomposition_thumbnails/isingyy_adjoint.svg
                 :region: adjoint
                 :where: ``phi`` changes sign
 
                 :class:`~.IsingYY` | :math:`1`
 
-            .. decomposition-rule:: pow_rotation
+            .. decomposition-rule:: scale_angle
                 :image: /_static/decomposition_thumbnails/isingyy_pow.svg
                 :region: pow
                 :where: ``phi`` is multiplied by the power :math:`z`
@@ -1330,7 +1006,7 @@ class IsingYY(Operator2):
         super().__init__(phi, wires=wires)
 
     @staticmethod
-    # pylint: disable-next=unused-argument
+    # pylint: disable-next=arguments-differ,unused-argument
     def compute_matrix(phi: TensorLike, wires: WiresLike | None = None) -> TensorLike:
         r"""Representation of the operator as a canonical matrix in the computational basis (static method).
 
@@ -1391,37 +1067,6 @@ class IsingYY(Operator2):
         return IsingYY(phi, wires=self.wires)
 
 
-# pylint: disable-next=unused-argument
-def _isingyy_to_cy_ry_cy_resources(phi: TensorLike, wires: WiresLike | None = None):
-    return {
-        _change_op_basis_abstract(
-            qp.CY(wires=Wire[2]),
-            RY(Float, wires=Wire[1]),
-            qp.CY(wires=Wire[2]),
-        ): 1
-    }
-
-
-@register_resources(_isingyy_to_cy_ry_cy_resources)
-def _isingyy_to_cy_ry_cy(phi: TensorLike, wires: WiresLike, **__):
-    qp.change_op_basis(qp.CY(wires=wires), RY(phi, wires=[wires[0]]), qp.CY(wires=wires))
-
-
-# pylint: disable-next=unused-argument
-def _isingyy_to_ppr_resource(phi: TensorLike, wires: WiresLike | None = None):
-    return {PauliRot(Float, pauli_word="YY", wires=Wire[2]): 1}
-
-
-@register_resources(_isingyy_to_ppr_resource)
-def _isingyy_to_ppr(phi: TensorLike, wires: WiresLike, **_):
-    qp.PauliRot(phi, "YY", wires=wires)
-
-
-add_decomps(IsingYY, _isingyy_to_cy_ry_cy, _isingyy_to_ppr)
-add_decomps("Adjoint(IsingYY)", adjoint_rotation2)
-add_decomps("Pow(IsingYY)", pow_rotation2)
-
-
 class IsingZZ(Operator2):
     r"""
     Ising ZZ coupling gate
@@ -1461,18 +1106,18 @@ class IsingZZ(Operator2):
             :symbols: :math:`c` control wires, :math:`z` controls on :math:`0`
             :example: :math:`c=1`, :math:`z=0`
 
-            .. decomposition-rule:: _isingzz_to_cnot_rz_cnot
+            .. decomposition-rule:: to_cnot_rz_cnot
                 :image: /_static/decomposition_thumbnails/isingzz_cnot_rz.svg
 
                 :class:`~.CNOT` | :math:`2`
                 :class:`~.RZ` | :math:`1`
 
-            .. decomposition-rule:: _isingzz_to_ppr
+            .. decomposition-rule:: to_paulirot
                 :image: /_static/decomposition_thumbnails/isingzz_ppr.svg
 
                 :class:`PauliRot("ZZ") <.PauliRot>` | :math:`1`
 
-            .. decomposition-rule:: flip_zero_ctrl_values(_controlled_ising_zz)
+            .. decomposition-rule:: parity_controlled_rz
                 :image: /_static/decomposition_thumbnails/controlled_ising_zz.svg
                 :region: controlled
                 :where: The CNOT gates compute and uncompute the parity of the two target wires. Only the RZ rotation requires the :math:`c` control wires. Controls on :math:`0` are flipped with X gates before and after the decomposition.
@@ -1481,14 +1126,14 @@ class IsingZZ(Operator2):
                 :class:`Controlled(RZ) <.Controlled>` | :math:`1` | 1
                 :class:`~.PauliX` | :math:`2z` | 0
 
-            .. decomposition-rule:: adjoint_rotation
+            .. decomposition-rule:: negate_angle
                 :image: /_static/decomposition_thumbnails/isingzz_adjoint.svg
                 :region: adjoint
                 :where: ``phi`` changes sign
 
                 :class:`~.IsingZZ` | :math:`1`
 
-            .. decomposition-rule:: pow_rotation
+            .. decomposition-rule:: scale_angle
                 :image: /_static/decomposition_thumbnails/isingzz_pow.svg
                 :region: pow
                 :where: ``phi`` is multiplied by the power :math:`z`
@@ -1514,7 +1159,7 @@ class IsingZZ(Operator2):
         super().__init__(phi, wires=wires)
 
     @staticmethod
-    # pylint: disable-next=unused-argument
+    # pylint: disable-next=arguments-differ,unused-argument
     def compute_matrix(phi: TensorLike, wires: WiresLike | None = None) -> TensorLike:
         r"""Representation of the operator as a canonical matrix in the computational basis (static method).
 
@@ -1548,7 +1193,7 @@ class IsingZZ(Operator2):
         return diags[:, :, np.newaxis] * math.cast_like(math.eye(4, like=diags), diags)
 
     @staticmethod
-    # pylint: disable-next=unused-argument
+    # pylint: disable-next=arguments-differ,unused-argument
     def compute_eigvals(phi: TensorLike, wires: WiresLike | None = None) -> TensorLike:
         r"""Eigenvalues of the operator in the computational basis (static method).
 
@@ -1595,74 +1240,6 @@ class IsingZZ(Operator2):
             return qp.Identity(wires=self.wires[0])
 
         return IsingZZ(phi, wires=self.wires)
-
-
-# pylint: disable-next=unused-argument
-def _isingzz_to_cnot_rz_cnot_resources(phi: TensorLike, wires: WiresLike | None = None):
-    return {
-        _change_op_basis_abstract(
-            qp.CNOT(wires=Wire[2]),
-            RZ(Float, wires=Wire[1]),
-            qp.CNOT(wires=Wire[2]),
-        ): 1
-    }
-
-
-@register_resources(_isingzz_to_cnot_rz_cnot_resources)
-def _isingzz_to_cnot_rz_cnot(phi: TensorLike, wires: WiresLike, **__):
-    r"""Expressing ``IsingZZ``  via :func:`~.change_op_basis` (instead of three bare gates) lets
-    PennyLane's generic ``C(ChangeOpBasis)`` rule automatically control it in an efficient way."""
-    qp.change_op_basis(qp.CNOT(wires=wires), RZ(phi, wires=[wires[1]]), qp.CNOT(wires=wires))
-
-
-# pylint: disable-next=unused-argument
-def _isingzz_to_ppr_resource(phi: TensorLike, wires: WiresLike | None = None):
-    return {PauliRot(Float, pauli_word="ZZ", wires=Wire[2]): 1}
-
-
-@register_resources(_isingzz_to_ppr_resource)
-def _isingzz_to_ppr(phi: TensorLike, wires: WiresLike, **_):
-    qp.PauliRot(phi, "ZZ", wires=wires)
-
-
-def _controlled_ising_zz_resource(base, control_wires, control_values, work_wires, work_wire_type):
-    return {
-        qp.CNOT: 2,
-        qp.ctrl(
-            qp.RZ(Float, wires=Wire[1]),
-            control=Wire[len(control_wires)],
-            work_wires=Wire[len(work_wires)],
-            work_wire_type=work_wire_type,
-        ): 1,
-    }
-
-
-@qp.register_resources(_controlled_ising_zz_resource)
-def _controlled_ising_zz(base, control_wires, control_values, work_wires, work_wire_type):
-    r"""``ctrl_c[IsingZZ(phi)_{a,b}] = CNOT_{a,b} ctrl_c[RZ(phi)_b] CNOT_{a,b}``.
-
-    ``IsingZZ(phi)`` phases the parity of its two wires, so copying that parity onto ``b`` with
-    a CNOT turns it into a single-qubit ``RZ(phi)``. The CNOTs need no control: they cancel on
-    the ``|0>_c`` branch. Verified exactly (to 0.0) against ``qp.ctrl(qp.IsingZZ(...))`` for one
-    and two control wires.
-    """
-    a, b = base.wires
-    qp.CNOT(wires=[a, b])
-    qp.ctrl(
-        qp.RZ(base.data[0], wires=b),
-        control=control_wires,
-        work_wires=work_wires,
-        work_wire_type=work_wire_type,
-    )
-    qp.CNOT(wires=[a, b])
-
-
-controlled_ising_zz = flip_zero_control(_controlled_ising_zz)
-
-add_decomps(IsingZZ, _isingzz_to_cnot_rz_cnot, _isingzz_to_ppr)
-add_decomps("Adjoint(IsingZZ)", adjoint_rotation2)
-add_decomps("Pow(IsingZZ)", pow_rotation2)
-add_decomps("C(IsingZZ)", controlled_ising_zz)
 
 
 class IsingXY(Operator2):
@@ -1712,7 +1289,7 @@ class IsingXY(Operator2):
 
         .. decomposition-table:: qp.IsingXY
 
-            .. decomposition-rule:: _isingxy_to_h_cy
+            .. decomposition-rule:: to_h_cy
                 :image: /_static/decomposition_thumbnails/isingxy_h_cy.svg
 
                 :class:`~.Hadamard` | :math:`2`
@@ -1720,14 +1297,14 @@ class IsingXY(Operator2):
                 :class:`~.RY` | :math:`1`
                 :class:`~.RX` | :math:`1`
 
-            .. decomposition-rule:: adjoint_rotation
+            .. decomposition-rule:: negate_angle
                 :image: /_static/decomposition_thumbnails/isingxy_adjoint.svg
                 :region: adjoint
                 :where: ``phi`` changes sign
 
                 :class:`~.IsingXY` | :math:`1`
 
-            .. decomposition-rule:: pow_rotation
+            .. decomposition-rule:: scale_angle
                 :image: /_static/decomposition_thumbnails/isingxy_pow.svg
                 :region: pow
                 :where: ``phi`` is multiplied by the power :math:`z`
@@ -1758,7 +1335,7 @@ class IsingXY(Operator2):
         super().__init__(phi, wires=wires)
 
     @staticmethod
-    # pylint: disable-next=unused-argument
+    # pylint: disable-next=arguments-differ,unused-argument
     def compute_matrix(phi: TensorLike, wires: WiresLike | None = None) -> TensorLike:
         r"""Representation of the operator as a canonical matrix in the computational basis (static method).
 
@@ -1806,7 +1383,7 @@ class IsingXY(Operator2):
         return diags * np.eye(4) + math.tensordot(js, off_diag, axes=0)
 
     @staticmethod
-    # pylint: disable-next=unused-argument
+    # pylint: disable-next=arguments-differ,unused-argument
     def compute_eigvals(phi: TensorLike, wires: WiresLike | None = None) -> TensorLike:
         r"""Eigenvalues of the operator in the computational basis (static method).
 
@@ -1854,43 +1431,6 @@ class IsingXY(Operator2):
         return IsingXY(phi, wires=self.wires)
 
 
-# pylint: disable-next=unused-argument
-def _isingxy_to_h_cy_resources(phi: TensorLike, wires: WiresLike | None = None):
-    # ``Prod2`` takes its operands in matrix order, i.e. reversed relative to the order in which
-    # the decomposition below applies them.
-    basis = Prod2((qp.CY(wires=Wire[2]), Hadamard(wires=Wire[1])))
-    unbasis = Prod2((Hadamard(wires=Wire[1]), qp.CY(wires=Wire[2])))
-    return {
-        _change_op_basis_abstract(
-            basis,
-            Prod2((RX(Float, wires=Wire[1]), RY(Float, wires=Wire[1]))),
-            unbasis,
-        ): 1
-    }
-
-
-@register_resources(_isingxy_to_h_cy_resources)
-def _isingxy_to_h_cy(phi: TensorLike, wires: WiresLike, **__):
-    def _to_basis():
-        Hadamard(wires=[wires[0]])
-        qp.CY(wires=wires)
-
-    def _rotations():
-        RY(phi / 2, wires=[wires[0]])
-        RX(-phi / 2, wires=[wires[1]])
-
-    def _from_basis():
-        qp.CY(wires=wires)
-        Hadamard(wires=[wires[0]])
-
-    qp.change_op_basis(_to_basis, _rotations, _from_basis)
-
-
-add_decomps(IsingXY, _isingxy_to_h_cy)
-add_decomps("Adjoint(IsingXY)", adjoint_rotation2)
-add_decomps("Pow(IsingXY)", pow_rotation2)
-
-
 class PSWAP(Operation):
     r"""Phase SWAP gate
 
@@ -1936,6 +1476,7 @@ class PSWAP(Operation):
         return {}
 
     @staticmethod
+    # pylint: disable-next=arguments-differ
     def compute_decomposition(phi: TensorLike, wires: WiresLike) -> list[Operator]:
         r"""Representation of the operator as a product of other operators (static method). :
 
@@ -2050,40 +1591,7 @@ class PSWAP(Operation):
         return PSWAP(phi, wires=self.wires)
 
 
-def _pswap_to_swap_cnot_phaseshift_cnot_resources():
-    return {qp.SWAP: 1, qp.CNOT: 2, PhaseShift: 1}
-
-
-@register_resources(_pswap_to_swap_cnot_phaseshift_cnot_resources)
-def _pswap_to_swap_cnot_phaseshift_cnot(phi: TensorLike, wires: WiresLike, **__):
-    qp.SWAP(wires=wires)
-    qp.CNOT(wires=wires)
-    PhaseShift(phi, wires=[wires[1]])
-    qp.CNOT(wires=wires)
-
-
-def _pswap_to_ppr_resources():
-    return {
-        qp.PPR_4(-1, pauli_word="XX", wires=Wire[2]): 1,
-        qp.PPR_4(-1, pauli_word="YY", wires=Wire[2]): 1,
-        PauliRot(Float, pauli_word="ZZ", wires=Wire[2]): 1,
-        qp.GlobalPhase: 1,
-    }
-
-
-@register_resources(_pswap_to_ppr_resources)
-def _pswap_to_ppr(phi: TensorLike, wires: WiresLike, **__):
-    qp.PPR_4(-1, pauli_word="YY", wires=wires)
-    qp.PPR_4(-1, pauli_word="XX", wires=wires)
-    PauliRot(phi - np.pi / 2, pauli_word="ZZ", wires=wires)
-    qp.GlobalPhase(np.pi / 4 - phi / 2)
-
-
-add_decomps(PSWAP, _pswap_to_swap_cnot_phaseshift_cnot, _pswap_to_ppr)
-add_decomps("Adjoint(PSWAP)", adjoint_rotation)
-
-
-class CPhaseShift00(Operation):
+class CPhaseShift00(Operator2):
     r"""
     A qubit controlled phase shift.
 
@@ -2114,6 +1622,10 @@ class CPhaseShift00(Operation):
         wires (Sequence[int]): the wire the operation acts on
     """
 
+    dynamic_argnames = ("phi",)
+    wire_argnames = ("wires",)
+    arg_specs = {"phi": Float, "wires": Wire[2]}
+
     num_wires = 2
     num_params = 1
     """int: Number of trainable parameters that the operator depends on."""
@@ -2121,20 +1633,11 @@ class CPhaseShift00(Operation):
     ndim_params = (0,)
     """tuple[int]: Number of dimensions per trainable parameter that the operator depends on."""
 
-    grad_method = "A"
-    parameter_frequencies = [(1,)]
-
     def generator(self) -> "qp.Projector":
         return qp.Projector(np.array([0, 0]), wires=self.wires)
 
-    resource_keys = set()
-
     def __init__(self, phi: TensorLike, wires: WiresLike):
         super().__init__(phi, wires=wires)
-
-    @property
-    def resource_params(self) -> dict:
-        return {}
 
     def label(
         self,
@@ -2145,7 +1648,8 @@ class CPhaseShift00(Operation):
         return super().label(decimals=decimals, base_label="Rϕ(00)", cache=cache)
 
     @staticmethod
-    def compute_matrix(phi: TensorLike) -> TensorLike:  # pylint: disable=arguments-differ
+    # pylint: disable-next=arguments-differ,unused-argument
+    def compute_matrix(phi: TensorLike, wires: WiresLike | None = None) -> TensorLike:
         r"""Representation of the operator as a canonical matrix in the computational basis (static method).
 
         The canonical matrix is the textbook matrix representation that does not consider wires.
@@ -2155,12 +1659,15 @@ class CPhaseShift00(Operation):
 
         Args:
             phi (TensorLike): phase shift
+            wires (Sequence[int] or None): Wires the operation acts on.
+                Ignored for the canonical matrix.
 
         Returns:
             TensorLike: canonical matrix
 
         **Example**
 
+        >>> import torch
         >>> qp.CPhaseShift00.compute_matrix(torch.tensor(0.5))
         tensor([[0.8776+0.4794j, 0.0000+0.0000j, 0.0000+0.0000j, 0.0000+0.0000j],
                 [0.0000+0.0000j, 1.0000+0.0000j, 0.0000+0.0000j, 0.0000+0.0000j],
@@ -2184,7 +1691,8 @@ class CPhaseShift00(Operation):
         return math.diag([exp_part, 1, 1, 1])
 
     @staticmethod
-    def compute_eigvals(phi: TensorLike) -> TensorLike:  # pylint: disable=arguments-differ
+    # pylint: disable-next=arguments-differ,unused-argument
+    def compute_eigvals(phi: TensorLike, wires: WiresLike | None = None) -> TensorLike:
         r"""Eigenvalues of the operator in the computational basis (static method).
 
         If :attr:`diagonalizing_gates` are specified and implement a unitary :math:`U^{\dagger}`,
@@ -2201,12 +1709,15 @@ class CPhaseShift00(Operation):
 
         Args:
             phi (TensorLike): phase shift
+            wires (Sequence[int] or None): Wires the operation acts on.
+                Ignored for the eigenvalues.
 
         Returns:
             TensorLike: eigenvalues
 
         **Example**
 
+        >>> import torch
         >>> qp.CPhaseShift00.compute_eigvals(torch.tensor(0.5))
         tensor([0.8776+0.4794j, 1.0000+0.0000j, 1.0000+0.0000j, 1.0000+0.0000j])
         """
@@ -2214,55 +1725,11 @@ class CPhaseShift00(Operation):
         ones = math.ones_like(exp_part)
         return stack_last([exp_part, ones, ones, ones])
 
-    @staticmethod
-    def compute_decomposition(phi: TensorLike, wires: WiresLike) -> list[Operator]:
-        r"""Representation of the operator as a product of other operators (static method). :
-
-        .. math:: O = O_1 O_2 \dots O_n.
-
-
-
-        .. seealso:: :meth:`~.CPhaseShift00.decomposition`.
-
-        Args:
-            phi (float): rotation angle :math:`\phi`
-            wires (Iterable, Wires): wires that the operator acts on
-
-        Returns:
-            list[Operator]: decomposition into lower level operations
-
-        **Example:**
-
-        >>> qp.CPhaseShift00.compute_decomposition(1.234, wires=(0,1))
-        [X(0),
-        X(1),
-        PhaseShift(0.617, wires=[0]),
-        PhaseShift(0.617, wires=[1]),
-        CNOT(wires=[0, 1]),
-        PhaseShift(-0.617, wires=[1]),
-        CNOT(wires=[0, 1]),
-        X(1),
-        X(0)]
-
-        """
-        decomp_ops = [
-            PauliX(wires[0]),
-            PauliX(wires[1]),
-            PhaseShift(phi / 2, wires=[wires[0]]),
-            PhaseShift(phi / 2, wires=[wires[1]]),
-            qp.CNOT(wires=wires),
-            PhaseShift(-phi / 2, wires=[wires[1]]),
-            qp.CNOT(wires=wires),
-            PauliX(wires[1]),
-            PauliX(wires[0]),
-        ]
-        return decomp_ops
-
     def adjoint(self) -> "CPhaseShift00":
-        return CPhaseShift00(-self.data[0], wires=self.wires)
+        return CPhaseShift00(-self.phi, wires=self.wires)
 
-    def pow(self, z: int | float) -> "CPhaseShift00":
-        return [CPhaseShift00(self.data[0] * z, wires=self.wires)]
+    def pow(self, z: int | float) -> list["CPhaseShift00"]:
+        return [CPhaseShift00(self.phi * z, wires=self.wires)]
 
     @property
     def control_values(self) -> str:
@@ -2271,32 +1738,11 @@ class CPhaseShift00(Operation):
 
     @property
     def control_wires(self) -> Wires:
+        """Wires: The control wire of the operation."""
         return self.wires[0:1]
 
 
-def _cphaseshift00_resources():
-    return {PauliX: 4, PhaseShift: 3, qp.CNOT: 2}
-
-
-@register_resources(_cphaseshift00_resources)
-def _cphaseshift00(phi: TensorLike, wires: WiresLike, **__):
-    PauliX(wires[0])
-    PauliX(wires[1])
-    PhaseShift(phi / 2, wires=[wires[0]])
-    PhaseShift(phi / 2, wires=[wires[1]])
-    qp.CNOT(wires=wires)
-    PhaseShift(-phi / 2, wires=[wires[1]])
-    qp.CNOT(wires=wires)
-    PauliX(wires[1])
-    PauliX(wires[0])
-
-
-add_decomps(CPhaseShift00, _cphaseshift00)
-add_decomps("Adjoint(CPhaseShift00)", adjoint_rotation)
-add_decomps("Pow(CPhaseShift00)", pow_rotation)
-
-
-class CPhaseShift01(Operation):
+class CPhaseShift01(Operator2):
     r"""
     A qubit controlled phase shift.
 
@@ -2327,6 +1773,10 @@ class CPhaseShift01(Operation):
         wires (Sequence[int]): the wire the operation acts on
     """
 
+    dynamic_argnames = ("phi",)
+    wire_argnames = ("wires",)
+    arg_specs = {"phi": Float, "wires": Wire[2]}
+
     num_wires = 2
     num_params = 1
     """int: Number of trainable parameters that the operator depends on."""
@@ -2334,20 +1784,11 @@ class CPhaseShift01(Operation):
     ndim_params = (0,)
     """tuple[int]: Number of dimensions per trainable parameter that the operator depends on."""
 
-    grad_method = "A"
-    parameter_frequencies = [(1,)]
-
     def generator(self) -> "qp.Projector":
         return qp.Projector(np.array([0, 1]), wires=self.wires)
 
-    resource_keys = set()
-
     def __init__(self, phi: TensorLike, wires: WiresLike):
         super().__init__(phi, wires=wires)
-
-    @property
-    def resource_params(self) -> dict:
-        return {}
 
     def label(
         self,
@@ -2358,7 +1799,8 @@ class CPhaseShift01(Operation):
         return super().label(decimals=decimals, base_label="Rϕ(01)", cache=cache)
 
     @staticmethod
-    def compute_matrix(phi: TensorLike) -> TensorLike:  # pylint: disable=arguments-differ
+    # pylint: disable-next=arguments-differ,unused-argument
+    def compute_matrix(phi: TensorLike, wires: WiresLike | None = None) -> TensorLike:
         r"""Representation of the operator as a canonical matrix in the computational basis (static method).
 
         The canonical matrix is the textbook matrix representation that does not consider wires.
@@ -2368,12 +1810,15 @@ class CPhaseShift01(Operation):
 
         Args:
             phi (TensorLike): phase shift
+            wires (Sequence[int] or None): Wires the operation acts on.
+                Ignored for the canonical matrix.
 
         Returns:
             TensorLike: canonical matrix
 
         **Example**
 
+        >>> import torch
         >>> qp.CPhaseShift01.compute_matrix(torch.tensor(0.5))
         tensor([[1.0000+0.0000j, 0.0000+0.0000j, 0.0000+0.0000j, 0.0000+0.0000j],
                 [0.0000+0.0000j, 0.8776+0.4794j, 0.0000+0.0000j, 0.0000+0.0000j],
@@ -2397,7 +1842,8 @@ class CPhaseShift01(Operation):
         return math.diag([1, exp_part, 1, 1])
 
     @staticmethod
-    def compute_eigvals(phi: TensorLike) -> TensorLike:  # pylint: disable=arguments-differ
+    # pylint: disable-next=arguments-differ,unused-argument
+    def compute_eigvals(phi: TensorLike, wires: WiresLike | None = None) -> TensorLike:
         r"""Eigenvalues of the operator in the computational basis (static method).
 
         If :attr:`diagonalizing_gates` are specified and implement a unitary :math:`U^{\dagger}`,
@@ -2414,12 +1860,15 @@ class CPhaseShift01(Operation):
 
         Args:
             phi (TensorLike): phase shift
+            wires (Sequence[int] or None): Wires the operation acts on.
+                Ignored for the eigenvalues.
 
         Returns:
             TensorLike: eigenvalues
 
         **Example**
 
+        >>> import torch
         >>> qp.CPhaseShift01.compute_eigvals(torch.tensor(0.5))
         tensor([1.0000+0.0000j, 0.8776+0.4794j, 1.0000+0.0000j, 1.0000+0.0000j])
         """
@@ -2427,48 +1876,11 @@ class CPhaseShift01(Operation):
         ones = math.ones_like(exp_part)
         return stack_last([ones, exp_part, ones, ones])
 
-    @staticmethod
-    def compute_decomposition(phi: TensorLike, wires: WiresLike) -> list[Operator]:
-        r"""Representation of the operator as a product of other operators (static method). :
-
-        .. math:: O = O_1 O_2 \dots O_n.
-        .. seealso:: :meth:`~.CPhaseShift01.decomposition`.
-
-        Args:
-            phi (Tensorlike): rotation angle :math:`\phi`
-            wires (Iterable, Wires): wires that the operator acts on
-
-        Returns:
-            list[Operator]: decomposition into lower level operations
-
-        **Example:**
-
-        >>> qp.CPhaseShift01.compute_decomposition(1.234, wires=(0,1))
-        [X(0),
-        PhaseShift(0.617, wires=[0]),
-        PhaseShift(0.617, wires=[1]),
-        CNOT(wires=[0, 1]),
-        PhaseShift(-0.617, wires=[1]),
-        CNOT(wires=[0, 1]),
-        X(0)]
-
-        """
-        decomp_ops = [
-            PauliX(wires[0]),
-            PhaseShift(phi / 2, wires=[wires[0]]),
-            PhaseShift(phi / 2, wires=[wires[1]]),
-            qp.CNOT(wires=wires),
-            PhaseShift(-phi / 2, wires=[wires[1]]),
-            qp.CNOT(wires=wires),
-            PauliX(wires[0]),
-        ]
-        return decomp_ops
-
     def adjoint(self) -> "CPhaseShift01":
-        return CPhaseShift01(-self.data[0], wires=self.wires)
+        return CPhaseShift01(-self.phi, wires=self.wires)
 
-    def pow(self, z: int | float) -> "CPhaseShift01":
-        return [CPhaseShift01(self.data[0] * z, wires=self.wires)]
+    def pow(self, z: int | float) -> list["CPhaseShift01"]:
+        return [CPhaseShift01(self.phi * z, wires=self.wires)]
 
     @property
     def control_values(self) -> str:
@@ -2477,30 +1889,11 @@ class CPhaseShift01(Operation):
 
     @property
     def control_wires(self) -> Wires:
+        """Wires: The control wire of the operation."""
         return self.wires[0:1]
 
 
-def _cphaseshift01_resources():
-    return {PauliX: 2, PhaseShift: 3, qp.CNOT: 2}
-
-
-@register_resources(_cphaseshift01_resources)
-def _cphaseshift01(phi: TensorLike, wires: WiresLike, **__):
-    PauliX(wires[0])
-    PhaseShift(phi / 2, wires=[wires[0]])
-    PhaseShift(phi / 2, wires=[wires[1]])
-    qp.CNOT(wires=wires)
-    PhaseShift(-phi / 2, wires=[wires[1]])
-    qp.CNOT(wires=wires)
-    PauliX(wires[0])
-
-
-add_decomps(CPhaseShift01, _cphaseshift01)
-add_decomps("Adjoint(CPhaseShift01)", adjoint_rotation)
-add_decomps("Pow(CPhaseShift01)", pow_rotation)
-
-
-class CPhaseShift10(Operation):
+class CPhaseShift10(Operator2):
     r"""
     A qubit controlled phase shift.
 
@@ -2527,8 +1920,12 @@ class CPhaseShift10(Operation):
 
     Args:
         phi (float): rotation angle :math:`\phi`
-        wires (Any, Wires): the wire the operation acts on
+        wires (int, Wires): the wire the operation acts on
     """
+
+    dynamic_argnames = ("phi",)
+    wire_argnames = ("wires",)
+    arg_specs = {"phi": Float, "wires": Wire[2]}
 
     num_wires = 2
     num_params = 1
@@ -2537,20 +1934,11 @@ class CPhaseShift10(Operation):
     ndim_params = (0,)
     """tuple[int]: Number of dimensions per trainable parameter that the operator depends on."""
 
-    grad_method = "A"
-    parameter_frequencies = [(1,)]
-
     def generator(self) -> "qp.Projector":
         return qp.Projector(np.array([1, 0]), wires=self.wires)
 
-    resource_keys = set()
-
     def __init__(self, phi: TensorLike, wires: WiresLike):
         super().__init__(phi, wires=wires)
-
-    @property
-    def resource_params(self) -> dict:
-        return {}
 
     def label(
         self,
@@ -2561,7 +1949,8 @@ class CPhaseShift10(Operation):
         return super().label(decimals=decimals, base_label="Rϕ(10)", cache=cache)
 
     @staticmethod
-    def compute_matrix(phi: TensorLike) -> TensorLike:  # pylint: disable=arguments-differ
+    # pylint: disable-next=arguments-differ,unused-argument
+    def compute_matrix(phi: TensorLike, wires: WiresLike | None = None) -> TensorLike:
         r"""Representation of the operator as a canonical matrix in the computational basis (static method).
 
         The canonical matrix is the textbook matrix representation that does not consider wires.
@@ -2571,12 +1960,15 @@ class CPhaseShift10(Operation):
 
         Args:
             phi (TensorLike): phase shift
+            wires (Sequence[int] or None): Wires the operation acts on.
+                Ignored for the canonical matrix.
 
         Returns:
             TensorLike: canonical matrix
 
         **Example**
 
+        >>> import torch
         >>> qp.CPhaseShift10.compute_matrix(torch.tensor(0.5))
         tensor([[1.0000+0.0000j, 0.0000+0.0000j, 0.0000+0.0000j, 0.0000+0.0000j],
                 [0.0000+0.0000j, 1.0000+0.0000j, 0.0000+0.0000j, 0.0000+0.0000j],
@@ -2600,7 +1992,8 @@ class CPhaseShift10(Operation):
         return math.diag([1, 1, exp_part, 1])
 
     @staticmethod
-    def compute_eigvals(phi: TensorLike) -> TensorLike:  # pylint: disable=arguments-differ
+    # pylint: disable-next=arguments-differ,unused-argument
+    def compute_eigvals(phi: TensorLike, wires: WiresLike | None = None) -> TensorLike:
         r"""Eigenvalues of the operator in the computational basis (static method).
 
         If :attr:`diagonalizing_gates` are specified and implement a unitary :math:`U^{\dagger}`,
@@ -2617,12 +2010,15 @@ class CPhaseShift10(Operation):
 
         Args:
             phi (TensorLike): phase shift
+            wires (Sequence[int] or None): Wires the operation acts on.
+                Ignored for the eigenvalues.
 
         Returns:
             TensorLike: eigenvalues
 
         **Example**
 
+        >>> import torch
         >>> qp.CPhaseShift10.compute_eigvals(torch.tensor(0.5))
         tensor([1.0000+0.0000j, 1.0000+0.0000j, 0.8776+0.4794j, 1.0000+0.0000j])
         """
@@ -2630,69 +2026,13 @@ class CPhaseShift10(Operation):
         ones = math.ones_like(exp_part)
         return stack_last([ones, ones, exp_part, ones])
 
-    @staticmethod
-    def compute_decomposition(phi: TensorLike, wires: WiresLike) -> list[Operator]:
-        r"""Representation of the operator as a product of other operators (static method). :
-
-        .. math:: O = O_1 O_2 \dots O_n.
-        .. seealso:: :meth:`~.CPhaseShift10.decomposition`.
-
-        Args:
-            phi (TensorLike): rotation angle :math:`\phi`
-            wires (Iterable, Wires): wires that the operator acts on
-
-        Returns:
-            list[Operator]: decomposition into lower level operations
-
-        **Example:**
-
-        >>> qp.CPhaseShift10.compute_decomposition(1.234, wires=(0,1))
-        [X(1),
-        PhaseShift(0.617, wires=[0]),
-        PhaseShift(0.617, wires=[1]),
-        CNOT(wires=[0, 1]),
-        PhaseShift(-0.617, wires=[1]),
-        CNOT(wires=[0, 1]),
-        X(1)]
-
-        """
-        decomp_ops = [
-            PauliX(wires[1]),
-            PhaseShift(phi / 2, wires=[wires[0]]),
-            PhaseShift(phi / 2, wires=[wires[1]]),
-            qp.CNOT(wires=wires),
-            PhaseShift(-phi / 2, wires=[wires[1]]),
-            qp.CNOT(wires=wires),
-            PauliX(wires[1]),
-        ]
-        return decomp_ops
-
     def adjoint(self) -> "CPhaseShift10":
-        return CPhaseShift10(-self.data[0], wires=self.wires)
+        return CPhaseShift10(-self.phi, wires=self.wires)
 
-    def pow(self, z: int | float):
-        return [CPhaseShift10(self.data[0] * z, wires=self.wires)]
+    def pow(self, z: int | float) -> list["CPhaseShift10"]:
+        return [CPhaseShift10(self.phi * z, wires=self.wires)]
 
     @property
     def control_wires(self) -> Wires:
+        """Wires: The control wire of the operation."""
         return self.wires[0:1]
-
-
-def _cphaseshift10_resources():
-    return {PauliX: 2, PhaseShift: 3, qp.CNOT: 2}
-
-
-@register_resources(_cphaseshift10_resources)
-def _cphaseshift10(phi: TensorLike, wires: WiresLike, **__):
-    PauliX(wires[1])
-    PhaseShift(phi / 2, wires=[wires[0]])
-    PhaseShift(phi / 2, wires=[wires[1]])
-    qp.CNOT(wires=wires)
-    PhaseShift(-phi / 2, wires=[wires[1]])
-    qp.CNOT(wires=wires)
-    PauliX(wires[1])
-
-
-add_decomps(CPhaseShift10, _cphaseshift10)
-add_decomps("Adjoint(CPhaseShift10)", adjoint_rotation)
-add_decomps("Pow(CPhaseShift10)", pow_rotation)

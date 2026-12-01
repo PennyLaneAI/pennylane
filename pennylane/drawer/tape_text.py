@@ -37,9 +37,8 @@ class _CurrentTotals:
     bit_totals: list[str]
 
 
-# pylint: disable=too-many-instance-attributes
 @dataclass
-class _Config:
+class _Config:  # pylint: disable=too-many-instance-attributes
     """Dataclass containing attributes needed for updating the strings to be drawn for each layer"""
 
     wire_map: dict
@@ -240,8 +239,7 @@ def _finalize_layers(totals: _CurrentTotals, config: _Config) -> _CurrentTotals:
     return totals
 
 
-# pylint: disable=too-many-arguments
-def tape_text(
+def tape_text(  # pylint: disable=too-many-arguments
     tape,
     wire_order=None,
     *,
@@ -252,13 +250,13 @@ def tape_text(
     show_wire_labels=True,
     cache=None,
 ):
-    """Text based diagram for a Quantum Tape.
+    """Draw a text diagram of a quantum circuit.
 
     Args:
-        tape (QuantumTape): the operations and measurements to draw
+        tape (QuantumScript): the operations and measurements to draw
 
     Keyword Args:
-        wire_order (Sequence[Any]): the order (from top to bottom) to print the wires of the circuit
+        wire_order (Sequence[int]): the order (from top to bottom) to print the wires of the circuit
         show_all_wires (bool): If True, all wires, including empty wires, are printed.
         decimals (int): How many decimal points to include when formatting operation parameters.
             Default ``None`` will omit parameters from operation labels.
@@ -266,8 +264,7 @@ def tape_text(
             begin anew beneath the previous lines.
         show_matrices=True (bool): show matrix valued parameters below all circuit diagrams
         show_wire_labels (bool): Whether or not to show the wire labels.
-        cache (dict): Used to store information between recursive calls. Necessary keys are ``'tape_offset'``
-            and ``'matrices'``.
+        cache (dict): matrix parameters stored under ``'matrices'`` and shared between drawings
 
     Returns:
         str : String based graphic of the circuit.
@@ -281,20 +278,16 @@ def tape_text(
             qp.RX(1.234, wires=0),
             qp.RY(1.234, wires=1),
             qp.RZ(1.234, wires=2),
-            qp.Toffoli(wires=(0, 1, "aux"))
+            qp.Toffoli(wires=(0, 1, 3)),
         ]
-        measurements = [
-            qp.expval(qp.Z("aux")),
-            qp.var(qp.Z(0) @ qp.Z(1)),
-            qp.probs(wires=(0, 1, 2, "aux"))
-        ]
-        tape = qp.tape.QuantumTape(ops, measurements)
+        measurements = [qp.expval(qp.Z(3)), qp.var(qp.Z(0) @ qp.Z(1)), qp.probs(wires=(0, 1, 2, 3))]
+        tape = qp.core.QuantumScript(ops, measurements)
 
     >>> print(qp.drawer.tape_text(tape))
-      0: ─╭QFT──RX─╭●─┤ ╭Var[Z@Z] ╭Probs
-      1: ─├QFT──RY─├●─┤ ╰Var[Z@Z] ├Probs
-      2: ─╰QFT──RZ─│──┤           ├Probs
-    aux: ──────────╰X─┤  <Z>      ╰Probs
+    0: ─╭QFT──RX─╭●─┤ ╭Var[Z@Z] ╭Probs
+    1: ─├QFT──RY─├●─┤ ╰Var[Z@Z] ├Probs
+    2: ─╰QFT──RZ─│──┤           ├Probs
+    3: ──────────╰X─┤  <Z>      ╰Probs
 
     .. details::
         :title: Usage Details
@@ -303,10 +296,10 @@ def tape_text(
     are displayed to the specified precision. Matrix-valued parameters are never displayed.
 
     >>> print(qp.drawer.tape_text(tape, decimals=2))
-      0: ─╭QFT──RX(1.23)─╭●─┤ ╭Var[Z@Z] ╭Probs
-      1: ─├QFT──RY(1.23)─├●─┤ ╰Var[Z@Z] ├Probs
-      2: ─╰QFT──RZ(1.23)─│──┤           ├Probs
-    aux: ────────────────╰X─┤  <Z>      ╰Probs
+    0: ─╭QFT──RX(1.23)─╭●─┤ ╭Var[Z@Z] ╭Probs
+    1: ─├QFT──RY(1.23)─├●─┤ ╰Var[Z@Z] ├Probs
+    2: ─╰QFT──RZ(1.23)─│──┤           ├Probs
+    3: ────────────────╰X─┤  <Z>      ╰Probs
 
 
     The ``max_length`` keyword wraps long circuits:
@@ -318,42 +311,44 @@ def tape_text(
         params = rng.random(shape)
         op = qp.StronglyEntanglingLayers(params, wires=range(5))
         tape2 = qp.tape.QuantumScript(op.decomposition())
-        print(qp.drawer.tape_text(tape2, max_length=60))
 
-
-    .. code-block:: none
-
-        0: ──Rot─╭●──────────╭X──Rot─╭●───────╭X──Rot──────╭●────╭X
-        1: ──Rot─╰X─╭●───────│───Rot─│──╭●────│──╭X────Rot─│──╭●─│─
-        2: ──Rot────╰X─╭●────│───Rot─╰X─│──╭●─│──│─────Rot─│──│──╰●
-        3: ──Rot───────╰X─╭●─│───Rot────╰X─│──╰●─│─────Rot─╰X─│────
-        4: ──Rot──────────╰X─╰●──Rot───────╰X────╰●────Rot────╰X───
-
-        ───Rot───────────╭●─╭X──Rot──────╭●──────────────╭X─┤
-        ──╭X────Rot──────│──╰●─╭X────Rot─╰X───╭●─────────│──┤
-        ──│────╭X────Rot─│─────╰●───╭X────Rot─╰X───╭●────│──┤
-        ──╰●───│─────Rot─│──────────╰●───╭X────Rot─╰X─╭●─│──┤
-        ───────╰●────Rot─╰X──────────────╰●────Rot────╰X─╰●─┤
-
+    >>> print(qp.drawer.tape_text(tape2, max_length=60))
+    0: ──Rot─╭●──────────╭X──Rot─╭●───────╭X──Rot──────╭●─── ···
+    1: ──Rot─╰X─╭●───────│───Rot─│──╭●────│──╭X────Rot─│──╭● ···
+    2: ──Rot────╰X─╭●────│───Rot─╰X─│──╭●─│──│─────Rot─│──│─ ···
+    3: ──Rot───────╰X─╭●─│───Rot────╰X─│──╰●─│─────Rot─╰X─│─ ···
+    4: ──Rot──────────╰X─╰●──Rot───────╰X────╰●────Rot────╰X ···
+    <BLANKLINE>
+    0: ··· ─╭X──Rot───────────╭●─╭X──Rot──────╭●────────── ···
+    1: ··· ─│──╭X────Rot──────│──╰●─╭X────Rot─╰X───╭●───── ···
+    2: ··· ─╰●─│────╭X────Rot─│─────╰●───╭X────Rot─╰X───╭● ···
+    3: ··· ────╰●───│─────Rot─│──────────╰●───╭X────Rot─╰X ···
+    4: ··· ─────────╰●────Rot─╰X──────────────╰●────Rot─── ···
+    <BLANKLINE>
+    0: ··· ────╭X─┤
+    1: ··· ────│──┤
+    2: ··· ────│──┤
+    3: ··· ─╭●─│──┤
+    4: ··· ─╰X─╰●─┤
 
     The ``wire_order`` keyword specifies the order of the wires from
     top to bottom:
 
-    >>> print(qp.drawer.tape_text(tape, wire_order=["aux", 2, 1, 0]))
-    aux: ──────────╭X─┤  <Z>      ╭Probs
-      2: ─╭QFT──RZ─│──┤           ├Probs
-      1: ─├QFT──RY─├●─┤ ╭Var[Z@Z] ├Probs
-      0: ─╰QFT──RX─╰●─┤ ╰Var[Z@Z] ╰Probs
+    >>> print(qp.drawer.tape_text(tape, wire_order=[3, 2, 1, 0]))
+    3: ──────────╭X─┤  <Z>      ╭Probs
+    2: ─╭QFT──RZ─│──┤           ├Probs
+    1: ─├QFT──RY─├●─┤ ╭Var[Z@Z] ├Probs
+    0: ─╰QFT──RX─╰●─┤ ╰Var[Z@Z] ╰Probs
 
     If the wire order contains empty wires, they are only shown if the ``show_all_wires=True``.
 
-    >>> print(qp.drawer.tape_text(tape, wire_order=["a", "b", "aux", 0, 1, 2], show_all_wires=True))
-      a: ─────────────┤
-      b: ─────────────┤
-    aux: ──────────╭X─┤  <Z>      ╭Probs
-      0: ─╭QFT──RX─├●─┤ ╭Var[Z@Z] ├Probs
-      1: ─├QFT──RY─╰●─┤ ╰Var[Z@Z] ├Probs
-      2: ─╰QFT──RZ────┤           ╰Probs
+    >>> print(qp.drawer.tape_text(tape, wire_order=[4, 6, 3, 0, 1, 2], show_all_wires=True))
+    4: ─────────────┤
+    6: ─────────────┤
+    3: ──────────╭X─┤  <Z>      ╭Probs
+    0: ─╭QFT──RX─├●─┤ ╭Var[Z@Z] ├Probs
+    1: ─├QFT──RY─╰●─┤ ╰Var[Z@Z] ├Probs
+    2: ─╰QFT──RZ────┤           ╰Probs
 
     Matrix valued parameters are always denoted by ``M`` followed by an integer corresponding to
     unique matrices.  The list of unique matrices can be printed at the end of the diagram by
@@ -363,43 +358,42 @@ def tape_text(
 
         ops = [
             qp.QubitUnitary(np.eye(2), wires=0),
-            qp.QubitUnitary(np.eye(2), wires=1)
+            qp.QubitUnitary(np.eye(2), wires=1),
         ]
-        measurements = [qp.expval(qp.Hermitian(np.eye(4), wires=(0,1)))]
-        tape = qp.tape.QuantumTape(ops, measurements)
+        measurements = [qp.expval(qp.Hermitian(np.eye(4), wires=(0, 1)))]
+        tape = qp.core.QuantumScript(ops, measurements)
 
     >>> print(qp.drawer.tape_text(tape))
     0: ──U(M0)─┤ ╭<𝓗(M1)>
     1: ──U(M0)─┤ ╰<𝓗(M1)>
     M0 =
     [[1. 0.]
-    [0. 1.]]
+     [0. 1.]]
     M1 =
     [[1. 0. 0. 0.]
-    [0. 1. 0. 0.]
-    [0. 0. 1. 0.]
-    [0. 0. 0. 1.]]
+     [0. 1. 0. 0.]
+     [0. 0. 1. 0.]
+     [0. 0. 0. 1.]]
 
     An existing matrix cache can be passed via the ``cache`` keyword. Note that the dictionary
-    passed to ``cache`` will be modified during execution to contain any new matrices and the
-    tape offset.
+    passed to ``cache`` will be modified during execution to contain any new matrices.
 
-    >>> cache = {'matrices': [-np.eye(3)]}
+    >>> cache = {"matrices": [-np.eye(3)]}
     >>> print(qp.drawer.tape_text(tape, cache=cache))
     0: ──U(M1)─┤ ╭<𝓗(M2)>
     1: ──U(M1)─┤ ╰<𝓗(M2)>
     M0 =
     [[-1. -0. -0.]
-    [-0. -1. -0.]
-    [-0. -0. -1.]]
+     [-0. -1. -0.]
+     [-0. -0. -1.]]
     M1 =
     [[1. 0.]
-    [0. 1.]]
+     [0. 1.]]
     M2 =
     [[1. 0. 0. 0.]
-    [0. 1. 0. 0.]
-    [0. 0. 1. 0.]
-    [0. 0. 0. 1.]]
+     [0. 1. 0. 0.]
+     [0. 0. 1. 0.]
+     [0. 0. 0. 1.]]
     >>> cache
     {'matrices': [array([[-1., -0., -0.],
            [-0., -1., -0.],
@@ -407,38 +401,12 @@ def tape_text(
            [0., 1.]]), array([[1., 0., 0., 0.],
            [0., 1., 0., 0.],
            [0., 0., 1., 0.],
-           [0., 0., 0., 1.]])], 'tape_offset': 0}
-
-    When the provided tape has nested tapes inside, this function is called recursively.
-    To maintain numbering of tapes to arbitrary levels of nesting, the ``cache`` keyword
-    uses the ``"tape_offset"`` value to determine numbering. Note that the value is updated
-    during the call.
-
-    .. code-block:: python
-
-        with qp.tape.QuantumTape() as tape:
-            with qp.tape.QuantumTape() as tape_inner:
-                qp.X(0)
-
-        cache = {'tape_offset': 3}
-        print(qp.drawer.tape_text(tape, cache=cache))
-        print("New tape offset: ", cache['tape_offset'])
-
-
-    .. code-block:: none
-
-        0: ──Tape:3─┤
-
-        Tape:3
-        0: ──X─┤
-        New tape offset:  4
+           [0., 0., 0., 1.]])]}
 
     """
     tape = transform_deferred_measurements_tape(tape)
     cache = cache or {}
-    cache.setdefault("tape_offset", 0)
     cache.setdefault("matrices", [])
-    tape_cache = []
 
     _, wire_map = convert_wire_order(tape, wire_order=wire_order, show_all_wires=show_all_wires)
     bit_map = default_bit_map(tape)
@@ -472,7 +440,7 @@ def tape_text(
         layer_str = _initialize_layer_str(config)
 
         for op in layer:
-            layer_str = _add_obj(op, layer_str, config, tape_cache)
+            layer_str = _add_obj(op, layer_str, config)
 
         layer_str = _left_justify(layer_str, config)
         cur_max_length = max_length - len_suffix if cur_layer < len(layers) - 1 else max_length
@@ -483,25 +451,9 @@ def tape_text(
         if config.cur_layer == config.num_op_layers - 1:
             totals = _finalize_layers(totals, config)
 
-    # Recursively handle nested tapes #
     tape_totals = "\n".join(totals.finished_lines + totals.wire_totals + totals.bit_totals)
     # Rows that hold no content in the last columns are padded to the full width above
     tape_totals = "\n".join(line.rstrip() for line in tape_totals.split("\n"))
-    current_tape_offset = cache["tape_offset"]
-    cache["tape_offset"] += len(tape_cache)
-    for i, nested_tape in enumerate(tape_cache):
-        label = f"\nTape:{i+current_tape_offset}"
-        tape_str = tape_text(
-            nested_tape,
-            wire_order,
-            show_all_wires=show_all_wires,
-            decimals=decimals,
-            max_length=max_length,
-            show_matrices=False,
-            cache=cache,
-        )
-        tape_totals = "\n".join([tape_totals, label, tape_str])
-
     if show_matrices:
         mat_str = "".join(f"\nM{i} = \n{mat}" for i, mat in enumerate(cache["matrices"]))
         return tape_totals + mat_str

@@ -127,7 +127,6 @@ ALL_DQ_GATES_PLUS_MCM.name = "All DefaultQubit Gates With MCM"
 _special_operator_support = {
     "QFT": lambda op: len(op.wires) < 6,
     "GroverOperator": lambda op: len(op.wires) < 13,
-    "FromBloq": lambda op: len(op.wires) < 4 and op.has_matrix,
     "IQP": lambda op: len(op.wires) < 6,
     "Snapshot": lambda _: True,
     "Allocate": lambda _: True,
@@ -240,8 +239,8 @@ def no_counts(tape):
 
 
 @transform
-def adjoint_state_measurements(
-    tape: QuantumScript, device_vjp=False  # pylint: disable=unused-argument
+def adjoint_state_measurements(  # pylint: disable=unused-argument
+    tape: QuantumScript, device_vjp=False
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
     """Perform adjoint measurement preprocessing.
 
@@ -250,7 +249,7 @@ def adjoint_state_measurements(
     * Turns the circuit into a state measurement + classical postprocesssing for arbitrary measurements
 
     Args:
-        tape (QuantumTape): the input circuit
+        tape (QuantumScript): the input circuit
 
     """
     if all(isinstance(m, ExpectationMP) for m in tape.measurements):
@@ -344,9 +343,9 @@ class DefaultQubit(Device):
     """A PennyLane device written in Python and capable of backpropagation derivatives.
 
     Args:
-        wires (int, Iterable[Number, str]): Number of wires present on the device, or iterable that
-            contains unique labels for the wires as numbers (i.e., ``[-1, 0, 2]``) or strings
-            (``['auxiliary', 'q1', 'q2']``). Default ``None`` if not specified.
+        wires (int, Iterable[int]): Number of wires present on the device, or iterable that
+            contains unique non-negative integer wire labels (e.g., ``[0, 2, 5]``). Default ``None``
+            if not specified.
         shots (int, Sequence[int], Sequence[Union[int, Sequence[int]]]): The default number of shots
             to use in executions involving this device.
         seed (Union[str, None, int, array_like[int], SeedSequence, BitGenerator, Generator, jax.random.PRNGKey]): A
@@ -572,7 +571,7 @@ class DefaultQubit(Device):
 
         Args:
             execution_config (ExecutionConfig): The configuration of the desired derivative calculation
-            circuit (QuantumTape): An optional circuit to check derivatives support for.
+            circuit (QuantumScript): An optional circuit to check derivatives support for.
 
         Returns:
             Bool: Whether or not a derivative can be calculated provided the given information
@@ -878,7 +877,7 @@ class DefaultQubit(Device):
 
         Args:
             execution_config (ExecutionConfig): The configuration of the desired derivative calculation
-            circuit (QuantumTape): An optional circuit to check derivatives support for.
+            circuit (QuantumScript): An optional circuit to check derivatives support for.
 
         Returns:
             bool: Whether or not a derivative can be calculated provided the given information
@@ -952,7 +951,7 @@ class DefaultQubit(Device):
 
         Args:
             execution_config (ExecutionConfig): A description of the hyperparameters for the desired computation.
-            circuit (None, QuantumTape): A specific circuit to check differentiation for.
+            circuit (None, QuantumScript): A specific circuit to check differentiation for.
 
         Returns:
             bool: Whether or not a derivative can be calculated provided the given information
@@ -970,7 +969,7 @@ class DefaultQubit(Device):
         adjoint differentiation method to compute the VJP.
 
         Args:
-            circuits (Union[QuantumTape, Sequence[QuantumTape]]): the circuit or batch of circuits
+            circuits (Union[QuantumScript, Sequence[QuantumScript]]): the circuit or batch of circuits
             cotangents (Tuple[Number, Tuple[Number]]): Gradient-output vector. Must have shape matching the output shape of the
                 corresponding circuit. If the circuit has a single output, `cotangents` may be a single number, not an iterable
                 of numbers.

@@ -168,11 +168,10 @@ def _collect_recipes(tape, argnum, method_map, diagonal_shifts, off_diagonal_shi
     return diag_recipes, partial_offdiag_recipes
 
 
-# pylint: disable = too-many-positional-arguments
+# pylint: disable-next=too-many-arguments
 def _generate_offdiag_tapes(tape, idx, first_order_recipes, add_unshifted, tapes, coeffs):
     r"""Combine two univariate first order recipes and create
     multi-shifted tapes to compute the off-diagonal entry of the Hessian."""
-    # pylint: disable=too-many-arguments
 
     recipe_i = first_order_recipes[idx[0]]
     recipe_j = first_order_recipes[idx[1]]
@@ -202,11 +201,10 @@ def _generate_offdiag_tapes(tape, idx, first_order_recipes, add_unshifted, tapes
     return add_unshifted, unshifted_coeff
 
 
-# pylint: disable = too-many-positional-arguments
+# pylint: disable-next=too-many-arguments
 def _generate_diag_tapes(tape, idx, diag_recipes, add_unshifted, tapes, coeffs):
     """Create the required parameter-shifted tapes for a single diagonal entry of
     the Hessian using precomputed second-order shift rules."""
-    # pylint: disable=too-many-arguments
     # Obtain the recipe for the diagonal.
     c, m, s = diag_recipes[idx].T
     if s[0] == 0 and m[0] == 1.0:
@@ -265,14 +263,14 @@ def _all_zero_hessian(tape):
     return [], lambda _: tuple(zeros_list)
 
 
-# pylint: disable = too-many-positional-arguments
+# pylint: disable-next=too-many-arguments
 def expval_hessian_param_shift(tape, argnum, method_map, diagonal_shifts, off_diagonal_shifts, f0):
     r"""Generate the Hessian tapes that are used in the computation of the second derivative of a
     quantum tape, using analytical parameter-shift rules to do so exactly. Also define a
     post-processing function to combine the results of evaluating the tapes into the Hessian.
 
     Args:
-        tape (.QuantumTape): quantum tape to differentiate
+        tape (.core.QuantumScript): quantum tape to differentiate
         argnum (array_like[bool]): Parameter indices to differentiate
             with respect to, in form of a two-dimensional boolean ``array_like`` mask.
         method_map (dict[int, string]): The differentiation method to use for each trainable
@@ -294,12 +292,11 @@ def expval_hessian_param_shift(tape, argnum, method_map, diagonal_shifts, off_di
             instead of evaluating the input tape, reducing the number of device invocations.
 
     Returns:
-        tuple[list[QuantumTape], function]: A tuple containing a
+        tuple[list[QuantumScript], function]: A tuple containing a
         list of generated tapes, together with a post-processing
         function to be applied to the results of the evaluated tapes
         in order to obtain the Hessian matrix.
     """
-    # pylint: disable=too-many-arguments
     h_dim = tape.num_params
 
     unshifted_coeffs = {}
@@ -439,8 +436,7 @@ def contract_qjac_with_cjac(qhess, cjac, tape):
     return hessians[0] if has_single_arg else tuple(hessians)
 
 
-# pylint: disable=unused-argument
-def _expand_transform_hessian(
+def _expand_transform_hessian(  # pylint: disable=unused-argument
     tape: QuantumScript,
     argnum=None,
     diagonal_shifts=None,
@@ -476,7 +472,7 @@ def param_shift_hessian(
     >>> qp.jacobian(qp.grad(cost))(weights)
 
     Args:
-        tape (QNode or QuantumTape): quantum circuit to differentiate
+        tape (QNode or QuantumScript): quantum circuit to differentiate
         argnum (int or list[int] or array_like[bool] or None): Parameter indices to differentiate
             with respect to. If not provided, the Hessian with respect to all
             trainable indices is returned. Note that the indices refer to tape
@@ -500,7 +496,7 @@ def param_shift_hessian(
             instead of evaluating the input tape, reducing the number of device invocations.
 
     Returns:
-        qnode (QNode) or tuple[List[QuantumTape], function]:
+        qnode (QNode) or tuple[List[QuantumScript], function]:
 
         The transformed circuit as described in :func:`qp.transform <pennylane.transform>`. Executing this circuit
         will provide the Hessian in the form of a tensor, a tuple, or a nested tuple depending upon the number
@@ -543,7 +539,7 @@ def param_shift_hessian(
         >>> hessian_tapes, postproc_fn = qp.gradients.param_shift_hessian(tape)
         >>> len(hessian_tapes)
         13
-        >>> all(isinstance(tape, qp.tape.QuantumTape) for tape in hessian_tapes)
+        >>> all(isinstance(tape, qp.core.QuantumScript) for tape in hessian_tapes)
         True
         >>> postproc_fn(qp.execute(hessian_tapes, dev, None))
         ((array(-0.86883595), array(0.04762358)),
@@ -595,7 +591,7 @@ def param_shift_hessian(
 
         Finally, the ``argnum`` argument can be used to compute the Hessian only for some of the
         variational parameters. Note that this indexing refers to trainable tape parameters both
-        if ``tape`` is a ``QNode`` and if it is a ``QuantumTape``.
+        if ``tape`` is a ``QNode`` and if it is a ``QuantumScript``.
 
         >>> hessian_tapes, postproc_fn = qp.gradients.param_shift_hessian(tape, argnum=(1,))
         >>> postproc_fn(qp.execute(hessian_tapes, dev, None))

@@ -17,6 +17,8 @@ from quantum chemistry applications.
 """
 
 # pylint: disable=arguments-differ
+
+
 import functools
 
 import numpy as np
@@ -24,15 +26,6 @@ from scipy.sparse import csr_matrix
 
 import pennylane as qp
 from pennylane.core.operator import Operation, Operator2
-from pennylane.decomposition import add_decomps, register_resources
-from pennylane.decomposition.symbolic_decomposition import (
-    adjoint_rotation,
-    pow_rotation,
-)
-from pennylane.ops.op_math.adjoint2 import adjoint_rotation as adjoint_rotation2
-from pennylane.ops.op_math.change_op_basis2 import _change_op_basis_abstract
-from pennylane.ops.op_math.pow2 import pow_rotation as pow_rotation2
-from pennylane.ops.op_math.prod2 import Prod2
 from pennylane.typing import Float, TensorLike, Wire
 from pennylane.wires import WiresLike
 
@@ -151,26 +144,26 @@ class SingleExcitation(Operator2):
 
         .. decomposition-table:: qp.SingleExcitation
 
-            .. decomposition-rule:: _single_excitation_decomp
+            .. decomposition-rule:: basis_change_ry
                 :image: /_static/decomposition_thumbnails/singleexcitation_h_cnot_ry.svg
 
                 :class:`~.Hadamard` | :math:`2`
                 :class:`~.CNOT` | :math:`2`
                 :class:`~.RY` | :math:`2`
 
-            .. decomposition-rule:: _single_excitation_ppr
+            .. decomposition-rule:: to_paulirot
                 :image: /_static/decomposition_thumbnails/singleexcitation_ppr.svg
 
                 :class:`PauliRot("YX") <.PauliRot>` | :math:`1`
                 :class:`PauliRot("XY") <.PauliRot>` | :math:`1`
 
-            .. decomposition-rule:: _single_excitation_ppr_rz
+            .. decomposition-rule:: to_ppr_rz
                 :image: /_static/decomposition_thumbnails/singleexcitation_ppr_rz.svg
 
                 :class:`PPR_4(1, "XX") <.PPR_4>` | :math:`1`
                 :class:`PPR_4(-1, "XX") <.PPR_4>` | :math:`1`
                 :class:`~.RZ` | :math:`2`
-            .. decomposition-rule:: _single_excitation_ppr_crz
+            .. decomposition-rule:: to_ppr_crz
                 :image: /_static/decomposition_thumbnails/singleexcitation_ppr_crz.svg
 
                 :class:`PPR_4(1, "XX") <.PPR_4>` | :math:`1`
@@ -178,14 +171,14 @@ class SingleExcitation(Operator2):
                 :class:`~.CNOT` | :math:`2`
                 :class:`~.CRZ` | :math:`1`
 
-            .. decomposition-rule:: adjoint_rotation
+            .. decomposition-rule:: negate_angle
                 :image: /_static/decomposition_thumbnails/singleexcitation_adjoint.svg
                 :region: adjoint
                 :where: ``phi`` changes sign
 
                 :class:`~.SingleExcitation` | :math:`1`
 
-            .. decomposition-rule:: pow_rotation
+            .. decomposition-rule:: scale_angle
                 :image: /_static/decomposition_thumbnails/singleexcitation_pow.svg
                 :region: pow
                 :where: ``phi`` is multiplied by the power :math:`z`
@@ -195,7 +188,6 @@ class SingleExcitation(Operator2):
 
     dynamic_argnames = "phi"
     arg_specs = {"phi": Float, "wires": Wire[2]}
-    wire_sizes = (2,)
 
     num_wires = 2  # TODO: try and get rid of this legacy property
     num_params = 1  # TODO: try and get rid of this legacy property
@@ -211,9 +203,8 @@ class SingleExcitation(Operator2):
         super().__init__(phi, wires=wires)
 
     @staticmethod
-    def compute_matrix(
-        phi: TensorLike, wires=None  # pylint: disable=unused-argument
-    ) -> TensorLike:  # pylint: disable=arguments-differ
+    # pylint: disable-next=unused-argument
+    def compute_matrix(phi: TensorLike, wires=None) -> TensorLike:
         r"""Representation of the operator as a canonical matrix in the computational basis (static method).
 
         The canonical matrix is the textbook matrix representation that does not consider wires.
@@ -251,118 +242,6 @@ class SingleExcitation(Operator2):
         cache: dict | None = None,
     ) -> str:
         return super().label(decimals=decimals, base_label=base_label or "G", cache=cache)
-
-
-# needs to be wrapped in function due to circular dependencies
-# pylint: disable-next=unused-argument
-def _single_excitation_resources(phi, wires):
-    # ``Prod2`` takes its operands in matrix order, i.e. reversed relative to the order in which
-    # the decomposition below applies them.
-    basis = Prod2((qp.CNOT(wires=Wire[2]), qp.Hadamard(wires=Wire[1])))
-    unbasis = Prod2((qp.Hadamard(wires=Wire[1]), qp.CNOT(wires=Wire[2])))
-    return {
-        _change_op_basis_abstract(
-            basis,
-            Prod2((qp.RY(Float, wires=Wire[1]), qp.RY(Float, wires=Wire[1]))),
-            unbasis,
-        ): 1
-    }
-
-
-@register_resources(_single_excitation_resources)
-def _single_excitation_decomp(phi: TensorLike, wires: WiresLike):
-    def _to_basis():
-        qp.Hadamard(wires[0])
-        qp.CNOT(wires)
-
-    def _rotations():
-        qp.RY(-phi / 2, wires[0])
-        qp.RY(-phi / 2, wires[1])
-
-    def _from_basis():
-        qp.CNOT(wires)
-        qp.Hadamard(wires[0])
-
-    qp.change_op_basis(_to_basis, _rotations, _from_basis)
-
-
-# pylint: disable-next=unused-argument
-def _single_excitation_ppr_resource(phi, wires):
-    return {
-        qp.PauliRot(Float, pauli_word="XY", wires=Wire[2]): 1,
-        qp.PauliRot(Float, pauli_word="YX", wires=Wire[2]): 1,
-    }
-
-
-@register_resources(_single_excitation_ppr_resource)
-def _single_excitation_ppr(phi: TensorLike, wires: WiresLike):
-    qp.PauliRot(phi / 2, "YX", wires=wires)
-    qp.PauliRot(-phi / 2, "XY", wires=wires)
-
-
-# pylint: disable-next=unused-argument
-def _single_excitation_ppr_rz_resource(phi, wires):
-    return {
-        _change_op_basis_abstract(
-            qp.PPR_4(1, "XX", wires=Wire[2]),
-            Prod2((qp.RZ(Float, wires=Wire[1]), qp.RZ(Float, wires=Wire[1]))),
-            qp.PPR_4(-1, "XX", wires=Wire[2]),
-        ): 1
-    }
-
-
-@register_resources(_single_excitation_ppr_rz_resource)
-def _single_excitation_ppr_rz(phi: TensorLike, wires: WiresLike):
-    def _rotations():
-        qp.RZ(phi / 2, wires[0])
-        qp.RZ(-phi / 2, wires[1])
-
-    qp.change_op_basis(qp.PPR_4(1, "XX", wires=wires), _rotations, qp.PPR_4(-1, "XX", wires=wires))
-
-
-# pylint: disable-next=unused-argument
-def _single_excitation_ppr_crz_resource(phi, wires):
-    compute = Prod2((qp.CNOT(Wire[2]), qp.PPR_4(1, "XX", wires=Wire[2])))
-    return {
-        _change_op_basis_abstract(
-            compute,
-            qp.CRZ(Float, wires=Wire[2]),
-            qp.adjoint(compute),
-        ): 1
-    }
-
-
-@register_resources(_single_excitation_ppr_crz_resource)
-def _single_excitation_ppr_crz(phi: TensorLike, wires: WiresLike):
-    r"""A single arbitrary-angle rotation per Givens rotation.
-
-    In the basis of ``_single_excitation_ppr_rz``, the two rotations
-    :math:`RZ(\phi/2)_i\, RZ(-\phi/2)_j = e^{-i\phi(Z_i - Z_j)/4}` are a rotation whose angle
-    depends only on whether the two wires differ. In the parity frame ``CNOT(i, j)`` this reads
-    :math:`e^{-i\phi Z_i n_j/2}`, i.e. a single :class:`~.CRZ` controlled on ``j`` and targeting
-    ``i``. This halves the number of arbitrary-angle rotations whenever a controlled rotation is
-    about as expensive as an uncontrolled one, as for phase-gradient synthesis.
-    """
-
-    def _compute():
-        qp.PPR_4(1, "XX", wires=wires)
-        qp.CNOT(wires)
-
-    def _rotation():
-        qp.CRZ(phi, wires=[wires[1], wires[0]])
-
-    qp.change_op_basis(_compute, _rotation)
-
-
-add_decomps(
-    SingleExcitation,
-    _single_excitation_decomp,
-    _single_excitation_ppr,
-    _single_excitation_ppr_rz,
-    _single_excitation_ppr_crz,
-)
-add_decomps("Adjoint(SingleExcitation)", adjoint_rotation2)
-add_decomps("Pow(SingleExcitation)", pow_rotation2)
 
 
 class SingleExcitationMinus(Operation):
@@ -422,7 +301,7 @@ class SingleExcitationMinus(Operation):
         super().__init__(phi, wires=wires)
 
     @staticmethod
-    def compute_matrix(phi: TensorLike) -> TensorLike:  # pylint: disable=arguments-differ
+    def compute_matrix(phi: TensorLike) -> TensorLike:
         r"""Representation of the operator as a canonical matrix in the computational basis (static method).
 
         The canonical matrix is the textbook matrix representation that does not consider wires.
@@ -505,37 +384,6 @@ class SingleExcitationMinus(Operation):
         return super().label(decimals=decimals, base_label=base_label or "G₋", cache=cache)
 
 
-def _single_excitation_minus_decomp_resources():
-    return {
-        qp.Hadamard: 2,
-        qp.CY: 1,
-        qp.CNOT: 2,
-        qp.RY: 2,
-        qp.S: 1,
-        qp.RZ: 1,
-        qp.GlobalPhase: 1,
-    }
-
-
-@register_resources(_single_excitation_minus_decomp_resources)
-def _single_excitation_minus_decomp(phi, wires: WiresLike, **__):
-    qp.Hadamard(wires[1])
-    qp.CNOT([wires[1], wires[0]])
-    qp.RY(phi / 2, wires[0])
-    qp.RY(phi / 2, wires[1])
-    qp.CY([wires[1], wires[0]])
-    qp.S(wires[1])
-    qp.Hadamard(wires[1])
-    qp.RZ(phi / 2, wires[1])
-    qp.CNOT(wires)
-    qp.GlobalPhase(phi / 4)
-
-
-add_decomps(SingleExcitationMinus, _single_excitation_minus_decomp)
-add_decomps("Adjoint(SingleExcitationMinus)", adjoint_rotation)
-add_decomps("Pow(SingleExcitationMinus)", pow_rotation)
-
-
 class SingleExcitationPlus(Operation):
     r"""
     Single excitation rotation with positive phase-shift outside the rotation subspace.
@@ -593,7 +441,7 @@ class SingleExcitationPlus(Operation):
         super().__init__(phi, wires=wires)
 
     @staticmethod
-    def compute_matrix(phi: TensorLike) -> TensorLike:  # pylint: disable=arguments-differ
+    def compute_matrix(phi: TensorLike) -> TensorLike:
         r"""Representation of the operator as a canonical matrix in the computational basis (static method).
 
         The canonical matrix is the textbook matrix representation that does not consider wires.
@@ -669,37 +517,6 @@ class SingleExcitationPlus(Operation):
         return super().label(decimals=decimals, base_label=base_label or "G₊", cache=cache)
 
 
-def _single_excitation_plus_decomp_resources():
-    return {
-        qp.Hadamard: 2,
-        qp.CY: 1,
-        qp.CNOT: 2,
-        qp.RY: 2,
-        qp.S: 1,
-        qp.RZ: 1,
-        qp.GlobalPhase: 1,
-    }
-
-
-@register_resources(_single_excitation_plus_decomp_resources)
-def _single_excitation_plus_decomp(phi, wires: WiresLike, **__):
-    qp.Hadamard(wires[1])
-    qp.CNOT([wires[1], wires[0]])
-    qp.RY(phi / 2, wires[0])
-    qp.RY(phi / 2, wires[1])
-    qp.CY([wires[1], wires[0]])
-    qp.S(wires[1])
-    qp.Hadamard(wires[1])
-    qp.RZ(-phi / 2, wires[1])
-    qp.CNOT(wires)
-    qp.GlobalPhase(-phi / 4)
-
-
-add_decomps(SingleExcitationPlus, _single_excitation_plus_decomp)
-add_decomps("Adjoint(SingleExcitationPlus)", adjoint_rotation)
-add_decomps("Pow(SingleExcitationPlus)", pow_rotation)
-
-
 class DoubleExcitation(Operator2):
     r"""
     Double excitation rotation.
@@ -752,10 +569,12 @@ class DoubleExcitation(Operator2):
     dynamic_argnames = ("phi",)
     wire_argnames = ("wires",)
     arg_specs = {"phi": Float, "wires": Wire[4]}
-    wire_sizes = (4,)
 
     num_wires = 4
     """int: Number of wires that the operator acts on."""
+
+    num_params = 1
+    """int: Number of trainable parameters that the operator depends on."""
 
     def generator(self) -> "qp.Hamiltonian":
         w0, w1, w2, w3 = self.wires
@@ -784,9 +603,8 @@ class DoubleExcitation(Operator2):
     mask_s[12, 3] = 1
 
     @staticmethod
-    def compute_matrix(
-        phi: TensorLike, wires: WiresLike = None  # pylint: disable=unused-argument
-    ) -> TensorLike:
+    # pylint: disable-next=unused-argument
+    def compute_matrix(phi: TensorLike, wires: WiresLike = None) -> TensorLike:
         r"""Representation of the operator as a canonical matrix in the computational basis (static method).
 
         The canonical matrix is the textbook matrix representation that does not consider wires.
@@ -814,72 +632,6 @@ class DoubleExcitation(Operator2):
         cache: dict | None = None,
     ) -> str:
         return super().label(decimals=decimals, base_label=base_label or "G²", cache=cache)
-
-
-def _doublexcit_resource(phi, wires):  # pylint: disable=unused-argument
-    return {qp.CNOT: 14, qp.Hadamard: 6, qp.RY: 8}
-
-
-@register_resources(_doublexcit_resource)
-def _doublexcit(phi: TensorLike, wires: WiresLike):
-    qp.CNOT(wires=[wires[2], wires[3]])
-    qp.CNOT(wires=[wires[0], wires[2]])
-    qp.Hadamard(wires=wires[3])
-    qp.Hadamard(wires=wires[0])
-    qp.CNOT(wires=[wires[2], wires[3]])
-    qp.CNOT(wires=[wires[0], wires[1]])
-    qp.RY(phi / 8, wires=wires[1])
-    qp.RY(-phi / 8, wires=wires[0])
-    qp.CNOT(wires=[wires[0], wires[3]])
-    qp.Hadamard(wires=wires[3])
-    qp.CNOT(wires=[wires[3], wires[1]])
-    qp.RY(phi / 8, wires=wires[1])
-    qp.RY(-phi / 8, wires=wires[0])
-    qp.CNOT(wires=[wires[2], wires[1]])
-    qp.CNOT(wires=[wires[2], wires[0]])
-    qp.RY(-phi / 8, wires=wires[1])
-    qp.RY(phi / 8, wires=wires[0])
-    qp.CNOT(wires=[wires[3], wires[1]])
-    qp.Hadamard(wires=wires[3])
-    qp.CNOT(wires=[wires[0], wires[3]])
-    qp.RY(-phi / 8, wires=wires[1])
-    qp.RY(phi / 8, wires=wires[0])
-    qp.CNOT(wires=[wires[0], wires[1]])
-    qp.CNOT(wires=[wires[2], wires[0]])
-    qp.Hadamard(wires=wires[0])
-    qp.Hadamard(wires=wires[3])
-    qp.CNOT(wires=[wires[0], wires[2]])
-    qp.CNOT(wires=[wires[2], wires[3]])
-
-
-def _doublexcit_ppr_resource(phi, wires):  # pylint: disable=unused-argument
-    return {
-        qp.PauliRot(Float, pauli_word="YYYX", wires=Wire[4]): 1,
-        qp.PauliRot(Float, pauli_word="YYXY", wires=Wire[4]): 1,
-        qp.PauliRot(Float, pauli_word="YXYY", wires=Wire[4]): 1,
-        qp.PauliRot(Float, pauli_word="YXXX", wires=Wire[4]): 1,
-        qp.PauliRot(Float, pauli_word="XYYY", wires=Wire[4]): 1,
-        qp.PauliRot(Float, pauli_word="XYXX", wires=Wire[4]): 1,
-        qp.PauliRot(Float, pauli_word="XXYX", wires=Wire[4]): 1,
-        qp.PauliRot(Float, pauli_word="XXXY", wires=Wire[4]): 1,
-    }
-
-
-@register_resources(_doublexcit_ppr_resource)
-def _doublexcit_ppr(phi: TensorLike, wires: WiresLike):
-    qp.PauliRot(phi / 8, pauli_word="YYYX", wires=wires)
-    qp.PauliRot(phi / 8, pauli_word="YYXY", wires=wires)
-    qp.PauliRot(-phi / 8, pauli_word="YXYY", wires=wires)
-    qp.PauliRot(phi / 8, pauli_word="YXXX", wires=wires)
-    qp.PauliRot(-phi / 8, pauli_word="XYYY", wires=wires)
-    qp.PauliRot(phi / 8, pauli_word="XYXX", wires=wires)
-    qp.PauliRot(-phi / 8, pauli_word="XXYX", wires=wires)
-    qp.PauliRot(-phi / 8, pauli_word="XXXY", wires=wires)
-
-
-add_decomps(DoubleExcitation, _doublexcit, _doublexcit_ppr)
-add_decomps("Adjoint(DoubleExcitation)", adjoint_rotation2)
-add_decomps("Pow(DoubleExcitation)", pow_rotation2)
 
 
 class DoubleExcitationPlus(Operation):
@@ -944,7 +696,7 @@ class DoubleExcitationPlus(Operation):
         super().__init__(phi, wires=wires)
 
     @staticmethod
-    def compute_matrix(phi: TensorLike) -> TensorLike:  # pylint: disable=arguments-differ
+    def compute_matrix(phi: TensorLike) -> TensorLike:
         r"""Representation of the operator as a canonical matrix in the computational basis (static method).
 
         The canonical matrix is the textbook matrix representation that does not consider wires.
@@ -972,10 +724,6 @@ class DoubleExcitationPlus(Operation):
         cache: dict | None = None,
     ) -> str:
         return super().label(decimals=decimals, base_label=base_label or "G²₊", cache=cache)
-
-
-add_decomps("Adjoint(DoubleExcitationPlus)", adjoint_rotation)
-add_decomps("Pow(DoubleExcitationPlus)", pow_rotation)
 
 
 class DoubleExcitationMinus(Operation):
@@ -1037,7 +785,7 @@ class DoubleExcitationMinus(Operation):
         return qp.SparseHamiltonian(H, wires=self.wires)
 
     @staticmethod
-    def compute_matrix(phi: TensorLike) -> TensorLike:  # pylint: disable=arguments-differ
+    def compute_matrix(phi: TensorLike) -> TensorLike:
         r"""Representation of the operator as a canonical matrix in the computational basis (static method).
 
         The canonical matrix is the textbook matrix representation that does not consider wires.
@@ -1066,10 +814,6 @@ class DoubleExcitationMinus(Operation):
         cache: dict | None = None,
     ) -> str:
         return super().label(decimals=decimals, base_label=base_label or "G²₋", cache=cache)
-
-
-add_decomps("Adjoint(DoubleExcitationMinus)", adjoint_rotation)
-add_decomps("Pow(DoubleExcitationMinus)", pow_rotation)
 
 
 class OrbitalRotation(Operator2):
@@ -1132,7 +876,6 @@ class OrbitalRotation(Operator2):
     wire_argnames = ("wires",)
 
     arg_specs = {"phi": Float, "wires": Wire[4]}
-    wire_sizes = (4,)
 
     num_wires = 4
     """int: Number of wires that the operator acts on."""
@@ -1170,9 +913,8 @@ class OrbitalRotation(Operator2):
     mask_s2[3, 12] = mask_s2[12, 3] = mask_s2[6, 9] = mask_s2[9, 6] = 1
 
     @staticmethod
-    def compute_matrix(
-        phi: TensorLike, wires: WiresLike = None  # pylint: disable=unused-argument
-    ) -> TensorLike:  # pylint: disable=arguments-differ
+    # pylint: disable-next=unused-argument
+    def compute_matrix(phi: TensorLike, wires: WiresLike = None) -> TensorLike:
         r"""Representation of the operator as a canonical matrix in the computational basis (static method).
 
         The canonical matrix is the textbook matrix representation that does not consider wires.
@@ -1230,24 +972,6 @@ class OrbitalRotation(Operator2):
     def adjoint(self) -> "OrbitalRotation":
         (phi,) = self.parameters
         return OrbitalRotation(-phi, wires=self.wires)
-
-
-# pylint: disable-next=unused-argument
-def _orbital_rotation_decomposition_resources(phi: TensorLike, wires: WiresLike):
-    return {qp.FermionicSWAP: 2, qp.SingleExcitation: 2}
-
-
-@register_resources(_orbital_rotation_decomposition_resources)
-def _orbital_rotation_decomp(phi: TensorLike, wires: WiresLike):
-    qp.FermionicSWAP(np.pi, wires=[wires[1], wires[2]])
-    qp.SingleExcitation(phi, wires=[wires[0], wires[1]])
-    qp.SingleExcitation(phi, wires=[wires[2], wires[3]])
-    qp.FermionicSWAP(np.pi, wires=[wires[1], wires[2]])
-
-
-add_decomps(OrbitalRotation, _orbital_rotation_decomp)
-add_decomps("Adjoint(OrbitalRotation)", adjoint_rotation2)
-add_decomps("Pow(OrbitalRotation)", pow_rotation2)
 
 
 class FermionicSWAP(Operator2):
@@ -1309,7 +1033,6 @@ class FermionicSWAP(Operator2):
     wire_argnames = ("wires",)
 
     arg_specs = {"phi": Float, "wires": Wire[2]}
-    wire_sizes = (2,)
 
     num_wires = 2
     num_params = 1
@@ -1332,9 +1055,8 @@ class FermionicSWAP(Operator2):
         )
 
     @staticmethod
-    def compute_matrix(
-        phi: TensorLike, wires: WiresLike = None  # pylint: disable=unused-argument
-    ) -> TensorLike:  # pylint: disable=arguments-differ
+    # pylint: disable-next=unused-argument
+    def compute_matrix(phi: TensorLike, wires: WiresLike = None) -> TensorLike:
         r"""Representation of the operator as a canonical matrix in the computational basis (static method).
 
         The canonical matrix is the textbook matrix representation that does not consider wires.
@@ -1389,37 +1111,3 @@ class FermionicSWAP(Operator2):
         cache: dict | None = None,
     ) -> str:
         return super().label(decimals=decimals, base_label=base_label or "FSWAP", cache=cache)
-
-
-# pylint: disable-next=unused-argument
-def _fermionic_swap_decomp_resources(phi: TensorLike = None, wires: WiresLike = None):
-    return {
-        qp.Hadamard: 4,
-        qp.MultiRZ(Float, Wire[2]): 2,
-        qp.RX: 4,
-        qp.RZ: 2,
-        qp.GlobalPhase: 1,
-    }
-
-
-@register_resources(_fermionic_swap_decomp_resources)
-def _fermionic_swap_decomp(phi, wires: WiresLike, **__):
-    qp.Hadamard(wires=wires[0])
-    qp.Hadamard(wires=wires[1])
-    qp.MultiRZ(phi / 2, wires=[wires[0], wires[1]])
-    qp.Hadamard(wires=wires[0])
-    qp.Hadamard(wires=wires[1])
-    qp.RX(np.pi / 2, wires=wires[0])
-    qp.RX(np.pi / 2, wires=wires[1])
-    qp.MultiRZ(phi / 2, wires=[wires[0], wires[1]])
-    qp.RX(-np.pi / 2, wires=wires[0])
-    qp.RX(-np.pi / 2, wires=wires[1])
-    qp.RZ(phi / 2, wires=wires[0])
-    qp.RZ(phi / 2, wires=wires[1])
-    # for correcting global phase
-    qp.GlobalPhase(-0.5 * phi)
-
-
-add_decomps(FermionicSWAP, _fermionic_swap_decomp)
-add_decomps("Adjoint(FermionicSWAP)", adjoint_rotation2)
-add_decomps("Pow(FermionicSWAP)", pow_rotation2)

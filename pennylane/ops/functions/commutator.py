@@ -16,7 +16,8 @@ This file contains the implementation of the commutator function in PennyLane
 """
 
 import pennylane as qp
-from pennylane.pauli import PauliSentence, PauliWord
+from pennylane.core.pauli import PauliSentence, PauliWord
+from pennylane.ops._pauli_conversion import to_operator
 
 
 def commutator(op1, op2, pauli=False):
@@ -85,10 +86,12 @@ def commutator(op1, op2, pauli=False):
 
         .. code-block:: python3
 
-            with qp.tape.QuantumTape() as tape:
+            with qp.core.queuing.AnnotatedQueue() as queue:
                 a = qp.X(0)      # gets recorded
                 b = PauliWord({0:"Y"}) # does not get recorded
                 comm = qp.commutator(a, b) # does not get recorded
+
+            tape = qp.core.QuantumScript.from_queue(queue)
 
         In this example, we obtain ``tape.operations = [qp.X(0)]``. When desired, we can still record the result of
         the commutator by using :func:`~apply`, i.e. ``qp.apply(comm)`` inside the recording context.
@@ -97,8 +100,10 @@ def commutator(op1, op2, pauli=False):
 
         .. code-block:: python3
 
-            with qp.tape.QuantumTape() as tape:
+            with qp.core.queuing.AnnotatedQueue() as queue:
                 comm = qp.commutator(qp.X(0), qp.Y(0))
+
+            tape = qp.core.QuantumScript.from_queue(queue)
 
         In this example, both :class:`~PauliX` and :class:`PauliY` get recorded because they were created inside the
         recording context. To avoid this, create the input to ``qp.commutator`` outside the recording context / qnode
@@ -114,14 +119,14 @@ def commutator(op1, op2, pauli=False):
         if not isinstance(op2, PauliSentence):
             op2 = qp.pauli.pauli_sentence(op2)
         res = op1.commutator(op2)
-        return res if pauli else res.operation(wire_order=res.wires)
+        return res if pauli else to_operator(res, identity_wires=res.wires)
 
     # If no pauli processing is possible, use operator arithmetic
     with qp.QueuingManager.stop_recording():
         if isinstance(op1, (PauliWord, PauliSentence)):
-            op1 = op1.operation()
+            op1 = to_operator(op1)
         if isinstance(op2, (PauliWord, PauliSentence)):
-            op2 = op2.operation()
+            op2 = to_operator(op2)
 
         res = qp.sum(qp.prod(op1, op2), qp.s_prod(-1.0, qp.prod(op2, op1)))
         res = res.simplify()

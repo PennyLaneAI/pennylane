@@ -19,7 +19,6 @@ from pennylane import math
 from pennylane.core.operator import Operator
 from pennylane.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane.core.queuing import QueuingManager
-from pennylane.ops.op_math.decompositions import one_qubit_decomposition, two_qubit_decomposition
 from pennylane.ops.qubit.matrix_ops import QubitUnitary
 from pennylane.transforms import transform
 from pennylane.typing import PostprocessingFn
@@ -32,7 +31,7 @@ def unitary_to_rot(tape: QuantumScript) -> tuple[QuantumScriptBatch, Postprocess
     Single-qubit gates will be converted to a sequence of Y and Z rotations in the form
     :math:`RZ(\omega) RY(\theta) RZ(\phi)` that implements the original operation up
     to a global phase. Two-qubit gates will be decomposed according to the
-    :func:`pennylane.transforms.two_qubit_decomposition` function.
+    :func:`pennylane.decomposition_rules.two_qubit_decomposition` function.
 
     .. warning::
 
@@ -40,10 +39,10 @@ def unitary_to_rot(tape: QuantumScript) -> tuple[QuantumScriptBatch, Postprocess
         operations. See usage details below.
 
     Args:
-        tape (QNode or QuantumTape or Callable): A quantum circuit (QNode or quantum function).
+        tape (QNode or QuantumScript or Callable): A quantum circuit (QNode or quantum function).
 
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumTape], function]: The transformed circuit as described in :func:`qp.transform <pennylane.transform>`.
+        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The transformed circuit as described in :func:`qp.transform <pennylane.transform>`.
 
     **Example**
 
@@ -96,14 +95,15 @@ def unitary_to_rot(tape: QuantumScript) -> tuple[QuantumScriptBatch, Postprocess
 
             U = scipy.stats.unitary_group.rvs(4, random_state=12345)
 
+
             @qp.transforms.unitary_to_rot
             @qp.qnode(qp.device("default.qubit"))
             def circuit(angles):
-                qp.QubitUnitary(U, wires=["a", "b"])
-                qp.RX(angles[0], wires="a")
-                qp.RY(angles[1], wires="b")
-                qp.CNOT(wires=["b", "a"])
-                return qp.expval(qp.Z("a"))
+                qp.QubitUnitary(U, wires=[1, 2])
+                qp.RX(angles[0], wires=1)
+                qp.RY(angles[1], wires=2)
+                qp.CNOT(wires=[2, 1])
+                return qp.expval(qp.Z(1))
 
         >>> g = qp.grad(circuit)
         >>> params = pnp.array([0.2, 0.3], requires_grad=True)
@@ -128,13 +128,13 @@ def unitary_to_rot(tape: QuantumScript) -> tuple[QuantumScriptBatch, Postprocess
 
                 U = pnp.kron(Z_mat, X_mat)
 
-                qp.Hadamard(wires="a")
+                qp.Hadamard(wires=1)
 
                 # U depends on the input parameters
-                qp.QubitUnitary(U, wires=["a", "b"])
+                qp.QubitUnitary(U, wires=[1, 2])
 
-                qp.CNOT(wires=["b", "a"])
-                return qp.expval(qp.X("a"))
+                qp.CNOT(wires=[2, 1])
+                return qp.expval(qp.X(1))
 
         >>> g = qp.grad(circuit)
         >>> params = pnp.array([0.2, 0.3], requires_grad=True)
@@ -154,7 +154,7 @@ def unitary_to_rot(tape: QuantumScript) -> tuple[QuantumScriptBatch, Postprocess
 
     def null_postprocessing(results):
         """A postprocessing function returned by a transform that only converts the batch of results
-        into a result for a single ``QuantumTape``.
+        into a result for a single ``QuantumScript``.
         """
         return results[0]
 
@@ -171,6 +171,9 @@ def _recursively_decompose_qubit_unitary(op: QubitUnitary) -> list[Operator]:
         list[Operator]: The decomposition that does not contain any single or two-qubit unitaries.
 
     """
+    # pylint: disable-next=import-outside-toplevel
+    from pennylane.decomposition_rules import one_qubit_decomposition, two_qubit_decomposition
+
     decomposition = [op]
 
     while True:

@@ -62,7 +62,7 @@ class TestInitialization:
     @pytest.mark.parametrize("n", (1, 2, 3))
     @pytest.mark.parametrize("time", (0.5, 1, 2))
     @pytest.mark.parametrize("coeffs, ops", test_hamiltonians)
-    def test_init_correctly(self, coeffs, ops, time, n, seed):  # pylint: disable=too-many-arguments
+    def test_init_correctly(self, coeffs, ops, time, n, seed):
         """Test that all of the attributes are initialized correctly."""
         h = qp.dot(coeffs, ops)
         op = qp.QDrift(h, time, n=n, seed=seed)
@@ -83,7 +83,7 @@ class TestInitialization:
     @pytest.mark.parametrize("n", (1, 2, 3))
     @pytest.mark.parametrize("time", (0.5, 1, 2))
     @pytest.mark.parametrize("coeffs, ops", test_hamiltonians)
-    def test_copy(self, coeffs, ops, time, n, seed):  # pylint: disable=too-many-arguments
+    def test_copy(self, coeffs, ops, time, n, seed):
         """Test that we can make copies of QDrift correctly."""
         h = qp.dot(coeffs, ops)
         op = qp.QDrift(h, time, n=n, seed=seed)
@@ -129,13 +129,15 @@ class TestDecomposition:
     @pytest.mark.parametrize("n", (1, 2, 3))
     @pytest.mark.parametrize("time", (0.5, 1, 2))
     @pytest.mark.parametrize("coeffs, ops", test_hamiltonians)
-    def test_private_sample(self, coeffs, ops, time, seed, n):  # pylint: disable=too-many-arguments
+    def test_private_sample(self, coeffs, ops, time, seed, n):
         """Test the private function which samples the decomposition"""
         ops_to_coeffs = dict(zip(ops, coeffs))
         normalization = qnp.sum(qnp.abs(coeffs))
 
-        with qp.tape.QuantumTape() as tape:
+        with qp.core.queuing.AnnotatedQueue() as tape_queue:
             decomp = _sample_decomposition(coeffs, ops, time, n, seed)
+
+        tape = qp.core.qscript.QuantumScript.from_queue(tape_queue)
 
         assert len(decomp) == n
         assert len(tape.operations) == 0  # no queuing
@@ -165,15 +167,19 @@ class TestDecomposition:
 
         expected_decomp = _sample_decomposition(coeffs, ops, 1.23, 10, seed=seed)
 
-        with qp.tape.QuantumTape() as tape:
+        with qp.core.queuing.AnnotatedQueue() as tape_queue:
             decomp = op.compute_decomposition(*op.parameters, **op.hyperparameters)
+
+        tape = qp.core.qscript.QuantumScript.from_queue(tape_queue)
 
         assert decomp == tape.operations  # queue matches decomp with circuit ordering
         assert decomp == list(expected_decomp)  # sample the same ops
 
         # Decompositions of an instance are maintained across calls to `compute_decomposition`
-        with qp.tape.QuantumTape() as second_tape:
+        with qp.core.queuing.AnnotatedQueue() as second_tape_queue:
             second_decomp = op.compute_decomposition(*op.parameters, **op.hyperparameters)
+
+        second_tape = qp.core.qscript.QuantumScript.from_queue(second_tape_queue)
 
         assert second_tape.operations == tape.operations
         assert second_decomp == decomp
@@ -185,7 +191,7 @@ class TestIntegration:
     @pytest.mark.parametrize("n", (1, 2, 3))
     @pytest.mark.parametrize("time", (0.5, 1, 2))
     @pytest.mark.parametrize("coeffs, ops", test_hamiltonians)
-    def test_execution(self, coeffs, ops, time, n, seed):  # pylint: disable=too-many-arguments
+    def test_execution(self, coeffs, ops, time, n, seed):
         """Test that the circuit executes as expected"""
         hamiltonian = qp.dot(coeffs, ops)
         wires = hamiltonian.wires

@@ -124,9 +124,8 @@ class MeasurementProcess(ABC, metaclass=ABCCaptureMeta):
         out = cls._mcm_primitive.bind(obs, single_mcm=True, **kwargs)  # single mcm
         return tuple(out) if isinstance(out, list) else out
 
-    # pylint: disable=unused-argument
     @classmethod
-    def _abstract_eval(
+    def _abstract_eval(  # pylint: disable=unused-argument
         cls,
         n_wires: int | None = None,
         has_eigvals=False,
@@ -409,7 +408,6 @@ class MeasurementProcess(ABC, metaclass=ABCCaptureMeta):
         """
         return self if self.obs is None else self.__class__(obs=self.obs.simplify())
 
-    # pylint: disable=protected-access
     def map_wires(self, wire_map: dict):
         """Returns a copy of the current measurement process with its wires changed according to
         the given wire map.
@@ -430,6 +428,7 @@ class MeasurementProcess(ABC, metaclass=ABCCaptureMeta):
         elif self.obs is not None:
             new_measurement.obs = self.obs.map_wires(wire_map=wire_map)
         elif self._wires is not None:
+            # pylint: disable-next=protected-access
             new_measurement._wires = Wires([wire_map.get(wire, wire) for wire in self.wires])
         return new_measurement
 
@@ -573,7 +572,7 @@ class MeasurementTransform(MeasurementProcess):
     Any class inheriting from ``MeasurementTransform`` should define its own ``process`` method,
     which should have the following arguments:
 
-    * tape (QuantumTape): quantum tape to transform
+    * tape (QuantumScript): quantum tape to transform
     * device (pennylane.devices.LegacyDevice): device used to transform the quantum tape
     """
 
@@ -582,7 +581,7 @@ class MeasurementTransform(MeasurementProcess):
         """Process the given quantum tape.
 
         Args:
-            tape (QuantumTape): quantum tape to transform
+            tape (QuantumScript): quantum tape to transform
             device (pennylane.devices.LegacyDevice): device used to transform the quantum tape
         """
 

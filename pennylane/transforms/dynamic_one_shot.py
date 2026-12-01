@@ -51,13 +51,12 @@ def is_mcm(operation):
 
 def null_postprocessing(results):
     """A postprocessing function returned by a transform that only converts the batch of results
-    into a result for a single ``QuantumTape``.
+    into a result for a single ``QuantumScript``.
     """
     return results[0]
 
 
-# pylint: disable=unused-argument
-def _expand_fn(
+def _expand_fn(  # pylint: disable=unused-argument
     tape: QuantumScript, postselect_mode=None, **_
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
     if not any(is_mcm(o) for o in tape.operations):
@@ -211,14 +210,14 @@ def _dynamic_one_shot_qnode(self, qnode, targs, tkwargs):
     )
 
 
-def init_auxiliary_tape(circuit: qp.tape.QuantumScript):
+def init_auxiliary_tape(circuit: qp.core.qscript.QuantumScript):
     """Creates an auxiliary circuit to perform one-shot mid-circuit measurement calculations.
 
     Measurements are replaced by SampleMP measurements on wires and observables found in the
     original measurements.
 
     Args:
-        circuit (QuantumTape): The original QuantumScript
+        circuit (QuantumScript): The original QuantumScript
 
     Returns:
         QuantumScript: A copy of the circuit with modified measurements
@@ -269,7 +268,7 @@ def _get_is_valid_has_valid(mcm_samples, all_mcms, interface):
 
 
 def parse_native_mid_circuit_measurements(
-    circuit: qp.tape.QuantumScript,
+    circuit: qp.core.qscript.QuantumScript,
     _removed_arg=None,  # need to not break catalyst
     results: None | TensorLike = None,
     postselect_mode=None,
@@ -277,9 +276,9 @@ def parse_native_mid_circuit_measurements(
     """Combines, gathers and normalizes the results of native mid-circuit measurement runs.
 
     Args:
-        circuit (QuantumTape): The original ``QuantumScript``.
+        circuit (QuantumScript): The original ``QuantumScript``.
         _removed_arg : a placeholder for an argument that used to exist. Can be removed pending update to catalyst.
-        aux_tapes (List[QuantumTape]): List of auxiliary ``QuantumScript`` objects.
+        aux_tapes (List[QuantumScript]): List of auxiliary ``QuantumScript`` objects.
         results (TensorLike): Array of measurement results.
         postselect_mode (None | str): how to handle postselection.
 
@@ -322,8 +321,7 @@ def parse_native_mid_circuit_measurements(
     return tuple(normalized_meas) if len(normalized_meas) > 1 else normalized_meas[0]
 
 
-# pylint: disable=too-many-arguments
-def _handle_measurement_qjit(
+def _handle_measurement_qjit(  # pylint: disable=too-many-arguments
     m: MeasurementProcess,
     m_count: int,
     results,
@@ -346,14 +344,15 @@ def _handle_measurement_qjit(
             math.sum(result[1] * math.reshape(is_valid, (-1, 1)), axis=0),
         )
         return res, m_count + 1
-    result = math.squeeze(result)
-    if isinstance(m, SampleMP) and result.ndim == 1:
-        result = math.expand_dims(result, axis=1)  # pragma: no cover
+    if isinstance(m, SampleMP):
+        sample_shape = (-1, math.shape(result)[-1]) if m.obs is None else (-1,)
+        result = math.reshape(result, sample_shape)
+    else:
+        result = math.squeeze(result)
     return gather_non_mcm(m, result, is_valid, postselect_mode=postselect_mode), m_count + 1
 
 
-# pylint: disable=too-many-arguments
-def _handle_measurement(
+def _handle_measurement(  # pylint: disable=too-many-arguments
     m: MeasurementProcess,
     m_count: int,
     results,
@@ -459,14 +458,12 @@ def _gather_samples(measurement: SampleMP, samples, is_valid, postselect_mode=No
     return samples[is_valid]
 
 
-# pylint: disable=unused-arguement
 @gather_non_mcm.register
 def _gather_expval(measurement: ExpectationMP, samples, is_valid, postselect_mode=None):
     samples = math.stack(samples)
     return math.sum(math.squeeze(samples) * is_valid) / math.sum(is_valid)
 
 
-# pylint: disable=unused-arguement
 @gather_non_mcm.register
 def _gather_probability(measurement: ProbabilityMP, samples, is_valid, postselect_mode=None):
     samples = math.stack(samples, axis=0)
