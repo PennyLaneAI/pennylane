@@ -23,6 +23,7 @@ from pennylane.core.transforms import Transform
 from pennylane.gradients.gradient_transform import (
     SUPPORTED_GRADIENT_KWARGS,
     _find_gradient_methods,
+    _influencing_indices,
     _validate_gradient_methods,
     choose_trainable_param_indices,
 )
@@ -63,6 +64,53 @@ def test_repr():
     assert repr(qp.gradients.param_shift) == "<transform: param_shift>"
     assert repr(qp.gradients.spsa_grad) == "<transform: spsa_grad>"
     assert repr(qp.gradients.finite_diff) == "<transform: finite_diff>"
+
+
+class TestInfluencingIndices:
+    """Tests for ``_influencing_indices``."""
+
+    def test_unconnected_operations_excluded(self):
+        """Operations that cannot reach a measurement through shared wires are excluded."""
+        tape = qp.tape.QuantumScript(
+            [qp.RX(0.1, 0), qp.RY(0.2, 1), qp.CNOT([0, 2]), qp.RZ(0.3, 1)],
+            [qp.expval(qp.Z(0))],
+        )
+        assert _influencing_indices(tape) == {0, 2, 4}
+
+    def test_dependency_propagates_backwards(self):
+        """An operation is included if it feeds a later operation that reaches a measurement."""
+        tape = qp.tape.QuantumScript(
+            [qp.RY(0.2, 1), qp.CNOT([1, 0]), qp.RZ(0.3, 1)],
+            [qp.expval(qp.Z(0))],
+        )
+        assert _influencing_indices(tape) == {0, 1, 3}
+
+    def test_mid_circuit_measurement_dependency(self):
+        """Operations before a mid-circuit measurement that controls a measured wire are included."""
+        mcm = qp.ops.MidMeasure(1)
+        tape = qp.tape.QuantumScript(
+            [
+                qp.RY(0.2, 1),
+                mcm,
+                qp.ops.Conditional(qp.measurements.MeasurementValue([mcm]), qp.X(0)),
+                qp.RZ(0.3, 2),
+            ],
+            [qp.expval(qp.Z(0))],
+        )
+        assert _influencing_indices(tape) == {0, 1, 2, 4}
+
+    def test_wireless_measurement(self):
+        """A measurement without wires depends on all operations."""
+        tape = qp.tape.QuantumScript([qp.RX(0.1, 0), qp.RY(0.2, 1)], [qp.state()])
+        assert _influencing_indices(tape) == {0, 1, 2}
+
+    def test_wireless_operation(self):
+        """An operation without wires connects all wires."""
+        tape = qp.tape.QuantumScript(
+            [qp.RX(0.1, 1), qp.GlobalPhase(0.2), qp.RY(0.3, 1)],
+            [qp.expval(qp.Z(0))],
+        )
+        assert _influencing_indices(tape) == {0, 1, 3}
 
 
 class TestGradAnalysis:

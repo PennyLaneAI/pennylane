@@ -33,6 +33,7 @@ from pennylane.resource.resource import (
     PBCSpecsResources,
     Resources,
     SpecsResources,
+    _circuit_depth,
     _collect_vars,
     _count_to_str,
     _flatten_dict,
@@ -58,6 +59,20 @@ def test_specs_compute_depth(compute_depth):
     resources = resources_from_tape(tape, compute_depth=compute_depth)
 
     assert resources.depth == (3 if compute_depth else None)
+
+
+@pytest.mark.parametrize(
+    "ops, depth",
+    [
+        ([], 0),
+        ([qp.X(0), qp.X(1), qp.X(2)], 1),
+        ([qp.X(0), qp.CNOT([0, 1]), qp.X(2), qp.CNOT([1, 2])], 3),
+        ([qp.X(0), qp.X(0), qp.X(1)], 2),
+    ],
+)
+def test_circuit_depth(ops, depth):
+    """The depth is the longest chain of operations connected through shared wires."""
+    assert _circuit_depth(QuantumScript(ops, [qp.expval(qp.Z(0))])) == depth
 
 
 def test_tape_depth_classical_dependency():

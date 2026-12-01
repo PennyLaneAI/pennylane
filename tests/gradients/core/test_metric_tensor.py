@@ -23,7 +23,11 @@ from scipy.linalg import block_diag
 import pennylane as qp
 from pennylane import numpy as np
 from pennylane.exceptions import QuantumFunctionError
-from pennylane.gradients.metric_tensor import _get_aux_wire, _WrappedObj
+from pennylane.gradients.metric_tensor import (
+    _get_aux_wire,
+    _iterate_parametrized_layers,
+    _WrappedObj,
+)
 
 
 class Test_WrappedObj:
@@ -76,6 +80,66 @@ class Test_WrappedObj:
         obj = Dummy()
         wo = _WrappedObj(obj)
         assert wo.__repr__() == "_Wrapped(test_repr)"  # pylint: disable=unnecessary-dunder-call
+
+
+class TestIterateParametrizedLayers:
+    """Tests for ``_iterate_parametrized_layers``."""
+
+    def test_layers(self):
+        """Parameters are split into layers of mutually independent operations."""
+        ops = [
+            qp.RX(0.1, wires=0),
+            qp.RX(0.2, wires=1),
+            qp.RX(0.3, wires=2),
+            qp.CRX(0.4, wires=[0, 1]),
+            qp.RX(0.5, wires=1),
+            qp.RX(0.6, wires=2),
+        ]
+        tape = qp.tape.QuantumScript(ops, [qp.expval(qp.Z(0))])
+        layers = list(_iterate_parametrized_layers(tape))
+
+        assert len(layers) == 3
+        assert layers[0].pre_ops == []
+        assert layers[0].ops == ops[:3]
+        assert layers[0].param_inds == (0, 1, 2)
+        assert layers[1].pre_ops == ops[:2]
+        assert layers[1].ops == [ops[3]]
+        assert layers[1].param_inds == (3,)
+        assert layers[2].pre_ops == ops[:4]
+        assert layers[2].ops == ops[4:]
+        assert layers[2].param_inds == (4, 5)
+
+    def test_non_trainable_parameters_skipped(self):
+        """Only trainable parameters are assigned to layers."""
+        ops = [qp.RX(0.1, 0), qp.RY(0.2, 0), qp.RZ(0.3, 0)]
+        tape = qp.tape.QuantumScript(ops, [qp.expval(qp.Z(0))], trainable_params=[0, 2])
+        layers = list(_iterate_parametrized_layers(tape))
+
+        assert [layer.param_inds for layer in layers] == [(0,), (2,)]
+        assert layers[1].pre_ops == ops[:2]
+
+    def test_wireless_operation(self):
+        """An operation without wires makes later operations depend on all earlier ones."""
+        ops = [qp.RX(0.1, 0), qp.GlobalPhase(0.2), qp.RY(0.3, 1)]
+        tape = qp.tape.QuantumScript(ops, [qp.expval(qp.Z(0))], trainable_params=[0, 2])
+        layers = list(_iterate_parametrized_layers(tape))
+
+        assert [layer.param_inds for layer in layers] == [(0,), (2,)]
+        assert layers[1].pre_ops == ops[:2]
+
+    def test_repeated_operation(self):
+        """Layering works when the same operation instance appears more than once."""
+        op = qp.RX(0.5, 0)
+        tape = qp.tape.QuantumScript([op, qp.X(0), op], [qp.expval(qp.Z(0))])
+        layers = list(_iterate_parametrized_layers(tape))
+
+        assert len(layers) == 2
+        assert layers[0].pre_ops == []
+        assert layers[0].ops == [op]
+        assert layers[0].param_inds == (0,)
+        assert layers[1].pre_ops == [op, qp.X(0)]
+        assert layers[1].ops == [op]
+        assert layers[1].param_inds == (1,)
 
 
 class TestMetricTensor:
