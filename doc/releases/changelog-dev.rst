@@ -2213,6 +2213,10 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
+* The workflow that triggers the benchmarks of ``!benchmark`` comments runs on the static IP runners,
+  since the IP allow list of the organization blocks the GitHub-hosted ones.
+  `(#10636) <https://github.com/PennyLaneAI/pennylane/pull/10636>`__
+
 * Decomposition rules have been migrated to the new ``pennylane.decomposition_rules`` module.
   `(#10596) <https://github.com/PennyLaneAI/pennylane/pull/10596>`__
   `(#10610) <https://github.com/PennyLaneAI/pennylane/pull/10610>`__
