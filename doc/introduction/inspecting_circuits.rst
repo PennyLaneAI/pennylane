@@ -30,9 +30,9 @@ More information on the concept of transforms can be found in
 Extracting properties of a circuit
 ----------------------------------
 
-The :func:`~pennylane.specs` transform takes a
-QNode and creates a function that returns
-details about the QNode, including circuit depth,
+The :func:`~pennylane.track` transform takes a
+QNode and creates a function that executes it and returns
+the result along with details about the QNode, including circuit depth,
 number of gates and measurements, and device info.
 
 For example:
@@ -51,13 +51,15 @@ For example:
         return qp.expval(qp.Z(0)), qp.expval(qp.X(1))
 
 
-We can now use the :func:`~pennylane.specs` transform to generate a function that returns
+We can now use the :func:`~pennylane.track` transform to execute the circuit and obtain
 details and resource information:
 
 >>> x = qp.numpy.array([0.05, 0.1, 0.2, 0.3], requires_grad=True)
 >>> y = qp.numpy.array(0.4, requires_grad=False)
->>> specs_func = qp.specs(circuit)
->>> specs_func(x, y)
+>>> result, circuit_specs = qp.track(circuit)(x, y)
+>>> len(result)
+2
+>>> print(circuit_specs)
 Device: lightning.qubit
 Device wires: 4
 Shots: Shots(total=None)
@@ -74,15 +76,6 @@ Measurement processes:
 - expval(PauliZ): 1
 Total wires: 4
 Circuit Depth: 4
-
-The :func:`~pennylane.track` transform reports the same device-level information, but also
-returns the result of executing the circuit:
-
->>> result, circuit_specs = qp.track(circuit)(x, y)
->>> len(result)
-2
->>> circuit_specs.resources.quantum_operations
-{'CRY': 1, 'Toffoli': 1, 'Rot': 1, 'RX': 1}
 
 Resources are tracked by mock-executing the circuit on ``null.qubit``, so ``result`` has the
 shape and dtype of the real result, but not its values.

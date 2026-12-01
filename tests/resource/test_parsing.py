@@ -56,7 +56,7 @@ class TestAnalysisPassConversion:
                         qp.PauliX(wires=0)
                 return qp.expval(qp.PauliZ(0))
 
-            res = qp.specs(circuit, level=0)(x=5)
+            res = qp.analyze(circuit, level=0)(x=5)
         """
 
         return {

@@ -188,7 +188,7 @@ def hint(f_or_hints, hints: dict[str, Any] | None = None):
 
     * ``"num-iters": val`` — Both :func:`~.for_loop` and :func:`~.while_loop` support
       ``"num-iters"`` to indicate a heuristic number of loop iterations for the purposes of resource
-      estimation with :func:`~.specs`. See Usage Details for more information.
+      estimation with :func:`~.analyze`. See Usage Details for more information.
     * ``"branch-prob"`` — The branches to :func:`~.cond` support ``"branch-prob"`` to indicate the
       probability that a branch will be selected.
 

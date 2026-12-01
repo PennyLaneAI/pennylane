@@ -144,7 +144,7 @@ New features since last release
 
   .. code-block:: pycon
 
-      >>> qp.specs(circuit, level="user")(1.1).resources.quantum_operations["T"]
+      >>> qp.analyze(circuit, level="user")(1.1).resources.quantum_operations["T"]
       31
 
 * Added a decomposition of ``Adjoint(TemporaryAND)`` to PPMs (:func:`~.pauli_measure`)
@@ -597,7 +597,7 @@ New features since last release
 
 * A new function called :func:`~.track` is available, which executes a ``qjit``-compiled QNode while
   tracking the resources it uses, returning both the result of the execution and the corresponding
-  :class:`~.resource.CircuitSpecs`. This is the same device-level tracking that :func:`~.specs`
+  :class:`~.resource.CircuitSpecs`. This is the same device-level tracking that ``qp.specs``
   performs with ``level="device"``, but the result of the circuit execution is no longer discarded.
   `(#10228) <https://github.com/PennyLaneAI/pennylane/pull/10228>`__
 
@@ -622,7 +622,7 @@ New features since last release
 
 * A new function called :func:`~.analyze` is available, which estimates the resources of a
   ``qjit``-compiled QNode by compiling it up to the given ``level`` and analyzing the resulting
-  program, without executing it. This is the same pass-by-pass analysis that :func:`~.specs`
+  program, without executing it. This is the same pass-by-pass analysis that ``qp.specs``
   performs for ``qjit``-compiled QNodes, with further support for device-specific transformations
   in ``level``.
   `(#10237) <https://github.com/PennyLaneAI/pennylane/pull/10237>`__
@@ -712,7 +712,7 @@ New features since last release
   declare, so the resources can also differ from those of :func:`~.analyze`.
   `(#10541) <https://github.com/PennyLaneAI/pennylane/pull/10541>`__
 
-* :func:`~.specs` will now output symbolic resource information when it encounters a loop that uses dynamic control-flow
+* :func:`~.analyze` will now output symbolic resource information when it encounters a loop that uses dynamic control-flow
   that can't be resolved at compile time.
   In such cases the returned :class:`~.resource.CircuitSpecs` will contain :class:`~.resource.Expression` instances where ``int`` values would normally appear.
 
@@ -729,7 +729,7 @@ New features since last release
 
   .. code-block:: pycon
 
-      >>> specs_result = qp.specs(circuit, level=0)(5)
+      >>> specs_result = qp.analyze(circuit, level=0)(5)
       >>> print(specs_result)
       Device: lightning.qubit
       Device wires: 1
@@ -1355,7 +1355,7 @@ Improvements 🛠
 * ``qp.draw`` now has improved drawing for dynamic wire allocation with ``qp.allocate``.
   `(#9545) <https://github.com/PennyLaneAI/pennylane/pull/9545>`__
 
-* Data from :func:`~.specs` now have markdown formatting for IPython, improving their readability;
+* Data from ``qp.specs`` now have markdown formatting for IPython, improving their readability;
   particularly :class:`~.resource.CircuitSpecs` and :class:`~.resource.SpecsResources`.
   `(#9679) <https://github.com/PennyLaneAI/pennylane/pull/9679>`__
   `(#9585) <https://github.com/PennyLaneAI/pennylane/pull/9585>`__
@@ -1389,7 +1389,7 @@ Improvements 🛠
       >>> print(tracker)
       Tracker(active=False, totals={'a': 2, 'c': 1}, history={'a': [2], 'b': ['b2'], 'c': [1]}, latest={'a': 2, 'b': 'b2', 'c': 1}, persistent=False, callback=None)
 
-* :func:`~pennylane.draw`, :func:`~pennylane.draw_mpl`, and :func:`~.specs` now support
+* :func:`~pennylane.draw`, :func:`~pennylane.draw_mpl`, and ``qp.specs`` now support
   ``functools.partial`` wrappers around supported circuit callables.
   `(#9595) <https://github.com/PennyLaneAI/pennylane/pull/9595>`__
 
@@ -1702,6 +1702,22 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
+* ``qp.specs`` has been removed. Use :func:`~.track` to execute a ``qjit``-compiled QNode and obtain
+  its device-level resources, or :func:`~.analyze` to estimate its resources at any ``level``
+  without executing it. The ``compute_depth`` option has no replacement; :func:`~.track` always
+  computes the circuit depth.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
+  .. code-block:: pycon
+
+      # before
+      >>> qp.specs(circuit)(x)  # doctest: +SKIP
+      >>> qp.specs(circuit, level=1)(x)  # doctest: +SKIP
+
+      # after
+      >>> _, circuit_specs = qp.track(circuit)(x)  # doctest: +SKIP
+      >>> qp.analyze(circuit, level=1)(x)  # doctest: +SKIP
+
 * :class:`~.QuantumTape` has now been removed. :class:`pennylane.core.QuantumScript` use is now fully
   required.
   `(#10573) <https://github.com/PennyLaneAI/pennylane/pull/10573/>`__
@@ -1995,7 +2011,7 @@ Breaking changes 💔
 * The :class:`pennylane.resource.Resources`, :class:`~.ResourceOperator`, and :class:`~.ErrorOperator` classes as well as the entire :mod:`pennylane.resource.error` module have been removed.
   `(#9786) <https://github.com/PennyLaneAI/pennylane/pull/9786>`__
 
-* Support for tapes and tape transforms has been removed from :func:`~.specs`.
+* Support for tapes and tape transforms has been removed from ``qp.specs``.
   This means that the options ``level="gradient"`` and ``level="all-mlir"`` are no longer supported.
   To continue collecting resources from non-``qjit``'d qnodes, please see the :func:`~.resource.resources_from_tape` function.
   The :meth:`QuantumScript.specs` function has also been removed.
@@ -2253,7 +2269,7 @@ Internal changes ⚙️
   suppressions fail lint. Labs tests now consistently use the test lint configuration.
   `(#10462) <https://github.com/PennyLaneAI/pennylane/pull/10462>`__
 
-* :func:`~.specs`, :func:`~.analyze` and :func:`~pennylane.estimate` now compile QJIT-compiled
+* ``qp.specs``, :func:`~.analyze` and :func:`~pennylane.estimate` now compile QJIT-compiled
   QNodes up to the MLIR passes with Catalyst's ``target="mlir_opt"``, instead of reproducing part
   of ``QJIT.jit_compile``.
   `(#10389) <https://github.com/PennyLaneAI/pennylane/pull/10389>`__
@@ -2305,7 +2321,7 @@ Internal changes ⚙️
 * Updated :mod:`pennylane.pytrees` to consider ``None`` a Pytree. This makes PennyLane Pytrees more consistent with JAX Pytrees.
   `(#10045) <https://github.com/PennyLaneAI/pennylane/pull/10045>`__
 
-* The resource module JSON parser used by :func:`~.specs` to read Catalyst data has been revamped to match the new JSON structure produced by Catalyst.
+* The resource module JSON parser used by ``qp.specs`` to read Catalyst data has been revamped to match the new JSON structure produced by Catalyst.
   `(#9942) <https://github.com/PennyLaneAI/pennylane/pull/9942>`__
   `(#9969) <https://github.com/PennyLaneAI/pennylane/pull/9969>`__
   `(#10011) <https://github.com/PennyLaneAI/pennylane/pull/10011>`__

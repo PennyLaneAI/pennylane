@@ -725,7 +725,7 @@ class TestInterfaces:
         gate_set = {"BasisState", "PhaseShift", "SingleExcitation"}
         # pylint: disable-next=protected-access
         circuit_dec = qp.transforms._tape_decompose(circuit, gate_set=gate_set)
-        specs = qp.specs(catalyst.qjit(circuit_dec, capture=False), level="device")(unitary_matrix)
+        specs = qp.track(catalyst.qjit(circuit_dec, capture=False))(unitary_matrix)[1]
         assert all(res in gate_set for res in specs.resources.quantum_operations)
 
     @pytest.mark.torch

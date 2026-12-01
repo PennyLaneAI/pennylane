@@ -746,7 +746,7 @@ class CircuitSpecs:
         device_name (str): The name of the device used.
         num_device_wires (int): The number of wires on the device.
         shots (Shots): The shots configuration used.
-        level (Any): The level of the specs (see :func:`~pennylane.specs` for more details).
+        level (Any): The level of the specs (see :func:`~.analyze` and :func:`~.track` for more details).
         resources (SpecsResources | list[SpecsResources] | \
             dict[int | str, SpecsResources | list[SpecsResources]]): The resource specifications.
             Depending on the ``level`` chosen, this may be a single :class:`~.resource.SpecsResources` object,

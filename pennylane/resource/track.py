@@ -42,7 +42,7 @@ _RESOURCE_TRACKING_PREFIX = "pennylane_track_resources"
 
 
 def _run_with_resource_tracking(
-    func, original_qnode, *args, compute_depth: bool, **kwargs
+    func, original_qnode, *args, **kwargs
 ) -> tuple[Any, SpecsResources]:
     """Execute a qjit'd QNode on ``null.qubit`` with resource tracking enabled.
 
@@ -68,7 +68,7 @@ def _run_with_resource_tracking(
             wires=original_device.wires,
             track_resources=True,
             resources_filename=str(filepath),
-            compute_depth=compute_depth,
+            compute_depth=True,
         )
 
         new_qnode = original_qnode.update(device=spoofed_dev)
@@ -106,9 +106,7 @@ def _track_qjit(func, level, *args, **kwargs) -> tuple[Any, CircuitSpecs]:
     if not is_device:
         raise NotImplementedError(f"qp.track only supports level='device', instead got: {level!r}.")
 
-    results, resources = _run_with_resource_tracking(
-        func, original_qnode, *args, compute_depth=True, **kwargs
-    )
+    results, resources = _run_with_resource_tracking(func, original_qnode, *args, **kwargs)
 
     # TODO: report the actual level once levels other than the device level are supported
     return results, build_circuit_specs(original_qnode, resources, "device")
@@ -181,11 +179,6 @@ def track(
     Array([1., 0., 0., 0.], dtype=float64)
     >>> circuit(1.23)
     Array([0.66711886, 0.        , 0.        , 0.33288114], dtype=float64)
-
-    The specifications are the same as the ones returned by :func:`~.specs` at the device level:
-
-    >>> circuit_specs == qp.specs(circuit, level="device")(1.23)
-    True
 
     Because the circuit is executed, control flow is unrolled with the given arguments and
     the resources are concrete numbers:

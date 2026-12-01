@@ -120,7 +120,7 @@ class TrotterCDF(Operator2):
     We can inspect the quantum resources required. Note that the order of the keys in
     the ``quantum_operations`` dictionary is not guaranteed, so we sort it before printing:
 
-    >>> specs = qp.specs(trotter_circuit)()["resources"].quantum_operations
+    >>> specs = qp.track(trotter_circuit)()[1]["resources"].quantum_operations
     >>> dict(sorted(specs.items()))
     {'GlobalPhase': 1, 'IsingZZ': 66, 'RZ': 40, 'SingleExcitation': 44}
 
