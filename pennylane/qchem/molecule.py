@@ -64,14 +64,14 @@ class Molecule:  # pylint: disable=too-many-instance-attributes
 
     Import necessary modules:
 
-    >>> import numpy as np
+    >>> from pennylane import numpy as np
     >>> from pennylane.qchem import Molecule
 
     Define molecular symbols and geometry:
 
     >>> symbols  = ['H', 'H']
     >>> geometry = np.array([[0.0, 0.0, -0.694349],
-    ...                      [0.0, 0.0,  0.694349]])
+    ...                      [0.0, 0.0,  0.694349]], requires_grad = True)
     >>> mol = Molecule(symbols, geometry)
     >>> print(mol.n_electrons)
     2
@@ -209,7 +209,7 @@ class Molecule:  # pylint: disable=too-many-instance-attributes
         **Example**
 
         >>> symbols  = ['H', 'H']
-        >>> geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
+        >>> geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]], requires_grad = False)
         >>> mol = qp.qchem.Molecule(symbols, geometry)
         >>> ao = mol.atomic_orbital(0)
         >>> ao(0.0, 0.0, 0.0)
@@ -257,7 +257,7 @@ class Molecule:  # pylint: disable=too-many-instance-attributes
         **Example**
 
         >>> symbols  = ['H', 'H']
-        >>> geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
+        >>> geometry = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]], requires_grad = False)
         >>> mol = qp.qchem.Molecule(symbols, geometry)
         >>> qp.qchem.scf(mol)() # run scf to obtain the optimized molecular orbitals
         >>> mo = mol.molecular_orbital(1)
