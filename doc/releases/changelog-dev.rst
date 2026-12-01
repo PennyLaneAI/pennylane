@@ -3187,24 +3187,6 @@ Resource analysis and drawing
   the gates produced by the captured decomposition.
   `(#10351) <https://github.com/PennyLaneAI/pennylane/pull/10351>`__
 
-Backline
-^^^^^^^^
-
-* Fixed the Triton persistent decoder kernel so :func:`~pennylane.backline.css_bp_decoder` and
-  the other Triton decoders build on CUDA with Triton 3.8.
-  `(#10111) <https://github.com/PennyLaneAI/pennylane/pull/10111>`__
-
-* Fixed :func:`~pennylane.backline.css_bp_decoder` and the other Triton decoders so they can be
-  compiled on a machine with no usable GPU. The ahead-of-time build called
-  ``JITFunction.create_binder()``, which asks the local machine for a target through
-  ``driver.active.get_current_target()`` and fails with ``0 active drivers`` where there is none.
-  `(#10046) <https://github.com/PennyLaneAI/pennylane/pull/10046>`__
-
-* Fixed :func:`~pennylane.backline.css_bp_decoder` so the X- and Z-specialized Triton decoders
-  stay distinct when bundled behind one dispatcher, and, for the same reason, updated
-  :func:`~pennylane.backline.triton_decoder` to own jitting of the raw Triton decoder functions.
-  `(#10040) <https://github.com/PennyLaneAI/pennylane/pull/10040>`__
-
 Other bug fixes
 ^^^^^^^^^^^^^^^
 
@@ -3238,8 +3220,20 @@ Other bug fixes
 * Fixed a bug in the ``pennylane.qchem.vibrational`` submodule to properly account for the number of modes.
   `(#9522) <https://github.com/PennyLaneAI/pennylane/pull/9522>`__
 
-Labs
-^^^^
+* Fixed the Triton persistent decoder kernel so :func:`~pennylane.backline.css_bp_decoder` and
+  the other Triton decoders build on CUDA with Triton 3.8.
+  `(#10111) <https://github.com/PennyLaneAI/pennylane/pull/10111>`__
+
+* Fixed :func:`~pennylane.backline.css_bp_decoder` and the other Triton decoders so they can be
+  compiled on a machine with no usable GPU. The ahead-of-time build called
+  ``JITFunction.create_binder()``, which asks the local machine for a target through
+  ``driver.active.get_current_target()`` and fails with ``0 active drivers`` where there is none.
+  `(#10046) <https://github.com/PennyLaneAI/pennylane/pull/10046>`__
+
+* Fixed :func:`~pennylane.backline.css_bp_decoder` so the X- and Z-specialized Triton decoders
+  stay distinct when bundled behind one dispatcher, and, for the same reason, updated
+  :func:`~pennylane.backline.triton_decoder` to own jitting of the raw Triton decoder functions.
+  `(#10040) <https://github.com/PennyLaneAI/pennylane/pull/10040>`__
 
 * Qubit TCDQ expval function now returns the variance rather than standard deviation
   of the estimator. Qubit and qudit MMD loss functions now have unbiased gradients.
