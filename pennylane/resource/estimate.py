@@ -519,10 +519,10 @@ def estimate(
         :title: Levels after the transforms
 
         At the levels after the transforms, ``estimate`` estimates the resources that
-        :func:`~.analyze` gives at those levels, without applying the transforms. A
-        :func:`~.decompose` transform placed first is estimated as with ``level="top"``, from the
-        resources that its decomposition rules declare, and each following transform is estimated
-        from the resource effect that Catalyst declares for its pass. The levels are those
+        :func:`~.analyze` gives at those levels, without applying the transforms. Each
+        :func:`~.decompose` transform is estimated as with ``level="top"``, from the resources
+        that its decomposition rules declare, and each other transform is estimated from the
+        resource effect that Catalyst declares for its pass. The levels are those
         accepted by :func:`~.analyze`, including several levels, except the device level and
         slices. ``target`` is not used at these levels.
 
@@ -572,8 +572,9 @@ def estimate(
         - peak_wires: 3
 
         A transform whose pass declares no resource effect, or that is configured with options its
-        effect does not support, raises an error, as does a :func:`~.decompose` transform that is
-        not the first transform. The resource effects are declared for
+        effect does not support, raises an error, as does a :func:`~.decompose` transform after a
+        transform that changes the gates, since the decomposition rules of the gates it adds are
+        not known. The resource effects are declared for
         :func:`~.transforms.to_ppr`, :func:`~.transforms.ppr_to_ppm`,
         :func:`~.transforms.combine_global_phases` and :func:`~.transforms.gridsynth`. The effect
         of :func:`~.transforms.gridsynth` gives the expected number of gates of its

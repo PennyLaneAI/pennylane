@@ -1279,19 +1279,39 @@ class TestEstimateAfterTransforms:
             specs.resources["graph-decomposition"].counts
         )
 
+    @pytest.mark.parametrize("static_loop", [True, False])
+    def test_two_decompositions(self, static_loop):
+        """Test the resources after a second decomposition, which decomposes the gates that the
+        first one leaves."""
+
+        @qp.qjit(capture=True)
+        @qp.decompose(gate_set=(CLIFFORD_T - {"CNOT"}) | {"CZ"})
+        @qp.decompose(gate_set=CLIFFORD_T)
+        @qp.qnode(qp.device("null.qubit", wires=3))
+        def circuit(n):
+            return _clifford_t_circuit(3 if static_loop else n)
+
+        estimated = self.assert_same_as_analyze(circuit, 3)
+        assert "CNOT" not in list(estimated.resources.values())[-1].counts
+
     def test_decompose_after_another_transform(self):
-        """Test that an error is raised for a decomposition that is not the first transform."""
+        """Test that an error is raised for a decomposition after a transform that changes the
+        operations, since the estimate does not know the decomposition rules of the operations
+        that the transform adds."""
 
         @qp.qjit(capture=True)
         @qp.decompose(gate_set=CLIFFORD_T)
-        @qp.transforms.combine_global_phases
-        @qp.qnode(qp.device("null.qubit", wires=3))
+        @qp.transforms.to_ppr
+        @qp.qnode(qp.device("null.qubit", wires=2))
         def circuit():
-            return _clifford_t_circuit(1)
+            qp.Hadamard(0)
+            qp.T(0)
+            qp.CNOT([0, 1])
+            return qp.expval(qp.Z(0))
 
         with pytest.raises(
             catalyst.utils.exceptions.CompileError,
-            match="only supports graph-decomposition as the first pass",
+            match="does not support graph-decomposition after 'to-ppr'",
         ):
             qp.estimate(circuit, level=2)()
 

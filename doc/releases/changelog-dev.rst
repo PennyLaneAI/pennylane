@@ -699,8 +699,8 @@ New features since last release
 
   At the ``level`` values after the transforms, such as ``"user"``, ``"all-user"``, an ``int`` or
   a list of levels, :func:`~pennylane.estimate` estimates the resources that :func:`~.analyze`
-  gives at those levels, without applying the transforms. A first :func:`~.transforms.decompose`
-  transform is estimated from the resources that its rules declare, and the following transforms
+  gives at those levels, without applying the transforms. Each :func:`~.transforms.decompose`
+  transform is estimated from the resources that its rules declare, and the other transforms
   from the resource effects that Catalyst declares for their passes, such as
   :func:`~.transforms.to_ppr`, :func:`~.transforms.ppr_to_ppm`,
   :func:`~.transforms.combine_global_phases` and :func:`~.transforms.gridsynth`. The peak number
