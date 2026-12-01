@@ -77,6 +77,7 @@ from pennylane.ops.op_math.controlled2 import Controlled2, ControlledOp2
 from pennylane.ops.op_math.pow import PowOperation
 from pennylane.ops.op_math.pow2 import Pow2
 from pennylane.ops.op_math.symbolicop2 import SymbolicOp2
+from pennylane.templates.subroutines.arithmetic.hamming_weight import _HammingWeight
 from pennylane.templates.subroutines.time_evolution.trotter import TrotterizedQfunc
 from pennylane.transforms.decompositions.crz_phase_gradient import _CRZPhaseGradientCompute
 from pennylane.transforms.decompositions.select_pauli_rot_phase_gradient import (

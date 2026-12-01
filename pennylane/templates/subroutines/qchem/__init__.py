@@ -16,9 +16,9 @@ This module contains subroutines for quantum chemistry.
 """
 
 from .all_singles_doubles import AllSinglesDoubles
+from .basis_rotation import BasisRotation
 from .fermionic_double_excitation import FermionicDoubleExcitation
 from .fermionic_single_excitation import FermionicSingleExcitation
+from .givens_pair import GivensPair
 from .kupccgsd import kUpCCGSD
 from .uccsd import UCCSD
-from .basis_rotation import BasisRotation
-from .givens_pair import GivensPair
