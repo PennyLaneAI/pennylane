@@ -677,7 +677,7 @@ def shadow_expval(
 
         >>> print(qp.math.toarray(circuit(x, H)))
         1.8891
-        >>> print(qp.math.toarray(qp.grad(circuit)(x, H)))
+        >>> print(qp.math.toarray(torch.autograd.grad(circuit(x, H), x)[0]))
         -0.4653...
 
         In ``shadow_expval``, we can also pass a list of observables to estimate them
@@ -688,7 +688,8 @@ def shadow_expval(
         >>> Hs = [H, qp.X(0), qp.Y(0), qp.Z(0)]
         >>> print(qp.math.toarray(circuit(x, Hs)))
         [ 1.8783  0.0096 -0.0174  0.0138]
-        >>> print(qp.math.toarray(qp.jacobian(circuit)(x, Hs)))
+        >>> jac = torch.autograd.functional.jacobian(lambda x: circuit(x, Hs), x)
+        >>> print(qp.math.toarray(jac))
         [-0.4851 -0.0063 -0.0099  0.0006]
     """
     seed = seed or np.random.randint(2**30)

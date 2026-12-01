@@ -147,7 +147,7 @@ def batch_params(
     >>> def cost_fn(x, weights): return qp.math.sum(circuit(x, weights))
     >>> print(qp.math.toarray(cost_fn(x, weights)))
     0.037...
-    >>> qp.math.toarray(qp.grad(cost_fn)(x, weights)[0])
+    >>> qp.math.toarray(torch.autograd.grad(cost_fn(x, weights), (x, weights))[0])
     array([-0.302...,  0.0632...  0.0081...])
 
     If we pass the ``all_operations`` argument, we can specify that
@@ -168,7 +168,7 @@ def batch_params(
     >>> weights.requires_grad = False
     >>> print(qp.math.toarray(cost_fn(x, weights)))
     0.037...
-    >>> qp.math.toarray(qp.grad(cost_fn)(x, weights))[0]
+    >>> qp.math.toarray(torch.autograd.grad(cost_fn(x, weights), x)[0])[0]
     np.float64(-0.302...)
     """
 

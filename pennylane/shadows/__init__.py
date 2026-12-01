@@ -101,7 +101,7 @@ The big advantage of this way of computing expectation values is that it is diff
 
 >>> qp.math.toarray(qnode(x))
 array(0.8532)
->>> print(qp.math.toarray(qp.grad(qnode)(x)))
+>>> print(qp.math.toarray(torch.autograd.grad(qnode(x), x)[0]))
 -0.4644...
 
 There are more options for post-processing classical shadows in :class:`ClassicalShadow`.

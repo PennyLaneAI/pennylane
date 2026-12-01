@@ -159,14 +159,16 @@ def execute(  # pylint: disable=too-many-arguments
     Since the ``execute`` function is differentiable, we can
     also compute the gradient:
 
-    >>> print(tuple(g.detach().numpy() for g in qp.grad(cost_fn)(params, x))) # doctest: +SKIP
+    >>> grads = torch.autograd.grad(cost_fn(params, x), (params, x))
+    >>> print(tuple(g.detach().numpy() for g in grads)) # doctest: +SKIP
     (array([-0.0978434 , -0.19767681, -0.29552021]), array([5.37764278e-17]))
 
     Finally, we can also compute any nth-order derivative. Let's compute the Jacobian
     of the gradient (that is, the Hessian):
 
-    >>> x.requires_grad = False
-    >>> print(qp.math.toarray(qp.jacobian(qp.grad(cost_fn))(params, x))) # doctest: +SKIP
+    >>> def gradient(params):
+    ...     return torch.autograd.grad(cost_fn(params, x), params, create_graph=True)[0]
+    >>> print(qp.math.toarray(torch.autograd.functional.jacobian(gradient, params))) # doctest: +SKIP
     [[-0.97517033  0.01983384  0.        ]
      [ 0.01983384 -0.97517033  0.        ]
      [ 0.          0.         -0.95533649]]

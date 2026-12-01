@@ -389,7 +389,7 @@ adjoint differentiation:
     logger.info(f"Running circuit with par={par[1]}")
     circuit(par[1])
     logger.info(f"Calculating jacobian circuit with par={par}")
-    logger.info(f"Jacobian={qp.jacobian(circuit)(par[0])}")
+    logger.info(f"Jacobian={torch.autograd.functional.jacobian(circuit, par[0])}")
 
 By using ``lightning.qubit`` we can now treat the execution environment
 as a black-box, and see the log-level messages as they hit the custom

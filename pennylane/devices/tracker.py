@@ -69,7 +69,7 @@ class Tracker:
         x = torch.tensor(0.1, dtype=torch.float64, requires_grad=True)
 
         with qp.Tracker(dev) as tracker:
-            qp.grad(circuit)(x)
+            circuit(x).backward()
 
     You can then access the tabulated information through ``totals``, ``history``, and ``latest``:
 
@@ -123,7 +123,7 @@ class Tracker:
         ...         print("Total shots: ", totals['shots'])
         >>> x = torch.tensor(0.1, dtype=torch.float64, requires_grad=True)
         >>> with qp.Tracker(circuit.device, callback=shots_info) as tracker:
-        ...     _ = qp.grad(circuit)(x)
+        ...     circuit(x).backward()
         Total shots:  100
         Total shots:  200
         Total shots:  300
