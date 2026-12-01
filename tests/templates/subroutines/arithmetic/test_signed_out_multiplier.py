@@ -429,3 +429,27 @@ def test_twos_complement_helper(aux, wires, init_state, work_wires, expected):
 
     result = twos_complement(aux, wires, init_state, work_wires)[0]
     assert np.all(result == expected)
+
+
+@pytest.mark.jax
+@pytest.mark.capture
+def test_twos_complement_helper_unrolls_abstract_qubits():
+    """AbstractQubit wires cannot use ``for_loop`` indexing, so invert with plain CNOTs.
+
+    Dynamically allocated wires under capture are ``AbstractQubit`` tracers. Stacking them
+    into an array for ``for_loop`` indexing is unsupported, so ``_twos_complement_helper``
+    unrolls the bit flips instead.
+    """
+    import jax
+
+    from pennylane.allocation import allocate
+    from pennylane.capture.primitives import for_loop_prim
+
+    def circuit():
+        with allocate(5, state="zero", restored=True) as wires:
+            _twos_complement_helper(wires[:2], wires[2], wires[3:])
+
+    jaxpr = jax.make_jaxpr(circuit)()
+    assert sum(eqn.primitive == for_loop_prim for eqn in jaxpr.eqns) == 0
+    op_classes = [eqn.params["op_cls"] for eqn in jaxpr.eqns if eqn.primitive.name == "operator"]
+    assert op_classes == [CNOT, CNOT, Incrementer]
