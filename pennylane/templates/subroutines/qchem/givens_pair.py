@@ -15,7 +15,7 @@
 
 from pennylane import capture, compiler, math
 from pennylane.control_flow import for_loop
-from pennylane.core.operator import Operator2
+from pennylane.core.operator import Operator
 from pennylane.decomposition import add_decomps, register_resources
 from pennylane.ops import PPR_4, PauliX, SingleExcitation, adjoint, change_op_basis
 from pennylane.ops.op_math.adjoint2 import _adjoint_negate_angle as adjoint_rotation2
@@ -27,7 +27,7 @@ from pennylane.wires import Wires, WiresLike, validate_no_wire_overlaps
 from ..rz_layer import RZLayer
 
 
-class GivensPair(Operator2):
+class GivensPair(Operator):
     r"""Applies the same :class:`~.SingleExcitation` to two pairs of wires, for example to two spin
     channels.
 
