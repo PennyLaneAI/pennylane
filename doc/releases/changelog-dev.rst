@@ -1355,7 +1355,7 @@ Improvements 🛠
 * ``qp.draw`` now has improved drawing for dynamic wire allocation with ``qp.allocate``.
   `(#9545) <https://github.com/PennyLaneAI/pennylane/pull/9545>`__
 
-* Data from ``qp.specs`` now have markdown formatting for IPython, improving their readability;
+* Data from :func:`~.analyze`, :func:`~pennylane.estimate`, and :func:`~.track` now have markdown formatting for IPython, improving their readability;
   particularly :class:`~.resource.CircuitSpecs` and :class:`~.resource.SpecsResources`.
   `(#9679) <https://github.com/PennyLaneAI/pennylane/pull/9679>`__
   `(#9585) <https://github.com/PennyLaneAI/pennylane/pull/9585>`__
