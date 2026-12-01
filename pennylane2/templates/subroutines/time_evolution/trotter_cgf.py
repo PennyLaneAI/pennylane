@@ -28,7 +28,6 @@ from pennylane2.decomposition import (
 from pennylane2.numeric_hamiltonians import CGFHamiltonian
 from pennylane2.ops import CNOT, CRZ, RZ, GlobalPhase, IsingZZ, PhaseShift
 from pennylane2.ops.op_math import ctrl
-from pennylane2.ops.op_math.controlled2 import flip_zero_control as flip_zero_control2
 from pennylane2.templates.subroutines.qchem.basis_rotation import BasisRotation
 from pennylane2.typing import AbstractArray, AbstractWires, Float, Wire
 from pennylane2.wires import WiresLike
@@ -639,11 +638,3 @@ def _controlled_trotter_cgf_standard(
         **_CGF_HELPERS,
     )
     PhaseShift(-phi, control_wires)
-
-
-add_decomps(
-    "C(TrotterCGF)",
-    flip_zero_control2(
-        _controlled_trotter_cgf_standard, name="controlled_compressed_factorized_steps"
-    ),
-)

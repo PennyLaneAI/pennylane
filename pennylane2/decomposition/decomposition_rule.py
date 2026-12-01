@@ -708,24 +708,13 @@ def _list_decomps(op: type[Operator] | Operator | str) -> DecompCollection:
 def _list_control_decomps(op_name: str) -> DecompCollection:
     """Lists custom rules and generic fallback candidates for a controlled operator name.
 
-    All three generic fallbacks are included. Their applicability conditions are checked
-    using operator arguments rather than the name alone.
+    The generic fallbacks registered under ``"ControlledOp"`` are included. Their applicability
+    conditions are checked using operator arguments rather than the name alone.
 
     Args:
         op_name (str): operator name, including symbolic names such as ``"C(RX)"``
     """
-    # TODO: the circular dependency can be eliminated when we move the decomposition
-    #       rule library to a separate module [sc-136709]
-    from pennylane2.ops.op_math.controlled2 import (  # pylint: disable=import-outside-toplevel
-        _controlled_to_unitary,
-        ctrl_many_zeroed_work_wires,
-        ctrl_single_work_wire,
-    )
-
-    registered_rules = _get_registered_decomps(op_name)
-    generic_decomps = [_controlled_to_unitary, ctrl_many_zeroed_work_wires, ctrl_single_work_wire]
-    generic_rules = DecompCollection(generic_decomps)
-    return registered_rules + generic_rules
+    return _get_registered_decomps(op_name) + list_decomps("ControlledOp")
 
 
 def list_decomps(op: type[Operator] | Operator | str) -> DecompCollection:

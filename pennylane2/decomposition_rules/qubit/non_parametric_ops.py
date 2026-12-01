@@ -25,11 +25,11 @@ import numpy as np
 
 from pennylane2 import allocation, math, ops
 from pennylane2.decomposition import add_decomps, register_condition, register_resources
-from pennylane2.decomposition.symbolic_decomposition import self_adjoint
+from pennylane2.decomposition_rules.op_math.controlled2 import flip_zero_control
+from pennylane2.decomposition_rules.op_math.pow2 import make_pow_decomp_with_period, pow_involutory
+from pennylane2.decomposition_rules.op_math.symbolicop2 import self_adjoint
 from pennylane2.ops.mid_measure.pauli_measure import pauli_measure
 from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
-from pennylane2.ops.op_math.controlled2 import flip_zero_control
-from pennylane2.ops.op_math.pow2 import make_pow_decomp_with_period, pow_involutory
 from pennylane2.ops.qubit.non_parametric_ops import (
     ECR,
     ISWAP,

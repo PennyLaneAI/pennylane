@@ -13,11 +13,18 @@
 # limitations under the License.
 
 
-"""Decomposition rules shared by multiple operator families."""
+"""Decomposition rules and helpers shared by multiple operator families."""
 
 from __future__ import annotations
 
+import numpy as np
+
 from pennylane2.decomposition.decomposition_rule import register_resources
+
+
+def is_integer(x):
+    """Checks if x is an integer."""
+    return isinstance(x, int) or np.issubdtype(getattr(x, "dtype", None), np.integer)
 
 
 @register_resources({}, name="null_decomp")

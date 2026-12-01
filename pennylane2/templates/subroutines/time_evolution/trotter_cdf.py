@@ -30,8 +30,6 @@ from pennylane2.decomposition import (
 from pennylane2.numeric_hamiltonians import CDFHamiltonian
 from pennylane2.ops import CNOT, CRZ, RZ, GlobalPhase, IsingZZ, PhaseShift
 from pennylane2.ops.op_math import adjoint, ctrl
-from pennylane2.ops.op_math.controlled2 import ctrl_many_zeroed_work_wires
-from pennylane2.ops.op_math.controlled2 import flip_zero_control as flip_zero_control2
 from pennylane2.templates.subroutines.arithmetic.temporary_and import TemporaryAND
 from pennylane2.templates.subroutines.qchem.basis_rotation import BasisRotation
 from pennylane2.typing import AbstractArray, AbstractWires, Float, Wire
@@ -825,17 +823,28 @@ def _controlled_trotter_cdf_standard(
     PhaseShift(-phi, control_wires)
 
 
-@register_condition(ctrl_many_zeroed_work_wires.is_applicable)
+def _trotter_cdf_multi_control_condition(*args, **kwargs):
+    # pylint: disable-next=import-outside-toplevel
+    from pennylane2.decomposition_rules.op_math.controlled2 import many_zeroed_work_wires
+
+    return many_zeroed_work_wires.is_applicable(*args, **kwargs)
+
+
+def _trotter_cdf_multi_control_resources(*args, **kwargs):
+    # pylint: disable-next=import-outside-toplevel
+    from pennylane2.decomposition_rules.op_math.controlled2 import many_zeroed_work_wires
+
+    return many_zeroed_work_wires.compute_resources(*args, **kwargs).gate_counts
+
+
+@register_condition(_trotter_cdf_multi_control_condition)
 @register_condition(lambda base, **_: not base.arguments["double_phase"])
-@register_resources(
-    lambda *args, **kwargs: ctrl_many_zeroed_work_wires.compute_resources(
-        *args, **kwargs
-    ).gate_counts,
-    exact=False,
-    name="multi_control",
-)
+@register_resources(_trotter_cdf_multi_control_resources, exact=False, name="multi_control")
 def _trotter_cdf_multi_control(base, control_wires, control_values, work_wires, work_wire_type):
     """Reuse the single-control CDF decomposition after combining multiple controls."""
+    # pylint: disable-next=import-outside-toplevel
+    from pennylane2.decomposition_rules.op_math.controlled2 import many_zeroed_work_wires
+
     validate_no_wire_overlaps(
         {
             "control_wires": control_wires,
@@ -843,11 +852,4 @@ def _trotter_cdf_multi_control(base, control_wires, control_values, work_wires, 
             "work_wires": base.arguments["work_wires"],
         }
     )
-    ctrl_many_zeroed_work_wires(base, control_wires, control_values, work_wires, work_wire_type)
-
-
-add_decomps(
-    "C(TrotterCDF)",
-    flip_zero_control2(_controlled_trotter_cdf_standard, name="controlled_double_factorized_steps"),
-    _trotter_cdf_multi_control,
-)
+    many_zeroed_work_wires(base, control_wires, control_values, work_wires, work_wire_type)

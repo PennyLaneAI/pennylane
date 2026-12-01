@@ -1021,6 +1021,10 @@ New features since last release
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* Generic decomposition rules for controlled operators are now registered under ``"ControlledOp"``.
+  Rules added to ``"ControlledOp"`` via :func:`~.decomposition.add_decomps` apply to every controlled operator.
+  `(#10627) <https://github.com/PennyLaneAI/pennylane/pull/10627>`__
+
 * :func:`~.grad` and :func:`~.jacobian` now use JAX to differentiate functions of JAX arrays
   outside of :func:`~.qjit`. For example, ``qp.grad(lambda x: x**2)(jax.numpy.array(2.0))``
   returns a JAX gradient. As within :func:`~.qjit`, JAX inputs follow JAX's ``argnums``
@@ -2231,6 +2235,7 @@ Internal changes ⚙️
 * Decomposition rules have been migrated to the new ``pennylane2.decomposition_rules`` module.
   `(#10596) <https://github.com/PennyLaneAI/pennylane/pull/10596>`__
   `(#10610) <https://github.com/PennyLaneAI/pennylane/pull/10610>`__
+  `(#10627) <https://github.com/PennyLaneAI/pennylane/pull/10627>`__
 
 * The helper that inserts the resource analysis passes for :func:`~.analyze` and
   :func:`~pennylane2.estimate` now inserts the requested analysis pass at every level, instead of
