@@ -171,6 +171,76 @@ class TrotterCDF(Operator2):
                 :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`BN(N-1)/2` | 2
                 :class:`~.GlobalPhase` | :math:`1` | 1
 
+            .. decomposition-rule:: controlled_double_factorized_steps
+                :image: /_static/decomposition_thumbnails/trotter_cdf_controlled.svg
+                :region: controlled
+                :where: :math:`B = (2L-1)n + 1` two-body blocks and :math:`w` work wires, for one
+                    control wire, whose control value :math:`0` adds two :class:`~.PauliX` gates.
+                    The counts are upper bounds, as basis rotations that are the identity are
+                    skipped. The circuit shows :math:`w = 0`
+
+                :class:`~.BasisRotation` on :math:`N` wires | :math:`4Ln + 4` | 8
+                :class:`~.CRZ` | :math:`2Nn` if :math:`w < 2`, :math:`2Nn + BN(N+1)/2` if :math:`w \geq 2` | 4
+                :class:`~.IsingZZ` with one control | :math:`BN(2N-1)` if :math:`w < 2` | 12
+                :class:`~.CNOT` | :math:`BN(N+1)` if :math:`w \geq 2` | 0
+                :class:`~.TemporaryAND` | :math:`B(N-1)(N+2)/2` if :math:`w \geq 2` | 0
+                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`B(N-1)(N+2)/2` if :math:`w \geq 2` | 0
+                :class:`~.PhaseShift` | :math:`1` | 1
+
+            .. decomposition-rule:: controlled_double_factorized_steps
+                :image: /_static/decomposition_thumbnails/trotter_cdf_controlled_double_phase.svg
+                :region: controlled
+                :requires: ``double_phase=True``
+                :where: :math:`B = (2L-1)n + 1` two-body blocks and :math:`w` work wires, for one
+                    control wire, whose control value :math:`0` adds two :class:`~.PauliX` gates.
+                    The counts are upper bounds, as basis rotations that are the identity are
+                    skipped. The circuit shows :math:`w = 0`
+
+                :class:`~.BasisRotation` on :math:`N` wires | :math:`4Ln + 4` | 8
+                :class:`~.IsingZZ` | :math:`2Nn + BN(2N-1)` if :math:`w = 0`, :math:`2Nn + BN` if :math:`w \geq 1` | 16
+                :class:`~.CNOT` | :math:`2B(2N-1)` if :math:`w = 0`, :math:`B(N^2+3N-2)` if :math:`w \geq 1` | 12
+                :class:`~.CRZ` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 0
+                :class:`~.TemporaryAND` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 0
+                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 0
+                :class:`~.RZ` | :math:`1` | 1
+
+            .. decomposition-rule:: controlled_parallel_double_factorized_steps
+                :image: /_static/decomposition_thumbnails/trotter_cdf_controlled_parallel.svg
+                :region: controlled
+                :requires: :math:`w \geq 2` work wires
+                :where: :math:`B = (2L-1)n + 1` two-body blocks, for one control wire, whose
+                    control value :math:`0` adds two :class:`~.PauliX` gates, and the
+                    :class:`~.BasisRotationPair` gates receive the :math:`w` work wires. The
+                    counts are upper bounds, as basis rotations that are the identity are skipped.
+                    The circuit shows :math:`w = 2`
+
+                :class:`~.BasisRotationPair` on :math:`2N` wires | :math:`2Ln + 2` | 4
+                :class:`~.CRZ` | :math:`2Nn + BN(N+1)/2` | 10
+                :class:`~.CNOT` | :math:`BN(N+1)` | 12
+                :class:`~.TemporaryAND` | :math:`B(N-1)(N+2)/2` | 4
+                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`B(N-1)(N+2)/2` | 4
+                :class:`~.PhaseShift` | :math:`1` | 1
+
+            .. decomposition-rule:: controlled_parallel_double_factorized_steps
+                :image: /_static/decomposition_thumbnails/trotter_cdf_controlled_parallel_double_phase.svg
+                :region: controlled
+                :requires: ``double_phase=True`` and :math:`w \geq 1` work wire
+                :where: :math:`B = (2L-1)n + 1` two-body blocks, for one control wire, whose
+                    control value :math:`0` adds two :class:`~.PauliX` gates, and the
+                    :class:`~.BasisRotationPair` and :class:`~.RZLayer` gates receive the
+                    :math:`w` work wires. The counts are upper bounds, as basis rotations that are
+                    the identity are skipped. The circuit shows :math:`w = 1`
+
+                :class:`~.BasisRotationPair` on :math:`2N` wires | :math:`2Ln + 2` | 4
+                :class:`~.RZLayer` on two wires | :math:`Nn` | 2
+                :class:`~.MultiX` on :math:`2N` wires with one control | :math:`2n` | 2
+                :class:`~.IsingZZ` | :math:`BN` | 4
+                :class:`~.CRZ` | :math:`BN(N-1)/2` | 2
+                :class:`~.CNOT` | :math:`B(N^2+3N-2)` | 16
+                :class:`~.TemporaryAND` | :math:`BN(N-1)/2` | 2
+                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`BN(N-1)/2` | 2
+                :class:`~.RZ` | :math:`1` | 1
+
     .. details ::
         :title: Usage Details
 
