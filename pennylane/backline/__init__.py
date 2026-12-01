@@ -209,7 +209,7 @@ Here ``some_decoder`` reads the syndrome as packed bits, so its :class:`~.Coproc
 
 * ``bitpack=True``: the syndrome, a bit vector of at most 64 entries, is packed into one 8-byte
   word, and the correction comes back as a 64-entry boolean vector. :func:`~.css_bp_decoder` sets
-  this, and :func:`~.triton_decoder` takes it as an argument.
+  this, and :func:`~.triton_decoder` sets it by default.
 
 See :func:`~.decode` for the exact layout.
 

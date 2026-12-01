@@ -86,7 +86,7 @@ class CoprocessorFunction:
 
     >>> coproc = qp.Coprocessor(coprocessor_fn="decoder")
     >>> coproc.coprocessor_fn
-    CoprocessorFunction(name='decoder', lib_path=None, config='', per_message=False)
+    CoprocessorFunction(name='decoder', lib_path=None, config='', per_message=False, bitpack=False)
 
     Construct one directly to point at a symbol in a specific shared library. The path is what the
     coprocessor's node passes to the runtime as its backend library:
@@ -119,7 +119,7 @@ class CoprocessorFunction:
     not declare them. A :class:`~.Placement` takes the controller's unset sizes from it, and
     rejects a controller size that differs."""
 
-    bitpack: bool = field(default=False, repr=False)
+    bitpack: bool = False
     """bool: Whether the function takes the syndrome as a ``u64`` bitmask and returns a ``u64``
     bitmask, rather than raw bytes. If so, :func:`~.decode` packs the syndrome and unpacks the
     reply."""
@@ -141,7 +141,7 @@ class CoprocessorFunction:
 def triton_decoder(
     decoder_fns: tuple[object, ...],
     *,
-    bitpack: bool = False,
+    bitpack: bool = True,
     **build_options,
 ) -> CoprocessorFunction:
     """Compile Triton quantum error correction decoder functions into a coprocessor function
@@ -159,8 +159,9 @@ def triton_decoder(
         decoder_fns (tuple[object, ...]): Un-jitted Triton decoder functions. Each entry is
             jit compiled internally, and ``decoder_id`` selects the tuple index at runtime.
         bitpack (bool): Whether the decoder functions take the syndrome as a ``u64`` bitmask and
-            return a ``u64`` bitmask, as in the example below. See
-            :attr:`~.CoprocessorFunction.bitpack`.
+            return a ``u64`` bitmask, as in the example below. Defaults to ``True``, since the
+            Triton kernel hands each function one ``u64`` word and stores the ``u64`` it returns.
+            See :attr:`~.CoprocessorFunction.bitpack`.
 
     Keyword Args:
         platform (str): Required Triton platform string of the form ``"backend:arch:warp_size"``.
@@ -193,7 +194,6 @@ def triton_decoder(
     >>> decoder = qp.backline.triton_decoder(  # doctest: +SKIP
     ...     (steane_lookup, steane_lookup),
     ...     platform="hip:gfx942:64",
-    ...     bitpack=True,
     ... )
     """
     try:
