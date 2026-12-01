@@ -994,6 +994,23 @@ class TestListDecompsByName:
         with qp.decomposition.exclude_decomps("C(DynOp)", "custom_rule"):
             assert not qp.list_decomps("C(DynOp)")
 
+    def test_controlled_op_registrations(self):
+        """Rules added to or excluded from "ControlledOp" apply to controlled operators looked up
+        by name and by instance."""
+
+        @register_resources({qp.X: 1})
+        def generic_rule(*_, **__):
+            raise NotImplementedError
+
+        qp.add_decomps("ControlledOp", generic_rule)
+        op = ControlledOp2(DynOp(Float, Wire[1]), control_wires=Wire[1])
+        assert generic_rule in qp.list_decomps("C(DynOp)")
+        assert generic_rule in qp.list_decomps(op)
+
+        with qp.decomposition.exclude_decomps("ControlledOp", "generic_rule"):
+            assert generic_rule not in qp.list_decomps("C(DynOp)")
+            assert generic_rule not in qp.list_decomps(op)
+
     def test_returned_collection_is_a_copy(self):
         """Mutating lookup results does not register new rules."""
 

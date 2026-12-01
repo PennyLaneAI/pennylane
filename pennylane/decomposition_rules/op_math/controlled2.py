@@ -64,7 +64,7 @@ def _list_controlled_decomps(op: ControlledOp2) -> DecompCollection:
     if isinstance(op.base, (ops.ChangeOpBasis, ops.ChangeOpBasis2)):
         return custom_rules
 
-    # General fallback rules registered under "ControlledOp" that apply to this operators
+    # General fallback rules registered under "ControlledOp" that apply to this operator
     general_rules = DecompCollection(
         [rule for rule in list_decomps("ControlledOp") if rule.is_applicable(**op.arguments)]
     )

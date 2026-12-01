@@ -1021,7 +1021,7 @@ New features since last release
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
-* Generic decomposition rules for controlled operators are now registered under ``"ControlledOp"``. 
+* Generic decomposition rules for controlled operators are now registered under ``"ControlledOp"``.
   Rules added to ``"ControlledOp"`` via :func:`~.decomposition.add_decomps` apply to every controlled operator.
   `(#10627) <https://github.com/PennyLaneAI/pennylane/pull/10627>`__
 
