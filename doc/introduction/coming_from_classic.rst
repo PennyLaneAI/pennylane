@@ -367,11 +367,6 @@ A complete list of supported transforms in PennyLane2 can be found in
         * `undo_swaps <https://docs.pennylane.ai/en/stable/code/api/pennylane.transforms.undo_swaps.html>`__
         * `unitary_to_rot <https://docs.pennylane.ai/en/stable/code/api/pennylane.transforms.unitary_to_rot.html>`__
 
-Resource profiling
-------------------
-
-TOOD
-
 .. _classic_plugin_devices:
 
 Creating devices
