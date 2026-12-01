@@ -264,7 +264,7 @@ New features since last release
   prepares the phase gradient state
   :math:`|\nabla_b\rangle = \frac{1}{\sqrt{B}} \sum_{k=0}^{B-1} e^{-2\pi i \frac{k}{B}} |k\rangle`.
   It is a catalytic state for (generalized) rotation gates.
-  :func:`~.decomposition_rules.phase_gradient.make_phase_gradient_distillation_decomp` can be used to
+  :func:`~.decomposition_rules.make_phase_gradient_distillation_decomp` can be used to
   create a decomposition rule based on Jones' repeat-until-success construction, which uses only
   Clifford gates, adders, and mid-circuit measurements and supports any number of wires.
   See the `compilation hub <https://pennylane.ai/compilation/phase-gradient/>`__ for more details on the state and how to use it in rotations.
@@ -1106,7 +1106,7 @@ Improvements 🛠
   :func:`~.make_selectpaulirot_to_phase_gradient_decomp` accept an optional ``precision_stats``
   argument. If provided, the data loading and the :class:`~.SemiAdder` are truncated to the
   number of bits required by the angle(s), dispatching with hinted :func:`~.cond` branches.
-  The new function :func:`~.decomposition_rules.phase_gradient.phase_gradient_precision_stats` computes
+  The new function :func:`~.decomposition_rules.phase_gradient_precision_stats` computes
   ``precision_stats`` from the rotation angles.
   `(#10312) <https://github.com/PennyLaneAI/pennylane/pull/10312>`__
 
@@ -2115,6 +2115,11 @@ Breaking changes 💔
   ``make_crz_to_phase_gradient_decomp``, ``make_selectpaulirot_to_phase_gradient_decomp``,
   ``make_phase_gradient_distillation_decomp``, and the helper ``phase_gradient_precision_stats``
   have moved from ``pennylane.transforms.decompositions`` to ``pennylane.decomposition_rules``.
+  `(#10634) <https://github.com/PennyLaneAI/pennylane/pull/10634>`__
+
+* The ``qp.transforms.rz_phase_gradient`` tape transform has been removed. Instead, use
+  :func:`~.decomposition_rules.make_rz_to_phase_gradient_decomp` with the graph-based
+  decomposition system.
   `(#10634) <https://github.com/PennyLaneAI/pennylane/pull/10634>`__
 
 Deprecations 👋

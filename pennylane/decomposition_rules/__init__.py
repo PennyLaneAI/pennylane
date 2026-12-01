@@ -45,6 +45,20 @@ Import operator-specific rules and helpers from their corresponding rule modules
     multi_qubit_decomposition
     ctrl_decomp_bisect
     ctrl_decomp_zyz
+
+.. rubric:: Phase-gradient rules
+
+Decompose rotations into Clifford+T-friendly arithmetic via a
+`phase gradient state <https://pennylane.ai/compilation/phase-gradient>`__:
+
+.. autosummary::
+    :toctree: api
+
+    make_rz_to_phase_gradient_decomp
+    make_crz_to_phase_gradient_decomp
+    make_selectpaulirot_to_phase_gradient_decomp
+    make_phase_gradient_distillation_decomp
+    phase_gradient_precision_stats
 """
 
 from .common import null_decomp

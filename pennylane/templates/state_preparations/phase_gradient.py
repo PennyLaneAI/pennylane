@@ -41,12 +41,9 @@ class PhaseGradientStatePrep(StatePrepBase2):
 
     .. seealso::
 
-        Compiling :class:`~.RZ` gates to phase-gradient operations with
-        :func:`~.transforms.rz_phase_gradient`.
-
         Preparation of this state with Clifford gates, adders, and mid-circuit measurements via
         `Jones distillation <https://arxiv.org/abs/1303.3066>`__ with
-        :func:`~.decomposition_rules.phase_gradient.make_phase_gradient_distillation_decomp`.
+        :func:`~.decomposition_rules.make_phase_gradient_distillation_decomp`.
 
     .. note::
 
