@@ -135,15 +135,15 @@ class TrotterCDF(Operator2):
 
         .. decomposition-table:: qp.TrotterCDF
             :stacked:
-            :symbols: :math:`N` orbitals, :math:`L` two-body fragments and :math:`n` =
-                ``num_trotter_steps``
+            :symbols: :math:`N` orbitals, :math:`L` two-body fragments, :math:`n` =
+                ``num_trotter_steps`` and :math:`w` ``work_wires`` of :class:`~.TrotterCDF`
             :example: the Hamiltonian above, :math:`N=2`, :math:`L=1`, :math:`n=1`. Note that all expressions below assume :math:`n \gt 0`
 
             .. decomposition-rule:: double_factorized_steps
                 :image: /_static/decomposition_thumbnails/trotter_cdf_second_order.svg
-                :where: :math:`B = (2L-1)n + 1` two-body blocks and :math:`w` work wires. The
-                    counts are upper bounds, as basis rotations that are the identity are
-                    skipped. The circuit shows :math:`w = 0`
+                :where: :math:`B = (2L-1)n + 1` two-body blocks. The counts are upper bounds, as
+                    basis rotations that are the identity are skipped. The circuit shows
+                    :math:`w = 0`
 
                 :class:`~.BasisRotation` on :math:`N` wires | :math:`4Ln + 4` | 8
                 :class:`~.IsingZZ` | :math:`BN(2N-1)` if :math:`w = 0` | 12
@@ -174,8 +174,9 @@ class TrotterCDF(Operator2):
             .. decomposition-rule:: controlled_double_factorized_steps
                 :image: /_static/decomposition_thumbnails/trotter_cdf_controlled.svg
                 :region: controlled
-                :where: :math:`B = (2L-1)n + 1` two-body blocks and :math:`w` work wires, for one
-                    control wire, whose control value :math:`0` adds two :class:`~.PauliX` gates.
+                :requires: ``double_phase=False``
+                :where: :math:`B = (2L-1)n + 1` two-body blocks, for one control wire, whose
+                    control value :math:`0` adds two :class:`~.PauliX` gates.
                     The counts are upper bounds, as basis rotations that are the identity are
                     skipped. The circuit shows :math:`w = 0`
 
@@ -191,8 +192,8 @@ class TrotterCDF(Operator2):
                 :image: /_static/decomposition_thumbnails/trotter_cdf_controlled_double_phase.svg
                 :region: controlled
                 :requires: ``double_phase=True``
-                :where: :math:`B = (2L-1)n + 1` two-body blocks and :math:`w` work wires, for one
-                    control wire, whose control value :math:`0` adds two :class:`~.PauliX` gates.
+                :where: :math:`B = (2L-1)n + 1` two-body blocks, for one control wire, whose
+                    control value :math:`0` adds two :class:`~.PauliX` gates.
                     The counts are upper bounds, as basis rotations that are the identity are
                     skipped. The circuit shows :math:`w = 0`
 
@@ -207,7 +208,7 @@ class TrotterCDF(Operator2):
             .. decomposition-rule:: controlled_parallel_double_factorized_steps
                 :image: /_static/decomposition_thumbnails/trotter_cdf_controlled_parallel.svg
                 :region: controlled
-                :requires: :math:`w \geq 2` work wires
+                :requires: ``double_phase=False`` and :math:`w \geq 2` work wires
                 :where: :math:`B = (2L-1)n + 1` two-body blocks, for one control wire, whose
                     control value :math:`0` adds two :class:`~.PauliX` gates, and the
                     :class:`~.BasisRotationPair` gates receive the :math:`w` work wires. The
