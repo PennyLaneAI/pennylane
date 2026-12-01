@@ -1706,7 +1706,7 @@ Breaking changes 💔
   its device-level resources, or :func:`~.analyze` to estimate its resources at any ``level``
   without executing it. The ``compute_depth`` option has no replacement; :func:`~.track` always
   computes the circuit depth.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10640) <https://github.com/PennyLaneAI/pennylane/pull/10640>`__
 
   .. code-block:: pycon
 
