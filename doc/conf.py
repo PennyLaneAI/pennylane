@@ -118,7 +118,7 @@ source_suffix = ".rst"
 master_doc = "index"
 
 # General information about the project.
-project = "PennyLane"
+project = "PennyLane2"
 copyright = f"{datetime.now().year} | Xanadu | All rights reserved"
 author = "Xanadu Inc."
 
