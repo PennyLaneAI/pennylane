@@ -1688,7 +1688,7 @@ Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
 * The development distribution and Python module are now ``pennylane2``,
-  starting at ``2.0.0-dev0``. Update imports to ``import pennylane2 as qp``.
+  starting at version ``2.0.0-dev0``. Update imports to ``import pennylane2 as qp``.
   Plugins must register under the ``pennylane2`` entry-point groups.
   The device test command is now ``pl2-device-test``.
   Serialized objects containing Classic module paths are not migrated automatically.
