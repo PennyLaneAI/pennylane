@@ -124,8 +124,10 @@ class kUpCCGSD(Operation):
 
         .. code-block:: python
 
+            import numpy as np
+            import torch
+
             import pennylane as qp
-            from pennylane import numpy as np
 
             # Build the electronic Hamiltonian
             symbols = ["H", "H"]
@@ -153,23 +155,26 @@ class kUpCCGSD(Operation):
 
             # Initialize the weight tensors
             np.random.seed(24)
-            weights = np.random.random(size=shape)
+            weights = torch.tensor(np.random.random(size=shape), requires_grad=True)
 
             # Define the optimizer
-            opt = qp.GradientDescentOptimizer(stepsize=0.4)
+            opt = torch.optim.SGD([weights], lr=0.4)
 
             # Store the values of the cost function
-            energy = [ansatz(weights)]
+            energy = [ansatz(weights).item()]
 
             # Store the values of the circuit weights
-            angle = [weights]
+            angle = [weights.detach().numpy().copy()]
             max_iterations = 100
             conv_tol = 1e-06
             for n in range(max_iterations):
-                weights, prev_energy = opt.step_and_cost(ansatz, weights)
-                energy.append(ansatz(weights))
-                angle.append(weights)
-                conv = np.abs(energy[-1] - prev_energy)
+                opt.zero_grad()
+                prev_energy = ansatz(weights)
+                prev_energy.backward()
+                opt.step()
+                energy.append(ansatz(weights).item())
+                angle.append(weights.detach().numpy().copy())
+                conv = np.abs(energy[-1] - prev_energy.item())
                 if n % 4 == 0:
                     print(f"Step = {n},  Energy = {energy[-1]:.8f} Ha")
                 if conv <= conv_tol:

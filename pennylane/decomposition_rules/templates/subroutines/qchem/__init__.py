@@ -19,6 +19,7 @@ from . import (
     basis_rotation,
     fermionic_double_excitation,
     fermionic_single_excitation,
+    givens_pair,
     kupccgsd,
     uccsd,
 )

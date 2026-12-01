@@ -46,6 +46,7 @@ from pennylane.decomposition_rules.qubit.qchem_ops import (
     _SingleExcitationRotations,
     _SingleExcitationRZRotations,
 )
+from pennylane.templates.subroutines.arithmetic.hamming_weight import _HammingWeight
 from pennylane.decomposition_rules.templates.subroutines.arithmetic.out_adder import _OutAdderTarget
 from pennylane.decomposition_rules.templates.subroutines.arithmetic.out_multiplier import (
     _OutMultiplierHadamards,
@@ -56,7 +57,9 @@ from pennylane.decomposition_rules.templates.subroutines.arithmetic.phase_adder 
 from pennylane.decomposition_rules.templates.subroutines.arithmetic.temporary_and import (
     _TemporaryANDBasis,
 )
+from pennylane.decomposition_rules.templates.subroutines.qchem.givens_pair import _GivensPairFrame
 from pennylane.decomposition_rules.templates.subroutines.qubitization_thc import _THCPrepare
+from pennylane.decomposition_rules.templates.subroutines.rz_layer import _HWPPhaseShifts
 from pennylane.decomposition_rules.templates.subroutines.select_pauli_rot import (
     _SelectPauliRotYBasis,
     _UniformRZ,
@@ -134,6 +137,9 @@ def _subcircuit_instances():
         ),
         (_SelectTHCBasis((1, (), ()), [0, 1], [2, 3], [4, 5], []), {}),
         (_THCIndexSwaps([0], [1], [2, 3, 4], []), {}),
+        (_HammingWeight([0, 1, 2], [3]), {}),
+        (_HWPPhaseShifts(0.37, [0, 1], [2]), {}),
+        (_GivensPairFrame([0, 1, 2, 3]), {}),
     ]
 
 
