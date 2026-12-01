@@ -13,7 +13,6 @@ permissions:
 
 jobs:
   trigger_benchmark_webhook:
-    # The PennyLaneAI organization has an IP allow list, which only lets these runners call its API
     runs-on:
       group: 'PennyLaneAI-Static-IP-Runners'
       labels: ['pl-2-core-gh-runner']
