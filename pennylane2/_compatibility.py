@@ -21,7 +21,7 @@ def check_classic_import():
     """Raise ImportError if Classic PennyLane is already loaded."""
     if sys.modules.get("pennylane") is not None:
         raise ImportError(
-            "PennyLane2 cannot be imported in a process that already imported Classic PennyLane "
-            "(pennylane). Start a new Python process or restart the notebook kernel, then "
+            "PennyLane2 cannot be imported in a process that already imported "
+            "pennylane<=0.45.1. Start a new Python process or restart the notebook kernel, then "
             "import only one generation. Both packages may remain installed."
         )
