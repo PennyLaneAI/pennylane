@@ -50,7 +50,6 @@ from pennylane2.typing import AbstractArray, AbstractWires, Bool
 from pennylane2.wires import Wires, WiresLike
 
 from .controlled2 import Controlled2, ControlledOp2
-from .decompositions.controlled_decompositions import ctrl_decomp_bisect, ctrl_decomp_zyz
 from .symbolicop import SymbolicOp
 
 
@@ -1058,6 +1057,9 @@ def _decompose_no_control_values(op: Controlled) -> list[Operator] | None:
 
     is_su2 = _is_single_qubit_special_unitary(op.base)
     if not math.is_tracer(is_su2) and is_su2:
+        # pylint: disable-next=import-outside-toplevel
+        from pennylane2.decomposition_rules import ctrl_decomp_bisect, ctrl_decomp_zyz
+
         if len(op.control_wires) >= 2 and math.get_interface(*op.data) == "numpy":
             return ctrl_decomp_bisect(op.base, op.control_wires)
         return ctrl_decomp_zyz(

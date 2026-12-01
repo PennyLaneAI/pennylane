@@ -100,7 +100,6 @@ docs = [
     "jinja2>=3.1",
     "networkx==3.1",
     "pennylane-sphinx-theme",
-    "tomli~=2.0.0",
     "sphinxext-opengraph==0.9.0",
     "sphinx-sitemap",
     "matplotlib==3.10.0",
@@ -127,7 +126,6 @@ external-libraries = [
 ]
 qchem = [
     "openfermionpyscf",
-    "basis-set-exchange",
     "geometric",
     "scikit-learn",
     "numpy<2.4"
@@ -140,6 +138,7 @@ doctest = [
     # Used in docstrings of tested modules
     "matplotlib",
     "torch",
+    "pyscf",
     "pyzx>=0.10",
     "stim",
     "quimb",
@@ -160,7 +159,6 @@ pl2-device-test = "pennylane2.devices.tests:cli"
 # This requires a rename in the setup file of all devices, and is best done during another refactor
 [project.entry-points."pennylane2.plugins"]
 "default.qubit" = "pennylane2.devices:DefaultQubit"
-"default.mixed" = "pennylane2.devices.default_mixed:DefaultMixed"
 "reference.qubit" = "pennylane2.devices.reference_qubit:ReferenceQubit"
 "null.qubit" = "pennylane2.devices.null_qubit:NullQubit"
 "default.clifford" = "pennylane2.devices.default_clifford:DefaultClifford"

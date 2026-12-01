@@ -156,8 +156,8 @@ def construct_sgn_circuit(hamiltonian, tape, mus, times, phis, controls):
     approximating/estimating the individual terms of your decomposition
 
     Args:
-      hamiltonian (qp.Hamiltonian): The pennylane2 Hamiltonian to be decomposed
-      tape (qp.QuantumTape: Tape containing the circuit to be expanded into the new circuits
+      hamiltonian (qp.Hamiltonian): The pennylane Hamiltonian to be decomposed
+      tape (qp.core.QuantumScript: Tape containing the circuit to be expanded into the new circuits
       mus (List[float]): The average between the two eigenvalues (E_1+E-2)/2
       times (List[float]): The time for this term group to be evaluated/evolved at
       phis (List[float]): Optimal phi values for the QSP part associated with the respective
@@ -211,7 +211,7 @@ def sign_expand(
     For the calculation of variances, one assumes an even distribution of shots among the groups.
 
     Args:
-        tape (QNode or QuantumTape): the quantum circuit used when calculating the expectation value of the Hamiltonian
+        tape (QNode or QuantumScript): the quantum circuit used when calculating the expectation value of the Hamiltonian
         circuit (bool): Toggle the calculation of the analytical Xi decomposition or if True
           constructs the circuits of the approximate sign decomposition to measure the expectation
           value
@@ -222,7 +222,7 @@ def sign_expand(
           Hadamard test and the quantum signal processing part on, have to be wires on the device
 
     Returns:
-        qnode (pennylane2.QNode) or tuple[List[.QuantumTape], function]: The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        qnode (pennylane2.QNode) or tuple[List[.core.QuantumScript], function]: The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
 
     **Example**
 

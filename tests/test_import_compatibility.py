@@ -51,7 +51,7 @@ import pennylane
 try:
     import pennylane2
 except ImportError as error:
-    assert "Classic PennyLane" in str(error)
+    assert "pennylane<=0.45.1" in str(error)
     assert "restart the notebook kernel" in str(error)
     assert "pennylane2.math" not in sys.modules
     assert pennylane.generation == "classic"
@@ -118,7 +118,7 @@ import pennylane
 try:
     import pennylane2
 except ImportError as error:
-    assert "Classic PennyLane" in str(error)
+    assert "pennylane<=0.45.1" in str(error)
     assert "pennylane2.math" not in sys.modules
 else:
     raise AssertionError("Mixed imports were accepted after a failed import")

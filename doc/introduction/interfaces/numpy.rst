@@ -183,27 +183,9 @@ UserWarning: Attempted to differentiate a function with no trainable parameters.
 Optimization
 ------------
 
-To optimize your hybrid classical-quantum model using the NumPy interface,
-use the provided optimizers:
-
-:html:`<div class="summary-table">`
-
-.. autosummary::
-    :nosignatures:
-
-    ~pennylane2.AdagradOptimizer
-    ~pennylane2.AdamOptimizer
-    ~pennylane2.GradientDescentOptimizer
-    ~pennylane2.MomentumOptimizer
-    ~pennylane2.NesterovMomentumOptimizer
-    ~pennylane2.QNGOptimizer
-    ~pennylane2.RiemannianGradientOptimizer
-    ~pennylane2.RMSPropOptimizer
-    ~pennylane2.RotosolveOptimizer
-    ~pennylane2.RotoselectOptimizer
-    ~pennylane2.ShotAdaptiveOptimizer
-
-:html:`</div>`
+PennyLane does not provide optimizers for the NumPy interface. Instead, parameters can be
+updated directly using gradients computed with :func:`~.grad`, or optimized using
+SciPy (see the SciPy Optimization section below).
 
 For example, we can optimize a NumPy-interfacing QNode (below) such that the weights ``x``
 lead to a final expectation value of 0.5:
@@ -223,14 +205,13 @@ lead to a final expectation value of 0.5:
     def cost(x):
         return np.abs(circuit4(x) - 0.5)**2
 
-    opt = qp.GradientDescentOptimizer(stepsize=0.4)
-
+    stepsize = 0.4
     steps = 100
     params = np.array([0.011, 0.012, 0.05], requires_grad=True)
 
     for i in range(steps):
-        # update the circuit parameters
-        params = opt.step(cost, params)
+        # update the circuit parameters with a gradient-descent step
+        params = params - stepsize * qp.grad(cost)(params)
 
 The final weights and circuit value are:
 
@@ -238,10 +219,6 @@ The final weights and circuit value are:
 tensor([0.19846757, 0.012     , 1.03559806], requires_grad=True)
 >>> circuit4(params)
 tensor(0.5, requires_grad=True)
-
-For more details on the NumPy optimizers, check out the tutorials, as well as the
-:mod:`pennylane2.optimize` documentation.
-
 
 
 Vector-valued QNodes and the Jacobian

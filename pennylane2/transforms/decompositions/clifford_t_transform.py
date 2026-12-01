@@ -280,7 +280,7 @@ def _one_qubit_decompose(op):
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
-        sd_ops = qp.ops.one_qubit_decomposition(
+        sd_ops = qp.decomposition_rules.one_qubit_decomposition(
             qp.matrix(op), op.wires, "ZXZ", return_global_phase=True
         )
     # Get the global phase
@@ -300,7 +300,7 @@ def _two_qubit_decompose(op):
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
-        td_ops = qp.ops.two_qubit_decomposition(qp.matrix(op), op.wires)
+        td_ops = qp.decomposition_rules.two_qubit_decomposition(qp.matrix(op), op.wires)
 
     d_ops = []
     for td_op in td_ops:
@@ -467,7 +467,7 @@ def clifford_t_decomposition(  # pylint: disable=too-many-branches,too-many-stat
         :func:`~.transforms.gridnsynth` .
 
     Args:
-        tape (QNode or QuantumTape or Callable): The quantum circuit to be decomposed.
+        tape (QNode or QuantumScript or Callable): The quantum circuit to be decomposed.
         epsilon (float): The maximum permissible operator norm error of the complete circuit decomposition. Defaults to ``0.0001``.
         method (str): Method to be used for Clifford+T decomposition. Default value is ``"gridsynth"`` for the Ross-Selinger algorithm.
             Alternatively, use the value ``"sk"`` for the Solovay-Kitaev algorithm.
@@ -477,7 +477,7 @@ def clifford_t_decomposition(  # pylint: disable=too-many-branches,too-many-stat
         **method_kwargs: Keyword argument to pass options for the ``method`` used for decompositions.
 
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumTape], function]: The transformed circuit as described
+        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The transformed circuit as described
         in the :func:`qp.transform <pennylane2.transform>`.
 
     **Keyword Arguments**
@@ -641,7 +641,7 @@ def clifford_t_decomposition(  # pylint: disable=too-many-branches,too-many-stat
 
     def null_postprocessing(results):
         """A postprocessing function returned by a transform that only converts the batch of results
-        into a result for a single ``QuantumTape``.
+        into a result for a single ``QuantumScript``.
         """
         return results[0]
 

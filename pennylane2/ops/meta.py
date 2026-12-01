@@ -23,7 +23,6 @@ from typing import Literal
 import pennylane2 as qp
 from pennylane2.capture.custom_primitives import QpPrimitive
 from pennylane2.core.operator import Operation, Operator2
-from pennylane2.decomposition.decomposition_rule import add_decomps, null_decomp
 from pennylane2.typing import Wire
 from pennylane2.wires import WiresLike
 
@@ -82,9 +81,6 @@ class Barrier(Operator2):
 
     def simplify(self):
         return self
-
-
-add_decomps(Barrier, null_decomp)
 
 
 class Snapshot(Operation):
