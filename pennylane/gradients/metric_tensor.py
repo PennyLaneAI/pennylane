@@ -42,7 +42,17 @@ _LayerData = namedtuple("_LayerData", ["pre_ops", "ops", "param_inds"])
 
 
 def _iterate_parametrized_layers(tape: QuantumScript):
-    """Yield trainable-parameter layers with the operations preceding them."""
+    """Split the trainable parameters into layers for the block-diagonal metric tensor.
+
+    Parameters are grouped in order, and a new layer starts whenever a parameter's operation
+    depends (through shared wires) on an operation already in the current layer. Operations
+    without wires act on all circuit wires.
+
+    Yields:
+        _LayerData: for each layer, the operations it depends on in circuit order (``pre_ops``),
+        the layer's parametrized operations (``ops``), and their parameter indices
+        (``param_inds``).
+    """
     ops_queue = tape.operations
     graph = rx.PyDiGraph(multigraph=False)
     last_on_wire = {}
