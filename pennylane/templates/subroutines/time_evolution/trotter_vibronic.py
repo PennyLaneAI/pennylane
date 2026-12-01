@@ -13,7 +13,6 @@
 # limitations under the License.
 """Contains the ``TrotterVibronic`` template for vibronic Hamiltonian time evolution."""
 
-from collections import defaultdict
 from functools import reduce
 
 import numpy as np
@@ -25,7 +24,9 @@ from pennylane.control_flow import for_loop
 from pennylane.core.operator import Operator2
 from pennylane.decomposition import add_decomps, register_resources
 from pennylane.numeric_hamiltonians import VibronicHamiltonian
-from pennylane.ops import CNOT, Hadamard, adjoint, cond
+from pennylane.ops import CNOT, Hadamard, adjoint, change_op_basis, cond
+from pennylane.ops.op_math.change_op_basis2 import _change_op_basis_abstract
+from pennylane.ops.subcircuit import subcircuit
 from pennylane.typing import AbstractArray, AbstractWires, Float, Wire
 from pennylane.wires import Wires, WiresLike
 
@@ -163,8 +164,9 @@ class TrotterVibronic(Operator2):
         ``"bilinear"`` and ``"kinetic"``. The probabilities are attached as ``"branch-prob"``
         hints via :func:`~.hint` to the conditionals that skip the respective terms, and thus
         only expect resource accounting but not the circuit itself. In addition,
-        they weight the gate counts of the terms in the resources of the decomposition rule, and
-        thus affect the weight of this rule in the graph-based decomposition system.
+        they weight the gate counts of the terms in the resource estimates of the decomposition,
+        rounded up per fragment visit, and thus affect the weights in the graph-based
+        decomposition system.
 
         If ``branch_probs=None`` (default), the probablities are computed from ``hamiltonian``
         and ``evolution_time`` if both are concrete, and omitted otherwise.
@@ -520,134 +522,90 @@ def _trotter_vibronic_standard_resources(  # pylint: disable=too-many-arguments,
 ):
     """Gate counts for the vibronic Trotter circuit.
 
-    Each term is counted as often as it is expected to be applied according to ``branch_probs``,
-    or as often as it is visited if its probability is unknown. This estimate is inexact
-    (``exact=False``): the expected counts are rounded up, the electronic diagonalization is
-    counted as an upper bound, and the sub-operations are counted at their top level.
+    The counts of the position and kinetic fragment operators are exact at this level. The
+    fragment operators carry their own inexact estimates: their terms are weighted with
+    ``branch_probs`` and rounded up per visit, and the electronic diagonalization is bounded.
     """
-    # ``evolution_time`` and ``cache_wires`` are part of the shared resource/decomposition
-    # signature but do not affect the gate counts.
+    # ``evolution_time`` is part of the shared resource/decomposition signature but does not
+    # affect the gate counts.
     num_fragments = hamiltonian.num_fragments
     n_states = hamiltonian.num_states
     n_modes = hamiltonian.num_modes
     n_elec = len(electronic_wires)
-    # ``coefficient_wires`` may be dynamically allocated (empty here); fall back to
-    # ``len(phase_gradient_wires)`` so the sub-operations are counted consistently.
     b = _coefficient_register_size(coefficient_wires, phase_gradient_wires)
     k = len(vib_wires) // n_modes
-    # ``work_wires`` may be dynamically allocated (empty here), in which case fall back to the
-    # required size so the sub-operations are counted consistently with the decomposition.
-    n_work = len(work_wires) if len(work_wires) > 0 else _required_work_size(n_elec, k, b)
+    # Dynamically allocated registers are empty here; fall back to their allocated sizes so the
+    # fragment operators are counted consistently with the decomposition.
+    cache_size, work_size = _required_work_wire_sizes(hamiltonian, vib_wires, b)
+    n_cache = len(cache_wires) if len(cache_wires) > 0 else cache_size
+    n_work = len(work_wires) if len(work_wires) > 0 else work_size
     num_pairs = n_modes * (n_modes - 1) // 2
 
+    fragment_wires = {
+        "vib_wires": Wire[len(vib_wires)],
+        "coefficient_wires": Wire[b],
+        "phase_gradient_wires": Wire[b],
+        "cache_wires": Wire[n_cache],
+        "work_wires": Wire[n_work],
+    }
+    coefficients = (
+        Float[n_states],
+        Float[n_modes, n_states],
+        Float[n_modes, n_states],
+        Float[num_pairs, n_states] if num_pairs else None,
+    )
+    position = _VibronicPositionFragment(
+        coefficients, electronic_wires=Wire[n_elec], **fragment_wires, branch_probs=branch_probs
+    )
+    diagonalization, undiagonalization = (
+        _XorDiagonalization(0, Wire[n_elec], num_fragments=num_fragments, inverse=inverse)
+        for inverse in (True, False)
+    )
+    kinetic = _VibronicKineticFragment(
+        Float[n_modes],
+        **fragment_wires,
+        aqft_order=(aqft_order if aqft_order is not None else k - 1),
+        branch_probs=branch_probs,
+    )
     # Each Trotter step visits every position fragment twice (forward + backward).
-    position_visits = 2 * num_fragments * num_trotter_steps
-    num_constant = _num_applied_terms(branch_probs, "constant", position_visits)
-    num_linear = _num_applied_terms(branch_probs, "linear", position_visits * n_modes)
-    num_quadratic = _num_applied_terms(branch_probs, "quadratic", position_visits * n_modes)
-    num_bilinear = _num_applied_terms(branch_probs, "bilinear", position_visits * num_pairs)
-    num_kinetic = _num_applied_terms(branch_probs, "kinetic", num_trotter_steps * n_modes)
+    return {
+        _change_op_basis_abstract(diagonalization, position, undiagonalization): (
+            2 * num_fragments * num_trotter_steps
+        ),
+        kinetic: num_trotter_steps,
+    }
 
-    # Data loading (QROM) and the arithmetic primitives, sized to match ``_extract_registers``.
-    # ``Wire[size]`` builds an abstract wire register of the given size; only the sizes matter
-    # for resource counting, so registers of the same operator need not be kept disjoint.
-    qrom = QROM(
-        np.zeros((n_states, b), dtype=int),
-        control_wires=Wire[n_elec],
-        target_wires=Wire[b],
-        work_wires=Wire[max(n_elec - 1, 0)],
-    )
-    semi_adder = SemiAdder(x_wires=Wire[b], y_wires=Wire[b], work_wires=Wire[n_work])
 
-    # The half-signed multipliers are emitted as the gates of a controlled add/subtract multiplier,
-    # controlled by the ``k``-wire mode register (linear terms) or the ``2k``-wire cache register
-    # (bilinear terms).
-    half_signed_linear = _caddsub_multiplication_resources(k, b, b, n_work, False, x_signed=True)
-    half_signed_bilinear = _caddsub_multiplication_resources(
-        2 * k, b, b, n_work, False, x_signed=True
-    )
-    # The quadratic/kinetic terms multiply with the cache register minus its sign bit
-    out_mult_quad = OutMultiplier(
-        x_wires=Wire[max(2 * k - 1, 1)],
-        y_wires=Wire[b],
-        output_wires=Wire[b],
-        work_wires=Wire[n_work],
-    )
-    signed_out_mult = SignedOutMultiplier(
-        x_wires=Wire[k],
-        y_wires=Wire[k],
-        output_wires=Wire[2 * k],
-        work_wires=Wire[n_work],
-        output_wires_zeroed=True,
-    )
+def _square_and_multiply_rep(k, b, n_work):
+    """Resource key of :func:`_square_and_multiply` for a ``k``-wire mode register, the
+    ``b``-wire coefficient register and ``n_work`` work wires."""
     signed_square = SignedOutSquare(
         x_wires=Wire[k],
         output_wires=Wire[max(2 * k - 1, 1)],
         work_wires=Wire[n_work],
         output_wires_zeroed=True,
     )
-    # Mirror the decomposition's resolution of ``aqft_order`` (``k - 1`` when unset) so the
-    # resource estimate and the emitted circuit agree.
-    aqft = AQFT(order=(aqft_order if aqft_order is not None else k - 1), wires=Wire[k])
-
-    # The compute/uncompute pairs are emitted as ``adjoint(...)`` wrappers in the decomposition, so
-    # they must be declared as such (not as their bare base ops) for the graph to find a path.
-    adj_signed_square = adjoint(signed_square)
-    adj_signed_out_mult = adjoint(signed_out_mult)
-    adj_aqft = adjoint(aqft)
-
-    resources = defaultdict(int)
-
-    # -- Electronic diagonalization (forward + adjoint per visit) --
-    resources[Hadamard(wires=Wire[1])] += 2 * position_visits
-    resources[CNOT(wires=Wire[2])] += 2 * position_visits * max(n_elec - 1, 0)
-
-    # -- Data loading: each applied constant/linear/quadratic/bilinear term + final unload --
-    resources[qrom] += num_constant + num_linear + num_quadratic + num_bilinear + position_visits
-    resources[semi_adder] += num_constant
-
-    # -- Linear terms: one half-signed multiplier each. Bilinear terms: one half-signed multiplier
-    #    each, plus two SignedOutMultipliers (compute + uncompute) --
-    for half_signed, num_terms in (
-        (half_signed_linear, num_linear),
-        (half_signed_bilinear, num_bilinear),
-    ):
-        for rep, count in half_signed.items():
-            resources[rep] += num_terms * count
-    resources[signed_out_mult] += num_bilinear
-    resources[adj_signed_out_mult] += num_bilinear
-
-    # -- Quadratic terms: two SignedOutSquares (compute + uncompute) and one OutMultiplier --
-    resources[signed_square] += num_quadratic
-    resources[adj_signed_square] += num_quadratic
-    resources[out_mult_quad] += num_quadratic
-
-    # -- Kinetic fragment (once per Trotter step): per mode, AQFT, then load the momentum
-    #    coefficients as a basis state (``MultiX``), then SignedOutSquare + OutMultiplier and their
-    #    uncomputation --
-    resources[aqft] += num_kinetic
-    resources[adj_aqft] += num_kinetic
-    multi_x = MultiX(np.zeros(b, dtype=bool), wires=Wire[b])
-    resources[multi_x] += num_kinetic * 2
-    resources[signed_square] += num_kinetic
-    resources[adj_signed_square] += num_kinetic
-    resources[out_mult_quad] += num_kinetic
-
-    return dict(resources)
+    out_mult = OutMultiplier(
+        x_wires=Wire[max(2 * k - 1, 1)],
+        y_wires=Wire[b],
+        output_wires=Wire[b],
+        work_wires=Wire[n_work],
+    )
+    return _change_op_basis_abstract(signed_square, out_mult, adjoint(signed_square))
 
 
-def _num_applied_terms(branch_probs, term, num_visits):
-    """Number of applications of ``term`` out of ``num_visits``, weighted with its probability in
-    ``branch_probs`` and rounded up.
+def _num_applied_terms(branch_probs, term, num_terms):
+    """Number of applications of ``term`` out of ``num_terms`` visited terms, weighted with its
+    probability in ``branch_probs`` and rounded up.
 
     A visited term is counted at least once, because the resources must contain the gates in its
     conditional branch, which is traced under capture even if it is never taken.
     """
     prob = dict(branch_probs or ()).get(term)
-    if prob is None or num_visits == 0:
-        return num_visits
+    if prob is None or num_terms == 0:
+        return num_terms
     # Rounding first keeps float errors in exact products, e.g. ``6 * (2 / 3)``, from rounding up
-    return max(int(np.ceil(round(prob * num_visits, 9))), 1)
+    return max(int(np.ceil(round(prob * num_terms, 9))), 1)
 
 
 def _coefficient_register_size(coefficient_wires, phase_gradient_wires):
@@ -695,7 +653,7 @@ def _trotter_vibronic_standard_work_wires(  # pylint: disable=too-many-arguments
 
 @register_resources(
     _trotter_vibronic_standard_resources,
-    exact=False,
+    exact=True,
     work_wires=_trotter_vibronic_standard_work_wires,
     name="vibronic_trotter_steps",
 )
@@ -716,12 +674,7 @@ def _trotter_vibronic_standard(  # pylint: disable=too-many-arguments
     n_modes = hamiltonian.num_modes
     n_elec = len(electronic_wires)
 
-    vib = list(vib_wires)
-    # Reshape flat ``vib_wires`` into per-mode registers for dynamic-index access.
-    if compiler.active() or capture.enabled():
-        mode_registers = math.array(vib, like="jax").reshape(n_modes, -1)
-    else:
-        mode_registers = np.array(vib).reshape(n_modes, -1)
+    mode_registers = _mode_registers(vib_wires, n_modes)
 
     resolved_aqft_order = aqft_order if aqft_order is not None else mode_registers.shape[1] - 1
 
@@ -740,7 +693,7 @@ def _trotter_vibronic_standard(  # pylint: disable=too-many-arguments
             num_trotter_steps,
             hamiltonian,
             registers,
-            mode_registers,
+            vib_wires,
             resolved_aqft_order,
             n_states,
             n_modes,
@@ -887,6 +840,24 @@ def _diagonalize_vibronic_circuit(fragment_idx, wires, num_fragments, inverse=Fa
         _apply()
 
 
+def _xor_diagonalization_resources(  # pylint: disable=unused-argument
+    fragment_idx, wires, num_fragments, inverse
+):
+    """Upper bound on the gates of :func:`_diagonalize_vibronic_circuit`."""
+    return {Hadamard(wires=Wire[1]): 1, CNOT(wires=Wire[2]): max(len(wires) - 1, 0)}
+
+
+@subcircuit(
+    dynamic_argnames=("fragment_idx",),
+    static_argnames=("num_fragments", "inverse"),
+    arg_specs={"wires": Wire[-1]},
+)
+@register_resources(_xor_diagonalization_resources, exact=False)
+def _XorDiagonalization(fragment_idx, wires, num_fragments, inverse) -> None:
+    """Diagonalize position fragment ``fragment_idx``, see :func:`_diagonalize_vibronic_circuit`."""
+    _diagonalize_vibronic_circuit(fragment_idx, wires, num_fragments, inverse=inverse)
+
+
 def _diagonalization_matrix(key, n_wires):
     """Dense matrix implemented by :func:`_diagonalize_vibronic_circuit` for ``key``.
 
@@ -925,17 +896,28 @@ def _diagonalization_matrix(key, n_wires):
 
 
 # ---------------------------------------------------------------------------
-# ------------------------- Half-signed multiplier --------------------------
+# ---------------------------- Arithmetic terms -----------------------------
 # ---------------------------------------------------------------------------
 
 
-def _half_signed_out_multiplier(x_wires, y_wires, output_wires, work_wires):
+def _half_signed_out_multiplier_resources(x_wires, y_wires, output_wires, work_wires):
+    """Resources of the controlled add/subtract multiplication, controlled by ``y``."""
+    return _caddsub_multiplication_resources(
+        len(y_wires), len(x_wires), len(output_wires), len(work_wires), False, x_signed=True
+    )
+
+
+@subcircuit(
+    wire_argnames=("x_wires", "y_wires", "output_wires", "work_wires"),
+    arg_specs={name: Wire[-1] for name in ("x_wires", "y_wires", "output_wires", "work_wires")},
+)
+@register_resources(_half_signed_out_multiplier_resources)
+def _HalfSignedOutMultiplier(x_wires, y_wires, output_wires, work_wires) -> None:
     r"""Out-of-place multiplier of an unsigned register ``x`` and a signed register ``y``.
 
     Computes :math:`|z\rangle \mapsto |(z + xy) \bmod 2^k\rangle` on ``output_wires``, where
     ``k = len(output_wires)``, ``x`` is an unsigned integer and ``y`` is a two's-complement
-    signed integer. This is a specialized primitive used by :class:`~.TrotterVibronic`; it is
-    a plain quantum function that queues its constituent operations.
+    signed integer. This is a specialized primitive used by :class:`~.TrotterVibronic`.
 
     The multiplication uses the controlled add/subtract decomposition of
     :class:`~.OutMultiplier`, with the bits of ``y`` controlling the add/subtract steps. Flipping
@@ -945,6 +927,16 @@ def _half_signed_out_multiplier(x_wires, y_wires, output_wires, work_wires):
     """
     _caddsub_multiplication(
         y_wires, x_wires, output_wires, work_wires, output_wires_zeroed=False, x_signed=True
+    )
+
+
+def _square_and_multiply(square_wires, mult_wires):
+    """Square a signed mode register into the cache register, multiply the square with the
+    coefficient register into the phase-gradient register, and uncompute the square."""
+    return change_op_basis(
+        SignedOutSquare(**square_wires, output_wires_zeroed=True),
+        OutMultiplier(**mult_wires),
+        adjoint(SignedOutSquare(**square_wires, output_wires_zeroed=True)),
     )
 
 
@@ -1010,10 +1002,9 @@ def _momentum_coefficients(kinetic):
 def _preprocess_data(time, hamiltonian, n_elec, n_states, n_modes):
     """Diagonalize all position fragments and scale their coefficients by the time step.
 
-    Returns the tuple ``((constant, linear, quadratic, bilinear), bilinear_indices)`` where the
-    coefficient tensors are stacked over the position fragments and scaled by ``time / 2`` (the
-    first-order time step of the symmetric second-order Trotter step). Fragment ``i`` is
-    diagonalized with the ``(0, i)`` key.
+    Returns the tuple ``(constant, linear, quadratic, bilinear)`` of coefficient tensors stacked
+    over the position fragments and scaled by ``time / 2`` (the first-order time step of the
+    symmetric second-order Trotter step). Fragment ``i`` is diagonalized with the ``(0, i)`` key.
     """
     first_order_time_step = time / 2
     constant_dense = hamiltonian.constant
@@ -1041,11 +1032,8 @@ def _preprocess_data(time, hamiltonian, n_elec, n_states, n_modes):
     all_linear = math.stack(all_linear)
     all_quadratic = math.stack(all_quadratic)
     all_bilinear = math.stack(all_bilinear)
-    # Reshape the bilinear data into a flattened structure with respect to mode pairs.
-    # ``k < ell`` matches bilinear_coeffs, populated only in the upper triangle.
-    bilinear_indices = np.array(np.triu_indices(n_modes, 1))
 
-    return (all_constant, all_linear, all_quadratic, all_bilinear), bilinear_indices
+    return all_constant, all_linear, all_quadratic, all_bilinear
 
 
 def _applied_fraction(coeffs):
@@ -1079,7 +1067,7 @@ def _branch_probs(hamiltonian, evolution_time, num_trotter_steps):
     # operations return tracers even for concrete inputs.
     hamiltonian = VibronicHamiltonian(*(math.toarray(t) for t in hamiltonian.tensors))
     time_step = float(evolution_time) / num_trotter_steps
-    coeffs, _ = _preprocess_data(time_step, hamiltonian, n_elec, n_states, n_modes)
+    coeffs = _preprocess_data(time_step, hamiltonian, n_elec, n_states, n_modes)
     kinetic = (_momentum_coefficients(hamiltonian.kinetic) * time_step)[:, None]
     return {term: _applied_fraction(c) for term, c in zip(_BRANCH_TERMS, (*coeffs, kinetic))}
 
@@ -1105,6 +1093,13 @@ def _load_coefficients(coefficients, precision, prev_bitstrings, qrom_wires):
     change_bitstrings = (prev_bitstrings + new_bitstrings) % 2
     QROM(change_bitstrings, **qrom_wires)
     return new_bitstrings
+
+
+def _mode_registers(vib_wires, n_modes):
+    """Reshape the flat ``vib_wires`` into per-mode registers for dynamic-index access."""
+    if compiler.active() or capture.enabled():
+        return math.array(list(vib_wires), like="jax").reshape(n_modes, -1)
+    return np.array(list(vib_wires)).reshape(n_modes, -1)
 
 
 def _extract_registers(registers, mode_registers, term, *mode_ids):
@@ -1141,7 +1136,7 @@ def _extract_registers(registers, mode_registers, term, *mode_ids):
         mode_mult_wires = {new: registers[old] for new, old in mode_mult_wires.items()}
         mode_mult_wires["x_wires"] = mode_registers[k]
         mode_mult_wires["y_wires"] = mode_registers[ell]
-        # The signed register for _half_signed_out_multiplier must be the _second_ input
+        # The signed register for _HalfSignedOutMultiplier must be the _second_ input
         coeff_mult_wires = {
             "x_wires": "coefficients",
             "y_wires": "cache",
@@ -1160,7 +1155,7 @@ def _extract_registers(registers, mode_registers, term, *mode_ids):
 
     if term == "linear":
         (k,) = mode_ids
-        # The signed register for _half_signed_out_multiplier must be the _second_ input
+        # The signed register for _HalfSignedOutMultiplier must be the _second_ input
         reg = {
             "x_wires": "coefficients",
             "output_wires": "phase_gradient",
@@ -1176,179 +1171,348 @@ def _extract_registers(registers, mode_registers, term, *mode_ids):
 
 
 # ---------------------------------------------------------------------------
+# ---------------------------- Kinetic fragment -----------------------------
+# ---------------------------------------------------------------------------
+
+_FRAGMENT_WIRE_ARGNAMES = (
+    "vib_wires",
+    "coefficient_wires",
+    "phase_gradient_wires",
+    "cache_wires",
+    "work_wires",
+)
+
+
+def _vibronic_kinetic_fragment_resources(  # pylint: disable=too-many-arguments,unused-argument
+    coefficients,
+    vib_wires,
+    coefficient_wires,
+    phase_gradient_wires,
+    cache_wires,
+    work_wires,
+    aqft_order,
+    branch_probs,
+):
+    """Gate counts for one visit of the kinetic fragment, with the terms weighted by
+    ``branch_probs`` and rounded up."""
+    n_modes = math.shape(coefficients)[0]
+    b = len(coefficient_wires)
+    k = len(vib_wires) // n_modes
+    num_kinetic = _num_applied_terms(branch_probs, "kinetic", n_modes)
+    aqft = AQFT(order=aqft_order, wires=Wire[k])
+    multi_x = MultiX(np.zeros(b, dtype=bool), wires=Wire[b])
+    phase = _change_op_basis_abstract(
+        multi_x, _square_and_multiply_rep(k, b, len(work_wires)), multi_x
+    )
+    return {_change_op_basis_abstract(aqft, phase, adjoint(aqft)): num_kinetic}
+
+
+@subcircuit(
+    dynamic_argnames=("coefficients",),
+    wire_argnames=_FRAGMENT_WIRE_ARGNAMES,
+    static_argnames=("aqft_order", "branch_probs"),
+    arg_specs={"coefficients": Float[-1], **{name: Wire[-1] for name in _FRAGMENT_WIRE_ARGNAMES}},
+)
+@register_resources(_vibronic_kinetic_fragment_resources, exact=False)
+def _VibronicKineticFragment(  # pylint: disable=too-many-arguments
+    coefficients,
+    vib_wires,
+    coefficient_wires,
+    phase_gradient_wires,
+    cache_wires,
+    work_wires,
+    aqft_order,
+    branch_probs,
+) -> None:
+    """Evolve under the kinetic fragment, with ``coefficients`` the per-mode momentum
+    coefficients :math:`t_r` scaled by the time step. See :class:`~.TrotterVibronic`."""
+    branch_probs = dict(branch_probs or ())
+    n_modes = math.shape(coefficients)[0]
+    mode_registers = _mode_registers(vib_wires, n_modes)
+    registers = {
+        "cache": cache_wires,
+        "coefficients": coefficient_wires,
+        "phase_gradient": phase_gradient_wires,
+        "work": work_wires,
+    }
+    precision = len(coefficient_wires)
+
+    @for_loop(n_modes)
+    def kinetic_terms(k):
+        _coeffs = coefficients[k]
+
+        def skip_fn():
+            """Do nothing."""
+
+        @hint({"branch-prob": branch_probs.get("kinetic")})
+        def actual_fn():
+            square_wires, mult_wires = _extract_registers(registers, mode_registers, "quadratic", k)
+            # Negated for the same phase-gradient sign convention as ``_load_coefficients``.
+            bitstring = math.binary_decimals(-_coeffs, precision, unit=2 * np.pi)
+            change_op_basis(
+                AQFT(order=aqft_order, wires=mode_registers[k]),
+                # ``MultiX`` is self-adjoint, so the unload is the same call.
+                change_op_basis(
+                    MultiX(bitstring, registers["coefficients"]),
+                    _square_and_multiply(square_wires, mult_wires),
+                    MultiX(bitstring, registers["coefficients"]),
+                ),
+                adjoint(AQFT(order=aqft_order, wires=mode_registers[k])),
+            )
+
+        cond(math.allclose(_coeffs, 0.0), skip_fn, actual_fn)()
+
+    kinetic_terms()  # pylint: disable=no-value-for-parameter
+
+
+# ---------------------------------------------------------------------------
+# ---------------------------- Position fragment ----------------------------
+# ---------------------------------------------------------------------------
+
+
+def _vibronic_position_fragment_resources(  # pylint: disable=too-many-arguments,unused-argument
+    coefficients,
+    electronic_wires,
+    vib_wires,
+    coefficient_wires,
+    phase_gradient_wires,
+    cache_wires,
+    work_wires,
+    branch_probs,
+):
+    """Gate counts for one visit of a position fragment in its electronic eigenbasis, with the
+    terms weighted by ``branch_probs`` and rounded up."""
+    _, linear, _, bilinear = coefficients
+    n_modes, n_states = linear.shape
+    num_pairs = 0 if bilinear is None else bilinear.shape[0]
+    n_elec = len(electronic_wires)
+    b = len(coefficient_wires)
+    k = len(vib_wires) // n_modes
+    n_work = len(work_wires)
+
+    num_constant = _num_applied_terms(branch_probs, "constant", 1)
+    num_linear = _num_applied_terms(branch_probs, "linear", n_modes)
+    num_quadratic = _num_applied_terms(branch_probs, "quadratic", n_modes)
+    num_bilinear = _num_applied_terms(branch_probs, "bilinear", num_pairs)
+
+    # Data loading (QROM) and the arithmetic primitives, sized to match ``_extract_registers``.
+    # ``Wire[size]`` builds an abstract wire register of the given size; only the sizes matter
+    # for resource counting, so registers of the same operator need not be kept disjoint.
+    qrom = QROM(
+        np.zeros((n_states, b), dtype=int),
+        control_wires=Wire[n_elec],
+        target_wires=Wire[b],
+        work_wires=Wire[max(n_elec - 1, 0)],
+    )
+    semi_adder = SemiAdder(x_wires=Wire[b], y_wires=Wire[b], work_wires=Wire[n_work])
+
+    # The half-signed multipliers are controlled by the ``k``-wire mode register (linear terms)
+    # or the ``2k``-wire cache register (bilinear terms).
+    half_signed_linear, half_signed_bilinear = (
+        _HalfSignedOutMultiplier(
+            x_wires=Wire[b], y_wires=Wire[m], output_wires=Wire[b], work_wires=Wire[n_work]
+        )
+        for m in (k, 2 * k)
+    )
+    signed_out_mult = SignedOutMultiplier(
+        x_wires=Wire[k],
+        y_wires=Wire[k],
+        output_wires=Wire[2 * k],
+        work_wires=Wire[n_work],
+        output_wires_zeroed=True,
+    )
+    bilinear_term = _change_op_basis_abstract(
+        signed_out_mult, half_signed_bilinear, adjoint(signed_out_mult)
+    )
+
+    return {
+        # Each applied constant/linear/quadratic/bilinear term loads its coefficients, plus the
+        # final unload
+        qrom: num_constant + num_linear + num_quadratic + num_bilinear + 1,
+        semi_adder: num_constant,
+        half_signed_linear: num_linear,
+        _square_and_multiply_rep(k, b, n_work): num_quadratic,
+        bilinear_term: num_bilinear,
+    }
+
+
+@subcircuit(
+    hybrid_argnames=("coefficients",),
+    wire_argnames=("electronic_wires", *_FRAGMENT_WIRE_ARGNAMES),
+    static_argnames=("branch_probs",),
+    arg_specs={name: Wire[-1] for name in ("electronic_wires", *_FRAGMENT_WIRE_ARGNAMES)},
+)
+@register_resources(_vibronic_position_fragment_resources, exact=False)
+def _VibronicPositionFragment(  # pylint: disable=too-many-arguments
+    coefficients,
+    electronic_wires,
+    vib_wires,
+    coefficient_wires,
+    phase_gradient_wires,
+    cache_wires,
+    work_wires,
+    branch_probs,
+) -> None:
+    r"""Evolve under the diagonal generator :math:`D_i(Q)` of a position fragment in its electronic
+    eigenbasis. ``coefficients`` is the tuple ``(constant, linear, quadratic, bilinear)`` of the
+    fragment's diagonalized coefficients scaled by the time step, of shapes ``(N,)``, ``(M, N)``,
+    ``(M, N)`` and ``(M(M-1)/2, N)``, with ``bilinear=None`` if there are no mode pairs
+    (``M < 2``). See :class:`~.TrotterVibronic`."""
+    # pylint: disable=no-value-for-parameter
+    branch_probs = dict(branch_probs or ())
+    const_coeffs, linear_coeffs, quadratic_coeffs, bilinear_coeffs = coefficients
+    n_modes, n_states = math.shape(linear_coeffs)
+    mode_registers = _mode_registers(vib_wires, n_modes)
+    registers = {
+        "electronic": electronic_wires,
+        "cache": cache_wires,
+        "coefficients": coefficient_wires,
+        "phase_gradient": phase_gradient_wires,
+        "work": work_wires,
+    }
+    precision = len(coefficient_wires)
+    bilinear_indices = np.array(np.triu_indices(n_modes, 1))
+    if compiler.active() or capture.enabled():
+        bilinear_indices = math.array(bilinear_indices, like="jax")
+    qrom_wires = _extract_registers(registers, mode_registers, "QROM")
+
+    def constant_term(prev_bitstrings):
+        def skip_fn():
+            return prev_bitstrings
+
+        @hint({"branch-prob": branch_probs.get("constant")})
+        def actual_fn():
+            new_bitstrings = _load_coefficients(
+                const_coeffs, precision, prev_bitstrings, qrom_wires
+            )
+            SemiAdder(**_extract_registers(registers, mode_registers, "constant"))
+            return new_bitstrings
+
+        return cond(math.allclose(const_coeffs, 0.0), skip_fn, actual_fn)()
+
+    @for_loop(n_modes)
+    def linear_terms(k, prev_bitstrings):
+        _coeffs = linear_coeffs[k]
+
+        def skip_fn():
+            return prev_bitstrings
+
+        @hint({"branch-prob": branch_probs.get("linear")})
+        def actual_fn():
+            new_bitstrings = _load_coefficients(_coeffs, precision, prev_bitstrings, qrom_wires)
+            _HalfSignedOutMultiplier(**_extract_registers(registers, mode_registers, "linear", k))
+            return new_bitstrings
+
+        return cond(math.allclose(_coeffs, 0.0), skip_fn, actual_fn)()
+
+    @for_loop(n_modes)
+    def quadratic_terms(k, prev_bitstrings):
+        _coeffs = quadratic_coeffs[k]
+
+        def skip_fn():
+            return prev_bitstrings
+
+        @hint({"branch-prob": branch_probs.get("quadratic")})
+        def actual_fn():
+            new_bitstrings = _load_coefficients(_coeffs, precision, prev_bitstrings, qrom_wires)
+            _square_and_multiply(*_extract_registers(registers, mode_registers, "quadratic", k))
+            return new_bitstrings
+
+        return cond(math.allclose(_coeffs, 0.0), skip_fn, actual_fn)()
+
+    @for_loop(bilinear_indices.shape[1])
+    def bilinear_terms(k, prev_bitstrings):
+        _coeffs = bilinear_coeffs[k]
+        ids = bilinear_indices[:, k]
+
+        def skip_fn():
+            return prev_bitstrings
+
+        @hint({"branch-prob": branch_probs.get("bilinear")})
+        def actual_fn():
+            mode_mult_wires, coeff_mult_wires = _extract_registers(
+                registers, mode_registers, "bilinear", *ids
+            )
+            new_bitstrings = _load_coefficients(_coeffs, precision, prev_bitstrings, qrom_wires)
+            change_op_basis(
+                SignedOutMultiplier(**mode_mult_wires, output_wires_zeroed=True),
+                _HalfSignedOutMultiplier(**coeff_mult_wires),
+                adjoint(SignedOutMultiplier(**mode_mult_wires, output_wires_zeroed=True)),
+            )
+            return new_bitstrings
+
+        return cond(math.allclose(_coeffs, 0.0), skip_fn, actual_fn)()
+
+    prev_bitstrings = np.zeros((n_states, precision), dtype=int)
+    prev_bitstrings = constant_term(prev_bitstrings)
+    prev_bitstrings = linear_terms(prev_bitstrings)
+    prev_bitstrings = quadratic_terms(prev_bitstrings)
+    if bilinear_coeffs is not None:
+        prev_bitstrings = bilinear_terms(prev_bitstrings)
+
+    # Finish up the coefficients register by unloading the last loaded coefficients
+    QROM(prev_bitstrings, **qrom_wires)
+
+
+# ---------------------------------------------------------------------------
 # ------------------------------ Trotter step -------------------------------
 # ---------------------------------------------------------------------------
 
 
-def _trotter_step_second_order(  # pylint: disable=too-many-arguments,too-many-statements
-    time,
-    hamiltonian,
-    registers,
-    mode_registers,
-    aqft_order,
-    n_states,
-    n_modes,
-    n_elec,
-    branch_probs,
+def _trotter_step_second_order(  # pylint: disable=too-many-arguments
+    time, hamiltonian, registers, vib_wires, aqft_order, n_states, n_modes, n_elec, branch_probs
 ):
     r"""Emit a single symmetric second-order Trotter step.
 
     The (first-Trotter-order) kinetic evolution is placed in the middle, wrapped by the
-    second-Trotter-order position-fragment evolutions (forward, then backward). Within each
-    position fragment we iterate over the linear, quadratic and bilinear terms; within each of
-    these we iterate over the modes (or mode pairs) using ``for_loop``\ s. The fragment loop
-    itself is also a ``for_loop``, so ``fragment_idx`` may be a traced value.
+    second-Trotter-order position-fragment evolutions (forward, then backward). Each position
+    fragment is a ``change_op_basis`` sandwich of a :func:`_VibronicPositionFragment` between the
+    electronic diagonalizations (:func:`_XorDiagonalization`), and the kinetic fragment is a
+    :func:`_VibronicKineticFragment`. The fragment loop is a ``for_loop``, so ``fragment_idx``
+    may be a traced value.
 
     ``branch_probs`` holds the ``branch-prob`` hints for applying each term, see
     :class:`~.TrotterVibronic`.
     """
-    branch_probs = dict(branch_probs or ())
-    precision = len(registers["coefficients"])
-    all_coeffs, bilinear_indices = _preprocess_data(time, hamiltonian, n_elec, n_states, n_modes)
+    all_coeffs = _preprocess_data(time, hamiltonian, n_elec, n_states, n_modes)
     if compiler.active() or capture.enabled():
         all_coeffs = tuple(math.array(c, like="jax") for c in all_coeffs)
-        bilinear_indices = math.array(bilinear_indices, like="jax")
-    all_constant, all_linear, all_quadratic, all_bilinear = all_coeffs
-    qrom_wires = _extract_registers(registers, mode_registers, "QROM")
-    num_position_fragments = hamiltonian.num_fragments
+    num_fragments = hamiltonian.num_fragments
+    electronic = registers["electronic"]
+    fragment_wires = {
+        "vib_wires": vib_wires,
+        "coefficient_wires": registers["coefficients"],
+        "phase_gradient_wires": registers["phase_gradient"],
+        "cache_wires": registers["cache"],
+        "work_wires": registers["work"],
+    }
 
-    def position_fragments(i):
-        # pylint: disable=no-value-for-parameter
-        const_coeffs = all_constant[i]
-        linear_coeffs = all_linear[i]
-        quadratic_coeffs = all_quadratic[i]
-        bilinear_coeffs = all_bilinear[i]
-
-        _diagonalize_vibronic_circuit(
-            fragment_idx=i,
-            wires=registers["electronic"],
-            num_fragments=num_position_fragments,
-            inverse=True,
+    def position_fragment(i):
+        coefficients = tuple(c[i] for c in all_coeffs)
+        if n_modes < 2:
+            # Zero-size arrays can't be abstract operator arguments
+            coefficients = (*coefficients[:3], None)
+        change_op_basis(
+            _XorDiagonalization(i, electronic, num_fragments=num_fragments, inverse=True),
+            _VibronicPositionFragment(
+                coefficients,
+                electronic_wires=electronic,
+                **fragment_wires,
+                branch_probs=branch_probs,
+            ),
+            _XorDiagonalization(i, electronic, num_fragments=num_fragments, inverse=False),
         )
 
-        def constant_term(prev_bitstrings):
-            def skip_fn():
-                return prev_bitstrings
-
-            @hint({"branch-prob": branch_probs.get("constant")})
-            def actual_fn():
-                new_bitstrings = _load_coefficients(
-                    const_coeffs, precision, prev_bitstrings, qrom_wires
-                )
-                SemiAdder(**_extract_registers(registers, mode_registers, "constant"))
-                return new_bitstrings
-
-            return cond(math.allclose(const_coeffs, 0.0), skip_fn, actual_fn)()
-
-        @for_loop(n_modes)
-        def linear_terms(k, prev_bitstrings):
-            _coeffs = linear_coeffs[k]
-
-            def skip_fn():
-                return prev_bitstrings
-
-            @hint({"branch-prob": branch_probs.get("linear")})
-            def actual_fn():
-                new_bitstrings = _load_coefficients(_coeffs, precision, prev_bitstrings, qrom_wires)
-                _half_signed_out_multiplier(
-                    **_extract_registers(registers, mode_registers, "linear", k)
-                )
-                return new_bitstrings
-
-            return cond(math.allclose(_coeffs, 0.0), skip_fn, actual_fn)()
-
-        @for_loop(n_modes)
-        def quadratic_terms(k, prev_bitstrings):
-            _coeffs = quadratic_coeffs[k]
-
-            def skip_fn():
-                return prev_bitstrings
-
-            @hint({"branch-prob": branch_probs.get("quadratic")})
-            def actual_fn():
-                new_bitstrings = _load_coefficients(_coeffs, precision, prev_bitstrings, qrom_wires)
-                square_wires, mult_wires = _extract_registers(
-                    registers, mode_registers, "quadratic", k
-                )
-                SignedOutSquare(**square_wires, output_wires_zeroed=True)
-                OutMultiplier(**mult_wires)
-                adjoint(SignedOutSquare(**square_wires, output_wires_zeroed=True))
-                return new_bitstrings
-
-            return cond(math.allclose(_coeffs, 0.0), skip_fn, actual_fn)()
-
-        @for_loop(bilinear_indices.shape[1])
-        def bilinear_terms(k, prev_bitstrings):
-            _coeffs = bilinear_coeffs[k]
-            ids = bilinear_indices[:, k]
-
-            def skip_fn():
-                return prev_bitstrings
-
-            @hint({"branch-prob": branch_probs.get("bilinear")})
-            def actual_fn():
-                mode_mult_wires, coeff_mult_wires = _extract_registers(
-                    registers, mode_registers, "bilinear", *ids
-                )
-                new_bitstrings = _load_coefficients(_coeffs, precision, prev_bitstrings, qrom_wires)
-                SignedOutMultiplier(**mode_mult_wires, output_wires_zeroed=True)
-                _half_signed_out_multiplier(**coeff_mult_wires)
-                adjoint(SignedOutMultiplier(**mode_mult_wires, output_wires_zeroed=True))
-                return new_bitstrings
-
-            return cond(math.allclose(_coeffs, 0.0), skip_fn, actual_fn)()
-
-        prev_bitstrings = np.zeros((n_states, precision), dtype=int)
-        prev_bitstrings = constant_term(prev_bitstrings)
-        prev_bitstrings = linear_terms(prev_bitstrings)
-        prev_bitstrings = quadratic_terms(prev_bitstrings)
-        # Skip empty bilinear loop: zero-iteration ``for_loop`` still traces under capture.
-        if bilinear_indices.shape[1] > 0:
-            prev_bitstrings = bilinear_terms(prev_bitstrings)
-
-        # Finish up the coefficients register by unloading the last loaded coefficients
-        QROM(prev_bitstrings, **qrom_wires)
-        _diagonalize_vibronic_circuit(
-            fragment_idx=i, wires=registers["electronic"], num_fragments=num_position_fragments
-        )
-
-    def kinetic_fragment():
-        # use ``time``, not ``first_order_time_step`` because the kinetic fragment is the
-        # middle one in second-order Trotter, so the two neighbouring first-order steps merge.
-        kinetic_coeffs = _momentum_coefficients(hamiltonian.kinetic) * time
-        if compiler.active() or capture.enabled():
-            kinetic_coeffs = math.array(kinetic_coeffs, like="jax")
-
-        @for_loop(n_modes)
-        def kinetic_terms(k):
-            _coeffs = kinetic_coeffs[k]
-
-            def skip_fn():
-                """Do nothing."""
-
-            @hint({"branch-prob": branch_probs.get("kinetic")})
-            def actual_fn():
-                square_wires, mult_wires = _extract_registers(
-                    registers, mode_registers, "quadratic", k
-                )
-                # Negated for the same phase-gradient sign convention as ``_load_coefficients``.
-                bitstring = math.binary_decimals(-_coeffs, precision, unit=2 * np.pi)
-                AQFT(order=aqft_order, wires=mode_registers[k])
-                MultiX(bitstring, registers["coefficients"])
-                SignedOutSquare(**square_wires, output_wires_zeroed=True)
-                OutMultiplier(**mult_wires)
-                adjoint(SignedOutSquare(**square_wires, output_wires_zeroed=True))
-                # ``MultiX`` is self-adjoint, so the unload is the same call.
-                MultiX(bitstring, registers["coefficients"])
-                adjoint(AQFT(order=aqft_order, wires=mode_registers[k]))
-
-            cond(math.allclose(_coeffs, 0.0), skip_fn, actual_fn)()
-
-        kinetic_terms()  # pylint: disable=no-value-for-parameter
-
-    for_loop(num_position_fragments)(position_fragments)()
-    kinetic_fragment()
-    for_loop(num_position_fragments - 1, -1, -1)(position_fragments)()
+    for_loop(num_fragments)(position_fragment)()
+    # use ``time``, not ``first_order_time_step`` because the kinetic fragment is the
+    # middle one in second-order Trotter, so the two neighbouring first-order steps merge.
+    _VibronicKineticFragment(
+        _momentum_coefficients(hamiltonian.kinetic) * time,
+        **fragment_wires,
+        aqft_order=aqft_order,
+        branch_probs=branch_probs,
+    )
+    for_loop(num_fragments - 1, -1, -1)(position_fragment)()
 
 
 def _run_trotter_vibronic(  # pylint: disable=too-many-arguments
@@ -1356,7 +1520,7 @@ def _run_trotter_vibronic(  # pylint: disable=too-many-arguments
     num_trotter_steps,
     hamiltonian,
     registers,
-    mode_registers,
+    vib_wires,
     aqft_order,
     n_states,
     n_modes,
@@ -1372,7 +1536,7 @@ def _run_trotter_vibronic(  # pylint: disable=too-many-arguments
             trotter_time_step,
             hamiltonian,
             registers,
-            mode_registers,
+            vib_wires,
             aqft_order,
             n_states,
             n_modes,

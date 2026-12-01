@@ -34,12 +34,16 @@ from pennylane.templates.subroutines.time_evolution.trotter_vibronic import (
     _diagonalization_matrix,
     _diagonalize_probs,
     _diagonalize_vibronic_circuit,
-    _half_signed_out_multiplier,
+    _HalfSignedOutMultiplier,
     _momentum_coefficients,
     _num_applied_terms,
     _position_coefficients,
+    _preprocess_data,
     _validate_registers,
+    _VibronicKineticFragment,
+    _VibronicPositionFragment,
     _wires_are_concrete,
+    _XorDiagonalization,
 )
 from pennylane.transforms.decompositions import make_rz_to_phase_gradient_decomp
 from pennylane.typing import AbstractWires
@@ -174,27 +178,120 @@ def make_op(
     )
 
 
-def decomposition_queue(op):
-    """Return the queued operations of an operator's decomposition."""
+def make_fragment_ops(hamiltonian, wires, evolution_time=0.52, branch_probs=None):
+    """Construct the operators of the first position fragment and of the kinetic fragment."""
+    n_states, n_modes = hamiltonian.num_states, hamiltonian.num_modes
+    n_elec = len(wires["electronic"])
+    b = len(wires["coefficients"])
+    k = len(wires["vib_wires"]) // n_modes
+    coeffs = _preprocess_data(evolution_time, hamiltonian, n_elec, n_states, n_modes)
+    fragment_wires = {
+        "vib_wires": wires["vib_wires"],
+        "coefficient_wires": wires["coefficients"],
+        "phase_gradient_wires": wires["phase_gradient"][:b],
+        "cache_wires": wires["cache"],
+        "work_wires": wires["work"],
+    }
+    position = _VibronicPositionFragment(
+        tuple(c[0] for c in coeffs),
+        electronic_wires=wires["electronic"],
+        branch_probs=branch_probs,
+        **fragment_wires,
+    )
+    kinetic = _VibronicKineticFragment(
+        _momentum_coefficients(hamiltonian.kinetic) * evolution_time,
+        aqft_order=1 if k >= 3 else k - 1,
+        branch_probs=branch_probs,
+        **fragment_wires,
+    )
+    return position, kinetic
+
+
+def make_fragment_op(name, n_states=4, n_modes=3, seed=42, dense=False):
+    """Construct one of the fragment operators by ``name``, from a sparse Hamiltonian or from a
+    ``dense`` one in which all terms, including a bilinear term, are non-zero."""
+    wires = make_wires(n_states, n_modes)
+    if name == "half_signed":
+        return _HalfSignedOutMultiplier(
+            wires["coefficients"], wires["cache"], wires["phase_gradient"], wires["work"]
+        )
+    if name == "xor":
+        return _XorDiagonalization(
+            n_states - 1, wires["electronic"], num_fragments=n_states, inverse=True
+        )
+    if dense:
+        fragments = fragment_list(n_states=n_states, n_modes=n_modes, seed=seed)
+        rows, cols = np.triu_indices(n_modes, 1)
+        for fragment in fragments[:-1]:
+            # Bilinear terms between all mode pairs, keeping the linear terms
+            fragment["quadratic"][..., rows, cols] = fragment["linear"][..., rows]
+    else:
+        fragments = sparse_fragment_list(n_states, n_modes, seed)
+    position, kinetic = make_fragment_ops(build_hamiltonian(fragments), wires)
+    return position if name == "position" else kinetic
+
+
+NESTED_OPS = (
+    "ChangeOpBasis2",
+    "XorDiagonalization",
+    "VibronicPositionFragment",
+    "VibronicKineticFragment",
+    "HalfSignedOutMultiplier",
+)
+FRAGMENT_OPS = ("XorDiagonalization", "VibronicPositionFragment", "VibronicKineticFragment")
+
+
+def decomposition_queue(op, expand=NESTED_OPS):
+    """Return the queued operations of an operator's decomposition, with the operations of the
+    nested operators in ``expand`` expanded recursively."""
     with qp.queuing.AnnotatedQueue() as q:
         op.compute_decomposition(**op.arguments)
-    return q.queue
+    return _expand(q.queue, expand)
+
+
+def _expand(ops, expand):
+    return [
+        leaf
+        for o in ops
+        for leaf in (_expand(o.decomposition(), expand) if o.name in expand else [o])
+    ]
+
+
+def fragment_ops(op):
+    """Return the fragment operators nested in the decomposition of ``op``."""
+    queue = decomposition_queue(op, expand=("ChangeOpBasis2",))
+    return [o for o in queue if o.name in FRAGMENT_OPS]
+
+
+def resource_names(op):
+    """Return the gate counts of the first decomposition rule of ``op``, keyed by name."""
+    rule = qp.list_decomps(type(op))[0]
+    names = Counter()
+    for rep, count in rule.compute_resources(**op.arguments).gate_counts.items():
+        names[rep.name] += count
+    return names
 
 
 def assert_resources_match_decomposition(op):
-    """Assert that the resource function reproduces the operations of the decomposition, except
-    for the upper bounds of the electronic diagonalization."""
-    rule = qp.list_decomps(qp.TrotterVibronic)[0]
-    estimated = Counter()
-    for rep, count in rule.compute_resources(**op.arguments).gate_counts.items():
-        estimated[rep.name] += count
-    actual = Counter(o.name for o in decomposition_queue(op))
+    """Assert that the resource function reproduces the top-level operations of the
+    decomposition, and that the resources of the nested fragment operators bound the operations
+    of their decompositions.
 
-    assert estimated["Hadamard"] >= actual["Hadamard"]
-    assert estimated["CNOT"] >= actual["CNOT"]
-    for name in ("Hadamard", "CNOT"):
-        del estimated[name], actual[name]
-    assert estimated == actual
+    The fragment resources are per-visit estimates, rounded up per visit, so only their totals
+    over all visits bound the decompositions, and the electronic diagonalization is bounded."""
+    assert resource_names(op) == Counter(o.name for o in decomposition_queue(op, expand=()))
+    fragments = fragment_ops(op)
+    estimated = sum((resource_names(o) for o in fragments), Counter())
+    actual = sum((Counter(o.name for o in f.decomposition()) for f in fragments), Counter())
+    assert estimated >= actual
+
+
+def traced_rule_hints(op, argname):
+    """Return the ``branch-prob`` hints of the conditionals in the traced decomposition rule of
+    ``op``, with the argument ``argname`` as input of the jaxpr."""
+    rule = qp.list_decomps(type(op))[0]
+    plxpr = jax.make_jaxpr(lambda x: rule(**(op.arguments | {argname: x})))(op.arguments[argname])
+    return hint_helpers.cond_hints(plxpr.jaxpr)
 
 
 def count_ops(queue, *op_types):
@@ -374,7 +471,7 @@ def test_half_signed_out_multiplier(sizes, x, y, z):
         qp.BasisState(qp.math.int_to_binary(x, len(x_wires)), wires=x_wires)
         qp.BasisState(qp.math.int_to_binary(y_unsigned, len(y_wires)), wires=y_wires)
         qp.BasisState(qp.math.int_to_binary(z, len(output_wires)), wires=output_wires)
-        _half_signed_out_multiplier(x_wires, y_wires, output_wires, work_wires)
+        _HalfSignedOutMultiplier(x_wires, y_wires, output_wires, work_wires)
         return qp.probs(wires=x_wires + y_wires + output_wires + work_wires)
 
     # the circuit permutes basis states, so the output is a single basis state
@@ -659,10 +756,10 @@ class TestDecomposition:
         resources = rule.compute_resources(**op.arguments)
         assert resources.num_gates > 0
 
-    @pytest.mark.parametrize("n_states, n_modes", [(2, 2), (4, 3)])
+    @pytest.mark.parametrize("n_states, n_modes", [(2, 1), (2, 2), (4, 3)])
     def test_resources_use_branch_probs(self, n_states, n_modes, seed):
-        """Test that the resource function weights the terms with ``branch_probs``, reproducing
-        the operations of the decomposition except for the diagonalization upper bounds."""
+        """Test that the resource function weights the terms with ``branch_probs``, bounding the
+        operations of the decomposition (see ``assert_resources_match_decomposition``)."""
         hamiltonian = build_hamiltonian(sparse_fragment_list(n_states, n_modes, seed))
         op = make_op(hamiltonian, make_wires(n_states, n_modes), num_trotter_steps=2)
         assert_resources_match_decomposition(op)
@@ -685,7 +782,7 @@ class TestDecomposition:
         assert_resources_match_decomposition(op)
 
     @pytest.mark.parametrize(
-        "branch_probs, use_key, num_visits, expected",
+        "branch_probs, use_key, num_terms, expected",
         [
             (None, "linear", 10, 10),
             ((("constant", 0.5),), "linear", 10, 10),
@@ -695,17 +792,18 @@ class TestDecomposition:
             ((("kinetic", 0.0),), "kinetic", 0, 0),
         ],
     )
-    def test_num_applied_terms(self, branch_probs, use_key, num_visits, expected):
+    def test_num_applied_terms(self, branch_probs, use_key, num_terms, expected):
         """Test that the number of applied terms is weighted with the probability of the term,
         rounded up and at least one for visited terms, and unweighted without probability."""
-        assert _num_applied_terms(branch_probs, use_key, num_visits) == expected
+        assert _num_applied_terms(branch_probs, use_key, num_terms) == expected
 
     @pytest.mark.jax
     @pytest.mark.usefixtures("enable_and_disable_capture")
-    def test_assert_valid(self):
+    @pytest.mark.parametrize("n_modes", [1, 2])
+    def test_assert_valid(self, n_modes):
         """Test that ``TrotterVibronic`` passes ``assert_valid``."""
-        hamiltonian = build_hamiltonian(fragment_list(n_states=2, n_modes=2, seed=1))
-        op = make_op(hamiltonian, make_wires(2, 2), evolution_time=0.5)
+        hamiltonian = build_hamiltonian(fragment_list(n_states=2, n_modes=n_modes, seed=1))
+        op = make_op(hamiltonian, make_wires(2, n_modes), evolution_time=0.5)
         qp.testing.assert_valid(
             op, skip_differentiation=True, skip_decomp_matrix_check=True, skip_wire_mapping=True
         )
@@ -772,34 +870,34 @@ class TestDecomposition:
         assert count_ops(decomposition_queue(op), Allocate) == 0
 
     @pytest.mark.capture
-    def test_position_fragments_loop_is_traced(self, seed):
+    @pytest.mark.parametrize("n_states", [2, 8])
+    def test_position_fragments_loop_is_traced(self, n_states, seed):
         """Test that the position-fragment loop is a traced ``for_loop`` under capture, rather
-        than unrolled by the fragment count: the number of traced ``for_loop`` primitives is the
-        same regardless of the number of position fragments."""
+        than unrolled by the fragment count: the traced decomposition contains a single position
+        fragment per direction (forward and backward), regardless of the number of position
+        fragments."""
         from jax._src.core import ClosedJaxpr, Jaxpr
 
-        from pennylane.capture.primitives import for_loop_prim
-
-        def count_for_loops(jaxpr):
-            count = sum(eqn.primitive == for_loop_prim for eqn in jaxpr.eqns)
+        def count_eqns(jaxpr, predicate):
+            count = sum(predicate(eqn) for eqn in jaxpr.eqns)
             for eqn in jaxpr.eqns:
                 for val in eqn.params.values():
                     if isinstance(val, ClosedJaxpr):
                         val = val.jaxpr
                     if isinstance(val, Jaxpr):
-                        count += count_for_loops(val)
+                        count += count_eqns(val, predicate)
             return count
 
-        def num_for_loops(n_states):
-            hamiltonian = build_hamiltonian(fragment_list(n_states=n_states, n_modes=1, seed=seed))
-            op = make_op(hamiltonian, make_wires(n_states, 1), evolution_time=0.3)
-            decomposition = qp.list_decomps(qp.TrotterVibronic)[0]
-            jaxpr = jax.make_jaxpr(lambda: decomposition(**op.arguments))()
-            return count_for_loops(jaxpr.jaxpr)
+        def is_position_fragment(eqn):
+            return getattr(eqn.params.get("op_cls"), "__name__", None) == "ChangeOpBasis2"
 
-        # ``num_position_fragments == n_states`` here; if the fragment loop were unrolled, the
-        # traced ``for_loop`` count would scale with it instead of staying constant.
-        assert num_for_loops(2) == num_for_loops(8)
+        hamiltonian = build_hamiltonian(fragment_list(n_states=n_states, n_modes=1, seed=seed))
+        op = make_op(hamiltonian, make_wires(n_states, 1), evolution_time=0.3)
+        decomposition = qp.list_decomps(qp.TrotterVibronic)[0]
+        jaxpr = jax.make_jaxpr(lambda: decomposition(**op.arguments))().jaxpr
+        # ``num_fragments == n_states`` here; an unrolled fragment loop would emit ``n_states``
+        # position fragments per direction instead of one traced fragment.
+        assert count_eqns(jaxpr, is_position_fragment) == 2
 
     @pytest.mark.capture
     @pytest.mark.parametrize("n_states, n_modes", [(2, 2), (4, 3)])
@@ -818,8 +916,16 @@ class TestDecomposition:
             return decomposition(**(op.arguments | {"hamiltonian": traced_hamiltonian}))
 
         plxpr = jax.make_jaxpr(traced_decomposition)(*hamiltonian.tensors)
-        tape = qp.testing.plxpr_to_tape(plxpr.jaxpr, plxpr.consts, *hamiltonian.tensors)
-        counts = Counter(o.name for o in tape.operations)
+        # The conditionals are nested in the fragment operators
+        assert hint_helpers.cond_hints(plxpr.jaxpr) == []
+
+        with qp.capture.pause():
+            counts = Counter(o.name for o in decomposition_queue(op))
+            nested = fragment_ops(op)
+        ops = {o.name: o for o in nested}
+        diagonalizations = {
+            o.arguments["inverse"]: o for o in nested if o.name == "XorDiagonalization"
+        }
 
         # Infer the number of applied terms from the arithmetic operations specific to them
         num_fragments = hamiltonian.num_fragments
@@ -845,9 +951,13 @@ class TestDecomposition:
         n = int(qp.math.ceil_log2(n_states))
         diag = [pytest.approx((p, 1 - p)) for p in _diagonalize_probs(num_fragments, n)]
         terms = [skip_hint(p) for p in (p_constant, p_linear, p_quadratic, p_bilinear)]
-        fragment_hints = [*diag, *terms, *diag]
-        expected = [*fragment_hints, skip_hint(p_kinetic), *fragment_hints]
-        assert hint_helpers.cond_hints(plxpr.jaxpr) == expected
+        assert traced_rule_hints(ops["VibronicPositionFragment"], "coefficients") == terms
+        assert traced_rule_hints(ops["VibronicKineticFragment"], "coefficients") == [
+            skip_hint(p_kinetic)
+        ]
+        assert set(diagonalizations) == {False, True}
+        for diagonalization in diagonalizations.values():
+            assert traced_rule_hints(diagonalization, "fragment_idx") == diag
 
     @pytest.mark.capture
     def test_branch_probs_argument(self, seed):
@@ -881,9 +991,13 @@ class TestDecomposition:
         assert op.arguments["branch_probs"] == (("constant", 0.5), ("kinetic", 0.25))
         decomposition = qp.list_decomps(qp.TrotterVibronic)[0]
         plxpr = jax.make_jaxpr(lambda: decomposition(**op.arguments))()
-        position_hints = [(0.5, 0.5), None, None, None]
-        expected_hints = [*position_hints, (0.75, 0.25), *position_hints]
-        assert hint_helpers.cond_hints(plxpr.jaxpr) == expected_hints
+        assert hint_helpers.cond_hints(plxpr.jaxpr) == []
+        with qp.capture.pause():
+            ops = {o.name: o for o in fragment_ops(op)}
+        position_hints = traced_rule_hints(ops["VibronicPositionFragment"], "coefficients")
+        assert position_hints == [(0.5, 0.5), None, None, None]
+        kinetic_hints = traced_rule_hints(ops["VibronicKineticFragment"], "coefficients")
+        assert kinetic_hints == [(0.75, 0.25)]
 
     @pytest.mark.capture
     @pytest.mark.parametrize("interface", ["numpy", "jax"])
@@ -907,6 +1021,53 @@ class TestDecomposition:
             return 0
 
         _ = jax.make_jaxpr(circuit)()
+
+
+class TestFragmentOperators:
+    """Tests for the operators that the decomposition of ``TrotterVibronic`` is built from."""
+
+    @pytest.mark.parametrize("inverse", [False, True])
+    @pytest.mark.parametrize("fragment_idx", range(4))
+    def test_xor_diagonalization_matches_function(self, fragment_idx, inverse):
+        """Test that ``_XorDiagonalization`` decomposes into the diagonalization circuit."""
+        wires = [0, 1]
+        op = _XorDiagonalization(fragment_idx, wires, num_fragments=4, inverse=inverse)
+        with qp.queuing.AnnotatedQueue() as q:
+            _diagonalize_vibronic_circuit(fragment_idx, wires, 4, inverse=inverse)
+        assert [repr(o) for o in op.decomposition()] == [repr(o) for o in q.queue]
+
+    @pytest.mark.parametrize("n_states", [4, 8])
+    def test_xor_resources_match_decomposition(self, n_states):
+        """Test that the resources of ``_XorDiagonalization`` match its decomposition for the
+        fragment index with all bits set, which applies one Hadamard and ``n - 1`` CNOTs."""
+        op = make_fragment_op("xor", n_states=n_states)
+        actual = Counter(o.name for o in op.decomposition())
+        assert actual == Counter({"Hadamard": 1, "CNOT": int(np.log2(n_states)) - 1})
+        assert resource_names(op) == actual
+
+    @pytest.mark.parametrize("dense", [True, False])
+    @pytest.mark.parametrize("name", ["position", "kinetic"])
+    def test_resources_match_decomposition(self, name, dense, seed):
+        """Test that the resources of the fragment operators match their decompositions if all
+        terms are applied, and bound them if some terms are skipped."""
+        op = make_fragment_op(name, seed=seed, dense=dense)
+        actual = Counter(o.name for o in op.decomposition())
+        assert actual
+        if dense:
+            assert resource_names(op) == actual
+        else:
+            assert resource_names(op) >= actual
+
+    @pytest.mark.jax
+    @pytest.mark.usefixtures("enable_and_disable_capture")
+    @pytest.mark.parametrize("name", ["xor", "position", "kinetic", "half_signed"])
+    def test_assert_valid(self, name):
+        """Test that the fragment operators and the half-signed multiplier pass
+        ``assert_valid``."""
+        op = make_fragment_op(name)
+        qp.testing.assert_valid(
+            op, skip_differentiation=True, skip_decomp_matrix_check=True, skip_wire_mapping=True
+        )
 
 
 # ---------------------------------------------------------------------------
