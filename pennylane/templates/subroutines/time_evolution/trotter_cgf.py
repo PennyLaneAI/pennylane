@@ -128,7 +128,7 @@ class TrotterCGF(Operator2):
     controlled via :class:`~.CRZ` and ``ctrl(IsingZZ(...))``. Note that the order of the keys in
     the ``quantum_operations`` dictionary is not guaranteed, so we sort it before printing:
 
-    >>> specs = qp.track(trotter_circuit)()[1]["resources"].quantum_operations
+    >>> specs = qp.analyze(trotter_circuit, level="device")()["resources"].quantum_operations
     >>> dict(sorted(specs.items()))
     {'C(IsingZZ)': 99, 'CRZ': 60, 'Hadamard': 1, 'PhaseShift': 1, 'SingleExcitation': 132}
 
