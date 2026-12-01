@@ -561,6 +561,12 @@ class LegacyOperator(abc.ABC, metaclass=ABCCaptureMeta):
 
     """
 
+    @classmethod
+    def __subclasshook__(cls, subclass):
+        if cls is LegacyOperator:
+            return getattr(subclass, "_operator_version", None) in {1, 2}
+        return NotImplemented
+
     def __init_subclass__(cls, **_):
         # turn has_decomposition into a class property if possible
 
