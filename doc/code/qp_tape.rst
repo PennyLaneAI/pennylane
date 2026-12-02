@@ -1,7 +1,7 @@
 qp.tape
 ========
 
-.. currentmodule:: pennylane.tape
+.. currentmodule:: pennylane2.tape
 
 This module is called ``tape`` to a former class ``QuantumTape`` that has now been removed in favor of :class:`~.QuantumScript`.
 :class:`~.QuantumScript` should be accessed from the ``core`` module now, but this module as left as a stub for convenience.
@@ -20,8 +20,8 @@ and PyTorch.
     to use these classes directly.
 
     See the :doc:`quantum circuits <../introduction/circuits>` page for more
-    details on creating QNodes, as well as the :func:`~pennylane.qnode` decorator
-    and :func:`~pennylane.QNode` constructor.
+    details on creating QNodes, as well as the :func:`~pennylane2.qnode` decorator
+    and :func:`~pennylane2.QNode` constructor.
 
 .. _tape-vs-script:
 
@@ -31,7 +31,7 @@ QuantumTape versus QuantumScript
 A ``QuantumScript`` is purely a representation of a quantum circuit, and can only be constructed
 via initialization. Once it is initialized, the contents should then remain immutable throughout its lifetime.
 
->>> from pennylane.core.qscript import QuantumScript
+>>> from pennylane2.core.qscript import QuantumScript
 >>> ops = [qp.PauliX(0)]
 >>> measurements = [qp.expval(qp.PauliZ(0))]
 >>> QuantumScript(ops, measurements, shots=10)
@@ -50,7 +50,7 @@ Quantum Script
 ~~~~~~~~~~~~~~
 
 
-.. currentmodule:: pennylane.core.qscript
+.. currentmodule:: pennylane2.core.qscript
 
 .. autosummary::
     :toctree: api
