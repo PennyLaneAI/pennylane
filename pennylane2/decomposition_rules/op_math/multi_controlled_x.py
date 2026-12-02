@@ -16,7 +16,7 @@
 
 import numpy as np
 
-from pennylane2 import allocation, capture, compiler, control_flow, math, ops
+from pennylane2 import allocation, capture, compiler, control_flow, math, ops, templates
 from pennylane2.decomposition import add_decomps, register_condition, register_resources
 from pennylane2.decomposition.decomposition_rule import (
     DecompCollection,
@@ -27,18 +27,8 @@ from pennylane2.decomposition.resources import resolve_work_wire_type
 from pennylane2.decomposition_rules.common import _normalize_control_values
 from pennylane2.decomposition_rules.op_math.pow2 import pow_involutory
 from pennylane2.decomposition_rules.op_math.symbolicop2 import self_adjoint
-from pennylane2.ops import (
-    CNOT,
-    RX,
-    GlobalPhase,
-    Hadamard,
-    MultiControlledX,
-    QubitUnitary,
-    Toffoli,
-    X,
-)
 from pennylane2.ops.op_math.controlled import _resolve_ctrl_values
-from pennylane2.templates import Elbow
+from pennylane2.ops.op_math.controlled_ops import MultiControlledX
 from pennylane2.typing import Bool, Complex, Float, Wire
 from pennylane2.wires import concatenate_wires
 
@@ -90,8 +80,8 @@ def _mcx_to_cnot_or_toffoli_resources(wires, *_, **__):
     # Each non-zero control value requires 2 PauliX gates to flip, but we count
     # only one for each control wire as an average case estimate.
     if len(wires) - 1 == 1:
-        return {CNOT: 1, X: 1}
-    return {Toffoli: 1, X: 2}
+        return {ops.CNOT: 1, ops.X: 1}
+    return {ops.Toffoli: 1, ops.X: 2}
 
 
 @register_condition(lambda wires, *_, **__: len(wires) <= 3)
@@ -105,21 +95,21 @@ def to_cnot_or_toffoli(wires, control_values, *_, **__):
 
     # Case 1: Decompose to single CNOT
     if len(wires) == 2:
-        CNOT(wires=wires)
-        ops.cond(math.logical_not(control_values[0]), X)(wires[1])
+        ops.CNOT(wires=wires)
+        ops.cond(math.logical_not(control_values[0]), ops.X)(wires[1])
         return
 
     with _normalize_control_values(wires[:-1], control_values):
-        Toffoli(wires=wires)
+        ops.Toffoli(wires=wires)
 
 
 def _mcx_two_controls_elbows_resources(wires, *_, **__):
     num_ctrl_wires = len(wires) - 1
     return {
-        Elbow: 1,
-        CNOT: 1,
-        ops.adjoint(Elbow(Wire[3])): 1,
-        X: num_ctrl_wires,
+        templates.Elbow: 1,
+        ops.CNOT: 1,
+        ops.adjoint(templates.Elbow(Wire[3])): 1,
+        ops.X: num_ctrl_wires,
     }
 
 
@@ -141,9 +131,9 @@ def two_controls_elbows(wires, control_values, work_wires, **_):
     elbow_wires = [wires[0], wires[1], work_wires[0]]
 
     with _normalize_control_values(wires[:-1], control_values):
-        Elbow(elbow_wires)
-        CNOT([work_wires[0], wires[2]])
-        ops.adjoint(Elbow)(elbow_wires)
+        templates.Elbow(elbow_wires)
+        ops.CNOT([work_wires[0], wires[2]])
+        ops.adjoint(templates.Elbow)(elbow_wires)
 
 
 # pylint: disable-next=unused-argument
@@ -169,16 +159,16 @@ def _mcx_many_work_wires_resources(wires, control_values, work_wires, work_wire_
 
     if work_wire_type == "borrowed":
         return {
-            Toffoli: 4 * num_used_work_wires - 1,
+            ops.Toffoli: 4 * num_used_work_wires - 1,
             middle_toffoli: 1,
-            X: num_control_wires,
+            ops.X: num_control_wires,
         }
 
     return {
-        Elbow: num_used_work_wires,
-        ops.adjoint(Elbow(Wire[3])): num_used_work_wires,
+        templates.Elbow: num_used_work_wires,
+        ops.adjoint(templates.Elbow(Wire[3])): num_used_work_wires,
         middle_toffoli: 1,
-        X: num_control_wires,
+        ops.X: num_control_wires,
     }
 
 
@@ -200,10 +190,10 @@ def many_work_wires(wires, control_values, work_wires, work_wire_type="borrowed"
     work_wires = work_wires[:num_work_wires]
 
     if work_wire_type == "borrowed":
-        up_gate = down_gate = Toffoli
+        up_gate = down_gate = ops.Toffoli
     else:
-        down_gate = Elbow
-        up_gate = ops.adjoint(Elbow)
+        down_gate = templates.Elbow
+        up_gate = ops.adjoint(templates.Elbow)
 
     @control_flow.for_loop(1, len(work_wires), 1)
     def loop_up(i):
@@ -216,7 +206,7 @@ def many_work_wires(wires, control_values, work_wires, work_wire_type="borrowed"
     with _normalize_control_values(control_wires, control_values):
 
         if work_wire_type == "borrowed":
-            Toffoli(wires=[control_wires[0], work_wires[0], target_wire])
+            ops.Toffoli(wires=[control_wires[0], work_wires[0], target_wire])
             loop_up()  # pylint: disable=no-value-for-parameter
 
         down_gate(wires=[control_wires[-1], control_wires[-2], work_wires[-1]])
@@ -249,29 +239,29 @@ def _mcx_two_work_wires_resources(wires, control_values, work_wires, work_wire_t
     num_control_wires = len(wires) - 1
     is_small_mcx = num_control_wires < 6
     n_adjoint_ladder = num_control_wires - 4 + is_small_mcx
-    adjoint_toffoli = ops.adjoint(Toffoli(Wire[3]))
-    adjoint_x = ops.adjoint(X(Wire[1]))
+    adjoint_toffoli = ops.adjoint(ops.Toffoli(Wire[3]))
+    adjoint_x = ops.adjoint(ops.X(Wire[1]))
 
     if work_wire_type == "zeroed":
         n_ccx = 2 * num_control_wires - 3
         n_temporary_ccx_pairs = 2 - is_small_mcx
         n_x = (n_ccx - 3 if is_small_mcx else n_ccx - 5) + num_control_wires
         return {
-            Toffoli: n_ccx - 2 * n_temporary_ccx_pairs - n_adjoint_ladder,
+            ops.Toffoli: n_ccx - 2 * n_temporary_ccx_pairs - n_adjoint_ladder,
             adjoint_toffoli: n_adjoint_ladder,
-            X: n_x - n_adjoint_ladder,
+            ops.X: n_x - n_adjoint_ladder,
             adjoint_x: n_adjoint_ladder,
-            Elbow: n_temporary_ccx_pairs,
-            ops.adjoint(Elbow(Wire[3])): n_temporary_ccx_pairs,
+            templates.Elbow: n_temporary_ccx_pairs,
+            ops.adjoint(templates.Elbow(Wire[3])): n_temporary_ccx_pairs,
         }
 
     # Otherwise, we assume the work wires are borrowed
     n_ccx = 4 * num_control_wires - 8
     n_x = (n_ccx - 4 if is_small_mcx else n_ccx - 8) + num_control_wires
     return {
-        Toffoli: n_ccx - 2 * n_adjoint_ladder,
+        ops.Toffoli: n_ccx - 2 * n_adjoint_ladder,
         adjoint_toffoli: 2 * n_adjoint_ladder,
-        X: n_x - 2 * n_adjoint_ladder,
+        ops.X: n_x - 2 * n_adjoint_ladder,
         adjoint_x: 2 * n_adjoint_ladder,
     }
 
@@ -299,8 +289,8 @@ def two_work_wires(wires, control_values, work_wires, work_wire_type="borrowed")
     # is a "small" MCX (less than 6 controls)
     work0, *work1 = work_wires
     # First use the work wire to prepare the first two control wires as conditionally clean.
-    left_elbow = Toffoli if work_wire_type == "borrowed" else Elbow
-    right_elbow = Toffoli if work_wire_type == "borrowed" else ops.adjoint(Elbow)
+    left_elbow = ops.Toffoli if work_wire_type == "borrowed" else templates.Elbow
+    right_elbow = ops.Toffoli if work_wire_type == "borrowed" else ops.adjoint(templates.Elbow)
 
     with _normalize_control_values(wires[:-1], control_values):
 
@@ -309,7 +299,7 @@ def two_work_wires(wires, control_values, work_wires, work_wire_type="borrowed")
 
         # Apply the MCX in the middle. This is just a single Toffoli without work wires for "small" MCX
         if len(middle_ctrl_indices) == 1:
-            Toffoli([work0, wires[middle_ctrl_indices[0]], wires[-1]])
+            ops.Toffoli([work0, wires[middle_ctrl_indices[0]], wires[-1]])
         else:
             middle_wires = [wires[i] for i in middle_ctrl_indices]
             # No toggle detection needed for the inner MCX decomposition, even for borrowed work wires
@@ -329,7 +319,7 @@ def two_work_wires(wires, control_values, work_wires, work_wire_type="borrowed")
             # Perform toggle-detection if the work wire is borrowed
             middle_ctrl_indices = _build_log_n_depth_ccx_ladder(wires[:-1])
             if len(middle_ctrl_indices) == 1:
-                Toffoli([work0, wires[middle_ctrl_indices[0]], wires[-1]])
+                ops.Toffoli([work0, wires[middle_ctrl_indices[0]], wires[-1]])
             else:
                 middle_wires = [wires[i] for i in middle_ctrl_indices]
                 _mcx_one_worker_no_flips(
@@ -353,24 +343,24 @@ def _mcx_one_worker_condition(wires, control_values, work_wires, **_):
 def _mcx_one_work_wire_resources(wires, control_values, work_wires, work_wire_type="borrowed"):
     num_control_wires = len(wires) - 1
     n_adjoint_ladder = num_control_wires - 3
-    adjoint_toffoli = ops.adjoint(Toffoli(Wire[3]))
-    adjoint_x = ops.adjoint(X(Wire[1]))
+    adjoint_toffoli = ops.adjoint(ops.Toffoli(Wire[3]))
+    adjoint_x = ops.adjoint(ops.X(Wire[1]))
     if work_wire_type == "zeroed":
         n_ccx = 2 * num_control_wires - 5
         return {
-            Toffoli: n_ccx - n_adjoint_ladder,
+            ops.Toffoli: n_ccx - n_adjoint_ladder,
             adjoint_toffoli: n_adjoint_ladder,
-            Elbow: 1,
-            ops.adjoint(Elbow(Wire[3])): 1,
-            X: n_ccx - 1 + num_control_wires - n_adjoint_ladder,
+            templates.Elbow: 1,
+            ops.adjoint(templates.Elbow(Wire[3])): 1,
+            ops.X: n_ccx - 1 + num_control_wires - n_adjoint_ladder,
             adjoint_x: n_adjoint_ladder,
         }
     # Otherwise, we assume the work wire is borrowed
     n_ccx = 4 * num_control_wires - 8
     return {
-        Toffoli: n_ccx - 2 * n_adjoint_ladder,
+        ops.Toffoli: n_ccx - 2 * n_adjoint_ladder,
         adjoint_toffoli: 2 * n_adjoint_ladder,
-        X: n_ccx - 4 + num_control_wires - 2 * n_adjoint_ladder,
+        ops.X: n_ccx - 4 + num_control_wires - 2 * n_adjoint_ladder,
         adjoint_x: 2 * n_adjoint_ladder,
     }
 
@@ -380,21 +370,21 @@ def _mcx_one_worker_no_flips(wires, work_wires, work_wire_type, _skip_toggle_det
     if work_wire_type == "zeroed":
         _skip_toggle_detection = True
 
-    toffoli_type = Elbow if work_wire_type == "zeroed" else Toffoli
+    toffoli_type = templates.Elbow if work_wire_type == "zeroed" else ops.Toffoli
     toffoli_type([wires[0], wires[1], work_wires[0]])
 
     final_ctrl_index = _build_linear_depth_ladder(wires[:-1])
-    Toffoli([work_wires[0], wires[final_ctrl_index], wires[-1]])
+    ops.Toffoli([work_wires[0], wires[final_ctrl_index], wires[-1]])
     ops.adjoint(_build_linear_depth_ladder)(wires[:-1])
 
-    adj_toffoli_type = ops.adjoint(Elbow) if work_wire_type == "zeroed" else Toffoli
+    adj_toffoli_type = ops.adjoint(templates.Elbow) if work_wire_type == "zeroed" else ops.Toffoli
     adj_toffoli_type([wires[0], wires[1], work_wires[0]])
 
     if not _skip_toggle_detection:
         # Perform toggle-detection unless skipped explicitly. By default, toggle detection
         # is skipped for `work_wire_type="zeroed"` but not for `work_wire_type="borrowed"`.
         _build_linear_depth_ladder(wires[:-1])
-        Toffoli([work_wires[0], wires[final_ctrl_index], wires[-1]])
+        ops.Toffoli([work_wires[0], wires[final_ctrl_index], wires[-1]])
         ops.adjoint(_build_linear_depth_ladder)(wires[:-1])
 
 
@@ -436,11 +426,11 @@ def _mcx_no_work_wires_resources(wires, *_, **__):
     mcx_k2 = MultiControlledX(Wire[len_k2 + 1], work_wires=Wire[len_k1])
     mcx_reps = {mcx_k1: 4} if len_k1 == len_k2 else {mcx_k1: 2, mcx_k2: 2}
     return {
-        Hadamard: 2,
-        QubitUnitary(Complex[2, 2], wires=Wire[1]): 2,
-        ops.adjoint(QubitUnitary(Complex[2, 2], wires=Wire[1])): 2,
-        ops.ctrl(GlobalPhase(Float), Wire[num_control_wires]): 1,
-        X: num_control_wires,
+        ops.Hadamard: 2,
+        ops.QubitUnitary(Complex[2, 2], wires=Wire[1]): 2,
+        ops.adjoint(ops.QubitUnitary(Complex[2, 2], wires=Wire[1])): 2,
+        ops.ctrl(ops.GlobalPhase(Float), Wire[num_control_wires]): 1,
+        ops.X: num_control_wires,
     } | mcx_reps
 
 
@@ -458,7 +448,7 @@ def _mcx_no_worker_condition(wires, control_values, work_wires, **_):
 def no_work_wires(wires, control_values, *_, **__):
     """Use ctrl_decomp_bisect_md to decompose a multi-controlled X gate with no work wires."""
 
-    U = RX.compute_matrix(np.pi)
+    U = ops.RX.compute_matrix(np.pi)
 
     if compiler.active() or capture.enabled():
         wires = math.array(wires, like="jax")
@@ -466,7 +456,7 @@ def no_work_wires(wires, control_values, *_, **__):
 
     with _normalize_control_values(wires[:-1], control_values):
         _ctrl_decomp_bisect_md(U, wires)
-        ops.ctrl(GlobalPhase(-np.pi / 2), control=wires[:-1])
+        ops.ctrl(ops.GlobalPhase(-np.pi / 2), control=wires[:-1])
 
 
 def _n_parallel_ccx_x(control_wires_x, control_wires_y, target_wires):
@@ -486,8 +476,8 @@ def _n_parallel_ccx_x(control_wires_x, control_wires_y, target_wires):
 
     @control_flow.for_loop(0, len(control_wires_x), 1)
     def loop(i):
-        X(target_wires[i])
-        Toffoli([control_wires_x[i], control_wires_y[i], target_wires[i]])
+        ops.X(target_wires[i])
+        ops.Toffoli([control_wires_x[i], control_wires_y[i], target_wires[i]])
 
     loop()  # pylint: disable=no-value-for-parameter
 
@@ -517,25 +507,25 @@ def _build_linear_depth_ladder(wires) -> int:
         return 2
 
     if len(wires) == 4:
-        Toffoli([wires[2], wires[3], wires[1]])
-        X(wires[1])
+        ops.Toffoli([wires[2], wires[3], wires[1]])
+        ops.X(wires[1])
         return 1
 
     i = -1
     while i + 2 < len(wires) - 2:
         i += 2
-        Toffoli([wires[i + 1], wires[i + 2], wires[i]])
-        X(wires[i])
+        ops.Toffoli([wires[i + 1], wires[i + 2], wires[i]])
+        ops.X(wires[i])
 
     x, y = (i - 2, i) if i + 2 == len(wires) - 1 else (i, i + 3)
     k = x - 1
 
-    Toffoli([wires[x], wires[y], wires[k]])
-    X(wires[k])
+    ops.Toffoli([wires[x], wires[y], wires[k]])
+    ops.X(wires[k])
 
     for i in range(k, 1, -2):
-        Toffoli([wires[i - 1], wires[i], wires[i - 2]])
-        X(wires[i - 2])
+        ops.Toffoli([wires[i - 1], wires[i], wires[i - 2]])
+        ops.X(wires[i - 2])
 
     return 0
 

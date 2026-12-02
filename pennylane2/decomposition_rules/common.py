@@ -34,10 +34,10 @@ def _normalize_control_values(control_wires, control_values, *, branch_prob: flo
     """
     flip_x = capture.hint(X, {"branch-prob": branch_prob})
 
-    def flip(i):
+    @control_flow.for_loop(len(control_values))
+    def flip_controls(i):
         ops.cond(math.logical_not(control_values[i]), flip_x)(control_wires[i])
 
-    flip_controls = control_flow.for_loop(len(control_values))(flip)
     flip_controls()
     yield
     flip_controls()

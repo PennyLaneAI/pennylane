@@ -34,10 +34,7 @@ from pennylane2.decomposition.decomposition_rule import (
 from pennylane2.decomposition.utils import to_name
 from pennylane2.decomposition_rules.common import _normalize_control_values
 from pennylane2.ops.op_math.adjoint2 import Adjoint2
-from pennylane2.ops.op_math.controlled2 import (
-    ControlledOp2,
-    _ctrl_abstract,
-)
+from pennylane2.ops.op_math.controlled2 import ControlledOp2, _ctrl_abstract
 from pennylane2.typing import Bool, Complex, Wire
 from pennylane2.wires import concatenate_wires
 
@@ -123,11 +120,11 @@ def make_controlled_decomp(base_rule: DecompositionRule):
     )
     def _impl(base, control_wires, control_values, work_wires, work_wire_type):
 
-        _cwires = control_wires
         _cvals = control_values
+        _cwires = control_wires
         if capture.enabled() or compiler.active():
-            _cwires = math.array(control_wires, like="jax")
             _cvals = math.array(control_values, like="jax")
+            _cwires = math.array(control_wires, like="jax")
 
         non_traced_args, traced_args = get_traced_and_non_traced_args(base)
         impl = partial(base_rule._impl, **non_traced_args)  # pylint: disable=protected-access
