@@ -15,7 +15,7 @@
 
 """Built-in decomposition rules for identity."""
 
-from pennylane2 import ops
+from pennylane2 import capture, compiler, math, ops
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition import add_decomps, register_resources
 from pennylane2.decomposition_rules.common import _normalize_control_values, null_decomp
@@ -65,6 +65,10 @@ def _controlled_g_phase_resources(  # pylint: disable=unused-argument
 @register_resources(_controlled_g_phase_resources, exact=False, name="to_controlled_phaseshift")
 def controlled_g_phase_standard(base, control_wires, control_values, work_wires, work_wire_type):
     """The decomposition rule for a controlled global phase."""
+
+    if compiler.active() or capture.enabled():
+        control_wires = math.array(control_wires, like="jax")
+        control_values = math.array(control_values, like="jax")
 
     if len(control_wires) == 1:
 

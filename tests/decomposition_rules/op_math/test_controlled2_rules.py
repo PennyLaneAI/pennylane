@@ -63,7 +63,8 @@ def test_normalize_control_values_branch_prob():
     from pennylane2.capture.primitives import cond_prim, for_loop_prim
 
     def circuit(control_values):
-        with _normalize_control_values([2, 3], control_values, branch_prob=0.25):
+        control_wires = qp.math.asarray([2, 3], like="jax")
+        with _normalize_control_values(control_wires, control_values, branch_prob=0.25):
             qp.Toffoli([2, 3, 0])
 
     before, after = qp.testing.find_eqns(

@@ -240,6 +240,7 @@ def controlled_unitary_bisect(U, wires, control_values, *_, **__):
 
     if compiler.active() or capture.enabled():
         wires = math.array(wires, like="jax")
+        control_values = math.array(control_values, like="jax")
 
     su2_U, phase = math.convert_to_su2(U)
     imag_U = math.imag(su2_U)
@@ -288,6 +289,7 @@ def controlled_unitary_single_control_zyz(U, wires, control_values, work_wires, 
 
     if capture.enabled() or compiler.active():
         wires = math.array(wires, like="jax")
+        control_values = math.array(control_values, like="jax")
 
     phi, theta, omega, phase = math.decomposition.zyz_rotation_angles(U)
 
@@ -331,6 +333,7 @@ def controlled_unitary_multi_control_zyz(U, wires, control_values, work_wires, w
 
     if compiler.active() or capture.enabled():
         wires = math.array(wires, like="jax")
+        control_values = math.array(control_values, like="jax")
 
     phi, theta, omega, phase = math.decomposition.zyz_rotation_angles(U)
 
@@ -386,6 +389,7 @@ def controlled_unitary_two_qubit(U, wires, control_values, work_wires, work_wire
 
     if compiler.active() or capture.enabled():
         wires = math.array(wires, like="jax")
+        control_values = math.array(control_values, like="jax")
 
     with _normalize_control_values(wires[:-2], control_values):
         ops.ctrl(

@@ -99,6 +99,10 @@ def _mcx_to_cnot_or_toffoli_resources(wires, *_, **__):
 def to_cnot_or_toffoli(wires, control_values, *_, **__):
     """A decomposition rule that decomposes an MCX to a CNOT or Toffoli"""
 
+    if compiler.active() or capture.enabled():
+        wires = math.array(wires, like="jax")
+        control_values = math.array(control_values, like="jax")
+
     # Case 1: Decompose to single CNOT
     if len(wires) == 2:
         CNOT(wires=wires)
@@ -129,6 +133,10 @@ def _2cx_elbow_explicit_condition(wires, control_values, work_wires, work_wire_t
 @register_resources(_mcx_two_controls_elbows_resources, exact=False, name="two_controls_elbows")
 def two_controls_elbows(wires, control_values, work_wires, **_):
     """A decomposition rule for MCX that uses controlled Elbow."""
+
+    if compiler.active() or capture.enabled():
+        wires = math.array(wires, like="jax")
+        control_values = math.array(control_values, like="jax")
 
     elbow_wires = [wires[0], wires[1], work_wires[0]]
 
@@ -184,6 +192,7 @@ def many_work_wires(wires, control_values, work_wires, work_wire_type="borrowed"
     if compiler.active() or capture.enabled():
         wires = math.array(wires, like="jax")
         work_wires = math.array(work_wires, like="jax")
+        control_values = math.array(control_values, like="jax")
 
     target_wire, control_wires = wires[-1], wires[:-1]
     num_work_wires = len(control_wires) - 2
@@ -284,6 +293,7 @@ def two_work_wires(wires, control_values, work_wires, work_wire_type="borrowed")
 
     if compiler.active() or capture.enabled():
         wires = math.array(wires, like="jax")
+        control_values = math.array(control_values, like="jax")
 
     # Unpack work wires for readability. There might just be one of them if it
     # is a "small" MCX (less than 6 controls)
@@ -412,6 +422,7 @@ def one_work_wire(wires, control_values, work_wires, work_wire_type="zeroed"):
 
     if compiler.active() or capture.enabled():
         wires = math.array(wires, like="jax")
+        control_values = math.array(control_values, like="jax")
 
     with _normalize_control_values(wires[:-1], control_values):
         _mcx_one_worker_no_flips(wires, work_wires, work_wire_type)
@@ -451,6 +462,7 @@ def no_work_wires(wires, control_values, *_, **__):
 
     if compiler.active() or capture.enabled():
         wires = math.array(wires, like="jax")
+        control_values = math.array(control_values, like="jax")
 
     with _normalize_control_values(wires[:-1], control_values):
         _ctrl_decomp_bisect_md(U, wires)

@@ -17,7 +17,7 @@
 
 from collections.abc import Sequence
 
-from pennylane2 import ops
+from pennylane2 import capture, compiler, math, ops
 from pennylane2.decomposition import add_decomps, register_resources
 from pennylane2.decomposition_rules.common import _normalize_control_values
 from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
@@ -56,7 +56,12 @@ def _TemporaryANDBasis(wires: WiresLike):
 )
 def temporary_and_to_clifford_t(wires: WiresLike, control_values: Sequence[bool]):
     """Decompose ``TemporaryAND`` using the ``to_clifford_t`` strategy."""
-    with _normalize_control_values(wires[:2], control_values):
+    control_wires = wires[:2]
+    if capture.enabled() or compiler.active():
+        control_wires = math.asarray(control_wires, like="jax")
+        control_values = math.asarray(control_values, like="jax")
+
+    with _normalize_control_values(control_wires, control_values):
         ops.change_op_basis(
             _TemporaryANDBasis([wires[1], wires[2]]),
             ops.CNOT(wires=[wires[0], wires[2]]),
@@ -64,16 +69,16 @@ def temporary_and_to_clifford_t(wires: WiresLike, control_values: Sequence[bool]
         ops.adjoint(ops.S(wires=wires[2]))
 
 
-def _toffoli_with_cvals(wires, cvals):
-    """Conjugate a Toffoli by Pauli X depending on control values."""
-    with _normalize_control_values(wires[:2], cvals):
-        ops.Toffoli(wires)
-
-
 @register_resources({ops.Toffoli: 1, ops.X: _number_xs}, exact=False, name="to_toffoli")
 def temporary_and_to_toffoli(wires: WiresLike, control_values: Sequence[bool]):
     """Decompose ``TemporaryAND`` using the ``to_toffoli`` strategy."""
-    _toffoli_with_cvals(wires, control_values)
+    control_wires = wires[:2]
+    if capture.enabled() or compiler.active():
+        control_wires = math.asarray(control_wires, like="jax")
+        control_values = math.asarray(control_values, like="jax")
+
+    with _normalize_control_values(control_wires, control_values):
+        ops.Toffoli(wires)
 
 
 @register_resources(
@@ -88,7 +93,12 @@ def temporary_and_to_toffoli(wires: WiresLike, control_values: Sequence[bool]):
 )
 def temporary_and_to_ppr(wires: WiresLike, control_values: Sequence[bool]):
     """Decompose ``TemporaryAND`` using the ``to_ppr`` strategy."""
-    with _normalize_control_values(wires[:2], control_values):
+    control_wires = wires[:2]
+    if capture.enabled() or compiler.active():
+        control_wires = math.asarray(control_wires, like="jax")
+        control_values = math.asarray(control_values, like="jax")
+
+    with _normalize_control_values(control_wires, control_values):
         ops.PPR_8(1, "ZZY", wires)
         ops.PPR_8(-1, "ZY", wires[1:])
         ops.PPR_8(-1, "ZY", wires[::2])
@@ -111,7 +121,12 @@ add_decomps(
 def adjoint_temporary_and_measurement(base):
     r"""The implementation of adjoint TemporaryAND by mid-circuit measurements
     as found in https://arxiv.org/abs/1805.03662."""
-    with _normalize_control_values(base.wires[:2], base.control_values):
+    control_wires, control_values = base.wires[:2], base.control_values
+    if capture.enabled() or compiler.active():
+        control_wires = math.asarray(control_wires, like="jax")
+        control_values = math.asarray(control_values, like="jax")
+
+    with _normalize_control_values(control_wires, control_values):
         ops.Hadamard(wires=base.wires[2])
         m_0 = ops.measure(base.wires[2], reset=True)
         ops.cond(m_0, ops.CZ)(wires=base.wires[:2])
@@ -131,7 +146,12 @@ def adjoint_temporary_and_to_ppm(base):
     r"""The implementation of adjoint TemporaryAND by Pauli product measurements + Pauli/Clifford
     corrections, similar to adjoint_temporary_and_measurement above from https://arxiv.org/abs/1805.03662.
     """
-    with _normalize_control_values(base.wires[:2], base.control_values):
+    control_wires, control_values = base.wires[:2], base.control_values
+    if capture.enabled() or compiler.active():
+        control_wires = math.asarray(control_wires, like="jax")
+        control_values = math.asarray(control_values, like="jax")
+
+    with _normalize_control_values(control_wires, control_values):
         m_0 = ops.pauli_measure("X", base.wires[2])
         ops.cond(m_0, ops.CZ)(wires=base.wires[:2])
 
@@ -143,7 +163,13 @@ def adjoint_temporary_and_to_ppm(base):
 @register_resources({ops.Toffoli: 1, ops.X: _number_xs}, exact=False, name="to_toffoli")
 def adjoint_temporary_and_to_toffoli(base):
     """Decompose ``Adjoint(TemporaryAND)`` using the ``to_toffoli`` strategy."""
-    _toffoli_with_cvals(base.wires, base.control_values)
+    control_wires, control_values = base.wires[:2], base.control_values
+    if capture.enabled() or compiler.active():
+        control_wires = math.asarray(control_wires, like="jax")
+        control_values = math.asarray(control_values, like="jax")
+
+    with _normalize_control_values(control_wires, control_values):
+        ops.Toffoli(base.wires)
 
 
 add_decomps(

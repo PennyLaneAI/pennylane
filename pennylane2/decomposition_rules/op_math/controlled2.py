@@ -17,7 +17,7 @@
 from functools import partial
 from textwrap import dedent
 
-from pennylane2 import allocation, ops, templates
+from pennylane2 import allocation, capture, compiler, math, ops, templates
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition.decomposition_rule import (
     DecompCollection,
@@ -123,10 +123,16 @@ def make_controlled_decomp(base_rule: DecompositionRule):
     )
     def _impl(base, control_wires, control_values, work_wires, work_wire_type):
 
+        _cwires = control_wires
+        _cvals = control_values
+        if capture.enabled() or compiler.active():
+            _cwires = math.array(control_wires, like="jax")
+            _cvals = math.array(control_values, like="jax")
+
         non_traced_args, traced_args = get_traced_and_non_traced_args(base)
         impl = partial(base_rule._impl, **non_traced_args)  # pylint: disable=protected-access
 
-        with _normalize_control_values(control_wires, control_values):
+        with _normalize_control_values(_cwires, _cvals):
             ops.ctrl(
                 impl,
                 control=control_wires,
@@ -233,7 +239,17 @@ def flip_zero_control(rule: DecompositionRule, name: str = "") -> DecompositionR
     )
     def _impl(base, control_wires, control_values, work_wires, work_wire_type):
 
-        with _normalize_control_values(control_wires, control_values):
+        _cwires = control_wires
+        _cvals = control_values
+        if compiler.active() or capture.enabled():
+            # We perform the cast on these temporary variables for the sole purpose
+            # of indexing into them with tracers. the inner wrapper rule may still
+            # depend on control_wires being a Wires object. Ideally we should have a
+            # strictly enforced convention for what form the wires argument takes.
+            _cwires = math.array(_cwires, like="jax")
+            _cvals = math.array(_cvals, like="jax")
+
+        with _normalize_control_values(_cwires, _cvals):
             rule(
                 base,
                 control_wires,
