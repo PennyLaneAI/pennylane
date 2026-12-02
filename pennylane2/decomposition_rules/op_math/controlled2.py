@@ -17,7 +17,7 @@
 from functools import partial
 from textwrap import dedent
 
-from pennylane2 import allocation, capture, compiler, control_flow, math, ops, templates
+from pennylane2 import allocation, ops, templates
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition.decomposition_rule import (
     DecompCollection,
@@ -33,7 +33,11 @@ from pennylane2.decomposition.decomposition_rule import (
 )
 from pennylane2.decomposition.utils import to_name
 from pennylane2.ops.op_math.adjoint2 import Adjoint2
-from pennylane2.ops.op_math.controlled2 import ControlledOp2, _ctrl_abstract, _flip_if_zero
+from pennylane2.ops.op_math.controlled2 import (
+    ControlledOp2,
+    _ctrl_abstract,
+    _normalize_control_values,
+)
 from pennylane2.typing import Bool, Complex, Wire
 from pennylane2.wires import concatenate_wires
 
@@ -119,26 +123,15 @@ def make_controlled_decomp(base_rule: DecompositionRule):
     )
     def _impl(base, control_wires, control_values, work_wires, work_wire_type):
 
-        _cvals = control_values
-        _cwires = control_wires
-        if capture.enabled() or compiler.active():
-            _cvals = math.array(control_values, like="jax")
-            _cwires = math.array(control_wires, like="jax")
-
-        @control_flow.for_loop(0, len(control_values))
-        def _x_flips(i):
-            _flip_if_zero(_cvals[i], _cwires[i])
-
-        _x_flips()  # pylint: disable=no-value-for-parameter
-        non_traced_args, traced_args = get_traced_and_non_traced_args(base)
-        impl = partial(base_rule._impl, **non_traced_args)  # pylint: disable=protected-access
-        ops.ctrl(
-            impl,
-            control=control_wires,
-            work_wires=work_wires,
-            work_wire_type=work_wire_type,
-        )(**traced_args)
-        _x_flips()  # pylint: disable=no-value-for-parameter
+        with _normalize_control_values(control_wires, control_values):
+            non_traced_args, traced_args = get_traced_and_non_traced_args(base)
+            impl = partial(base_rule._impl, **non_traced_args)  # pylint: disable=protected-access
+            ops.ctrl(
+                impl,
+                control=control_wires,
+                work_wires=work_wires,
+                work_wire_type=work_wire_type,
+            )(**traced_args)
 
     _impl._source = (
         dedent(_impl._source).strip()
@@ -239,29 +232,14 @@ def flip_zero_control(rule: DecompositionRule, name: str = "") -> DecompositionR
     )
     def _impl(base, control_wires, control_values, work_wires, work_wire_type):
 
-        _cwires = control_wires
-        _cvals = control_values
-        if compiler.active() or capture.enabled():
-            # We perform the cast on these temporary variables for the sole purpose
-            # of indexing into them with tracers. the inner wrapper rule may still
-            # depend on control_wires being a Wires object. Ideally we should have a
-            # strictly enforced convention for what form the wires argument takes.
-            _cwires = math.array(_cwires, like="jax")
-            _cvals = math.array(_cvals, like="jax")
-
-        @control_flow.for_loop(0, len(_cwires))
-        def _x_flips(i):
-            _flip_if_zero(_cvals[i], _cwires[i])
-
-        _x_flips()  # pylint: disable=no-value-for-parameter
-        rule(
-            base,
-            control_wires,
-            control_values=None,
-            work_wires=work_wires,
-            work_wire_type=work_wire_type,
-        )
-        _x_flips()  # pylint: disable=no-value-for-parameter
+        with _normalize_control_values(control_wires, control_values):
+            rule(
+                base,
+                control_wires,
+                control_values=None,
+                work_wires=work_wires,
+                work_wire_type=work_wire_type,
+            )
 
     base_source = rule._source
     _impl._source = (

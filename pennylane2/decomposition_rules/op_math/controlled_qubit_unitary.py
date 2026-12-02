@@ -19,14 +19,14 @@ from typing import Literal
 
 from scipy import sparse
 
-from pennylane2 import capture, compiler, control_flow, math, ops
+from pennylane2 import capture, compiler, math, ops
 from pennylane2.core import queuing
 from pennylane2.core.apply import apply
 from pennylane2.core.operator import Operation, Operator, abstractify
 from pennylane2.decomposition import add_decomps, register_condition, register_resources
 from pennylane2.decomposition.decomposition_rule import _get_registered_decomps
 from pennylane2.ops.functions import single_qubit_zyz_angles
-from pennylane2.ops.op_math.controlled2 import _flip_if_zero
+from pennylane2.ops.op_math.controlled2 import _normalize_control_values
 from pennylane2.ops.op_math.controlled_ops import ControlledQubitUnitary
 from pennylane2.typing import Bool, Complex, Float, Wire
 from pennylane2.wires import Wires, concatenate_wires
@@ -240,29 +240,23 @@ def controlled_unitary_bisect(U, wires, control_values, *_, **__):
 
     if compiler.active() or capture.enabled():
         wires = math.array(wires, like="jax")
-        control_values = math.array(control_values, like="jax")
-
-    @control_flow.for_loop(len(control_values))
-    def _x_flips(i):
-        _flip_if_zero(control_values[i], wires[i])
 
     su2_U, phase = math.convert_to_su2(U)
     imag_U = math.imag(su2_U)
 
-    _x_flips()  # pylint: disable=no-value-for-parameter
-    real_main_diagonal = math.allclose(imag_U[0, 0], 0) & math.allclose(imag_U[1, 1], 0)
-    ops.cond(
-        math.allclose(imag_U[1, 0], 0) & math.allclose(imag_U[0, 1], 0),
-        # Real off-diagonal specialized algorithm - 16n+O(1) CNOTs
-        _ctrl_decomp_bisect_od,
-        # General algorithm - 20n+O(1) CNOTs
-        _ctrl_decomp_bisect_general,
-        # Real main-diagonal specialized algorithm - 16n+O(1) CNOTs
-        elifs=[(real_main_diagonal, _ctrl_decomp_bisect_md)],
-    )(su2_U, wires)
-    fn = partial(_ctrl_global_phase, work_wire_type="borrowed")
-    ops.cond(_not_zero(phase), fn)(phase, wires[:-1], wires[-1])
-    _x_flips()  # pylint: disable=no-value-for-parameter
+    with _normalize_control_values(wires[:-1], control_values):
+        real_main_diagonal = math.allclose(imag_U[0, 0], 0) & math.allclose(imag_U[1, 1], 0)
+        ops.cond(
+            math.allclose(imag_U[1, 0], 0) & math.allclose(imag_U[0, 1], 0),
+            # Real off-diagonal specialized algorithm - 16n+O(1) CNOTs
+            _ctrl_decomp_bisect_od,
+            # General algorithm - 20n+O(1) CNOTs
+            _ctrl_decomp_bisect_general,
+            # Real main-diagonal specialized algorithm - 16n+O(1) CNOTs
+            elifs=[(real_main_diagonal, _ctrl_decomp_bisect_md)],
+        )(su2_U, wires)
+        fn = partial(_ctrl_global_phase, work_wire_type="borrowed")
+        ops.cond(_not_zero(phase), fn)(phase, wires[:-1], wires[-1])
 
 
 def _single_ctrl_decomp_zyz_condition(U, wires, *_, **__):
@@ -294,18 +288,12 @@ def controlled_unitary_single_control_zyz(U, wires, control_values, work_wires, 
 
     if capture.enabled() or compiler.active():
         wires = math.array(wires, like="jax")
-        control_values = math.array(control_values, like="jax")
-
-    @control_flow.for_loop(len(control_values))
-    def _x_flips(i):
-        _flip_if_zero(control_values[i], wires[i])
 
     phi, theta, omega, phase = math.decomposition.zyz_rotation_angles(U)
 
-    _x_flips()  # pylint: disable=no-value-for-parameter
-    _single_control_zyz(phi, theta, omega, wires=wires)
-    ops.cond(_not_zero(phase), _ctrl_global_phase)(phase, wires[:-1])
-    _x_flips()  # pylint: disable=no-value-for-parameter
+    with _normalize_control_values(wires[:-1], control_values):
+        _single_control_zyz(phi, theta, omega, wires=wires)
+        ops.cond(_not_zero(phase), _ctrl_global_phase)(phase, wires[:-1])
 
 
 def _multi_ctrl_decomp_zyz_condition(U, wires, *_, **__):
@@ -343,26 +331,20 @@ def controlled_unitary_multi_control_zyz(U, wires, control_values, work_wires, w
 
     if compiler.active() or capture.enabled():
         wires = math.array(wires, like="jax")
-        control_values = math.array(control_values, like="jax")
-
-    @control_flow.for_loop(len(control_values))
-    def _x_flips(i):
-        _flip_if_zero(control_values[i], wires[i])
 
     phi, theta, omega, phase = math.decomposition.zyz_rotation_angles(U)
 
-    _x_flips()  # pylint: disable=no-value-for-parameter
-    _multi_control_zyz(
-        phi,
-        theta,
-        omega,
-        wires=wires,
-        work_wires=work_wires,
-        work_wire_type=work_wire_type,
-    )
-    fn = partial(_ctrl_global_phase, work_wire_type="borrowed")
-    ops.cond(_not_zero(phase), fn)(phase, wires[:-1], wires[-1])
-    _x_flips()  # pylint: disable=no-value-for-parameter
+    with _normalize_control_values(wires[:-1], control_values):
+        _multi_control_zyz(
+            phi,
+            theta,
+            omega,
+            wires=wires,
+            work_wires=work_wires,
+            work_wire_type=work_wire_type,
+        )
+        fn = partial(_ctrl_global_phase, work_wire_type="borrowed")
+        ops.cond(_not_zero(phase), fn)(phase, wires[:-1], wires[-1])
 
 
 def _controlled_unitary_two_qubit_resources(  # pylint: disable=unused-argument
@@ -404,20 +386,14 @@ def controlled_unitary_two_qubit(U, wires, control_values, work_wires, work_wire
 
     if compiler.active() or capture.enabled():
         wires = math.array(wires, like="jax")
-        control_values = math.array(control_values, like="jax")
 
-    @control_flow.for_loop(len(control_values))
-    def _x_flips(i):
-        _flip_if_zero(control_values[i], wires[i])
-
-    _x_flips()  # pylint: disable=no-value-for-parameter
-    ops.ctrl(
-        base_rule._impl,  # pylint: disable=protected-access
-        control=wires[:-2],
-        work_wires=work_wires,
-        work_wire_type=work_wire_type,
-    )(U, wires=wires[-2:])
-    _x_flips()  # pylint: disable=no-value-for-parameter
+    with _normalize_control_values(wires[:-2], control_values):
+        ops.ctrl(
+            base_rule._impl,  # pylint: disable=protected-access
+            control=wires[:-2],
+            work_wires=work_wires,
+            work_wire_type=work_wire_type,
+        )(U, wires=wires[-2:])
 
 
 def _not_zero(x):

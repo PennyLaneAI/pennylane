@@ -177,9 +177,7 @@ class TestControlledDecomposition:
 
     @pytest.mark.capture
     def test_flip_zero_control_capture(self):
-        """Tests flip_zero_control is capture-compatible: the ``_x_flips`` for-loop indexes the
-        control wires with a traced loop variable, which requires the wires to be promoted to a
-        jax array so structured capture does not raise ``TracerIntegerConversionError``."""
+        """Capture both flip loops and their branch probabilities for list-valued controls."""
 
         from pennylane2.capture.primitives import cond_prim, for_loop_prim
         from pennylane2.exceptions import CaptureWarning
