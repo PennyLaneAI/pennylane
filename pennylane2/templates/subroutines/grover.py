@@ -131,6 +131,7 @@ class GroverOperator(Operation):
 
         super().__init__(wires=wires)
 
+    # pylint: disable=protected-access
     def map_wires(self, wire_map: dict):
         """Map the operator's wires and auxiliary work wires to new wires.
 

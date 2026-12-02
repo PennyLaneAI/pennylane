@@ -2799,6 +2799,11 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
 
+* Fixed :class:`~.GroverOperator` so that :meth:`~.GroverOperator.map_wires`
+  also remaps auxiliary work wires, ensuring that decomposed
+  :class:`~.MultiControlledX` operations use the correctly mapped work wires.
+  `(#10646) <https://github.com/PennyLaneAI/pennylane/pull/10646>`__
+
 * Fixed a bug where :func:`~pennylane.backline.decode` returned a wrong correction, with no error,
   from coprocessor functions that do not take bit-packed syndromes, such as Catalyst's built-in
   Steane decoders. ``decode`` now sends the syndrome's bytes as they are, unless the coprocessor
