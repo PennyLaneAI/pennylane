@@ -123,9 +123,10 @@ def make_controlled_decomp(base_rule: DecompositionRule):
     )
     def _impl(base, control_wires, control_values, work_wires, work_wire_type):
 
+        non_traced_args, traced_args = get_traced_and_non_traced_args(base)
+        impl = partial(base_rule._impl, **non_traced_args)  # pylint: disable=protected-access
+
         with _normalize_control_values(control_wires, control_values):
-            non_traced_args, traced_args = get_traced_and_non_traced_args(base)
-            impl = partial(base_rule._impl, **non_traced_args)  # pylint: disable=protected-access
             ops.ctrl(
                 impl,
                 control=control_wires,

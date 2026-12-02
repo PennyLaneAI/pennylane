@@ -243,9 +243,9 @@ def controlled_unitary_bisect(U, wires, control_values, *_, **__):
 
     su2_U, phase = math.convert_to_su2(U)
     imag_U = math.imag(su2_U)
+    real_main_diagonal = math.allclose(imag_U[0, 0], 0) & math.allclose(imag_U[1, 1], 0)
 
     with _normalize_control_values(wires[:-1], control_values):
-        real_main_diagonal = math.allclose(imag_U[0, 0], 0) & math.allclose(imag_U[1, 1], 0)
         ops.cond(
             math.allclose(imag_U[1, 0], 0) & math.allclose(imag_U[0, 1], 0),
             # Real off-diagonal specialized algorithm - 16n+O(1) CNOTs

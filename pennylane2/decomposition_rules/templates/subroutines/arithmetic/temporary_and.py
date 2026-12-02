@@ -58,7 +58,8 @@ def temporary_and_to_clifford_t(wires: WiresLike, control_values: Sequence[bool]
     """Decompose ``TemporaryAND`` using the ``to_clifford_t`` strategy."""
     with _normalize_control_values(wires[:2], control_values):
         ops.change_op_basis(
-            _TemporaryANDBasis([wires[1], wires[2]]), ops.CNOT(wires=[wires[0], wires[2]])
+            _TemporaryANDBasis([wires[1], wires[2]]),
+            ops.CNOT(wires=[wires[0], wires[2]]),
         )
         ops.adjoint(ops.S(wires=wires[2]))
 
@@ -95,7 +96,10 @@ def temporary_and_to_ppr(wires: WiresLike, control_values: Sequence[bool]):
 
 
 add_decomps(
-    TemporaryAND, temporary_and_to_clifford_t, temporary_and_to_toffoli, temporary_and_to_ppr
+    TemporaryAND,
+    temporary_and_to_clifford_t,
+    temporary_and_to_toffoli,
+    temporary_and_to_ppr,
 )
 
 
