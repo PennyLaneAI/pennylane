@@ -1295,9 +1295,25 @@ class TestEstimateAfterTransforms:
         assert "CNOT" not in list(estimated.resources.values())[-1].counts
 
     def test_decompose_after_another_transform(self):
-        """Test that an error is raised for a decomposition after a transform that changes the
-        operations, since the estimate does not know the decomposition rules of the operations
-        that the transform adds."""
+        """Test the resources after a decomposition that follows another transform, which
+        decomposes the gates that the transform keeps, and keeps the gates that it adds."""
+
+        @qp.qjit(capture=True)
+        @qp.decompose(gate_set=(CLIFFORD_T - {"CNOT"}) | {"CZ", "Identity", "PauliY", "PauliZ"})
+        @qp.transforms.gridsynth(epsilon=1e-6)
+        @qp.decompose(gate_set=CLIFFORD_T | {"RZ"})
+        @qp.qnode(qp.device("null.qubit", wires=2))
+        def circuit(x):
+            qp.RX(x, 0)
+            qp.CNOT([0, 1])
+            return qp.expval(qp.Z(0))
+
+        estimated = self.assert_same_as_analyze(circuit, 0.5)
+        assert "CNOT" not in list(estimated.resources.values())[-1].counts
+
+    def test_decompose_gates_added_by_another_transform(self):
+        """Test that an error is raised for a decomposition of the gates that another transform
+        adds, since the estimate does not know their decomposition rules."""
 
         @qp.qjit(capture=True)
         @qp.decompose(gate_set=CLIFFORD_T)
@@ -1311,7 +1327,7 @@ class TestEstimateAfterTransforms:
 
         with pytest.raises(
             catalyst.utils.exceptions.CompileError,
-            match="does not support graph-decomposition after 'to-ppr'",
+            match="cannot decompose 'PPR-pi/4', 'PPR-pi/8', which the resource effects",
         ):
             qp.estimate(circuit, level=2)()
 
