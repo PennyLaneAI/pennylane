@@ -109,23 +109,23 @@ jobs:
       - name: Install PennyLane
         run: |
           uv build --wheel
-          uv pip install dist/pennylane*.whl
+          uv pip install --extra-index-url https://test.pypi.org/simple/ --index-strategy unsafe-best-match dist/pennylane2*.whl
 
       - name: Install Catalyst and Lightning (dev)
         run: |
           uv pip install --index-strategy unsafe-best-match --prerelease=allow --upgrade-package pennylane-catalyst --upgrade-package pennylane-lightning --extra-index-url https://test.pypi.org/simple/ --group ci-ecosystem
           # Keep the selected ecosystem versions while restoring the PennyLane wheel under test.
-          uv pip install --no-deps dist/pennylane*.whl
-          uv pip show pennylane pennylane-catalyst pennylane-lightning
+          uv pip install --no-deps dist/pennylane2*.whl
+          uv pip show pennylane2 pennylane-catalyst pennylane-lightning
 
       - name: Run non-triton GPU tests
         run: python -m pytest -m "${{ env.SUITE }}" tests --ignore=tests/backline/decoders --no-flaky-report --tb=native
 
       - name: Run triton GPU tests
-        run: python -m pytest -m "${{ env.SUITE }}" tests/backline/decoders --cov-config=.coveragerc --cov=pennylane.backline.decoders.triton --cov=pennylane.backline.functions --cov-report=xml --no-flaky-report --tb=native
+        run: python -m pytest -m "${{ env.SUITE }}" tests/backline/decoders --cov-config=.coveragerc --cov=pennylane2.backline.decoders.triton --cov=pennylane2.backline.functions --cov-report=xml --no-flaky-report --tb=native
 
       - name: Adjust coverage file for Codecov
-        run: bash <(sed -i 's/filename=\"/filename=\"pennylane\//g' coverage.xml)
+        run: bash <(sed -i 's/filename=\"/filename=\"pennylane2\//g' coverage.xml)
 
       - name: Upload Coverage File
         uses: actions/upload-artifact@v6

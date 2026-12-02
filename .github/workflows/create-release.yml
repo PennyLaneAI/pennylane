@@ -46,13 +46,13 @@ jobs:
           lightning_major_minor=$(echo "${lightning_version}" | grep -oE '^[0-9]+\.[0-9]+')
 
           # Scope to [project] dependencies so ci-ecosystem pins are left untouched.
-          sed -i -E "/^dependencies = \[/,/^\]/ s/pennylane-lightning>=[0-9.]*/pennylane-lightning>=${lightning_major_minor}/" "pyproject.toml"
-          sed -i -E "/^dependencies = \[/,/^\]/ s/pennylane-catalyst>=[0-9.]*/pennylane-catalyst>=${catalyst_version}/" "pyproject.toml"
-          sed -i -E "s/PL_CATALYST_MIN_VERSION = Version\(\"[0-9.]*\"\)/PL_CATALYST_MIN_VERSION = Version(\"${catalyst_version}\")/" "pennylane/compiler/compiler.py"
-          sed -i -E "s/[0-9]+\.[0-9]+\.[0-9]+[-A-Za-z0-9]+/${{ inputs.release_version }}/" pennylane/_version.py
+          sed -i -E "/^dependencies = \[/,/^\]/ s/pennylane-lightning>=[0-9A-Za-z.]*/pennylane-lightning>=${lightning_major_minor}/" "pyproject.toml"
+          sed -i -E "/^dependencies = \[/,/^\]/ s/pennylane-catalyst>=[0-9A-Za-z.]*/pennylane-catalyst>=${catalyst_version}/" "pyproject.toml"
+          sed -i -E "s/PL_CATALYST_MIN_VERSION = Version\(\"[0-9.]*\"\)/PL_CATALYST_MIN_VERSION = Version(\"${catalyst_version}\")/" "pennylane2/compiler/compiler.py"
+          sed -i -E "s/[0-9]+\.[0-9]+\.[0-9]+[-A-Za-z0-9]+/${{ inputs.release_version }}/" pennylane2/_version.py
 
           echo "Pushing changes..."
-          git add pyproject.toml pennylane/compiler/compiler.py pennylane/_version.py
+          git add pyproject.toml pennylane2/compiler/compiler.py pennylane2/_version.py
           git commit --allow-empty -m "Bump minimum Lightning, Catalyst, and Pennylane versions to ${lightning_version}, ${catalyst_version}, and ${{ inputs.release_version }}"
 
           git push
@@ -125,7 +125,7 @@ jobs:
         run: |
           git checkout -b merge-${{ inputs.release_branch }}-to-main
           git fetch origin --quiet
-          git checkout origin/main -- pennylane/_version.py
+          git checkout origin/main -- pennylane2/_version.py
           git commit -am "[no ci] Bump version in in rc after release"
           git push origin merge-${{ inputs.release_branch }}-to-main
           gh pr create --title "Merge ${{ inputs.release_branch }} into main" --body "" --base main --head merge-${{ inputs.release_branch }}-to-main
