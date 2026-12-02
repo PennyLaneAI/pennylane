@@ -11,7 +11,8 @@ New features since last release
   
 * A new function :func:`~.visualize` dumps the graph-decomposition solver solution for each
   ``graph-decomposition`` pass in a qjit'd circuit (user transforms and device preprocessing)
-  as JSON, builds a :class:`networkx.MultiDiGraph` from the target gateset toward the roots, and
+  as JSON, builds a :class:`networkx.MultiDiGraph` from the target gateset toward the roots
+  (solution paths by default; ``only_solution=False`` for the full candidate graph), and
   exports Graphviz DOT via :meth:`~.resource.visualize.VisualizationResult.write_dot`.
   `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
 
@@ -1026,6 +1027,10 @@ New features since last release
 
 Improvements 🛠
 ~~~~~~~~~~~~~~
+
+* :func:`~.transforms.decompose` now accepts ``output_json`` and ``output_fname`` and
+  forwards them to Catalyst's ``graph-decomposition`` pass for solver JSON dumps.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
 
 * :func:`~.grad` and :func:`~.jacobian` now use JAX to differentiate functions of JAX arrays
   outside of :func:`~.qjit`. For example, ``qp.grad(lambda x: x**2)(jax.numpy.array(2.0))``

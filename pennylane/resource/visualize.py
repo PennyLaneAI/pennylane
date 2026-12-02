@@ -80,17 +80,20 @@ def _op_display_name(op_id: str, name_by_id: dict[str, str]) -> str:
     return name_by_id.get(op_id, op_id)
 
 
-def _build_decomp_graph(data: dict) -> nx.MultiDiGraph:
+def _build_decomp_graph(data: dict, only_solution: bool = True) -> nx.MultiDiGraph:
     """Build the decomposition digraph from a solver JSON dump.
 
     Step 1: seed operator nodes whose ``name`` is in the target gateset at
     ``level=0``.
 
     Step 2+: from the gateset wave, repeatedly add rules whose inputs are
-    already visited (and touch the current frontier), with hyperedges
+    already visited (frozen for the wave), with hyperedges
     ``inputs → rule → output``, until no new operator frontier remains.
     Each wave: rules at ``rule_level``, new outputs at ``output_level``, then
     both levels increase by 2.
+
+    When ``only_solution`` is ``True`` (default), only nodes on the chosen
+    decomposition paths from the roots are included.
     """
     graph = nx.MultiDiGraph()
     gateset = set(data.get("gateset", {}))
@@ -115,6 +118,8 @@ def _build_decomp_graph(data: dict) -> nx.MultiDiGraph:
         if name not in gateset:
             continue
         op_id = op["id"]
+        if only_solution and op_id not in solution_ids:
+            continue
         graph.add_node(
             op_id,
             kind="op",
@@ -137,6 +142,8 @@ def _build_decomp_graph(data: dict) -> nx.MultiDiGraph:
         for rule in data.get("rules", []):
             rule_id = rule["rule_id"]
             if rule_id in added_rules:
+                continue
+            if only_solution and rule_id not in solution_ids:
                 continue
             inputs = [inp["op"] for inp in rule.get("inputs", [])]
             if not inputs or not all(op_id in visited for op_id in inputs):
@@ -235,6 +242,7 @@ class GraphDecompDump:
     pass_label: str
     path: Path
     data: dict
+    only_solution: bool = True
 
     @property
     def status(self) -> str:
@@ -249,7 +257,7 @@ class GraphDecompDump:
     @cached_property
     def graph(self) -> nx.MultiDiGraph:
         """Decomposition digraph grown from the gateset toward the roots."""
-        return _build_decomp_graph(self.data)
+        return _build_decomp_graph(self.data, only_solution=self.only_solution)
 
     @property
     def chosen_rules(self) -> list[dict]:
@@ -339,7 +347,6 @@ def _require_capture(qjit) -> None:
 
 def _with_json_dump(bound: BoundTransform, fname: str) -> BoundTransform:
     """Return a copy of ``bound`` that writes the solver graph to ``fname``."""
-    # Bypass qp.decompose setup_inputs, which does not forward dump kwargs.
     return BoundTransform(
         bound._transform,  # pylint: disable=protected-access
         args=bound.args,
@@ -382,7 +389,9 @@ def _annotate_pipeline(
     return new_pipeline, expected
 
 
-def _load_dumps(expected: list[tuple[int, str, str, Path]]) -> list[GraphDecompDump]:
+def _load_dumps(
+    expected: list[tuple[int, str, str, Path]], only_solution: bool = True
+) -> list[GraphDecompDump]:
     """Load JSON dumps produced by annotated graph-decomposition passes."""
     dumps: list[GraphDecompDump] = []
     for index, stage, pass_label, path in expected:
@@ -401,12 +410,15 @@ def _load_dumps(expected: list[tuple[int, str, str, Path]]) -> list[GraphDecompD
                 pass_label=pass_label,
                 path=path,
                 data=data,
+                only_solution=only_solution,
             )
         )
     return dumps
 
 
-def _visualize_qjit(func, output_dir: Path | None, *args, **kwargs) -> VisualizationResult:
+def _visualize_qjit(
+    func, output_dir: Path | None, *args, only_solution: bool = True, **kwargs
+) -> VisualizationResult:
     """Compile ``func`` with dump kwargs on every graph-decomposition and return the dumps."""
     from catalyst import QJIT  # pylint: disable=import-outside-toplevel
 
@@ -453,7 +465,7 @@ def _visualize_qjit(func, output_dir: Path | None, *args, **kwargs) -> Visualiza
 
     QJIT(new_qnode, compile_options=compile_options).aot_compile(*args, **kwargs)
 
-    dumps = _load_dumps(expected)
+    dumps = _load_dumps(expected, only_solution=only_solution)
     return VisualizationResult(output_dir=output_dir, dumps=dumps)
 
 
@@ -461,6 +473,7 @@ def visualize(
     qnode,
     *,
     output_dir: str | Path | None = None,
+    only_solution: bool = True,
 ) -> Callable[..., VisualizationResult]:
     r"""Dump and visualize the graph-decomposition solver solution(s) for a qjit'd circuit.
 
@@ -470,6 +483,8 @@ def visualize(
 
     Each dump builds a :class:`networkx.MultiDiGraph` grown from the target gateset toward
     the circuit roots. Export it with :meth:`~.resource.visualize.GraphDecompDump.write_dot`.
+    By default only the chosen solution paths are included; pass ``only_solution=False`` for
+    the full candidate graph.
 
     .. note::
 
@@ -481,6 +496,8 @@ def visualize(
         qnode (:class:`~catalyst.jit.QJIT`): the qjit'd QNode to visualize.
         output_dir (str | Path | None): Directory for JSON dumps. Defaults to a new
             temporary directory that is not automatically deleted.
+        only_solution (bool): If ``True`` (default), only include operators and rules on
+            the chosen decomposition paths from the roots.
 
     Returns:
         A function with the same argument signature as ``qnode``. Calling it returns a
@@ -508,4 +525,8 @@ def visualize(
     """
     qnode, partial_args, partial_kwargs = unwrap_partial(qnode)
     out = None if output_dir is None else Path(output_dir)
-    return apply_partial_args(partial(_visualize_qjit, qnode, out), partial_args, partial_kwargs)
+    return apply_partial_args(
+        partial(_visualize_qjit, qnode, out, only_solution=only_solution),
+        partial_args,
+        partial_kwargs,
+    )

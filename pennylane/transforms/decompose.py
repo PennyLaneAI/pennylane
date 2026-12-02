@@ -43,11 +43,13 @@ def _decompose_setup_inputs(
     gate_set: Iterable[type | str] | dict[type | str, float],
     fixed_decomps: dict | None = None,
     exclude_decomps: dict | None = None,
+    output_json: bool = False,
+    output_fname: str | None = None,
 ):
     """Validate and pack options for Catalyst's ``graph-decomposition`` pass.
 
     Wraps a single gate type or name into a set, and includes ``fixed_decomps`` /
-    ``exclude_decomps`` in the options dict only when they are provided.
+    ``exclude_decomps`` / dump kwargs in the options dict only when they are provided.
 
     Args:
         gate_set (Iterable[type | str] | dict[type | str, float]): Target gate set, or a
@@ -56,6 +58,9 @@ def _decompose_setup_inputs(
             rules. Omitted from the returned options when ``None``.
         exclude_decomps (dict | None): Optional map from operators to decomposition rules
             to exclude. Omitted from the returned options when ``None``.
+        output_json (bool): If ``True``, ask Catalyst to dump the solver graph as JSON.
+        output_fname (str | None): Destination path for the JSON dump when
+            ``output_json`` is ``True``.
 
     Returns:
         tuple[tuple, dict]: positional and keyword arguments forwarded to
@@ -75,6 +80,10 @@ def _decompose_setup_inputs(
         options["fixed_decomps"] = fixed_decomps
     if exclude_decomps is not None:
         options["exclude_decomps"] = exclude_decomps
+    if output_json:
+        options["output_json"] = True
+    if output_fname is not None:
+        options["output_fname"] = output_fname
     return (), options
 
 
@@ -97,6 +106,10 @@ Args:
     exclude_decomps (dict | None): Map operators to lists of decomposition rule names to exclude
         from this pass's graph. Rules are specified by name. Excluded rules remain available
         to subsequent passes.
+    output_json (bool): If ``True``, ask Catalyst to dump the solver graph as JSON.
+        Defaults to ``False``.
+    output_fname (str | None): Destination path for the JSON dump when ``output_json`` is
+        ``True``.
 
 **Example**
 
