@@ -20,7 +20,6 @@ from pennylane2.core.operator import Operator2
 from pennylane2.decomposition import add_decomps, register_condition, register_resources
 from pennylane2.ops import RZ, GlobalPhase, PhaseShift, subcircuit
 from pennylane2.ops.op_math import ChangeOpBasis2, change_op_basis
-from pennylane2.ops.op_math.adjoint2 import _adjoint_negate_angle as adjoint_rotation2
 from pennylane2.typing import Float, TensorLike, Wire
 from pennylane2.wires import Wires, WiresLike, validate_no_wire_overlaps
 
@@ -188,4 +187,3 @@ def _rzlayer_hwp_synthesis(angle, wires, work_wires):
 
 
 add_decomps(RZLayer, _rzlayer_individual, _rzlayer_hwp_synthesis)
-add_decomps("Adjoint(RZLayer)", adjoint_rotation2)

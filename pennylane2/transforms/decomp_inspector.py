@@ -360,10 +360,7 @@ def decomp_inspector(  # pylint: disable=too-many-arguments
     Full Expansion Gates: {CNOT: 26, GlobalPhase: 68, MidMeasure: 2, RX: 20, RY: 10, RZ: 42}
     Weighted Cost: 3628.0
     <BLANKLINE>
-    Decomposition 1 (name: many_zeroed_work_wires)
-    Not applicable (provided operator instance does not meet all conditions for this rule).
-    <BLANKLINE>
-    Decomposition 2 (name: controlled(to_paulirot))
+    Decomposition 1 (name: controlled(to_paulirot))
     0: ─╭RZZ(0.50)─┤
     1: ─├RZZ(0.50)─┤
     3: ─├●─────────┤
@@ -374,7 +371,7 @@ def decomp_inspector(  # pylint: disable=too-many-arguments
     Full Expansion Gates: {CNOT: 46, GlobalPhase: 25, RX: 23, RZ: 22}
     Weighted Cost: 2296.0
     <BLANKLINE>
-    CHOSEN: Decomposition 3 (name: controlled(cnot_ladder))
+    CHOSEN: Decomposition 2 (name: controlled(cnot_ladder))
     0: ─╭MultiRZLadder@RZ(0.50)@MultiRZLadder─┤
     1: ─├MultiRZLadder@RZ(0.50)@MultiRZLadder─┤
     3: ─├●────────────────────────────────────┤
@@ -554,10 +551,7 @@ def decomp_inspector(  # pylint: disable=too-many-arguments
         Full Expansion Gates: {CNOT: 50, GlobalPhase: 99, MidMeasure: 2, RX: 27, RY: 18, RZ: 78}
         Weighted Cost: 6202.0
         <BLANKLINE>
-        Decomposition 1 (name: many_zeroed_work_wires)
-        Not applicable (provided operator instance does not meet all conditions for this rule).
-        <BLANKLINE>
-        Decomposition 2 (name: controlled(to_paulirot))
+        Decomposition 1 (name: controlled(to_paulirot))
         0: ─╭RZZ(0.50)─┤
         1: ─├RZZ(0.50)─┤
         3: ─├●─────────┤
@@ -569,7 +563,7 @@ def decomp_inspector(  # pylint: disable=too-many-arguments
         Full Expansion Gates: {CNOT: 134, GlobalPhase: 33, RX: 31, RZ: 46}
         Weighted Cost: 3984.0
         <BLANKLINE>
-        CHOSEN: Decomposition 3 (name: controlled(cnot_ladder))
+        CHOSEN: Decomposition 2 (name: controlled(cnot_ladder))
         0: ─╭MultiRZLadder@RZ(0.50)@MultiRZLadder─┤
         1: ─├MultiRZLadder@RZ(0.50)@MultiRZLadder─┤
         3: ─├●────────────────────────────────────┤

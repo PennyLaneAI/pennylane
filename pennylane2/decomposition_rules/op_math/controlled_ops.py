@@ -21,8 +21,9 @@ import numpy as np
 
 from pennylane2 import allocation, ops, templates
 from pennylane2.decomposition import add_decomps, register_resources
-from pennylane2.decomposition.symbolic_decomposition import self_adjoint
-from pennylane2.ops.op_math.adjoint2 import _adjoint_negate_angle
+from pennylane2.decomposition_rules.op_math.adjoint2 import adjoint_negate_angle
+from pennylane2.decomposition_rules.op_math.pow2 import pow_involutory, pow_scale_angle
+from pennylane2.decomposition_rules.op_math.symbolicop2 import self_adjoint
 from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
 from pennylane2.ops.op_math.controlled import _resolve_ctrl_values
 from pennylane2.ops.op_math.controlled_ops import (
@@ -39,7 +40,6 @@ from pennylane2.ops.op_math.controlled_ops import (
     CRot,
     Toffoli,
 )
-from pennylane2.ops.op_math.pow2 import _pow_scale_angle, pow_involutory
 from pennylane2.typing import AbstractWires, Float, TensorLike, Wire
 from pennylane2.wires import WiresLike, concatenate_wires
 
@@ -459,8 +459,8 @@ def crx_to_ppr(phi: TensorLike, wires: WiresLike):
 
 
 add_decomps(CRX, crx_to_rx_cz, crx_to_rz_ry, crx_to_h_crz, crx_to_ppr)
-add_decomps("Adjoint(CRX)", _adjoint_negate_angle)
-add_decomps("Pow(CRX)", _pow_scale_angle)
+add_decomps("Adjoint(CRX)", adjoint_negate_angle)
+add_decomps("Pow(CRX)", pow_scale_angle)
 
 
 @register_resources({ops.RY: 2, CNOT: 2}, name="to_ry_cnot")
@@ -486,8 +486,8 @@ def cry_to_ppr(phi: TensorLike, wires: WiresLike):
 
 
 add_decomps(CRY, cry_to_ry_cnot, cry_to_ppr)
-add_decomps("Adjoint(CRY)", _adjoint_negate_angle)
-add_decomps("Pow(CRY)", _pow_scale_angle)
+add_decomps("Adjoint(CRY)", adjoint_negate_angle)
+add_decomps("Pow(CRY)", pow_scale_angle)
 
 
 @register_resources({ops.RZ: 2, CNOT: 2}, name="to_rz_cnot")
@@ -513,8 +513,8 @@ def crz_to_ppr(phi: TensorLike, wires: WiresLike):
 
 
 add_decomps(CRZ, crz_to_rz_cnot, crz_to_ppr)
-add_decomps("Adjoint(CRZ)", _adjoint_negate_angle)
-add_decomps("Pow(CRZ)", _pow_scale_angle)
+add_decomps("Adjoint(CRZ)", adjoint_negate_angle)
+add_decomps("Pow(CRZ)", pow_scale_angle)
 
 
 @register_resources({ops.RZ: 3, CNOT: 2, ops.RY: 2}, name="to_rot_cnot")
@@ -585,5 +585,5 @@ def cphase_to_single_phase(phi: TensorLike, wires: WiresLike, **__):
 
 
 add_decomps(ControlledPhaseShift, cphase_to_rz_cnot, cphase_to_ppr, cphase_to_single_phase)
-add_decomps("Adjoint(ControlledPhaseShift)", _adjoint_negate_angle)
-add_decomps("Pow(ControlledPhaseShift)", _pow_scale_angle)
+add_decomps("Adjoint(ControlledPhaseShift)", adjoint_negate_angle)
+add_decomps("Pow(ControlledPhaseShift)", pow_scale_angle)

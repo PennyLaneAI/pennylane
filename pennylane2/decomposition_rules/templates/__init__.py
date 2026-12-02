@@ -14,4 +14,4 @@
 
 """Decomposition rules for templates."""
 
-from . import embeddings
+from . import embeddings, subroutines
