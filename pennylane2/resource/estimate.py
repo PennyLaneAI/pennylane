@@ -550,9 +550,7 @@ def estimate(
         {'GlobalPhase': 4, 'PPR-pi/4-w1': 8, 'PPR-pi/4-w2': 1, 'PPR-pi/8-w1': 1}
 
         Each Pauli product rotation of :func:`~.transforms.ppr_to_ppm` uses an auxiliary qubit,
-        which is released before the next rotation. The total number of wires counts every
-        allocation, while the peak number of qubits that are live at the same time is reported
-        under ``Qubit Liveness``:
+        so the total number of wires counts one allocation per rotation:
 
         >>> print(qp.estimate(circuit, level="user")().resources)
         Quantum operations:
@@ -568,8 +566,6 @@ def estimate(
         - expval(PauliZ): 1
         Total wires: 12
         Circuit Depth: Not computed
-        Qubit Liveness:
-        - peak_wires: 3
 
         A transform whose pass declares no resource effect is assumed not to change the
         resources, with a warning, and one configured with options that its effect does not

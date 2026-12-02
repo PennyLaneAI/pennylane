@@ -719,8 +719,7 @@ New features since last release
   from the resource effects that Catalyst declares for their passes, such as
   :func:`~.transforms.to_ppr`, :func:`~.transforms.ppr_to_ppm`,
   :func:`~.transforms.combine_global_phases` and :func:`~.transforms.gridsynth`. A transform whose
-  pass declares no resource effect is assumed not to change the resources, with a warning. The
-  peak number of live qubits is reported along with the total number of allocations.
+  pass declares no resource effect is assumed not to change the resources, with a warning.
   `(#10604) <https://github.com/PennyLaneAI/pennylane/pull/10604>`__
 
 * :func:`~.specs` will now output symbolic resource information when it encounters a loop that uses dynamic control-flow

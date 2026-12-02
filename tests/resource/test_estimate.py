@@ -566,7 +566,6 @@ class TestEstimate:  # pylint: disable=too-many-public-methods
         resources = specs.resources["Before MLIR Passes"]
         assert resources.counts == {"Hadamard": 2, "CZ": 1, "RX": 1}
         assert resources.num_wires == 2
-        assert resources.extra == {"qubit_liveness": {"peak_wires": 2}}
 
     @pytest.mark.parametrize("level", ["all", [0, "device"], [2]])
     def test_device_level_after_transforms(self, circuit, level):
@@ -1198,13 +1197,7 @@ class TestEstimateAfterTransforms:
         def circuit(n):
             return _clifford_t_circuit(3 if static_loop else n)
 
-        estimated = self.assert_same_as_analyze(circuit, 3)
-
-        # The ancilla of each PPR is released before the next one
-        peak_wires = [
-            res.extra["qubit_liveness"]["peak_wires"] for res in estimated.resources.values()
-        ]
-        assert peak_wires == [3, 3, 3, 3, 4]
+        self.assert_same_as_analyze(circuit, 3)
 
     @pytest.mark.parametrize("ppr_basis", [False, True])
     @pytest.mark.parametrize("method", ["deterministic", "mixed", "mixed-fallback"])

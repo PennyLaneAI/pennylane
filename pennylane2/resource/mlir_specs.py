@@ -263,7 +263,7 @@ def resources_from_estimate_stage(
     results = {}
     for i in sorted(level):
         level_to_name[i] = _level_name(i, pipeline, level_to_markers, level_to_name)
-        level_resources = parse_resources_json(levels[i]["resources"], peak_wires=True)
+        level_resources = parse_resources_json(levels[i]["resources"])
         results[level_to_name[i]] = (
             level_resources[0] if len(level_resources) == 1 else level_resources
         )
