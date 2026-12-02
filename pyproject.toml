@@ -18,7 +18,7 @@ dependencies = [
     "appdirs",
     "autoray==0.8.10",
     "cachetools",
-    "pennylane-lightning>=0.45",
+    "pennylane-lightning>=0.46.0.dev0",
     "requests",
     "typing_extensions",
     "packaging",
@@ -217,3 +217,11 @@ exclude_dirs = ["tests", "pennylane2/labs/tests"]
 skips = [
     "B101", # We are okay with using asserts in source code as we do not compile optimized bytecode of pennylane2
 ]
+
+[[tool.uv.index]]
+name = "testpypi"
+url = "https://test.pypi.org/simple/"
+explicit = true
+
+[tool.uv.sources]
+pennylane-lightning = { index = "testpypi" }
