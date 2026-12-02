@@ -512,7 +512,8 @@ class TestEstimate:  # pylint: disable=too-many-public-methods
 
     def test_marker_levels(self, qnode):
         """Test that a marker before every pass is the same as level="top", and that a marker
-        after a pass is estimated from the resource effect of the pass."""
+        after a pass without a resource effect has the resources before the pass, with a
+        warning."""
 
         circuit = qp.marker(qnode, "start")
         circuit = qp.transforms.cancel_inverses(circuit)

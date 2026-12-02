@@ -173,9 +173,11 @@ the final resource estimate.
 
 At the levels after the transforms, such as ``level="user"``, :func:`~pennylane.estimate`
 instead estimates the resources that :func:`~pennylane.analyze` gives at those levels, without
-applying the transforms. Each transform is estimated from the resource effect that Catalyst
-declares for its pass, so only the transforms with a declared effect are supported, such as
-:func:`~.transforms.to_ppr`, :func:`~.transforms.ppr_to_ppm` and :func:`~.transforms.gridsynth`.
+applying the transforms. Each :func:`~.transforms.decompose` transform is estimated from the
+resources that its rules declare, and each other transform from the resource effect that Catalyst
+declares for its pass, such as :func:`~.transforms.to_ppr`, :func:`~.transforms.ppr_to_ppm` and
+:func:`~.transforms.gridsynth`. A transform without a resource effect is assumed not to change the
+resources, with a warning.
 
 
 Circuit drawing

@@ -572,12 +572,11 @@ def estimate(
         - peak_wires: 3
 
         A transform whose pass declares no resource effect is assumed not to change the
-        resources, with a warning, and one configured with options that its effect does not support
-        raises an error. A :func:`~.decompose` transform after other
-        transforms decomposes the gates that they keep, but the decomposition rules of the gates
-        that they add are not known, so these must be in its gate set, or an error is raised. The
-        resource effects are declared for
-        :func:`~.transforms.to_ppr`, :func:`~.transforms.ppr_to_ppm`,
+        resources, with a warning, and one configured with options that its effect does not
+        support raises an error. A :func:`~.decompose` transform after other transforms
+        decomposes the gates that they keep, but the decomposition rules of the gates that they
+        add are not known, so these must be in its gate set, or an error is raised. The resource
+        effects are declared for :func:`~.transforms.to_ppr`, :func:`~.transforms.ppr_to_ppm`,
         :func:`~.transforms.combine_global_phases` and :func:`~.transforms.gridsynth`. The effect
         of :func:`~.transforms.gridsynth` gives the expected number of gates of its
         decompositions, as :func:`~.analyze` does.
