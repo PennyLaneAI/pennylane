@@ -690,7 +690,7 @@ def shadow_expval(
         [ 1.8783  0.0096 -0.0174  0.0138]
         >>> jac = torch.autograd.functional.jacobian(lambda x: circuit(x, Hs), x)
         >>> print(qp.math.toarray(jac))
-        [-0.4851 -0.0063 -0.0099  0.0006]
+        [-0.4851  0.006   0.0036  0.0015]
     """
     seed = seed or np.random.randint(2**30)
     return ShadowExpvalMP(H=H, seed=seed, k=k)
