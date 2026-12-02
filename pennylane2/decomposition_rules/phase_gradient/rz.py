@@ -17,15 +17,16 @@
 
 import numpy as np
 
-from pennylane2 import math, ops, templates
+from pennylane2 import math, ops
 from pennylane2.core.operator import Operator
 from pennylane2.decomposition import register_resources
 from pennylane2.decomposition_rules.phase_gradient.common import (
     _precision_dispatcher,
     validate_phase_gradient_wires,
 )
-from pennylane2.ops.op_math import change_op_basis
+from pennylane2.ops import GlobalPhase
 from pennylane2.ops.op_math.change_op_basis2 import ChangeOpBasis2
+from pennylane2.templates import MultiX, SemiAdder
 from pennylane2.typing import Bool, Wire
 from pennylane2.wires import Wires
 
@@ -43,10 +44,10 @@ def _rz_phase_gradient(
     binary_int = math.binary_decimals(phi, precision, unit=2 * np.pi)
 
     control_wire = Wires(wire)[0]
-    compute_op = ops.ctrl(templates.MultiX(binary_int, angle_wires), control=control_wire)
-    target_op = templates.SemiAdder(angle_wires, phase_grad_wires, work_wires)
+    compute_op = ops.ctrl(MultiX(binary_int, angle_wires), control=control_wire)
+    target_op = SemiAdder(angle_wires, phase_grad_wires, work_wires)
 
-    return change_op_basis(compute_op, target_op, compute_op)
+    return ops.change_op_basis(compute_op, target_op, compute_op)
 
 
 def make_rz_to_phase_gradient_decomp(
@@ -209,17 +210,17 @@ def make_rz_to_phase_gradient_decomp(
     def _rz_phase_gradient_standard_resources(phi, wires):  # pylint: disable=unused-argument
         # rz decomposition costs, using information about angle_wires etc from the outer scope.
         # Each non-zero precision that may be applied is counted once.
-        resources = {ops.GlobalPhase: 1}
+        resources = {GlobalPhase: 1}
         for p in precisions - {0}:
-            target_op = templates.SemiAdder(Wire[p], Wire[p], Wire[len(work_wires)])
-            fanout = ops.ctrl(templates.MultiX(Bool[p], Wire[p]), control=Wire[1])
+            target_op = SemiAdder(Wire[p], Wire[p], Wire[len(work_wires)])
+            fanout = ops.ctrl(MultiX(Bool[p], Wire[p]), control=Wire[1])
             resources[ChangeOpBasis2(fanout, target_op, fanout)] = 1
         return resources
 
     # MultiX only emits a gate per set bit, so the gate count depends on the concrete angle.
     @register_resources(_rz_phase_gradient_standard_resources, exact=False, name="phase_gradient")
     def _rz_phase_gradient_standard(phi, wires):
-        ops.GlobalPhase(phi / 2)
+        GlobalPhase(phi / 2)
         dispatch(
             phi,
             lambda p: _rz_phase_gradient(

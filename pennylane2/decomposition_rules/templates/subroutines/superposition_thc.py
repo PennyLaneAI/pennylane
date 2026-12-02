@@ -23,7 +23,9 @@ from pennylane2.ops import RY, GlobalPhase, Hadamard, MultiControlledX, X, Z, ad
 from pennylane2.templates.subroutines.arithmetic.left_classical_comparator import (
     LeftClassicalComparator,
 )
-from pennylane2.templates.subroutines.arithmetic.left_quantum_comparator import LeftQuantumComparator
+from pennylane2.templates.subroutines.arithmetic.left_quantum_comparator import (
+    LeftQuantumComparator,
+)
 from pennylane2.templates.subroutines.arithmetic.temporary_and import TemporaryAND
 from pennylane2.templates.subroutines.flip_sign import FlipSign
 from pennylane2.templates.subroutines.superposition_thc import SuperpositionTHC

@@ -28,7 +28,9 @@ from pennylane2.templates.subroutines.alias_sampling import AliasSampling, Unifo
 from pennylane2.templates.subroutines.arithmetic.left_classical_comparator import (
     LeftClassicalComparator,
 )
-from pennylane2.templates.subroutines.arithmetic.left_quantum_comparator import LeftQuantumComparator
+from pennylane2.templates.subroutines.arithmetic.left_quantum_comparator import (
+    LeftQuantumComparator,
+)
 from pennylane2.templates.subroutines.qrom_load import QROMLoad
 from pennylane2.typing import Wire
 

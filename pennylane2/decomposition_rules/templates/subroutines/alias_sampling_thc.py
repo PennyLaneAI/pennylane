@@ -31,7 +31,9 @@ from pennylane2.templates.subroutines.alias_sampling_thc import (
     _build_thc_pairs,
     _num_address_wires,
 )
-from pennylane2.templates.subroutines.arithmetic.left_quantum_comparator import LeftQuantumComparator
+from pennylane2.templates.subroutines.arithmetic.left_quantum_comparator import (
+    LeftQuantumComparator,
+)
 from pennylane2.templates.subroutines.arithmetic.out_square import OutSquare
 from pennylane2.templates.subroutines.arithmetic.semi_adder import SemiAdder
 from pennylane2.templates.subroutines.arithmetic.temporary_and import TemporaryAND

@@ -21,7 +21,7 @@ from functools import lru_cache
 
 from pennylane2 import capture, control_flow
 from pennylane2 import math as pl_math
-from pennylane2 import ops, templates
+from pennylane2 import ops
 from pennylane2.decomposition import (
     add_decomps,
     register_condition,
@@ -34,6 +34,19 @@ from pennylane2.decomposition_rules.phase_gradient.state_preparation_data import
     INITIAL_PPRS,
     PI_OVER_8_PPRS,
 )
+from pennylane2.ops import (
+    PPR_2,
+    PPR_4,
+    PPR_8,
+    GlobalPhase,
+    Hadamard,
+    MidMeasure,
+    PauliMeasure,
+    S,
+    X,
+    Z,
+)
+from pennylane2.templates import SemiAdder
 from pennylane2.templates.state_preparations.phase_gradient import PhaseGradientStatePrep
 from pennylane2.typing import AbstractWires, Wire
 from pennylane2.wires import WireError, Wires, WiresLike, validate_no_wire_overlaps
@@ -49,7 +62,7 @@ def _ppr_counts(num_wires):
 
 
 def _ppr(denominator, pauli_word, wires):
-    op_class = {2: ops.PPR_2, 4: ops.PPR_4, 8: ops.PPR_8}[abs(denominator)]
+    op_class = {2: PPR_2, 4: PPR_4, 8: PPR_8}[abs(denominator)]
     return op_class(1 if denominator > 0 else -1, pauli_word, wires=wires)
 
 
@@ -58,7 +71,7 @@ def _phase_gradient_state_prep_to_ppr_resources(wires: AbstractWires):
         _ppr(denominator, pauli, wires=Wire[1]): count
         for (denominator, pauli), count in _ppr_counts(len(wires)).items()
     }
-    resources[ops.GlobalPhase] = 1
+    resources[GlobalPhase] = 1
     return resources
 
 
@@ -80,14 +93,14 @@ def phase_gradient_state_prep_to_ppr(wires: WiresLike):
         if init is not None:
             _ppr(*init, wires=wire)
         for p in pprs:
-            ops.PPR_8(1 if p.isupper() else -1, p.upper(), wires=wire)
-    ops.GlobalPhase(sum(GLOBAL_PHASES[: len(wires)]))
+            PPR_8(1 if p.isupper() else -1, p.upper(), wires=wire)
+    GlobalPhase(sum(GLOBAL_PHASES[: len(wires)]))
 
 
 def _phase_gradient_state_prep_to_clifford_t_resources(wires: AbstractWires):
     counts = Counter("".join(CLIFFORD_T_SEQUENCES[: len(wires)]))
     resources = {getattr(ops, gate): count for gate, count in counts.items()}
-    resources[ops.GlobalPhase] = 1
+    resources[GlobalPhase] = 1
     return resources
 
 
@@ -104,7 +117,7 @@ def phase_gradient_state_prep_to_clifford_t(wires: WiresLike):
     for wire, sequence in zip(wires, CLIFFORD_T_SEQUENCES[:num_wires], strict=True):
         for gate in sequence:
             getattr(ops, gate)(wire)
-    ops.GlobalPhase(sum(CLIFFORD_T_GLOBAL_PHASES[:num_wires]))
+    GlobalPhase(sum(CLIFFORD_T_GLOBAL_PHASES[:num_wires]))
 
 
 add_decomps(
@@ -170,17 +183,17 @@ def _jones_seed(wires):
     """Prepare the Clifford seed from Jones, Eq. (4), conjugated to the negative-phase convention,
     i.e., with S replaced by S†."""
     for wire in wires:
-        ops.Hadamard(wire)
+        Hadamard(wire)
     if wires:
-        ops.Z(wires[0])
+        Z(wires[0])
     if len(wires) > 1:
-        ops.adjoint(ops.S(wires[1]))
+        ops.adjoint(S(wires[1]))
 
 
 def _reset(wires):
     """Reset a register with Z Pauli measurements and X corrections."""
     for wire in wires:
-        ops.cond(ops.pauli_measure("Z", wire), ops.X)(wire)
+        ops.cond(ops.pauli_measure("Z", wire), X)(wire)
 
 
 def _distillation_attempt(level, output_wires, scratch_wires, register_sizes, mode):
@@ -210,15 +223,15 @@ def _distillation_attempt(level, output_wires, scratch_wires, register_sizes, mo
     )
 
     for wire in output_tail + source_tail:
-        ops.Hadamard(wire)
+        Hadamard(wire)
 
-    templates.SemiAdder(source_wires, output_wires, work_wires)
+    SemiAdder(source_wires, output_wires, work_wires)
 
     if mode == "postselect":
         # Catalyst does not honour postselection on pauli_measure yet, and default.qubit cannot
         # execute pauli_measure, so the postselected branch uses standard mid-circuit measurements
         for wire in source_wires:
-            ops.Hadamard(wire)
+            Hadamard(wire)
             ops.measure(wire, reset=True, postselect=0)
         return True
 
@@ -269,35 +282,35 @@ def _distillation_resources(num_wires, mode):
     resources = defaultdict(int)
 
     if len(register_sizes) == 1:
-        resources[ops.Hadamard] += num_wires
+        resources[Hadamard] += num_wires
         if num_wires:
-            resources[ops.Z] += 1
+            resources[Z] += 1
         if num_wires > 1:
-            resources[ops.adjoint(ops.S(Wire[1]))] += 1
+            resources[ops.adjoint(S(Wire[1]))] += 1
         return resources
 
     num_states = 2 ** (len(register_sizes) - 1)
     seed_size = register_sizes[0]
-    resources[ops.Hadamard] += num_states * seed_size
-    resources[ops.Z] += num_states
-    resources[ops.adjoint(ops.S(Wire[1]))] += num_states
+    resources[Hadamard] += num_states * seed_size
+    resources[Z] += num_states
+    resources[ops.adjoint(S(Wire[1]))] += num_states
 
     for level, (child_size, output_size) in enumerate(
         zip(register_sizes[:-1], register_sizes[1:], strict=True), start=1
     ):
         num_nodes = 2 ** (len(register_sizes) - level - 1)
-        adder = templates.SemiAdder(Wire[output_size], Wire[output_size], Wire[output_size - 1])
+        adder = SemiAdder(Wire[output_size], Wire[output_size], Wire[output_size - 1])
         resources[adder] += num_nodes
-        resources[ops.Hadamard] += num_nodes * 2 * (output_size - child_size)
+        resources[Hadamard] += num_nodes * 2 * (output_size - child_size)
         if mode == "postselect":
-            resources[ops.Hadamard] += num_nodes * output_size
-            mid_measure = ops.MidMeasure(Wire[1], reset=True, postselect=0)
+            resources[Hadamard] += num_nodes * output_size
+            mid_measure = MidMeasure(Wire[1], reset=True, postselect=0)
             resources[mid_measure] += num_nodes * output_size
         else:
             # source measurements, then source and output resets
-            resources[ops.PauliMeasure("X", Wire[1])] += num_nodes * output_size
-            resources[ops.PauliMeasure("Z", Wire[1])] += 2 * num_nodes * output_size
-            resources[ops.X] += 2 * num_nodes * output_size
+            resources[PauliMeasure("X", Wire[1])] += num_nodes * output_size
+            resources[PauliMeasure("Z", Wire[1])] += 2 * num_nodes * output_size
+            resources[X] += 2 * num_nodes * output_size
 
     return resources
 

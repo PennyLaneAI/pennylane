@@ -19,7 +19,9 @@ from pennylane2 import capture, compiler, math
 from pennylane2.control_flow import for_loop
 from pennylane2.decomposition import add_decomps, register_resources
 from pennylane2.ops import CNOT, X
-from pennylane2.templates.subroutines.arithmetic.left_quantum_comparator import LeftQuantumComparator
+from pennylane2.templates.subroutines.arithmetic.left_quantum_comparator import (
+    LeftQuantumComparator,
+)
 from pennylane2.templates.subroutines.arithmetic.temporary_and import Elbow
 from pennylane2.wires import Wires
 

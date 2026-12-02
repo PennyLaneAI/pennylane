@@ -575,7 +575,9 @@ class TestDecomposition:
         import jax
 
         from pennylane2.capture.primitives import for_loop_prim
-        from pennylane2.decomposition_rules.templates.subroutines.multix import _multix_ladder_fanout
+        from pennylane2.decomposition_rules.templates.subroutines.multix import (
+            _multix_ladder_fanout,
+        )
 
         base = qp.MultiX([1, 0, 1], wires=[3, 4, 5])
         jaxpr = jax.make_jaxpr(

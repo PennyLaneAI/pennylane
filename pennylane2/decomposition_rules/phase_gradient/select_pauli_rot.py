@@ -17,7 +17,7 @@
 
 import numpy as np
 
-from pennylane2 import math, ops, templates
+from pennylane2 import math, ops
 from pennylane2.core.operator import Operator
 from pennylane2.decomposition import (
     register_resources,
@@ -29,10 +29,11 @@ from pennylane2.decomposition_rules.phase_gradient.common import (
 from pennylane2.decomposition_rules.templates.subroutines.select_pauli_rot import (
     _SelectPauliRotYBasis,
 )
-from pennylane2.ops import RZ, Hadamard, change_op_basis
+from pennylane2.ops import RX, RY, RZ, Hadamard, MultiControlledX
 from pennylane2.ops.op_math.adjoint2 import _adjoint_abstract
 from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
 from pennylane2.ops.subcircuit import subcircuit
+from pennylane2.templates import QROMLoad, SemiAdder
 from pennylane2.typing import Bool, Wire
 from pennylane2.wires import WireError, Wires
 
@@ -42,8 +43,8 @@ def _select_phase_gradient_compute_resources(
 ):
     """Resources for loading selected angles and flipping phase-gradient wires."""
     return {
-        templates.QROMLoad(bitstrings, wires[:-1], angle_wires, work_wires=work_wires): 1,
-        ops.MultiControlledX(Wire[2], control_values=Bool[1]): len(phase_grad_wires),
+        QROMLoad(bitstrings, wires[:-1], angle_wires, work_wires=work_wires): 1,
+        MultiControlledX(Wire[2], control_values=Bool[1]): len(phase_grad_wires),
     }
 
 
@@ -64,9 +65,9 @@ def _SelectPauliRotPhaseGradientCompute(
     bitstrings, wires, angle_wires, phase_grad_wires, work_wires
 ) -> None:
     """Load selected angle bits and flip phase-gradient wires when the target is zero."""
-    templates.QROMLoad(bitstrings, wires[:-1], angle_wires, work_wires=work_wires)
+    QROMLoad(bitstrings, wires[:-1], angle_wires, work_wires=work_wires)
     for wire in phase_grad_wires:
-        ops.MultiControlledX(Wires(wires[-1:]) + Wires(wire), control_values=[0])
+        MultiControlledX(Wires(wires[-1:]) + Wires(wire), control_values=[0])
 
 
 def _select_pauli_rot_phase_gradient(  # pylint: disable=too-many-arguments
@@ -91,15 +92,15 @@ def _select_pauli_rot_phase_gradient(  # pylint: disable=too-many-arguments
         phase_grad_wires,
         work_wires,
     )
-    target_op = templates.SemiAdder(angle_wires, phase_grad_wires, work_wires=work_wires)
-    inner_cob = change_op_basis(compute_op, target_op)
+    target_op = SemiAdder(angle_wires, phase_grad_wires, work_wires=work_wires)
+    inner_cob = ops.change_op_basis(compute_op, target_op)
 
     match rot_axis:
         case "X":
-            return change_op_basis(Hadamard(target_wire), inner_cob, Hadamard(target_wire))
+            return ops.change_op_basis(Hadamard(target_wire), inner_cob, Hadamard(target_wire))
 
         case "Y":
-            return change_op_basis(
+            return ops.change_op_basis(
                 _SelectPauliRotYBasis(target_wire, reverse=False),
                 inner_cob,
                 _SelectPauliRotYBasis(target_wire, reverse=True),
@@ -295,7 +296,7 @@ def make_selectpaulirot_to_phase_gradient_decomp(
 
         num_control_wires = len(control_wires)
         if num_control_wires == 0:
-            return {{"X": ops.RX, "Y": ops.RY, "Z": RZ}[rot_axis]: 1}
+            return {{"X": RX, "Y": RY, "Z": RZ}[rot_axis]: 1}
 
         return {_resource_rep(num_control_wires, rot_axis, p): 1 for p in precisions - {0}}
 
@@ -307,7 +308,7 @@ def make_selectpaulirot_to_phase_gradient_decomp(
             phase_grad_wires=Wire[p],
             work_wires=Wire[len(work_wires)],
         )
-        semi_adder_rep = templates.SemiAdder(Wire[p], Wire[p], Wire[len(work_wires)])
+        semi_adder_rep = SemiAdder(Wire[p], Wire[p], Wire[len(work_wires)])
 
         change_basis_rep = _change_op_basis_abstract(
             compute_op=compute_rep,
@@ -344,7 +345,7 @@ def make_selectpaulirot_to_phase_gradient_decomp(
         angles, control_wires, target_wire, rot_axis, **_
     ):
         if len(control_wires) == 0:
-            rot_class = {"X": ops.RX, "Y": ops.RY, "Z": RZ}[rot_axis]
+            rot_class = {"X": RX, "Y": RY, "Z": RZ}[rot_axis]
             rot_class(angles[0], target_wire)
             return
 
