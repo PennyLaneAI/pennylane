@@ -23,13 +23,13 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-import pennylane as qp
-from pennylane.core.qscript import QuantumScript
-from pennylane.core.shots import Shots
-from pennylane.ops import MeasurementValue
-from pennylane.resource.expression import Expression
-from pennylane.resource.extension import _RESOURCE_EXTENSIONS, weighted_sum
-from pennylane.resource.resource import (
+import pennylane2 as qp
+from pennylane2.core.qscript import QuantumScript
+from pennylane2.core.shots import Shots
+from pennylane2.ops import MeasurementValue
+from pennylane2.resource.expression import Expression
+from pennylane2.resource.extension import _RESOURCE_EXTENSIONS, weighted_sum
+from pennylane2.resource.resource import (
     CircuitSpecs,
     PBCSpecsResources,
     Resources,
@@ -42,7 +42,7 @@ from pennylane.resource.resource import (
     num_to_letters,
     resources_from_tape,
 )
-from pennylane.wires import Wires
+from pennylane2.wires import Wires
 
 
 @pytest.mark.parametrize("compute_depth", (True, False))

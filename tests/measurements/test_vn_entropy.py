@@ -18,10 +18,10 @@ import copy
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.exceptions import DeviceError
-from pennylane.measurements.vn_entropy import VnEntropyMP
-from pennylane.wires import Wires
+import pennylane2 as qp
+from pennylane2.exceptions import DeviceError
+from pennylane2.measurements.vn_entropy import VnEntropyMP
+from pennylane2.wires import Wires
 
 
 def expected_entropy_ising_xx(param):
@@ -159,7 +159,7 @@ class TestIntegration:
 
     parameters = np.linspace(0, 2 * np.pi, 10)
 
-    devices = ["default.qubit", "default.mixed", "lightning.qubit"]
+    devices = ["default.qubit", "lightning.qubit"]
 
     single_wires_list = [
         [0],

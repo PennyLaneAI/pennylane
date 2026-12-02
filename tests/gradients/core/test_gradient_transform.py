@@ -17,18 +17,18 @@ import inspect
 
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.core.transforms import Transform
-from pennylane.gradients.gradient_transform import (
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.core.transforms import Transform
+from pennylane2.gradients.gradient_transform import (
     SUPPORTED_GRADIENT_KWARGS,
     _find_gradient_methods,
     _influencing_indices,
     _validate_gradient_methods,
     choose_trainable_param_indices,
 )
-from pennylane.ops import MeasurementValue
-from pennylane.wires import Wires
+from pennylane2.ops import MeasurementValue
+from pennylane2.wires import Wires
 
 
 def test_supported_gradient_kwargs():
