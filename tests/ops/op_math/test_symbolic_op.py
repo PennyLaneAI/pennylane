@@ -48,7 +48,7 @@ class TempScalarCopy(ScalarSymbolicOp):
 
 def test_initialization():
     """Test initialization for a SymbolicOp"""
-    base = Operator("a")
+    base = Operator(6)
 
     op = SymbolicOp(base)
 
@@ -60,7 +60,7 @@ def test_initialization():
 def test_copy():
     """Test that a copy can be rebound independently of the original."""
     param1 = 1.234
-    base = Operator(param1, "a")
+    base = Operator(param1, 6)
     op = SymbolicOp(base)
 
     copied_op = copy(op)
@@ -77,14 +77,14 @@ def test_copy():
 
 def test_map_wires():
     """Test the map_wires method."""
-    base = Operator("a")
+    base = Operator(6)
     op = SymbolicOp(base)
     # pylint: disable-next=protected-access
-    op._pauli_rep = qp.pauli.PauliSentence({qp.pauli.PauliWord({"a": "X"}): 1})
-    wire_map = {"a": 5}
+    op._pauli_rep = qp.pauli.PauliSentence({qp.pauli.PauliWord({6: "X"}): 1})
+    wire_map = {6: 5}
     mapped_op = op.map_wires(wire_map=wire_map)
-    assert op.wires == Wires("a")
-    assert op.base.wires == Wires("a")
+    assert op.wires == Wires(6)
+    assert op.base.wires == Wires(6)
     assert mapped_op.wires == Wires(5)
     assert mapped_op.base.wires == Wires(5)
     assert mapped_op.pauli_rep is not op.pauli_rep
@@ -98,7 +98,7 @@ class TestProperties:
         """Test that the data property for symbolic ops is read-only."""
         x = np.array(1.234)
 
-        base = Operator(x, "a")
+        base = Operator(x, 6)
         op = SymbolicOp(base)
 
         assert op.data == (x,)
@@ -111,13 +111,13 @@ class TestProperties:
     def test_parameters(self):
         """Test parameter property is a list of the base's trainable parameters."""
         x = np.array(9.876)
-        base = Operator(x, "b")
+        base = Operator(x, 7)
         op = SymbolicOp(base)
         assert op.parameters == [x]
 
     def test_num_params(self):
         """Test symbolic ops defer num-params to those of the base operator."""
-        base = Operator(1.234, 3.432, 0.5490, 8.789453, wires="b")
+        base = Operator(1.234, 3.432, 0.5490, 8.789453, wires=7)
         op = SymbolicOp(base)
 
         assert op.num_params == base.num_params == 4
@@ -129,7 +129,7 @@ class TestProperties:
         class DummyOp(Operator):
             has_matrix = has_mat
 
-        base = DummyOp("b")
+        base = DummyOp(7)
         op = SymbolicOp(base)
         assert op.has_matrix == has_mat
 
@@ -147,19 +147,19 @@ class TestProperties:
         class DummyOp(Operator):
             is_verified_hermitian = is_herm
 
-        base = DummyOp("b")
+        base = DummyOp(7)
         op = SymbolicOp(base)
         assert op.is_verified_hermitian == is_herm
 
     def test_map_wires(self):
         """Test that base wires can be set through the operator's private `_wires` property."""
-        w = qp.wires.Wires("a")
+        w = qp.wires.Wires(6)
         base = Operator(w)
         op = SymbolicOp(base)
 
-        new_op = op.map_wires(wire_map={"a": "c"})
+        new_op = op.map_wires(wire_map={6: 8})
 
-        assert new_op.wires == Wires("c")
+        assert new_op.wires == Wires(8)
 
     def test_num_wires(self):
         """Test that the number of wires is the length of the `wires` property, rather
@@ -171,7 +171,7 @@ class TestProperties:
 
     def test_pauli_rep(self):
         """Test that pauli_rep is None by default"""
-        base = Operator("a")
+        base = Operator(6)
         op = SymbolicOp(base)
         assert op.pauli_rep is None
 
@@ -191,7 +191,7 @@ class TestQueuing:
     def test_queuing(self):
         """Test symbolic op queues and updates base metadata."""
         with qp.queuing.AnnotatedQueue() as q:
-            base = Operator("a")
+            base = Operator(6)
             op = SymbolicOp(base)
 
         assert base not in q
@@ -201,7 +201,7 @@ class TestQueuing:
     def test_queuing_base_defined_outside(self):
         """Test symbolic op queues without adding base to the queue if it isn't already in the queue."""
 
-        base = Operator("b")
+        base = Operator(7)
         with qp.queuing.AnnotatedQueue() as q:
             op = SymbolicOp(base)
 

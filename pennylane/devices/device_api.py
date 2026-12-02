@@ -108,7 +108,7 @@ class Device(abc.ABC):
         validation or provide clearer error messages.
 
         >>> import pennylane as qp
-        >>> op = qp.Permute(["c", 3,"a",2,0], wires=[3,2,"a",0,"c"])
+        >>> op = qp.Permute([4, 3, 1, 2, 0], wires=[3, 2, 1, 0, 4])
         >>> circuit = qp.tape.QuantumScript([op], [qp.state()])
         >>> from pennylane.devices import DefaultQubit
         >>> dev = DefaultQubit()
@@ -348,7 +348,7 @@ class Device(abc.ABC):
 
         An ``ExecutionConfig`` is constructed from arguments passed to the ``QNode``, and this
         method allows the device to update the config object based on device-specific requirements
-        or preferences. See :ref:`execution_config` for more details.
+        or preferences.
 
         Args:
             config (ExecutionConfig): The initial ExecutionConfig object that describes the
