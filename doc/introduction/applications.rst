@@ -34,7 +34,6 @@ compact representations, such as the compressed double factorization (CDF) of
     ~pennylane.TrotterCDF
     ~pennylane.TrotterCGF
     ~pennylane.QuantumPhaseEstimation
-    ~pennylane.estimator.estimate
 
 :html:`</div>`
 
