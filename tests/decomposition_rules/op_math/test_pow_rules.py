@@ -17,19 +17,19 @@
 
 import pytest
 
-import pennylane as qp
-from pennylane.decomposition.resources import (
+import pennylane2 as qp
+from pennylane2.decomposition.resources import (
     Resources,
     adjoint_resource_rep,
     pow_resource_rep,
     resource_rep,
 )
-from pennylane.decomposition_rules.op_math.pow import pow_flip_adjoint as pow_flip_adjoint_legacy
-from pennylane.decomposition_rules.op_math.pow import pow_involutory as pow_involutory_legacy
-from pennylane.decomposition_rules.op_math.pow import pow_merge_powers as pow_merge_powers_legacy
-from pennylane.decomposition_rules.op_math.pow import pow_repeat_base as pow_repeat_base_legacy
-from pennylane.decomposition_rules.op_math.pow import pow_scale_angle
-from pennylane.testing import decomp_rule_to_tape
+from pennylane2.decomposition_rules.op_math.pow import pow_flip_adjoint as pow_flip_adjoint_legacy
+from pennylane2.decomposition_rules.op_math.pow import pow_involutory as pow_involutory_legacy
+from pennylane2.decomposition_rules.op_math.pow import pow_merge_powers as pow_merge_powers_legacy
+from pennylane2.decomposition_rules.op_math.pow import pow_repeat_base as pow_repeat_base_legacy
+from pennylane2.decomposition_rules.op_math.pow import pow_scale_angle
+from pennylane2.testing import decomp_rule_to_tape
 from tests.decomposition.conftest import to_resources
 
 
@@ -76,7 +76,7 @@ class TestPowDecomposition:
     def test_repeat_pow_base_capture(self):
         """Tests that the general pow decomposition works with capture."""
 
-        from pennylane.tape.plxpr_conversion import CollectOpsandMeas
+        from pennylane2.tape.plxpr_conversion import CollectOpsandMeas
 
         op = qp.pow(qp.H(0), 3)
 

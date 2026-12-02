@@ -18,15 +18,15 @@ Tests for the MultiControlledX decomposition rules.
 import pytest
 from scipy import sparse
 
-import pennylane as qp
-from pennylane.decomposition.decomposition_rule import _fix_decomp
-from pennylane.decomposition_rules.op_math.multi_controlled_x import (
+import pennylane2 as qp
+from pennylane2.decomposition.decomposition_rule import _fix_decomp
+from pennylane2.decomposition_rules.op_math.multi_controlled_x import (
     many_work_wires,
     no_work_wires,
     one_work_wire,
     two_work_wires,
 )
-from pennylane.testing import assert_decomposable, assert_valid_decomp_rule
+from pennylane2.testing import assert_decomposable, assert_valid_decomp_rule
 
 
 def _tape_to_matrix(tape, wire_order):

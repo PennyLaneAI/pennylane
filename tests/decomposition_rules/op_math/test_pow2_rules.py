@@ -15,21 +15,21 @@
 
 import pytest
 
-import pennylane as qp
-from pennylane.decomposition.decomposition_rule import _fix_decomp, list_decomps
-from pennylane.decomposition.resources import Resources
-from pennylane.decomposition_rules.op_math.pow2 import (
+import pennylane2 as qp
+from pennylane2.decomposition.decomposition_rule import _fix_decomp, list_decomps
+from pennylane2.decomposition.resources import Resources
+from pennylane2.decomposition_rules.op_math.pow2 import (
     pow_flip_adjoint,
     pow_involutory,
     pow_merge_powers,
     pow_repeat_base,
     pow_scale_angle,
 )
-from pennylane.ops.op_math.adjoint2 import _adjoint_abstract
-from pennylane.ops.op_math.pow import pow
-from pennylane.ops.op_math.pow2 import Pow2, _pow_abstract
-from pennylane.testing import decomp_rule_to_tape
-from pennylane.typing import Float, Wire
+from pennylane2.ops.op_math.adjoint2 import _adjoint_abstract
+from pennylane2.ops.op_math.pow import pow
+from pennylane2.ops.op_math.pow2 import Pow2, _pow_abstract
+from pennylane2.testing import decomp_rule_to_tape
+from pennylane2.typing import Float, Wire
 from tests.core.operator.operator2_utils import DynOp, OneWireDynOp
 from tests.decomposition.conftest import to_resources
 

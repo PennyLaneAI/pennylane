@@ -15,9 +15,9 @@
 
 import pytest
 
-import pennylane as qp
-from pennylane.decomposition_rules.op_math.symbolicop2 import self_adjoint
-from pennylane.testing import decomp_rule_to_tape
+import pennylane2 as qp
+from pennylane2.decomposition_rules.op_math.symbolicop2 import self_adjoint
+from pennylane2.testing import decomp_rule_to_tape
 from tests.core.operator.operator2_utils import OneWireDynOp
 from tests.decomposition.conftest import to_resources
 
