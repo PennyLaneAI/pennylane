@@ -571,8 +571,9 @@ def estimate(
         Qubit Liveness:
         - peak_wires: 3
 
-        A transform whose pass declares no resource effect, or that is configured with options its
-        effect does not support, raises an error. A :func:`~.decompose` transform after other
+        A transform whose pass declares no resource effect is assumed not to change the
+        resources, with a warning, and one configured with options that its effect does not support
+        raises an error. A :func:`~.decompose` transform after other
         transforms decomposes the gates that they keep, but the decomposition rules of the gates
         that they add are not known, so these must be in its gate set, or an error is raised. The
         resource effects are declared for

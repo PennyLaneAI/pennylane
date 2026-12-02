@@ -18,6 +18,7 @@ import json
 import os
 import tempfile
 import time
+import warnings
 from pathlib import Path
 
 from pennylane.core.transforms import CompilePipeline, transform
@@ -242,6 +243,22 @@ def resources_from_estimate_stage(
         QJIT(new_qnode, compile_options=compile_options).aot_compile(*args, **kwargs)
 
         levels = json.loads(fname.read_text(encoding="utf-8"))
+
+    # A transform whose pass has no resource effect is assumed not to change the resources
+    unknown_passes = {
+        pipeline[i - 1].pass_name: pipeline[i - 1]
+        for i in range(1, max(level) + 1)
+        if levels[i]["unknown_pass"]
+    }
+    for pass_name, bound_transform in unknown_passes.items():
+        name = (
+            bound_transform.tape_transform.__name__ if bound_transform.tape_transform else pass_name
+        )
+        warnings.warn(
+            f"qp.estimate assumes that the {name} transform does not change the resources, since "
+            f"its pass '{pass_name}' declares no resource effect. Use qp.analyze to apply it.",
+            UserWarning,
+        )
 
     results = {}
     for i in sorted(level):

@@ -521,11 +521,9 @@ class TestEstimate:  # pylint: disable=too-many-public-methods
         specs = qp.estimate(circuit, level="start", target=TARGET)(0.5)
         assert specs == qp.estimate(circuit, level="top", target=TARGET)(0.5)
 
-        with pytest.raises(
-            catalyst.utils.exceptions.CompileError,
-            match="no resource effect is declared for the pass 'cancel-inverses'",
-        ):
-            qp.estimate(circuit, level="end")(0.5)
+        with pytest.warns(UserWarning, match="assumes that the cancel_inverses transform"):
+            specs = qp.estimate(circuit, level="end")(0.5)
+        assert specs.resources.counts == qp.analyze(circuit, level=0)(0.5).resources.counts
 
     @pytest.mark.parametrize("level", [slice(0, 0), slice(1, 1)])
     def test_levels_equivalent_to_top(self, circuit, level):
@@ -1330,6 +1328,32 @@ class TestEstimateAfterTransforms:
             match="cannot decompose 'PPR-pi/4', 'PPR-pi/8', which the resource effects",
         ):
             qp.estimate(circuit, level=2)()
+
+    def test_transform_without_resource_effect(self):
+        """Test that a transform whose pass declares no resource effect is assumed not to change
+        the resources, with a single warning however often it is applied."""
+
+        @qp.qjit(capture=True)
+        @qp.transforms.to_ppr
+        @qp.transforms.cancel_inverses
+        @qp.transforms.cancel_inverses
+        @qp.decompose(gate_set=CLIFFORD_T)
+        @qp.qnode(qp.device("null.qubit", wires=2))
+        def circuit():
+            qp.Hadamard(0)
+            qp.Hadamard(0)
+            qp.T(1)
+            return qp.expval(qp.Z(0))
+
+        with pytest.warns(
+            UserWarning, match="assumes that the cancel_inverses transform"
+        ) as record:
+            specs = qp.estimate(circuit, level="all-user")()
+        assert len([w for w in record if "cancel_inverses" in str(w.message)]) == 1
+
+        _, decomposed, *cancelled, converted = specs.resources.values()
+        assert all(res.counts == decomposed.counts for res in cancelled)
+        assert converted.counts["PPR-pi/4-w1"] == 6
 
     def test_unsupported_options(self):
         """Test that an error is raised for the options of a pass that its resource effect does
