@@ -99,12 +99,12 @@ def batch_params(
         the error.
 
     Args:
-        tape (QNode or QuantumTape or Callable): a quantum circuit to add a batch dimension to
+        tape (QNode or QuantumScript or Callable): a quantum circuit to add a batch dimension to
         all_operations (bool): If ``True``, a batch dimension will be added to *all* operations
             in the QNode, rather than just trainable QNode parameters.
 
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumTape], function]:
+        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
 
         The transformed circuit as described in :func:`qp.transform <pennylane.transform>`. Executing this circuit
         will provide the batched results, with the first dimension treated as the batch dimension.
@@ -146,7 +146,7 @@ def batch_params(
     >>> def cost_fn(x, weights): return qp.math.sum(circuit(x, weights))
     >>> print(qp.math.toarray(cost_fn(x, weights)))
     0.037...
-    >>> qp.math.toarray(qp.grad(cost_fn)(x, weights)[0])
+    >>> qp.math.toarray(torch.autograd.grad(cost_fn(x, weights), (x, weights))[0])
     array([-0.302...,  0.0632...  0.0081...])
 
     If we pass the ``all_operations`` argument, we can specify that
@@ -167,7 +167,7 @@ def batch_params(
     >>> weights.requires_grad = False
     >>> print(qp.math.toarray(cost_fn(x, weights)))
     0.037...
-    >>> qp.math.toarray(qp.grad(cost_fn)(x, weights))[0]
+    >>> qp.math.toarray(torch.autograd.grad(cost_fn(x, weights), x)[0])[0]
     np.float64(-0.302...)
     """
 

@@ -66,7 +66,7 @@ def execute(  # pylint: disable=too-many-arguments
     """A function for executing a batch of tapes on a device with compatibility for auto-differentiation.
 
     Args:
-        tapes (Sequence[.QuantumTape]): batch of tapes to execute
+        tapes (Sequence[.core.QuantumScript]): batch of tapes to execute
         device (pennylane.devices.Device): Device to use to execute the batch of tapes.
             If the device does not provide a ``batch_execute`` method,
             by default the tapes will be executed in serial.
@@ -126,7 +126,7 @@ def execute(  # pylint: disable=too-many-arguments
         def cost_fn(params, x):
             ops1 = [qp.RX(params[0], wires=0), qp.RY(params[1], wires=0)]
             measurements1 = [qp.expval(qp.Z(0))]
-            tape1 = qp.tape.QuantumTape(ops1, measurements1)
+            tape1 = qp.core.QuantumScript(ops1, measurements1)
 
             ops2 = [
                 qp.RX(params[2], wires=0),
@@ -134,7 +134,7 @@ def execute(  # pylint: disable=too-many-arguments
                 qp.CNOT(wires=(0,1))
             ]
             measurements2 = [qp.probs(wires=0)]
-            tape2 = qp.tape.QuantumTape(ops2, measurements2)
+            tape2 = qp.core.QuantumScript(ops2, measurements2)
 
             tapes = [tape1, tape2]
 
@@ -159,14 +159,16 @@ def execute(  # pylint: disable=too-many-arguments
     Since the ``execute`` function is differentiable, we can
     also compute the gradient:
 
-    >>> print(tuple(g.detach().numpy() for g in qp.grad(cost_fn)(params, x))) # doctest: +SKIP
+    >>> grads = torch.autograd.grad(cost_fn(params, x), (params, x))
+    >>> print(tuple(g.detach().numpy() for g in grads)) # doctest: +SKIP
     (array([-0.0978434 , -0.19767681, -0.29552021]), array([5.37764278e-17]))
 
     Finally, we can also compute any nth-order derivative. Let's compute the Jacobian
     of the gradient (that is, the Hessian):
 
-    >>> x.requires_grad = False
-    >>> print(qp.math.toarray(qp.jacobian(qp.grad(cost_fn))(params, x))) # doctest: +SKIP
+    >>> def gradient(params):
+    ...     return torch.autograd.grad(cost_fn(params, x), params, create_graph=True)[0]
+    >>> print(qp.math.toarray(torch.autograd.functional.jacobian(gradient, params))) # doctest: +SKIP
     [[-0.97517033  0.01983384  0.        ]
      [ 0.01983384 -0.97517033  0.        ]
      [ 0.          0.         -0.95533649]]

@@ -266,7 +266,7 @@ The new gate can be used with PennyLane devices.
 If all gates used in the decomposition have gradient recipes defined,
 we can even compute gradients of circuits that use the new gate without any extra effort.
 
->>> round(qp.grad(circuit)(a).item(), 8)
+>>> round(torch.autograd.grad(circuit(a), a)[0].item(), 8)
 -0.00159265
 
 .. note::

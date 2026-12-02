@@ -92,7 +92,7 @@ def batch_partial(qnode, all_operations=False, preprocess=None, **partial_kwargs
     Jacobians can be computed for the arguments of the wrapper function, but
     not for any pre-supplied argument passed to ``qp.batch_partial``:
 
-    >>> qp.math.toarray(qp.jacobian(batched_partial_circuit)(x))
+    >>> qp.math.toarray(torch.autograd.functional.jacobian(batched_partial_circuit, x))
     array([[-0.0978434 ,  0.        ,  0.        ,  0.        ],
            [ 0.        , -0.22661276,  0.        ,  0.        ],
            [ 0.        ,  0.        , -0.35135943,  0.        ],
@@ -116,7 +116,7 @@ def batch_partial(qnode, all_operations=False, preprocess=None, **partial_kwargs
 
     Jacobians can be computed in this scenario as well:
 
-    >>> qp.math.toarray(qp.jacobian(batched_lambda_circuit)(y0))
+    >>> qp.math.toarray(torch.autograd.functional.jacobian(batched_lambda_circuit, y0))
     array([[-0.07749457,  0.        ,  0.        ,  0.        ],
            [ 0.        , -0.09540608,  0.        ,  0.        ],
            [ 0.        ,  0.        , -0.11236432,  0.        ],

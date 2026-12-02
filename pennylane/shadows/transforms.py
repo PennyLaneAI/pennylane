@@ -128,7 +128,7 @@ def shadow_state(
     the reconstructed state in a differentiable manner.
 
     Args:
-        tape (QNode or QuantumTape or Callable): A quantum circuit.
+        tape (QNode or QuantumScript or Callable): A quantum circuit.
         wires (list[int] or list[list[int]]): If a list of ints, this represents
             the wires over which to reconstruct the state. If a list of list of ints,
             a state is reconstructed for every element of the outer list, saving
@@ -139,7 +139,7 @@ def shadow_state(
             cost.
 
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumTape], function]:
+        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
 
         The transformed circuit as described in :func:`qp.transform <pennylane.transform>`. Executing this circuit
         will provide the reconstructed state in the form of a tensor.
@@ -175,7 +175,8 @@ def shadow_state(
              2.9999996e-04+0.241275j,  3.5282502e-01+0.j      ]],
           dtype=complex64)
     >>> onp.random.seed(123)
-    >>> qp.math.toarray(qp.jacobian(lambda x: qp.math.real(circuit(x)))(x))
+    >>> jac = torch.autograd.functional.jacobian(lambda x: qp.math.real(circuit(x)), x)
+    >>> qp.math.toarray(jac)
     array([[-2.30550e-01,  5.62500e-03,  2.25000e-04, -2.29725e-01],
            [ 5.62500e-03,  2.30550e-01,  2.29725e-01, -1.57500e-03],
            [ 2.25000e-04,  2.29725e-01,  2.37900e-01,  2.47500e-03],
