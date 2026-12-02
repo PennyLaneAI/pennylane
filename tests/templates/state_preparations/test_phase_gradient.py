@@ -18,13 +18,13 @@ Unit tests for the PhaseGradientStatePrep template.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.decomposition_rules.phase_gradient.state_preparation import (
+import pennylane2 as qp
+from pennylane2.decomposition_rules.phase_gradient.state_preparation import (
     phase_gradient_state_prep_to_clifford_t,
     phase_gradient_state_prep_to_ppr,
 )
-from pennylane.decomposition_rules.phase_gradient.state_preparation_data import PI_OVER_8_PPRS
-from pennylane.exceptions import WireError
+from pennylane2.decomposition_rules.phase_gradient.state_preparation_data import PI_OVER_8_PPRS
+from pennylane2.exceptions import WireError
 
 
 def _expected_state(num_wires):

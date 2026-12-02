@@ -17,21 +17,21 @@ Tests for the OutMultiplier template.
 
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.core.operator import abstractify
-from pennylane.decomposition_rules.templates.subroutines.arithmetic.out_multiplier import (
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.core.operator import abstractify
+from pennylane2.decomposition_rules.templates.subroutines.arithmetic.out_multiplier import (
     _add_plus_one,
     _caddsub_multiplication,
     _out_multiplier_with_cache_resources,
     out_multiplier_with_caddsub,
     out_multiplier_with_qft,
 )
-from pennylane.ops import adjoint
-from pennylane.templates.subroutines.arithmetic.out_multiplier import OutMultiplier
-from pennylane.templates.subroutines.arithmetic.semi_adder import SemiAdder
-from pennylane.testing import assert_valid_decomp_rule
-from pennylane.typing import Wire
+from pennylane2.ops import adjoint
+from pennylane2.templates.subroutines.arithmetic.out_multiplier import OutMultiplier
+from pennylane2.templates.subroutines.arithmetic.semi_adder import SemiAdder
+from pennylane2.testing import assert_valid_decomp_rule
+from pennylane2.typing import Wire
 
 
 class TestBuildingBlocks:

@@ -17,10 +17,10 @@
 
 import pytest
 
-import pennylane as qp
-from pennylane.decomposition.resources import Resources, resource_rep
-from pennylane.decomposition_rules.op_math.symbolicop import self_adjoint_legacy
-from pennylane.testing import decomp_rule_to_tape
+import pennylane2 as qp
+from pennylane2.decomposition.resources import Resources, resource_rep
+from pennylane2.decomposition_rules.op_math.symbolicop import self_adjoint_legacy
+from pennylane2.testing import decomp_rule_to_tape
 
 
 class CustomOp(qp.operation.Operator):

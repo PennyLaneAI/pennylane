@@ -19,31 +19,31 @@ from textwrap import dedent
 
 import pytest
 
-import pennylane as qp
-from pennylane.core import Operator, Operator1, queuing
-from pennylane.decomposition.resources import (
+import pennylane2 as qp
+from pennylane2.core import Operator, Operator1, queuing
+from pennylane2.decomposition.resources import (
     Resources,
     adjoint_resource_rep,
     controlled_resource_rep,
 )
-from pennylane.decomposition_rules.op_math.controlled import (
+from pennylane2.decomposition_rules.op_math.controlled import (
     controlled_flip_adjoint as controlled_flip_adjoint_legacy,
 )
-from pennylane.decomposition_rules.op_math.controlled import (
+from pennylane2.decomposition_rules.op_math.controlled import (
     controlled_to_unitary as controlled_to_unitary_legacy,
 )
-from pennylane.decomposition_rules.op_math.controlled import (
+from pennylane2.decomposition_rules.op_math.controlled import (
     ctrl_single_work_wire,
 )
-from pennylane.decomposition_rules.op_math.controlled import (
+from pennylane2.decomposition_rules.op_math.controlled import (
     flip_zero_control as flip_zero_control_legacy,
 )
-from pennylane.decomposition_rules.op_math.controlled import (
+from pennylane2.decomposition_rules.op_math.controlled import (
     make_controlled_decomp as make_controlled_decomp_legacy,
 )
-from pennylane.ops.op_math.controlled2 import ControlledOp2
-from pennylane.testing import decomp_rule_to_tape
-from pennylane.typing import Bool, Complex, Float, Wire
+from pennylane2.ops.op_math.controlled2 import ControlledOp2
+from pennylane2.testing import decomp_rule_to_tape
+from pennylane2.typing import Bool, Complex, Float, Wire
 from tests.decomposition.conftest import to_resources
 
 

@@ -19,17 +19,17 @@ from collections import Counter
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core.operator import abstractify
-from pennylane.decomposition.decomposition_rule import _fix_decomp
-from pennylane.decomposition_rules.phase_gradient.state_preparation import (
+import pennylane2 as qp
+from pennylane2.core.operator import abstractify
+from pennylane2.decomposition.decomposition_rule import _fix_decomp
+from pennylane2.decomposition_rules.phase_gradient.state_preparation import (
     _jones_num_rounds,
     _jones_register_sizes,
     _jones_seed,
     _jones_success_probabilities,
     make_phase_gradient_distillation_decomp,
 )
-from pennylane.exceptions import WireError
+from pennylane2.exceptions import WireError
 
 
 def _required_workspace(register_sizes):

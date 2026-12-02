@@ -17,22 +17,22 @@ import warnings
 
 import pytest
 
-import pennylane as qp
-from pennylane.core import queuing
-from pennylane.core.operator import abstractify
-from pennylane.decomposition.decomposition_rule import register_resources
-from pennylane.decomposition.resources import Resources
-from pennylane.decomposition_rules.op_math.controlled2 import (
+import pennylane2 as qp
+from pennylane2.core import queuing
+from pennylane2.core.operator import abstractify
+from pennylane2.decomposition.decomposition_rule import register_resources
+from pennylane2.decomposition.resources import Resources
+from pennylane2.decomposition_rules.op_math.controlled2 import (
     controlled_flip_adjoint,
     controlled_to_unitary,
     flip_zero_control,
     make_controlled_decomp,
     single_work_wire,
 )
-from pennylane.ops.op_math.adjoint2 import Adjoint2
-from pennylane.ops.op_math.controlled2 import ControlledOp2
-from pennylane.testing import decomp_rule_to_tape
-from pennylane.typing import Bool, Complex, Float, Wire
+from pennylane2.ops.op_math.adjoint2 import Adjoint2
+from pennylane2.ops.op_math.controlled2 import ControlledOp2
+from pennylane2.testing import decomp_rule_to_tape
+from pennylane2.typing import Bool, Complex, Float, Wire
 from tests.core.operator.operator2_utils import (
     CompilableOp,
     DynOp,
@@ -181,8 +181,8 @@ class TestControlledDecomposition:
         control wires with a traced loop variable, which requires the wires to be promoted to a
         jax array so structured capture does not raise ``TracerIntegerConversionError``."""
 
-        from pennylane.exceptions import CaptureWarning
-        from pennylane.tape.plxpr_conversion import CollectOpsandMeas
+        from pennylane2.exceptions import CaptureWarning
+        from pennylane2.tape.plxpr_conversion import CollectOpsandMeas
 
         @qp.register_resources({qp.CNOT: 3, qp.H: 2}, name="custom_controlled_rule")
         def _custom_controlled_rule(base, control_wires, **_):

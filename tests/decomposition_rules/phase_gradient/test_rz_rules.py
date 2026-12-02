@@ -21,17 +21,17 @@ import numpy as np
 import phase_gradient_helpers
 import pytest
 
-import pennylane as qp
-from pennylane.decomposition_rules.phase_gradient import (
+import pennylane2 as qp
+from pennylane2.decomposition_rules.phase_gradient import (
     make_crz_to_phase_gradient_decomp,
     make_rz_to_phase_gradient_decomp,
     make_selectpaulirot_to_phase_gradient_decomp,
     phase_gradient_precision_stats,
     validate_phase_gradient_wires,
 )
-from pennylane.decomposition_rules.phase_gradient.rz import _rz_phase_gradient
-from pennylane.testing import assert_valid_decomp_rule
-from pennylane.wires import WireError
+from pennylane2.decomposition_rules.phase_gradient.rz import _rz_phase_gradient
+from pennylane2.testing import assert_valid_decomp_rule
+from pennylane2.wires import WireError
 
 
 def _num_set_bits(phi, p):

@@ -19,11 +19,11 @@ import numpy as np
 import pytest
 from phase_gradient_helpers import bits_to_angles
 
-import pennylane as qp
-from pennylane.decomposition_rules.phase_gradient import make_rzlayer_to_phase_gradient_decomp
-from pennylane.testing import assert_valid_decomp_rule
-from pennylane.transforms import _tape_decompose
-from pennylane.typing import Float, Wire
+import pennylane2 as qp
+from pennylane2.decomposition_rules.phase_gradient import make_rzlayer_to_phase_gradient_decomp
+from pennylane2.testing import assert_valid_decomp_rule
+from pennylane2.transforms import _tape_decompose
+from pennylane2.typing import Float, Wire
 
 # Bits of the rotation angle, in units of 2π
 NUM_BITS = 2

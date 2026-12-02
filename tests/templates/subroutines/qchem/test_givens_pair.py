@@ -16,15 +16,15 @@
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core.operator import abstractify
-from pennylane.decomposition_rules.templates.subroutines.qchem.givens_pair import (
+import pennylane2 as qp
+from pennylane2.core.operator import abstractify
+from pennylane2.decomposition_rules.templates.subroutines.qchem.givens_pair import (
     _GivensPairFrame,
     givens_pair_rzlayer,
     givens_pair_two_single_excitations,
 )
-from pennylane.typing import Float, Wire
-from pennylane.wires import Wires
+from pennylane2.typing import Float, Wire
+from pennylane2.wires import Wires
 
 # (phi, wires, work_wires)
 SMALL_CASES = [

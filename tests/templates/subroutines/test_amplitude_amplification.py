@@ -18,11 +18,11 @@ Tests for the AmplitudeAmplification template.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.decomposition_rules.templates.subroutines.amplitude_amplification import (
+import pennylane2 as qp
+from pennylane2.decomposition_rules.templates.subroutines.amplitude_amplification import (
     _get_fixed_point_angles,
 )
-from pennylane.testing import assert_decomposable
+from pennylane2.testing import assert_decomposable
 
 
 @qp.prod
