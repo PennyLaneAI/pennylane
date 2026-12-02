@@ -131,11 +131,13 @@ class TestHadamardValidation:
         with pytest.raises(NotImplementedError, match=_match):
             qp.gradients.hadamard_grad(tape, mode=mode, aux_wire=1)
 
+    @pytest.mark.torch
     @pytest.mark.parametrize("mode", ["standard", "reversed", "direct", "reversed-direct"])
     def test_error_trainable_obs_probs(self, mode):
         """Test that there's an error if the observable is trainable with a probs."""
+        import torch
 
-        H = np.array(2.0) * (qp.X(0) + qp.Y(0))
+        H = torch.tensor(2.0, requires_grad=True) * (qp.X(0) + qp.Y(0))
         tape = qp.tape.QuantumScript([], [qp.probs(op=H)])
         with pytest.raises(ValueError, match="Can only differentiate Hamiltonian coefficients"):
             qp.gradients.hadamard_grad(tape, mode=mode, aux_wire=1)
@@ -600,10 +602,13 @@ class TestHadamardGrad:  # pylint: disable=too-many-public-methods
         assert np.allclose(res_hadamard, res_param_shift, atol=tol, rtol=0)
 
     @pytest.mark.parametrize("theta", np.linspace(-2 * np.pi, 2 * np.pi, 7))
+    @pytest.mark.torch
     def test_rot_gradient(self, theta, tol):
         """Tests that the automatic gradient of an arbitrary Euler-angle-parametrized gate is correct."""
+        import torch
+
         dev = qp.device("default.qubit", wires=2)
-        params = np.array([theta, theta**3, np.sqrt(2) * theta])
+        params = torch.tensor([theta, theta**3, np.sqrt(2) * theta], requires_grad=True)
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.StatePrep(np.array([1.0, -1.0]) / np.sqrt(2), wires=0)
@@ -622,7 +627,9 @@ class TestHadamardGrad:  # pylint: disable=too-many-public-methods
 
         res_param_shift, _ = grad_fn(tape, dev, qp.gradients.param_shift, aux_wire=1)
 
-        assert np.allclose(res_hadamard, res_param_shift, atol=tol, rtol=0)
+        assert np.allclose(
+            qp.math.unwrap(res_hadamard), qp.math.unwrap(res_param_shift), atol=tol, rtol=0
+        )
 
     @pytest.mark.parametrize("theta", np.linspace(-2 * np.pi, 2 * np.pi, 7))
     @pytest.mark.parametrize("G", [qp.CRX, qp.CRY, qp.CRZ])
@@ -708,26 +715,31 @@ class TestHadamardGrad:  # pylint: disable=too-many-public-methods
 
         assert np.allclose(res_hadamard, res_param_shift, atol=tol, rtol=0)
 
+    @pytest.mark.torch
     @pytest.mark.parametrize("theta", np.linspace(-2 * np.pi, np.pi, 7))
     def test_CRot_gradient_with_expansion(self, theta, tol):
         """Tests that the automatic gradient of an arbitrary controlled Euler-angle-parametrized
         gate is correct."""
+        import torch
+
         dev = qp.device("default.qubit", wires=3)
         a, b, c = np.array([theta, theta**3, np.sqrt(2) * theta])
+        params = torch.tensor([a, b, c], requires_grad=True)
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.StatePrep(np.array([1.0, -1.0]) / np.sqrt(2), wires=0)
-            qp.CRot(a, b, c, wires=[0, 1])
+            qp.CRot(*params, wires=[0, 1])
             qp.expval(qp.PauliX(0))
 
         tape = qp.tape.QuantumScript.from_queue(q)
         tape.trainable_params = {1, 2, 3}
 
-        res_hadamard = dev.execute(tape)
+        res_hadamard = qp.math.unwrap(dev.execute(tape))
         expected = -np.cos(b / 2) * np.cos(0.5 * (a + c))
         assert np.allclose(res_hadamard, expected, atol=tol, rtol=0)
 
         grad, _ = grad_fn(tape, dev, aux_wire=2)
+        grad = qp.math.unwrap(grad)
 
         expected = np.array(
             [

@@ -87,9 +87,12 @@ class TestMetricTensor:
         assert isinstance(ops[1], qp.S)
         assert isinstance(ops[2], qp.Hadamard)
 
+    @pytest.mark.torch
     def test_rot_decomposition(self):
         """Test that the rotation gate is correctly decomposed"""
-        params = np.array([1.0, 2.0, 3.0])
+        import torch
+
+        params = torch.tensor([1.0, 2.0, 3.0], requires_grad=True)
 
         with qp.queuing.AnnotatedQueue() as q_circuit:
             qp.Rot(params[0], params[1], params[2], wires=0)

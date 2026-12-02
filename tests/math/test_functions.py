@@ -1386,7 +1386,7 @@ class TestSum:
         """Test that sum, called without the axis arguments, returns a scalar"""
         t = np.array([[0.1, 0.2, 0.3], [0.4, 0.5, 0.6]])
         res = fn.sum(t)
-        assert isinstance(res, np.ndarray)
+        assert isinstance(res, np.float64)
         assert fn.allclose(res, 2.1)
 
     def test_torch(self):

@@ -2102,20 +2102,25 @@ class TestHamiltonianExpvalGradients:
             assert np.allclose(res[0], expected[0], atol=tol, rtol=0)
             assert np.allclose(res[1], expected[1], atol=tol, rtol=0)
 
+    @pytest.mark.torch
     def test_trainable_coeffs(self, broadcast, tol):
         """Test trainable Hamiltonian coefficients"""
+        import torch
+
         shot_vec = many_shots_shot_vector
         dev = shots_to_analytic(qp.device("default.qubit", wires=2))
 
         obs = [qp.PauliZ(0), qp.PauliZ(0) @ qp.PauliX(1), qp.PauliY(0)]
         coeffs = np.array([0.1, 0.2, 0.3])
-        H = qp.Hamiltonian(coeffs, obs)
+        H = qp.Hamiltonian(torch.tensor(coeffs, requires_grad=True), obs)
 
         weights = np.array([0.4, 0.5])
 
+        trainable_weights = torch.tensor(weights, requires_grad=True)
+
         with qp.queuing.AnnotatedQueue() as q:
-            qp.RX(weights[0], wires=0)
-            qp.RY(weights[1], wires=1)
+            qp.RX(trainable_weights[0], wires=0)
+            qp.RY(trainable_weights[1], wires=1)
             qp.CNOT(wires=[0, 1])
             qp.expval(H)
 
@@ -2124,7 +2129,7 @@ class TestHamiltonianExpvalGradients:
         x, y = weights
         tape.trainable_params = {0, 1, 2, 4}
 
-        res = dev.execute([tape])
+        res = qp.math.unwrap(dev.execute([tape]))
         expected = -c * np.sin(x) * np.sin(y) + np.cos(x) * (a + b * np.sin(y))
         assert np.allclose(res, expected, atol=tol, rtol=0)
 
@@ -2134,7 +2139,7 @@ class TestHamiltonianExpvalGradients:
         assert len(tapes) == (2 if broadcast else 2 * 2)
         assert [t.batch_size for t in tapes] == ([2, 2] if broadcast else [None] * 4)
 
-        res = fn(dev.execute(tapes))
+        res = qp.math.unwrap(fn(dev.execute(tapes)))
         assert isinstance(res, tuple)
         assert qp.math.shape(res) == (3, 2)
 

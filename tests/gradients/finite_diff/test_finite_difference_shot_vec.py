@@ -376,6 +376,9 @@ class TestFiniteDiff:
             multiplication with scalars and addition.
             """
 
+            # Dispatch like a built-in Python object in ``qp.math``.
+            __module__ = "builtins"
+
             def __init__(self, val):
                 self.val = val
 

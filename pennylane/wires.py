@@ -55,7 +55,7 @@ def _process(wires):
     if math.get_interface(wires) == "jax" and not math.is_tracer(wires):
         wires = tuple(wires.tolist() if wires.ndim > 0 else (wires.item(),))
 
-    if math.get_interface(wires) == "numpy" and hasattr(wires, "tolist") and wires.ndim == 0:
+    if math.get_interface(wires) == "numpy" and getattr(wires, "ndim", None) == 0:
         wires = wires.tolist()
 
     try:

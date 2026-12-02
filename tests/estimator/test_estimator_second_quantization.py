@@ -338,7 +338,7 @@ def test_qubit_cost_error(n, norm, error, rank_r, rank_m, rank_max, br, alpha, b
             one_h2,
             # two-electron integral is arranged in chemist notation
             two_h2,
-            np.tensor(
+            np.array(
                 [[-0.10489852, 0.10672343], [-0.42568824, 0.42568824], [-0.82864211, -0.81447282]]
             ),
             1.6570518796336895,  # lambda value obtained from openfermion

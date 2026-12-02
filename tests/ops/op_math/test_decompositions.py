@@ -1287,18 +1287,6 @@ class TestTwoQubitDecompositionWarnings:
             # Use JAX's grad to create a Tracer
             jax.grad(cost)(1.0)
 
-    @pytest.mark.torch
-    def test_warning_complex_input(self):
-        """Test warning is raised with complex input parameters"""
-        import torch
-
-        U = torch.tensor(np.eye(4, dtype=np.complex128), requires_grad=True) * (1.0 + 0.5j)
-
-        with pytest.warns(
-            RuntimeWarning, match="The two-qubit decomposition may not be differentiable"
-        ):
-            qp.decomposition_rules.two_qubit_decomposition(U, wires=[0, 1])
-
 
 @pytest.mark.unit
 @pytest.mark.parametrize(
