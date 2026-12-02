@@ -32,11 +32,11 @@ from pennylane2.decomposition.decomposition_rule import (
     register_resources,
 )
 from pennylane2.decomposition.utils import to_name
+from pennylane2.decomposition_rules.common import _normalize_control_values
 from pennylane2.ops.op_math.adjoint2 import Adjoint2
 from pennylane2.ops.op_math.controlled2 import (
     ControlledOp2,
     _ctrl_abstract,
-    _normalize_control_values,
 )
 from pennylane2.typing import Bool, Complex, Wire
 from pennylane2.wires import concatenate_wires

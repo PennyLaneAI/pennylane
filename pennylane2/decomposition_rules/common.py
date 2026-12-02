@@ -17,9 +17,36 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+
 import numpy as np
 
+from pennylane2 import capture, compiler, control_flow, math, ops
 from pennylane2.decomposition.decomposition_rule import register_resources
+from pennylane2.ops import X
+
+
+@contextmanager
+def _normalize_control_values(control_wires, control_values, *, branch_prob: float = 0.5):
+    """Flip zero-valued controls for the duration of the block and restore them on exit.
+
+    ``branch_prob`` estimates the probability that a control value is zero.
+    """
+    if capture.enabled() or compiler.active():
+        control_wires = math.asarray(control_wires, like="jax")
+        control_values = math.asarray(control_values, like="jax")
+
+    flip_x = capture.hint(X, {"branch-prob": branch_prob})
+
+    def flip(i):
+        ops.cond(math.logical_not(control_values[i]), flip_x)(control_wires[i])
+
+    flip_controls = control_flow.for_loop(len(control_values))(flip)
+    flip_controls()
+    try:
+        yield
+    finally:
+        flip_controls()
 
 
 def is_integer(x):

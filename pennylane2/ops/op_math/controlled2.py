@@ -15,7 +15,6 @@
 """Defines the base class for controlled operators."""
 
 from collections.abc import Sequence
-from contextlib import contextmanager
 from inspect import signature
 from typing import Literal, override
 
@@ -40,29 +39,6 @@ from pennylane2.typing import AbstractArray, AbstractWires, Bool, Wire
 from pennylane2.wires import Wires, WiresLike, validate_no_wire_overlaps
 
 from .symbolicop2 import SymbolicOp2
-
-
-@contextmanager
-def _normalize_control_values(control_wires, control_values, *, branch_prob: float = 0.5):
-    """Flip zero-valued controls for the duration of the block and restore them on exit.
-
-    ``branch_prob`` estimates the probability that a control value is zero.
-    """
-    if qp.capture.enabled() or qp.compiler.active():
-        control_wires = math.asarray(control_wires, like="jax")
-        control_values = math.asarray(control_values, like="jax")
-
-    flip_x = qp.hint(qp.X, {"branch-prob": branch_prob})
-
-    def flip(i):
-        qp.cond(math.logical_not(control_values[i]), flip_x)(control_wires[i])
-
-    flip_controls = qp.for_loop(len(control_values))(flip)
-    flip_controls()
-    try:
-        yield
-    finally:
-        flip_controls()
 
 
 def _setup_control_values(control_values, num_control_wires):

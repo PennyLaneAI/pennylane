@@ -19,8 +19,8 @@ from collections.abc import Sequence
 
 from pennylane2 import ops
 from pennylane2.decomposition import add_decomps, register_resources
+from pennylane2.decomposition_rules.common import _normalize_control_values
 from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
-from pennylane2.ops.op_math.controlled2 import _normalize_control_values
 from pennylane2.ops.subcircuit import subcircuit
 from pennylane2.templates.subroutines.arithmetic.temporary_and import TemporaryAND
 from pennylane2.typing import Wire

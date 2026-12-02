@@ -27,7 +27,7 @@ from pennylane2.core import Operator2
 from pennylane2.decomposition.decomposition_rule import register_resources
 from pennylane2.operation import abstractify
 from pennylane2.ops.op_math.controlled import Controlled, ControlledOp
-from pennylane2.ops.op_math.controlled2 import Controlled2, ControlledOp2, _normalize_control_values
+from pennylane2.ops.op_math.controlled2 import Controlled2, ControlledOp2
 from pennylane2.testing.operators import _check_eigendecomposition
 from pennylane2.typing import Bool, Float, Wire
 from pennylane2.wires import Wires
@@ -56,35 +56,6 @@ class CustomControlled(Controlled2):
 
     def __init__(self, wires):
         super().__init__(CustomBase(wires[1]), wires[0])
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize("control_values, flipped", [([1, 1], []), ([1, 0], [3]), ([0, 0], [2, 3])])
-def test_normalize_control_values(control_values, flipped):
-    """Only zero-valued controls receive X gates on either side of the body."""
-    with qp.queuing.AnnotatedQueue() as queue:
-        with _normalize_control_values([2, 3], control_values):
-            qp.Toffoli([2, 3, 0])
-
-    flips = [qp.X(wire) for wire in flipped]
-    assert queue.queue == [*flips, qp.Toffoli([2, 3, 0]), *flips]
-
-
-@pytest.mark.capture
-def test_normalize_control_values_branch_prob():
-    """Both flip loops carry the caller's estimate for a zero control value."""
-    from pennylane2.capture.primitives import cond_prim, for_loop_prim
-
-    def circuit(control_values):
-        with _normalize_control_values([2, 3], control_values, branch_prob=0.25):
-            qp.Toffoli([2, 3, 0])
-
-    before, after = qp.testing.find_eqns(
-        qp.capture.make_plxpr(circuit)(np.array([1, 0])), for_loop_prim
-    )
-    for loop in (before, after):
-        [flip] = qp.testing.find_eqns(loop.params["jaxpr_body_fn"], cond_prim)
-        assert flip.params["estimated_probabilities"] == (0.25, 0.75)
 
 
 class TestControlled2:

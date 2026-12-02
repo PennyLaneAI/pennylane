@@ -24,6 +24,7 @@ from pennylane2.decomposition.decomposition_rule import (
     get_fixed_decomp,
 )
 from pennylane2.decomposition.resources import resolve_work_wire_type
+from pennylane2.decomposition_rules.common import _normalize_control_values
 from pennylane2.decomposition_rules.op_math.pow2 import pow_involutory
 from pennylane2.decomposition_rules.op_math.symbolicop2 import self_adjoint
 from pennylane2.ops import (
@@ -37,7 +38,6 @@ from pennylane2.ops import (
     X,
 )
 from pennylane2.ops.op_math.controlled import _resolve_ctrl_values
-from pennylane2.ops.op_math.controlled2 import _normalize_control_values
 from pennylane2.templates import Elbow
 from pennylane2.typing import Bool, Complex, Float, Wire
 from pennylane2.wires import concatenate_wires
