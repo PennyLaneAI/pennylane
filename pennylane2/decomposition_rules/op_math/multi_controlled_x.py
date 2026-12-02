@@ -27,6 +27,7 @@ from pennylane2.decomposition.resources import resolve_work_wire_type
 from pennylane2.decomposition_rules.op_math.pow2 import pow_involutory
 from pennylane2.decomposition_rules.op_math.symbolicop2 import self_adjoint
 from pennylane2.ops.op_math.controlled import _resolve_ctrl_values
+from pennylane2.ops.op_math.controlled2 import _flip_if_zero
 from pennylane2.ops.op_math.controlled_ops import MultiControlledX
 from pennylane2.typing import Bool, Complex, Float, Wire
 from pennylane2.wires import concatenate_wires
@@ -95,12 +96,12 @@ def to_cnot_or_toffoli(wires, control_values, *_, **__):
     # Case 1: Decompose to single CNOT
     if len(wires) == 2:
         ops.CNOT(wires=wires)
-        ops.cond(math.logical_not(control_values[0]), ops.X)(wires[1])
+        _flip_if_zero(control_values[0], wires[1])
         return
 
     @control_flow.for_loop(0, len(wires) - 1)
     def _x_flips(i):
-        ops.cond(math.logical_not(control_values[i]), ops.X)(wires[i])
+        _flip_if_zero(control_values[i], wires[i])
 
     _x_flips()  # pylint: disable=no-value-for-parameter
     ops.Toffoli(wires=wires)
@@ -134,7 +135,7 @@ def two_controls_elbows(wires, control_values, work_wires, **_):
 
     @control_flow.for_loop(len(control_values))
     def _x_flips(i):
-        ops.cond(math.logical_not(control_values[i]), ops.X)(wires[i])
+        _flip_if_zero(control_values[i], wires[i])
 
     elbow_wires = [wires[0], wires[1], work_wires[0]]
 
@@ -195,7 +196,7 @@ def many_work_wires(wires, control_values, work_wires, work_wire_type="borrowed"
 
     @control_flow.for_loop(len(control_values))
     def _x_flips(i):
-        ops.cond(math.logical_not(control_values[i]), ops.X)(wires[i])
+        _flip_if_zero(control_values[i], wires[i])
 
     target_wire, control_wires = wires[-1], wires[:-1]
     num_work_wires = len(control_wires) - 2
@@ -302,7 +303,7 @@ def two_work_wires(wires, control_values, work_wires, work_wire_type="borrowed")
 
     @control_flow.for_loop(len(control_values))
     def _x_flips(i):
-        ops.cond(math.logical_not(control_values[i]), ops.X)(wires[i])
+        _flip_if_zero(control_values[i], wires[i])
 
     _x_flips()  # pylint: disable=no-value-for-parameter
 
@@ -441,7 +442,7 @@ def one_work_wire(wires, control_values, work_wires, work_wire_type="zeroed"):
 
     @control_flow.for_loop(len(control_values))
     def _x_flips(i):
-        ops.cond(math.logical_not(control_values[i]), ops.X)(wires[i])
+        _flip_if_zero(control_values[i], wires[i])
 
     _x_flips()  # pylint: disable=no-value-for-parameter
     _mcx_one_worker_no_flips(wires, work_wires, work_wire_type)
@@ -486,7 +487,7 @@ def no_work_wires(wires, control_values, *_, **__):
 
     @control_flow.for_loop(len(control_values))
     def _x_flips(i):
-        ops.cond(math.logical_not(control_values[i]), ops.X)(wires[i])
+        _flip_if_zero(control_values[i], wires[i])
 
     _x_flips()  # pylint: disable=no-value-for-parameter
     _ctrl_decomp_bisect_md(U, wires)

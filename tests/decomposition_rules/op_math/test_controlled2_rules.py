@@ -181,6 +181,7 @@ class TestControlledDecomposition:
         control wires with a traced loop variable, which requires the wires to be promoted to a
         jax array so structured capture does not raise ``TracerIntegerConversionError``."""
 
+        from pennylane2.capture.primitives import cond_prim, for_loop_prim
         from pennylane2.exceptions import CaptureWarning
         from pennylane2.tape.plxpr_conversion import CollectOpsandMeas
 
@@ -208,6 +209,11 @@ class TestControlledDecomposition:
         with warnings.catch_warnings():
             warnings.simplefilter("error", CaptureWarning)
             plxpr = qp.capture.make_plxpr(circuit)()
+
+        before, after = qp.testing.find_eqns(plxpr, for_loop_prim)
+        for loop in (before, after):
+            [flip] = qp.testing.find_eqns(loop.params["jaxpr_body_fn"], cond_prim)
+            assert flip.params["estimated_probabilities"] == (0.5, 0.5)
 
         collector = CollectOpsandMeas()
         collector.eval(plxpr.jaxpr, plxpr.consts)

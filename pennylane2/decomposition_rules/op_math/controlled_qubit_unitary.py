@@ -26,6 +26,7 @@ from pennylane2.core.operator import Operation, Operator, abstractify
 from pennylane2.decomposition import add_decomps, register_condition, register_resources
 from pennylane2.decomposition.decomposition_rule import _get_registered_decomps
 from pennylane2.ops.functions import single_qubit_zyz_angles
+from pennylane2.ops.op_math.controlled2 import _flip_if_zero
 from pennylane2.ops.op_math.controlled_ops import ControlledQubitUnitary
 from pennylane2.typing import Bool, Complex, Float, Wire
 from pennylane2.wires import Wires, concatenate_wires
@@ -243,7 +244,7 @@ def controlled_unitary_bisect(U, wires, control_values, *_, **__):
 
     @control_flow.for_loop(len(control_values))
     def _x_flips(i):
-        ops.cond(math.logical_not(control_values[i]), ops.X)(wires[i])
+        _flip_if_zero(control_values[i], wires[i])
 
     su2_U, phase = math.convert_to_su2(U)
     imag_U = math.imag(su2_U)
@@ -297,7 +298,7 @@ def controlled_unitary_single_control_zyz(U, wires, control_values, work_wires, 
 
     @control_flow.for_loop(len(control_values))
     def _x_flips(i):
-        ops.cond(math.logical_not(control_values[i]), ops.X)(wires[i])
+        _flip_if_zero(control_values[i], wires[i])
 
     phi, theta, omega, phase = math.decomposition.zyz_rotation_angles(U)
 
@@ -346,7 +347,7 @@ def controlled_unitary_multi_control_zyz(U, wires, control_values, work_wires, w
 
     @control_flow.for_loop(len(control_values))
     def _x_flips(i):
-        ops.cond(math.logical_not(control_values[i]), ops.X)(wires[i])
+        _flip_if_zero(control_values[i], wires[i])
 
     phi, theta, omega, phase = math.decomposition.zyz_rotation_angles(U)
 
@@ -407,7 +408,7 @@ def controlled_unitary_two_qubit(U, wires, control_values, work_wires, work_wire
 
     @control_flow.for_loop(len(control_values))
     def _x_flips(i):
-        ops.cond(math.logical_not(control_values[i]), ops.X)(wires[i])
+        _flip_if_zero(control_values[i], wires[i])
 
     _x_flips()  # pylint: disable=no-value-for-parameter
     ops.ctrl(

@@ -41,6 +41,11 @@ from pennylane2.wires import Wires, WiresLike, validate_no_wire_overlaps
 from .symbolicop2 import SymbolicOp2
 
 
+def _flip_if_zero(control_value, wire):
+    """Apply X for a zero control value, assuming either value is equally likely."""
+    qp.cond(math.logical_not(control_value), qp.hint(qp.X, {"branch-prob": 0.5}))(wire)
+
+
 def _setup_control_values(control_values, num_control_wires):
 
     if control_values is None:

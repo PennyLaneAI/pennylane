@@ -17,9 +17,10 @@
 
 from collections.abc import Sequence
 
-from pennylane2 import math, ops
+from pennylane2 import ops
 from pennylane2.decomposition import add_decomps, register_resources
 from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
+from pennylane2.ops.op_math.controlled2 import _flip_if_zero
 from pennylane2.ops.subcircuit import subcircuit
 from pennylane2.templates.subroutines.arithmetic.temporary_and import TemporaryAND
 from pennylane2.typing import Wire
@@ -55,25 +56,25 @@ def _TemporaryANDBasis(wires: WiresLike):
 )
 def temporary_and_to_clifford_t(wires: WiresLike, control_values: Sequence[bool]):
     """Decompose ``TemporaryAND`` using the ``to_clifford_t`` strategy."""
-    ops.cond(math.logical_not(control_values[0]), ops.X)(wires[0])
-    ops.cond(math.logical_not(control_values[1]), ops.X)(wires[1])
+    _flip_if_zero(control_values[0], wires[0])
+    _flip_if_zero(control_values[1], wires[1])
 
     ops.change_op_basis(
         _TemporaryANDBasis([wires[1], wires[2]]), ops.CNOT(wires=[wires[0], wires[2]])
     )
     ops.adjoint(ops.S(wires=wires[2]))
 
-    ops.cond(math.logical_not(control_values[0]), ops.X)(wires[0])
-    ops.cond(math.logical_not(control_values[1]), ops.X)(wires[1])
+    _flip_if_zero(control_values[0], wires[0])
+    _flip_if_zero(control_values[1], wires[1])
 
 
 def _toffoli_with_cvals(wires, cvals):
     """Conjugate a Toffoli by Pauli X depending on control values."""
-    ops.cond(math.logical_not(cvals[0]), ops.X)(wires[0])
-    ops.cond(math.logical_not(cvals[1]), ops.X)(wires[1])
+    _flip_if_zero(cvals[0], wires[0])
+    _flip_if_zero(cvals[1], wires[1])
     ops.Toffoli(wires)
-    ops.cond(math.logical_not(cvals[0]), ops.X)(wires[0])
-    ops.cond(math.logical_not(cvals[1]), ops.X)(wires[1])
+    _flip_if_zero(cvals[0], wires[0])
+    _flip_if_zero(cvals[1], wires[1])
 
 
 @register_resources({ops.Toffoli: 1, ops.X: _number_xs}, exact=False, name="to_toffoli")
@@ -94,14 +95,14 @@ def temporary_and_to_toffoli(wires: WiresLike, control_values: Sequence[bool]):
 )
 def temporary_and_to_ppr(wires: WiresLike, control_values: Sequence[bool]):
     """Decompose ``TemporaryAND`` using the ``to_ppr`` strategy."""
-    ops.cond(math.logical_not(control_values[0]), ops.X)(wires[0])
-    ops.cond(math.logical_not(control_values[1]), ops.X)(wires[1])
+    _flip_if_zero(control_values[0], wires[0])
+    _flip_if_zero(control_values[1], wires[1])
     ops.PPR_8(1, "ZZY", wires)
     ops.PPR_8(-1, "ZY", wires[1:])
     ops.PPR_8(-1, "ZY", wires[::2])
     ops.PPR_8(1, "Y", wires[2:])
-    ops.cond(math.logical_not(control_values[0]), ops.X)(wires[0])
-    ops.cond(math.logical_not(control_values[1]), ops.X)(wires[1])
+    _flip_if_zero(control_values[0], wires[0])
+    _flip_if_zero(control_values[1], wires[1])
 
 
 add_decomps(
@@ -118,13 +119,13 @@ def adjoint_temporary_and_measurement(base):
     r"""The implementation of adjoint TemporaryAND by mid-circuit measurements
     as found in https://arxiv.org/abs/1805.03662."""
     cvals = base.control_values
-    ops.cond(math.logical_not(cvals[0]), ops.X)(base.wires[0])
-    ops.cond(math.logical_not(cvals[1]), ops.X)(base.wires[1])
+    _flip_if_zero(cvals[0], base.wires[0])
+    _flip_if_zero(cvals[1], base.wires[1])
     ops.Hadamard(wires=base.wires[2])
     m_0 = ops.measure(base.wires[2], reset=True)
     ops.cond(m_0, ops.CZ)(wires=base.wires[:2])
-    ops.cond(math.logical_not(cvals[0]), ops.X)(base.wires[0])
-    ops.cond(math.logical_not(cvals[1]), ops.X)(base.wires[1])
+    _flip_if_zero(cvals[0], base.wires[0])
+    _flip_if_zero(cvals[1], base.wires[1])
 
 
 @register_resources(
@@ -142,8 +143,8 @@ def adjoint_temporary_and_to_ppm(base):
     corrections, similar to adjoint_temporary_and_measurement above from https://arxiv.org/abs/1805.03662.
     """
     cvals = base.control_values
-    ops.cond(math.logical_not(cvals[0]), ops.X)(base.wires[0])
-    ops.cond(math.logical_not(cvals[1]), ops.X)(base.wires[1])
+    _flip_if_zero(cvals[0], base.wires[0])
+    _flip_if_zero(cvals[1], base.wires[1])
 
     m_0 = ops.pauli_measure("X", base.wires[2])
     ops.cond(m_0, ops.CZ)(wires=base.wires[:2])
@@ -152,8 +153,8 @@ def adjoint_temporary_and_to_ppm(base):
     m_1 = ops.pauli_measure("Z", base.wires[2])
     ops.cond(m_1, ops.X)(base.wires[2])
 
-    ops.cond(math.logical_not(cvals[0]), ops.X)(base.wires[0])
-    ops.cond(math.logical_not(cvals[1]), ops.X)(base.wires[1])
+    _flip_if_zero(cvals[0], base.wires[0])
+    _flip_if_zero(cvals[1], base.wires[1])
 
 
 @register_resources({ops.Toffoli: 1, ops.X: _number_xs}, exact=False, name="to_toffoli")

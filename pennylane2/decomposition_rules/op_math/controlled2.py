@@ -33,7 +33,7 @@ from pennylane2.decomposition.decomposition_rule import (
 )
 from pennylane2.decomposition.utils import to_name
 from pennylane2.ops.op_math.adjoint2 import Adjoint2
-from pennylane2.ops.op_math.controlled2 import ControlledOp2, _ctrl_abstract
+from pennylane2.ops.op_math.controlled2 import ControlledOp2, _ctrl_abstract, _flip_if_zero
 from pennylane2.typing import Bool, Complex, Wire
 from pennylane2.wires import concatenate_wires
 
@@ -127,7 +127,7 @@ def make_controlled_decomp(base_rule: DecompositionRule):
 
         @control_flow.for_loop(0, len(control_values))
         def _x_flips(i):
-            ops.cond(math.logical_not(_cvals[i]), ops.X)(_cwires[i])
+            _flip_if_zero(_cvals[i], _cwires[i])
 
         _x_flips()  # pylint: disable=no-value-for-parameter
         non_traced_args, traced_args = get_traced_and_non_traced_args(base)
@@ -251,7 +251,7 @@ def flip_zero_control(rule: DecompositionRule, name: str = "") -> DecompositionR
 
         @control_flow.for_loop(0, len(_cwires))
         def _x_flips(i):
-            ops.cond(math.logical_not(_cvals[i]), ops.X)(_cwires[i])
+            _flip_if_zero(_cvals[i], _cwires[i])
 
         _x_flips()  # pylint: disable=no-value-for-parameter
         rule(

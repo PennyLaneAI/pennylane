@@ -22,6 +22,7 @@ from pennylane2.decomposition_rules.common import null_decomp
 from pennylane2.decomposition_rules.op_math.adjoint2 import adjoint_negate_angle
 from pennylane2.decomposition_rules.op_math.pow2 import pow_scale_angle
 from pennylane2.ops.identity import GlobalPhase, Identity
+from pennylane2.ops.op_math.controlled2 import _flip_if_zero
 from pennylane2.typing import Wire
 
 add_decomps(Identity, null_decomp)
@@ -85,7 +86,7 @@ def controlled_g_phase_standard(base, control_wires, control_values, work_wires,
 
     @control_flow.for_loop(0, len(control_values))
     def _x_flips(i):
-        ops.cond(math.logical_not(control_values[i]), ops.X)(control_wires[i])
+        _flip_if_zero(control_values[i], control_wires[i])
 
     _x_flips()
     ops.ctrl(

@@ -1021,6 +1021,10 @@ New features since last release
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* Captured decompositions of controlled operations now assign a 50% probability to applying
+  :class:`~.PauliX` to account for zero control values, matching the average-case resource estimate.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * Generic decomposition rules for controlled operators are now registered under ``"ControlledOp"``.
   Rules added to ``"ControlledOp"`` via :func:`~.decomposition.add_decomps` apply to every controlled operator.
   `(#10627) <https://github.com/PennyLaneAI/pennylane/pull/10627>`__
