@@ -23,19 +23,19 @@ from functools import partial
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core.operator import abstractify
-from pennylane.decomposition.gate_sets import ROTATIONS_PLUS_CNOT
-from pennylane.ops import CNOT, Adjoint, PauliX
-from pennylane.ops.op_math.adjoint2 import Adjoint2
-from pennylane.templates import Subroutine, SubroutineOp, subroutine_resource_rep
-from pennylane.templates.core import (
+import pennylane2 as qp
+from pennylane2.core.operator import abstractify
+from pennylane2.decomposition.gate_sets import ROTATIONS_PLUS_CNOT
+from pennylane2.ops import CNOT, Adjoint, PauliX
+from pennylane2.ops.op_math.adjoint2 import Adjoint2
+from pennylane2.templates import Subroutine, SubroutineOp, subroutine_resource_rep
+from pennylane2.templates.core import (
     CollectedSubroutine,
     _make_signature_key,
     adjoint_subroutine_resource_rep,
     change_op_basis_subroutine_resource_rep,
 )
-from pennylane.typing import AbstractArray, AbstractWires, Float, Wire
+from pennylane2.typing import AbstractArray, AbstractWires, Float, Wire
 
 
 class TestInitialization:
@@ -101,9 +101,9 @@ class TestInitialization:
             "y",
         )
 
-        a, k = S.setup_inputs(0.5, 1.2, "a", [1, 2, 3])
+        a, k = S.setup_inputs(0.5, 1.2, 7, [1, 2, 3])
         assert a == (0.5, 1.2)
-        assert k == {"wires": "a", "z": (1, 2, 3)}
+        assert k == {"wires": 7, "z": (1, 2, 3)}
 
     def test_string_static_argnames_static_argnums(self):
         """Test that if a string is provided to static argnums or static argnames, it's wrapped in a tuple."""

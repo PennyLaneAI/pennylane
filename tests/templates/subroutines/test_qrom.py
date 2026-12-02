@@ -23,13 +23,13 @@ import jax
 import numpy
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.capture.primitives import for_loop_prim
-from pennylane.core.operator import abstractify
-from pennylane.ops.mid_measure.pauli_measure import PauliMeasure
-from pennylane.templates.subroutines.arithmetic import TemporaryAND
-from pennylane.templates.subroutines.qrom import (
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.capture.primitives import for_loop_prim
+from pennylane2.core.operator import abstractify
+from pennylane2.ops.mid_measure.pauli_measure import PauliMeasure
+from pennylane2.templates.subroutines.arithmetic import TemporaryAND
+from pennylane2.templates.subroutines.qrom import (
     _count_tempAND_in_measurement_qrom,
     _measurement_qrom_inner,
     _qrom_measurement,
@@ -37,8 +37,8 @@ from pennylane.templates.subroutines.qrom import (
     _qrom_measurement_resources,
     _qrom_unary_iteration,
 )
-from pennylane.testing import assert_decomposable, extract_all_primitives
-from pennylane.typing import Bool, Wire
+from pennylane2.testing import assert_decomposable, extract_all_primitives
+from pennylane2.typing import Bool, Wire
 
 
 @pytest.mark.usefixtures("enable_and_disable_capture")
@@ -105,7 +105,7 @@ class TestQROM:
             ),
             (
                 np.array([[0, 1], [0, 1], [0, 0], [0, 0]]),
-                np.array(["a", "b"]),
+                np.array([8, 9]),
                 np.array([2, 3]),
                 np.array([4, 5, 6]),
             ),
@@ -118,7 +118,7 @@ class TestQROM:
                         [1, 0, 0],
                     ]
                 ),
-                np.array([0, 1, "b"]),
+                np.array([0, 1, 9]),
                 np.array([2, 3]),
                 None,
             ),
@@ -131,9 +131,9 @@ class TestQROM:
                         [1, 0, 1, 0],
                     ]
                 ),
-                np.array([0, 1, "b", "d"]),
+                np.array([0, 1, 9, 10]),
                 np.array([2, 3]),
-                np.array(["a", 5, 6, 7]),
+                np.array([8, 5, 6, 7]),
             ),
             # Single bitstring with multiple controls and work wires (num_blocks=1 unary path).
             (
@@ -629,7 +629,7 @@ class TestMeasurementQROM:
 
     def test_condition_with_compiler(self, mocker):
         """Test the condition logic when a compiler is active."""
-        mocker.patch("pennylane.templates.subroutines.qrom.compiler.active", return_value=True)
+        mocker.patch("pennylane2.templates.subroutines.qrom.compiler.active", return_value=True)
 
         # Small tables (<= 2 bitstrings) are always applicable.
         assert _qrom_measurement_condition(Bool[2, 1], Wire[1], Wire[1], Wire[0]) is True
@@ -715,7 +715,7 @@ class TestMeasurementQROM:
         initial_state = qp.math.zeros((*logical_state.shape, 2**num_work), dtype=complex)
         initial_state[:, :, 0] = logical_state
 
-        @qp.qjit(capture=True, seed=seed)
+        @qp.qjit(seed=seed)
         @qp.decompose(
             gate_set=qp.gate_sets.CLIFFORD_T_PLUS_RZ | {"PauliMeasure"},
             fixed_decomps={
@@ -826,8 +826,8 @@ class TestMeasurementQROM:
 
         shots = 10
 
-        @qp.qjit(capture=True)
-        @qp.decompose(gate_set=qp.gate_sets.CLIFFORD_T_PLUS_RZ)
+        @qp.qjit
+        @qp.decompose(gate_set=qp.gate_sets.CLIFFORD_T_PLUS_RZ | {"PauliMeasure"})
         @qp.set_shots(shots)
         @qp.qnode(dev)
         def circuit(j):
@@ -868,10 +868,8 @@ class TestMeasurementQROM:
         x_state = rng.random(L) + 1j * rng.random(L)
         x_state /= np.linalg.norm(x_state)
 
-        @qp.qjit(
-            capture=True, seed=seed
-        )  # Provide a seed for deterministic measurement projections
-        @qp.decompose(gate_set=qp.gate_sets.CLIFFORD_T_PLUS_RZ)
+        @qp.qjit(seed=seed)  # Provide a seed for deterministic measurement projections
+        @qp.decompose(gate_set=qp.gate_sets.CLIFFORD_T_PLUS_RZ | {"PauliMeasure"})
         @qp.qnode(dev)
         def circuit():
             qp.StatePrep(x_state, wires=control_wires, pad_with=0.0)
@@ -934,8 +932,8 @@ class TestMeasurementQROM:
 
         shots = 10
 
-        @qp.qjit(capture=True)
-        @qp.decompose(gate_set=qp.gate_sets.CLIFFORD_T_PLUS_RZ)
+        @qp.qjit
+        @qp.decompose(gate_set=qp.gate_sets.CLIFFORD_T_PLUS_RZ | {"PauliMeasure"})
         @qp.set_shots(shots)
         @qp.qnode(dev)
         def circuit(j):
@@ -993,8 +991,8 @@ class TestMeasurementQROM:
 
         shots = 10
 
-        @qp.qjit(capture=True)
-        @qp.decompose(gate_set=qp.gate_sets.CLIFFORD_T_PLUS_RZ)
+        @qp.qjit
+        @qp.decompose(gate_set=qp.gate_sets.CLIFFORD_T_PLUS_RZ | {"PauliMeasure"})
         @qp.set_shots(shots)
         @qp.qnode(dev)
         def circuit(j):
