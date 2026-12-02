@@ -17,9 +17,9 @@ Tests for the CotransformCache object.
 
 import pytest
 
-import pennylane as qp
-from pennylane.core.transforms import BoundTransform
-from pennylane.core.transforms.cotransform_cache import CotransformCache, _get_interface
+import pennylane2 as qp
+from pennylane2.core.transforms import BoundTransform
+from pennylane2.core.transforms.cotransform_cache import CotransformCache, _get_interface
 
 
 def test_classical_jacobian_error_if_not_in_cache():

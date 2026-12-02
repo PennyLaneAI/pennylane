@@ -20,8 +20,8 @@ import numpy as np
 import pytest
 from flaky import flaky
 
-import pennylane as qp
-from pennylane.exceptions import QuantumFunctionError
+import pennylane2 as qp
+from pennylane2.exceptions import QuantumFunctionError
 
 
 @pytest.mark.jax

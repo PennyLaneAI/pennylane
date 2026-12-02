@@ -17,9 +17,9 @@
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.transforms import split_to_single_terms
-from pennylane.transforms.split_to_single_terms import null_postprocessing
+import pennylane2 as qp
+from pennylane2.transforms import split_to_single_terms
+from pennylane2.transforms.split_to_single_terms import null_postprocessing
 
 single_term_obs_list = [
     qp.X(0),

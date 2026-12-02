@@ -18,11 +18,11 @@ Tests for the controlled QubitUnitary decomposition rules.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import math
-from pennylane.decomposition_rules import ctrl_decomp_bisect, ctrl_decomp_zyz
-from pennylane.decomposition_rules.op_math import controlled_qubit_unitary
-from pennylane.decomposition_rules.op_math.controlled_qubit_unitary import (
+import pennylane2 as qp
+from pennylane2 import math
+from pennylane2.decomposition_rules import ctrl_decomp_bisect, ctrl_decomp_zyz
+from pennylane2.decomposition_rules.op_math import controlled_qubit_unitary
+from pennylane2.decomposition_rules.op_math.controlled_qubit_unitary import (
     _bisect_compute_a,
     _bisect_compute_b,
     _ctrl_decomp_bisect_md,

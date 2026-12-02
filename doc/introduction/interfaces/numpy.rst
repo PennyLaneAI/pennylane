@@ -6,13 +6,13 @@ NumPy interface
 The NumPy interface executes QNodes with standard Python values and NumPy arrays,
 and returns NumPy arrays. It does not provide automatic differentiation.
 
-Set ``interface="numpy"`` or ``interface=None`` when creating a :class:`~pennylane.QNode`.
+Set ``interface="numpy"`` or ``interface=None`` when creating a :class:`~pennylane2.QNode`.
 The default ``interface="auto"`` also selects NumPy for standard Python values and NumPy arrays.
 
 .. code-block:: python
 
     import numpy as np
-    import pennylane as qp
+    import pennylane2 as qp
 
     dev = qp.device("default.qubit", wires=1)
 

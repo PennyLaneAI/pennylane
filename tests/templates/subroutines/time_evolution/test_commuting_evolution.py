@@ -18,9 +18,9 @@ Tests for the CommutingEvolution template.
 import pytest
 from scipy.linalg import expm
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.testing import assert_decomposable
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.testing import assert_decomposable
 
 
 @pytest.mark.usefixtures("enable_and_disable_capture")
@@ -305,7 +305,7 @@ class TestGradients:
         def parametrized_hamiltonian(coeffs):
             return qp.Hamiltonian(coeffs, obs)
 
-        from pennylane.transforms import _tape_decompose
+        from pennylane2.transforms import _tape_decompose
 
         @_tape_decompose(gate_set={qp.PauliX, qp.PauliRot})
         @qp.qnode(dev)
