@@ -251,7 +251,6 @@ class TestBasicCircuit:
         assert qp.math.shape(dq_res) == qp.math.shape(result)
         assert qp.math.allequal(result, 0)
 
-    @pytest.mark.core
     @pytest.mark.autograd
     def test_autograd_results_and_backprop(self):
         """Tests execution and gradients with autograd"""

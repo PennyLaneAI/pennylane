@@ -322,7 +322,7 @@ n_and_theta = [(1, theta_1), (2, theta_2)]
 
 interfaces = [
     None,
-    pytest.param("autograd", marks=(pytest.mark.core, pytest.mark.autograd)),
+    pytest.param("autograd", marks=pytest.mark.autograd),
     pytest.param("jax", marks=pytest.mark.jax),
     pytest.param("torch", marks=pytest.mark.torch),
 ]
@@ -804,7 +804,6 @@ class TestTmpPauliRot:
         assert op.decomposition() == []
         assert TmpPauliRot.compute_decomposition(0.0, wires, word) == []
 
-    @pytest.mark.core
     @pytest.mark.autograd
     def test_decomposition_at_zero_autograd(self):
         """Test that the decomposition is a PauliRot if the theta value is trainable."""

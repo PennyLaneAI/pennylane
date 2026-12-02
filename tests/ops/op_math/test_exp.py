@@ -234,7 +234,6 @@ class TestMatrix:
 
         assert qp.math.allclose(op.matrix(), isingxx.matrix())
 
-    @pytest.mark.core
     @pytest.mark.autograd
     @pytest.mark.parametrize("requires_grad", (True, False))
     def test_matrix_autograd_rx(self, requires_grad):
@@ -245,7 +244,6 @@ class TestMatrix:
 
         assert qp.math.allclose(exp_rx.matrix(), rx.matrix())
 
-    @pytest.mark.core
     @pytest.mark.autograd
     @pytest.mark.parametrize("requires_grad", (True, False))
     def test_matrix_autograd_rz(self, requires_grad):
@@ -257,7 +255,6 @@ class TestMatrix:
 
         assert qp.math.allclose(exp_rz.matrix(), rz.matrix())
 
-    @pytest.mark.core
     @pytest.mark.autograd
     @pytest.mark.parametrize("requires_grad", (True, False))
     def test_tensor_with_pauliz_autograd(self, requires_grad):
@@ -270,7 +267,6 @@ class TestMatrix:
 
         assert qp.math.allclose(autograd_op.matrix(), mat)
 
-    @pytest.mark.core
     @pytest.mark.autograd
     def test_base_no_diagonalizing_gates_autograd_coeff(self):
         """Test the matrix when the base matrix doesn't define the diagonalizing gates."""
@@ -283,7 +279,6 @@ class TestMatrix:
         expected = qp.math.expm(coeff * base.matrix())
         assert qp.math.allclose(mat, expected)
 
-    @pytest.mark.core
     @pytest.mark.autograd
     @pytest.mark.parametrize("requires_grad", (True, False))
     def test_matrix_autograd_composite_base(self, requires_grad):
@@ -298,7 +293,6 @@ class TestMatrix:
         expected = qp.math.expm(-1j * phi * qp.matrix(base, wire_order=[0]))
         assert qp.math.allclose(op.matrix(), expected)
 
-    @pytest.mark.core
     @pytest.mark.autograd
     def test_matrix_autograd_composite_base_in_recording(self):
         """The autograd matrix for a composite base must be correct even when
@@ -318,7 +312,6 @@ class TestMatrix:
         assert len(q.queue) == 1
         assert isinstance(q.queue[0], Exp)
 
-    @pytest.mark.core
     @pytest.mark.autograd
     def test_matrix_autograd_composite_diagonal_base(self):
         """A composite base that is already diagonal has empty diagonalizing gates,
@@ -332,7 +325,6 @@ class TestMatrix:
         expected = qp.math.expm(-1j * phi * qp.matrix(base, wire_order=[0, 1]))
         assert qp.math.allclose(op.matrix(), expected)
 
-    @pytest.mark.core
     @pytest.mark.autograd
     def test_matrix_autograd_composite_base_batched(self):
         """A broadcasted (batched) trainable scalar with a composite base must take

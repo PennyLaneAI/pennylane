@@ -105,7 +105,6 @@ class TestAdjointJacobian:
         ):
             dev.adjoint_jacobian(tape)
 
-    @pytest.mark.core
     @pytest.mark.parametrize("theta", onp.linspace(-2 * np.pi, 2 * np.pi, 7))
     @pytest.mark.parametrize("G", [qp.RX, qp.RY, qp.RZ])
     def test_pauli_rotation_gradient(self, G, theta, tol, dev):
@@ -129,7 +128,6 @@ class TestAdjointJacobian:
         assert calculated_val.shape == ()
         assert np.allclose(calculated_val, numeric_val, atol=tol, rtol=0)
 
-    @pytest.mark.core
     @pytest.mark.parametrize("theta", onp.linspace(-2 * np.pi, 2 * np.pi, 7))
     def test_Rot_gradient(self, theta, tol, dev):
         """Tests that the device gradient of an arbitrary Euler-angle-parametrized gate is
@@ -221,7 +219,6 @@ class TestAdjointJacobian:
 
     ops = {qp.RX, qp.RY, qp.RZ, qp.PhaseShift, qp.CRX, qp.CRY, qp.CRZ, qp.Rot}
 
-    @pytest.mark.core
     @pytest.mark.parametrize("obs", [qp.PauliY])
     @pytest.mark.parametrize(
         "op", [qp.RX(0.4, wires=0), qp.CRZ(1.0, wires=[0, 1]), qp.Rot(0.2, -0.1, 0.2, wires=0)]
@@ -263,7 +260,6 @@ class TestAdjointJacobian:
 
         assert np.allclose(grad_D, grad_F, atol=tol, rtol=0)
 
-    @pytest.mark.core
     def test_gradient_gate_with_multiple_parameters(self, tol, dev):
         """Tests that gates with multiple free parameters yield correct gradients."""
         x, y, z = [0.5, 0.3, -0.7]

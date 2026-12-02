@@ -547,7 +547,6 @@ class TestMatrix:
         assert qp.math.allclose(expected, mat)
         assert qp.math.get_interface(mat) == interface
 
-    @pytest.mark.core
     @pytest.mark.autograd
     def test_matrix_autograd(self):
         """Test the matrix of an Adjoint operator with an autograd parameter."""

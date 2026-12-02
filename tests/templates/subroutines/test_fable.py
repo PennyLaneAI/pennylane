@@ -168,7 +168,6 @@ class TestFable:
         assert qp.math.allclose(qp.matrix(circuit_default), qp.matrix(circuit_jax))
         assert qp.math.get_interface(qp.matrix(circuit_jax)) == "jax"
 
-    @pytest.mark.core
     @pytest.mark.autograd
     def test_autograd(self, input_matrix):
         """Test that the Fable operator matrix is correct for autograd."""

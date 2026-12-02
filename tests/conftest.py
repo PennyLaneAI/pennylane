@@ -248,7 +248,6 @@ def interface(request):
 
 
 CUSTOM_MARKERS = {
-    "autograd",
     "data",
     "torch",
     "jax",

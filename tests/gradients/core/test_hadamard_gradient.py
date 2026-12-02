@@ -1426,7 +1426,6 @@ class TestHadamardTestGradDiff:
         assert np.allclose(res_hadamard[0].detach(), res_param_shift[0].detach())
         assert np.allclose(res_hadamard[1].detach(), res_param_shift[1].detach())
 
-    @pytest.mark.core
     @pytest.mark.autograd
     def test_autograd(self, mode):
         """Tests that the output of the hadamard gradient transform
