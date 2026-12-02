@@ -147,10 +147,10 @@ def matrix(  # pylint: disable=too-many-branches
         >>> theta = jnp.array(0.3)
         >>> # Expected value is 2 * cos(0.3 / 2)
         >>> cost(theta)
-        Array(1.97..., dtype=float32)
+        Array(1.97754...)
         >>> # The gradient is -sin(0.3 / 2)
         >>> qp.grad(cost)(theta)
-        Array(-0.14943813, dtype=float32)
+        Array(-0.14943...)
 
     """
     if catalyst_qjit(op):

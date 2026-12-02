@@ -44,6 +44,7 @@ jobs:
       run: |
         pip install --upgrade --no-cache-dir pip setuptools
         pip install --upgrade --no-cache-dir ${{ env.PIP_PACKAGES_TO_INSTALL }}
+        pip install --index-url https://test.pypi.org/simple/ --pre --no-deps pennylane-lightning
         pip install --extra-index-url https://test.pypi.org/simple/ pennylane-catalyst --pre
         pip install --upgrade --upgrade-strategy only-if-needed --no-cache-dir .
         pip install torch~=${{ env.TORCH_VERSION }} --index-url https://download.pytorch.org/whl/cpu

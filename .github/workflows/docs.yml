@@ -79,6 +79,7 @@ jobs:
           pre-build-command: >
             apt install -y graphviz
             && python -m pip install --upgrade pip
+            && pip3 install --index-url https://test.pypi.org/simple/ --pre --no-deps pennylane-lightning
             && pip3 install --extra-index-url https://test.pypi.org/simple/ pennylane-catalyst --pre
             && pip3 install torch~=$TORCH_VERSION --index-url https://download.pytorch.org/whl/cpu
             && pip3 install --group docs

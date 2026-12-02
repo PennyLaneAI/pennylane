@@ -387,11 +387,11 @@ class DefaultQubit(Device):
     >>> new_batch, post_processing_fn = program(qscripts)
     >>> results = dev.execute(new_batch, execution_config=execution_config)
     >>> post_processing_fn(results)
-    (np.float64(-0.0006889),
-    np.float64(0.02557631),
-    np.float64(-0.00385673),
-    np.float64(0.13397051),
-    np.float64(-0.0378067))
+    (np.float64(-0.000688...),
+    np.float64(0.025576...),
+    np.float64(-0.003856...),
+    np.float64(0.133970...),
+    np.float64(-0.037806...))
 
     This device currently supports backpropagation derivatives:
 

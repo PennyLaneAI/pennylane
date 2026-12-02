@@ -13,6 +13,7 @@ build:
     - graphviz
   jobs:
     pre_install:
+      - pip install --index-url https://test.pypi.org/simple/ --pre --no-deps pennylane-lightning
       - pip install --extra-index-url https://test.pypi.org/simple/ pennylane-catalyst --pre
     post_install:
       # torch version must match pyproject.toml [dependency-groups] docs
