@@ -17,31 +17,31 @@
 from collections import defaultdict
 from contextvars import ContextVar
 
-import pennylane as qp
-from pennylane.core.operator import abstractify
-from pennylane.decomposition import Resources
-from pennylane.decomposition.decomposition_rule import DecompCollection
-from pennylane.decomposition_rules.identity import controlled_g_phase_standard
-from pennylane.decomposition_rules.op_math.adjoint import (
+import pennylane2 as qp
+from pennylane2.core.operator import abstractify
+from pennylane2.decomposition import Resources
+from pennylane2.decomposition.decomposition_rule import DecompCollection
+from pennylane2.decomposition_rules.identity import controlled_g_phase_standard
+from pennylane2.decomposition_rules.op_math.adjoint import (
     adjoint_negate_angle as adjoint_negate_angle_legacy,
 )
-from pennylane.decomposition_rules.op_math.adjoint2 import adjoint_negate_angle
-from pennylane.decomposition_rules.op_math.controlled2 import (
+from pennylane2.decomposition_rules.op_math.adjoint2 import adjoint_negate_angle
+from pennylane2.decomposition_rules.op_math.controlled2 import (
     controlled_to_unitary,
     flip_zero_control,
     many_zeroed_work_wires,
     single_work_wire,
 )
-from pennylane.decomposition_rules.op_math.pow import pow_scale_angle
-from pennylane.decomposition_rules.op_math.pow2 import pow_involutory
-from pennylane.decomposition_rules.op_math.symbolicop2 import self_adjoint
-from pennylane.decomposition_rules.qubit.non_parametric_ops import (
+from pennylane2.decomposition_rules.op_math.pow import pow_scale_angle
+from pennylane2.decomposition_rules.op_math.pow2 import pow_involutory
+from pennylane2.decomposition_rules.op_math.symbolicop2 import self_adjoint
+from pennylane2.decomposition_rules.qubit.non_parametric_ops import (
     controlled_hadamard_standard,
     controlled_z_standard,
     controlled_z_to_ccz,
     ctrl_x_to_mcx,
 )
-from pennylane.decomposition_rules.qubit.parametric_ops_single_qubit import (
+from pennylane2.decomposition_rules.qubit.parametric_ops_single_qubit import (
     controlled_phase_shift_standard,
     controlled_rot_standard,
     controlled_rx_standard,

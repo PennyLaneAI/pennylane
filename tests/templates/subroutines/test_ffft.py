@@ -17,17 +17,17 @@ import hint_helpers
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import FermionicSWAP, PauliZ, device, qnode
-from pennylane.decomposition_rules.templates.subroutines.ffft import _permute_and_apply_parallel
-from pennylane.measurements import state
-from pennylane.templates import BasisEmbedding
-from pennylane.templates.subroutines.ffft import (
+import pennylane2 as qp
+from pennylane2 import FermionicSWAP, PauliZ, device, qnode
+from pennylane2.decomposition_rules.templates.subroutines.ffft import _permute_and_apply_parallel
+from pennylane2.measurements import state
+from pennylane2.templates import BasisEmbedding
+from pennylane2.templates.subroutines.ffft import (
     FFFT,
     TwoWireFFT,
 )
-from pennylane.testing import assert_decomposable
-from pennylane.wires import Wires
+from pennylane2.testing import assert_decomposable
+from pennylane2.wires import Wires
 
 dev = device("default.qubit")
 

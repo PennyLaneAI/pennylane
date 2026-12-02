@@ -18,16 +18,16 @@ from collections import Counter
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core.operator import abstractify
-from pennylane.decomposition_rules.templates.subroutines.rz_layer import (
+import pennylane2 as qp
+from pennylane2.core.operator import abstractify
+from pennylane2.decomposition_rules.templates.subroutines.rz_layer import (
     rzlayer_hwp_synthesis,
     rzlayer_individual,
 )
-from pennylane.testing import assert_valid_decomp_rule
-from pennylane.transforms import _tape_decompose
-from pennylane.typing import Float, Wire
-from pennylane.wires import Wires
+from pennylane2.testing import assert_valid_decomp_rule
+from pennylane2.transforms import _tape_decompose
+from pennylane2.typing import Float, Wire
+from pennylane2.wires import Wires
 
 # (angle, wires, work_wires)
 SMALL_CASES = [

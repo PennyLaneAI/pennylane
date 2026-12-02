@@ -19,12 +19,12 @@ from textwrap import dedent
 
 import pytest
 
-import pennylane as qp
-from pennylane.decomposition.resources import Resources, resource_rep
-from pennylane.decomposition_rules.op_math.adjoint import adjoint_cancel as adjoint_cancel_legacy
-from pennylane.decomposition_rules.op_math.adjoint import adjoint_negate_angle, make_adjoint_decomp
-from pennylane.ops.op_math.adjoint2 import _adjoint_abstract
-from pennylane.testing import decomp_rule_to_tape
+import pennylane2 as qp
+from pennylane2.decomposition.resources import Resources, resource_rep
+from pennylane2.decomposition_rules.op_math.adjoint import adjoint_cancel as adjoint_cancel_legacy
+from pennylane2.decomposition_rules.op_math.adjoint import adjoint_negate_angle, make_adjoint_decomp
+from pennylane2.ops.op_math.adjoint2 import _adjoint_abstract
+from pennylane2.testing import decomp_rule_to_tape
 from tests.decomposition.conftest import to_resources
 
 

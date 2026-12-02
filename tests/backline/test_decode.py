@@ -13,13 +13,13 @@
 # limitations under the License.
 
 
-"""Tests for :mod:`pennylane.backline.decode`."""
+"""Tests for :mod:`pennylane2.backline.decode`."""
 
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.backline.decode import (
+import pennylane2 as qp
+from pennylane2.backline.decode import (
     ROLE_CONTROLLER,
     _byte_count,
     _pack,
@@ -30,8 +30,8 @@ from pennylane.backline.decode import (
     _validate_packed,
     decode,
 )
-from pennylane.backline.runtime.runtime_call import get_runtime_call_prim
-from pennylane.testing import find_eqns
+from pennylane2.backline.runtime.runtime_call import get_runtime_call_prim
+from pennylane2.testing import find_eqns
 
 TRANSPORT_CALLS = [
     "__catalyst__transport__get_session",
@@ -125,7 +125,7 @@ class TestDecodeBitpack:
         jaxpr = a_round(x64, dev, syndrome=np.zeros(3, dtype=np.uint8))
 
         assert scalars_of(jaxpr, calls_of(jaxpr)[1])[2] == 3
-        (correction,) = [var.aval for var in jaxpr.jaxpr.outvars]
+        (correction,) = (var.aval for var in jaxpr.jaxpr.outvars)
         assert (tuple(correction.shape), correction.dtype) == ((8,), np.dtype(np.uint8))
 
 

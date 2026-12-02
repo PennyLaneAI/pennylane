@@ -15,17 +15,17 @@
 
 import pytest
 
-import pennylane as qp
-from pennylane.decomposition.decomposition_rule import register_condition, register_resources
-from pennylane.decomposition.resources import Resources
-from pennylane.decomposition_rules.op_math.adjoint2 import (
+import pennylane2 as qp
+from pennylane2.decomposition.decomposition_rule import register_condition, register_resources
+from pennylane2.decomposition.resources import Resources
+from pennylane2.decomposition_rules.op_math.adjoint2 import (
     adjoint_cancel,
     adjoint_negate_angle,
     make_adjoint_decomp,
 )
-from pennylane.ops.op_math.adjoint2 import Adjoint2, _adjoint_abstract
-from pennylane.testing import decomp_rule_to_tape
-from pennylane.typing import Float, Wire
+from pennylane2.ops.op_math.adjoint2 import Adjoint2, _adjoint_abstract
+from pennylane2.testing import decomp_rule_to_tape
+from pennylane2.typing import Float, Wire
 from tests.core.operator.operator2_utils import CompilableOp, DynOp, OneWireDynOp
 from tests.decomposition.conftest import to_resources
 
