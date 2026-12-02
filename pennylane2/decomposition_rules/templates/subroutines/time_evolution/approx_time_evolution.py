@@ -22,7 +22,9 @@ from pennylane2.decomposition import add_decomps, register_resources
 from pennylane2.ops import PauliRot
 from pennylane2.ops.op_math.linear_combination import Hamiltonian
 from pennylane2.pauli import PauliWord
-from pennylane2.templates.subroutines.time_evolution.approx_time_evolution import ApproxTimeEvolution
+from pennylane2.templates.subroutines.time_evolution.approx_time_evolution import (
+    ApproxTimeEvolution,
+)
 from pennylane2.typing import Float, Wire
 from pennylane2.wires import Wires, WiresLike
 

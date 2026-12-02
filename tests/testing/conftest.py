@@ -46,7 +46,9 @@ from pennylane2.decomposition_rules.qubit.qchem_ops import (
     _SingleExcitationRotations,
     _SingleExcitationRZRotations,
 )
-from pennylane2.decomposition_rules.templates.subroutines.arithmetic.out_adder import _OutAdderTarget
+from pennylane2.decomposition_rules.templates.subroutines.arithmetic.out_adder import (
+    _OutAdderTarget,
+)
 from pennylane2.decomposition_rules.templates.subroutines.arithmetic.out_multiplier import (
     _OutMultiplierHadamards,
 )
