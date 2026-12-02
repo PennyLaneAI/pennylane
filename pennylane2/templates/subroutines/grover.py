@@ -15,6 +15,8 @@
 Contains the Grover Operation template.
 """
 
+import copy
+
 import numpy as np
 
 from pennylane2 import capture, math
@@ -128,6 +130,22 @@ class GroverOperator(Operation):
         }
 
         super().__init__(wires=wires)
+
+    def map_wires(self, wire_map: dict):
+        """Map the operator's wires and auxiliary work wires to new wires.
+
+        Args:
+            wire_map (dict): Dictionary mapping original wires to new wires.
+
+        Returns:
+            GroverOperator: A copy of the operator with mapped wires.
+        """
+        new_op = copy.deepcopy(self)
+        new_op._wires = Wires([wire_map.get(wire, wire) for wire in self.wires])
+        new_op._hyperparameters["work_wires"] = Wires(
+            [wire_map.get(wire, wire) for wire in self.work_wires]
+        )
+        return new_op
 
     @property
     def resource_params(self) -> dict:
