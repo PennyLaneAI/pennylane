@@ -12,7 +12,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-
 """Phase-gradient decomposition rules and circuit helpers for CRZ."""
 
 import numpy as np

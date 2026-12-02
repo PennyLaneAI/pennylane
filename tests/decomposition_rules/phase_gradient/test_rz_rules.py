@@ -459,3 +459,4 @@ def test_units_rz_phase_gradient(p):
         assert flipped == expected_targets
 
     assert isinstance(operands[1], qp.SemiAdder)
+    assert operands[1].wires == angle_wires + phase_grad_wires + work_wires
