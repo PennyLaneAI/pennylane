@@ -38,7 +38,6 @@ molecular parameters.
 
 .. code-block:: python
 
-    import numpy as np
     import pennylane2 as qp
     import numpy as np
 

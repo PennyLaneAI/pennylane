@@ -15,9 +15,9 @@
 
 import numpy
 
-from pennylane2.data.base.attribute import AttributeInfo, DatasetAttribute
+from pennylane2.data.base.attribute import DatasetAttribute
 from pennylane2.data.base.hdf5 import HDF5Array, HDF5Group
-from pennylane2.math import array, get_interface
+from pennylane2.math import get_interface
 from pennylane2.typing import TensorLike
 
 
@@ -38,14 +38,7 @@ class DatasetArray(DatasetAttribute[HDF5Array, numpy.ndarray, TensorLike]):
         self.info["array_interface"] = array_interface
 
     def hdf5_to_value(self, bind: HDF5Array) -> TensorLike:
-        info = AttributeInfo(bind.attrs)
-
-        # Datasets saved with ``pennylane2.numpy`` arrays store the "autograd" interface.
-        interface = info.get("array_interface", "numpy")
-        if interface == "autograd":
-            interface = "numpy"
-
-        return array(self.bind, dtype=bind.dtype, like=interface)
+        return numpy.array(bind)
 
     def value_to_hdf5(self, bind_parent: HDF5Group, key: str, value: TensorLike) -> HDF5Array:
         bind_parent[key] = value

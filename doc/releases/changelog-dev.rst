@@ -1712,7 +1712,7 @@ Breaking changes 💔
 * The ``pennylane2.numpy`` module (``qp.numpy``) has been removed, including its Autograd-backed
   ``tensor`` class with the ``requires_grad`` attribute and its ``fft``, ``linalg`` and ``random``
   wrappers. Use standard NumPy for non-differentiable data, and JAX or PyTorch for automatic
-  differentiation. Datasets saved with ``pennylane2.numpy`` arrays load as NumPy arrays.
+  differentiation.
   `(#10633) <https://github.com/PennyLaneAI/pennylane/pull/10633>`__
 
 * The development distribution and Python module are now ``pennylane2``,
@@ -2181,10 +2181,8 @@ Breaking changes 💔
   `(#10413) <https://github.com/PennyLaneAI/pennylane/pull/10413>`__
 
 * The Autograd interface has been removed. QNodes support NumPy, JAX, and PyTorch;
-  the NumPy interface does not support automatic differentiation. Automatic interface
-  inference also rejects ``pennylane2.numpy`` tensors, including those with
-  ``requires_grad=False``. For forward execution, select ``interface="numpy"`` or convert
-  legacy inputs with ``numpy.asarray``. A NumPy QNode can also use
+  the NumPy interface does not support automatic differentiation. For forward execution,
+  use standard NumPy arrays. A NumPy QNode can also use
   :func:`~.transforms.convert_to_numpy_parameters` to convert its circuit parameters.
   Quantum optimization workflows can use native JAX or PyTorch optimizers. :func:`~.grad` and
   :func:`~.jacobian` differentiate JAX inputs natively; for PyTorch, use ``torch.autograd``.
@@ -2194,18 +2192,17 @@ Breaking changes 💔
 
       import numpy as np
       import pennylane2 as qp
-      from pennylane2 import numpy as pnp
 
       @qp.qnode(qp.device("default.qubit"), interface="numpy")
       def circuit(theta):
           qp.RX(theta, 0)
           return qp.expval(qp.Z(0))
 
-      legacy_theta = pnp.array(0.2, requires_grad=False)
+      theta = np.array(0.2)
 
   .. code-block:: pycon
 
-      >>> round(float(circuit(np.asarray(legacy_theta))), 8)
+      >>> round(float(circuit(theta)), 8)
       0.98006658
 
 * ``qp.BooleanFn``, the ``pennylane2.boolean_fn`` module, and ``qp.operation.is_trainable``
