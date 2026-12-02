@@ -26,11 +26,6 @@ from pennylane2 import math
 from pennylane2.core import queuing
 from pennylane2.core.apply import apply
 from pennylane2.core.operator import LegacyOperator, Operation
-from pennylane2.decomposition import (
-    add_decomps,
-    register_condition,
-    register_resources,
-)
 from pennylane2.exceptions import (
     DecompositionUndefinedError,
     GeneratorUndefinedError,

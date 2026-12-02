@@ -120,7 +120,9 @@ def prod(*ops, lazy=True):
         def wrapper(*args, **kwargs):
 
             # dequeue operators passed as arguments to the quantum function
-            leaves, _ = qp.pytrees.flatten((args, kwargs), lambda obj: isinstance(obj, LegacyOperator))
+            leaves, _ = qp.pytrees.flatten(
+                (args, kwargs), lambda obj: isinstance(obj, LegacyOperator)
+            )
             for l in leaves:
                 if isinstance(l, LegacyOperator):
                     qp.QueuingManager.remove(l)

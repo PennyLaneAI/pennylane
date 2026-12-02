@@ -56,7 +56,10 @@ class ChangeOpBasis2(CompositeOp2):
     """
 
     def __init__(
-        self, compute_op: LegacyOperator, target_op: LegacyOperator, uncompute_op: LegacyOperator | None = None
+        self,
+        compute_op: LegacyOperator,
+        target_op: LegacyOperator,
+        uncompute_op: LegacyOperator | None = None,
     ):
         if uncompute_op is None:
             uncompute_op = adjoint(compute_op)
