@@ -22,21 +22,21 @@ import numpy as np
 import pytest
 from scipy.linalg import fractional_matrix_power
 
-import pennylane as qp
-from pennylane.core.operator import Operator
-from pennylane.decomposition.resources import Resources
-from pennylane.exceptions import (
+import pennylane2 as qp
+from pennylane2.core.operator import Operator
+from pennylane2.decomposition.resources import pow_resource_rep, resource_rep
+from pennylane2.exceptions import (
     AdjointUndefinedError,
     DecompositionUndefinedError,
     PowUndefinedError,
     SparseMatrixUndefinedError,
 )
-from pennylane.ops import ISWAP, Identity, PhaseShift, S, T, Z
-from pennylane.ops.op_math.controlled2 import ControlledOp2
-from pennylane.ops.op_math.pow import pow
-from pennylane.ops.op_math.pow2 import Pow2, _pow_scale_angle
-from pennylane.typing import Float, Wire
-from tests.core.operator.operator2_utils import DynOp, OneWireDynOp
+from pennylane2.ops import ISWAP, Identity, PhaseShift, S, T, Z
+from pennylane2.ops.op_math.controlled2 import ControlledOp2
+from pennylane2.ops.op_math.pow import pow
+from pennylane2.ops.op_math.pow2 import Pow2, _pow_abstract
+from pennylane2.typing import Float, Wire
+from tests.core.operator.operator2_utils import DynOp
 from tests.ops.op_math.test_adjoint2 import RX2, SX2
 
 
@@ -327,20 +327,6 @@ def test_label(exp, sup):
     assert op.label(decimals=2) == "DynOp\n(1.20)" + sup
 
 
-def test_pow_rotation2():
-    """Tests the _pow_scale_angle decomposition with an ``Operator`` base."""
-
-    op = pow(OneWireDynOp(0.3, wires=[0]), 2.5)
-    assert isinstance(op, Pow2)
-
-    tape = qp.testing.decomp_rule_to_tape(op, _pow_scale_angle)
-
-    assert tape.operations == [OneWireDynOp(0.3 * 2.5, wires=[0])]
-    assert _pow_scale_angle.compute_resources(**op.arguments) == Resources(
-        {OneWireDynOp(Float, wires=Wire[1]): 1}
-    )
-
-
 @pytest.mark.parametrize(
     "z, power_method", [(0.5, Pow2), (1.5, pow_using_dunder_method), (-0.5, qp.pow)]
 )
@@ -376,3 +362,28 @@ class TestCapture:
         expected = np.array([np.cos(x) + np.sin(x) * 1j, np.cos(x) - np.sin(x) * 1j])
 
         assert np.allclose(f(x), expected)
+
+
+class DummyHadamard(qp.operation.LegacyOperator):
+    resource_keys = set({})
+    num_wires = 1
+
+
+def test_pow_abstract2():
+    """Tests _pow_abstract for both the resource-rep and operator branches."""
+
+    # a resource representation abstractifies to a CompressedResourceOp and yields
+    # a pow_resource_rep
+    assert _pow_abstract(resource_rep(DummyHadamard), 2) == pow_resource_rep(DummyHadamard, {}, 2)
+
+    # a legacy operator type is also abstractified into a CompressedResourceOp
+    assert _pow_abstract(DummyHadamard, 3) == pow_resource_rep(DummyHadamard, {}, 3)
+
+    # the default exponent is 1
+    assert _pow_abstract(resource_rep(DummyHadamard)) == pow_resource_rep(DummyHadamard, {}, 1)
+
+    # an (abstract) Operator yields a Pow2
+    abstract_base = DynOp(Float, wires=Wire[3])
+    op = _pow_abstract(abstract_base, 2)
+    assert isinstance(op, Pow2)
+    qp.assert_equal(op, pow(abstract_base, 2))
