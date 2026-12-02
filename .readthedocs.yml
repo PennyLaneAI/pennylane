@@ -13,6 +13,8 @@ build:
     - graphviz
   jobs:
     pre_install:
+      # Read the Docs upgrades pip during install; --group requires pip >= 25.1 here.
+      - pip install --upgrade pip
       - pip install --upgrade --pre --extra-index-url https://test.pypi.org/simple/ --group ci-ecosystem
     post_install:
       # torch version must match pyproject.toml [dependency-groups] docs
