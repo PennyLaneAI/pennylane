@@ -1706,6 +1706,11 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
+* Removed ``qp.CircuitGraph``, the ``pennylane2.circuit_graph`` module, and
+  ``QuantumScript.graph``. Metric tensors, gradient transforms, and resource depth
+  calculations remain available.
+  `(#10602) <https://github.com/PennyLaneAI/pennylane/pull/10602>`__
+
 * Catalyst (``pennylane-catalyst``) is now a required dependency of PennyLane on supported
   platforms (Linux ``x86_64``/``aarch64`` and macOS ``arm64``). Installing PennyLane on these
   platforms automatically installs Catalyst and its dependencies.
