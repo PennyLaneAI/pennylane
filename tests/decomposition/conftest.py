@@ -17,29 +17,34 @@
 from collections import defaultdict
 from contextvars import ContextVar
 
-import pennylane as qp
-from pennylane.core.operator import abstractify
-from pennylane.decomposition import Resources
-from pennylane.decomposition.decomposition_rule import DecompCollection
-from pennylane.decomposition.symbolic_decomposition import (
-    _adjoint_negate_angle,
-    _pow_scale_angle,
-    self_adjoint,
+import pennylane2 as qp
+from pennylane2.core.operator import abstractify
+from pennylane2.decomposition import Resources
+from pennylane2.decomposition.decomposition_rule import DecompCollection
+from pennylane2.decomposition_rules.identity import controlled_g_phase_standard
+from pennylane2.decomposition_rules.op_math.adjoint import (
+    adjoint_negate_angle as adjoint_negate_angle_legacy,
 )
-from pennylane.ops.identity import _controlled_g_phase_standard
-from pennylane.ops.op_math.adjoint2 import _adjoint_negate_angle as adjoint_rotation2
-from pennylane.ops.op_math.controlled2 import flip_zero_control
-from pennylane.ops.op_math.pow2 import pow_involutory as pow_involutory2
-from pennylane.ops.qubit.non_parametric_ops import (
-    _controlled_hadamard_standard,
-    _controlled_z_standard,
-    _controlled_z_to_ccz,
-    _ctrl_x_to_mcx,
+from pennylane2.decomposition_rules.op_math.adjoint2 import adjoint_negate_angle
+from pennylane2.decomposition_rules.op_math.controlled2 import (
+    controlled_to_unitary,
+    flip_zero_control,
+    many_zeroed_work_wires,
+    single_work_wire,
 )
-from pennylane.ops.qubit.parametric_ops_single_qubit import (
-    _controlled_phase_shift_standard,
-    _controlled_rot_standard,
-    _controlled_rx_standard,
+from pennylane2.decomposition_rules.op_math.pow import pow_scale_angle
+from pennylane2.decomposition_rules.op_math.pow2 import pow_involutory
+from pennylane2.decomposition_rules.op_math.symbolicop2 import self_adjoint
+from pennylane2.decomposition_rules.qubit.non_parametric_ops import (
+    controlled_hadamard_standard,
+    controlled_z_standard,
+    controlled_z_to_ccz,
+    ctrl_x_to_mcx,
+)
+from pennylane2.decomposition_rules.qubit.parametric_ops_single_qubit import (
+    controlled_phase_shift_standard,
+    controlled_rot_standard,
+    controlled_rx_standard,
 )
 
 _decompositions = defaultdict(DecompCollection)
@@ -172,18 +177,21 @@ decompositions.get()["CRot"].append(_crot_to_rot_cnot)
 # Custom Decompositions For Symbolic Operators #
 ################################################
 
-decompositions.get()["C(GlobalPhase)"].append(_controlled_g_phase_standard)
-decompositions.get()["C(Hadamard)"].append(_controlled_hadamard_standard)
-decompositions.get()["C(PauliX)"].append(_ctrl_x_to_mcx)
-decompositions.get()["C(PauliZ)"].append(flip_zero_control(_controlled_z_to_ccz))
-decompositions.get()["C(PauliZ)"].append(flip_zero_control(_controlled_z_standard))
-decompositions.get()["C(PhaseShift)"].append(flip_zero_control(_controlled_phase_shift_standard))
-decompositions.get()["C(RX)"].append(flip_zero_control(_controlled_rx_standard))
-decompositions.get()["C(Rot)"].append(flip_zero_control(_controlled_rot_standard))
+decompositions.get()["C(GlobalPhase)"].append(controlled_g_phase_standard)
+decompositions.get()["C(Hadamard)"].append(controlled_hadamard_standard)
+decompositions.get()["C(PauliX)"].append(ctrl_x_to_mcx)
+decompositions.get()["C(PauliZ)"].append(flip_zero_control(controlled_z_to_ccz))
+decompositions.get()["C(PauliZ)"].append(flip_zero_control(controlled_z_standard))
+decompositions.get()["C(PhaseShift)"].append(flip_zero_control(controlled_phase_shift_standard))
+decompositions.get()["C(RX)"].append(flip_zero_control(controlled_rx_standard))
+decompositions.get()["C(Rot)"].append(flip_zero_control(controlled_rot_standard))
 decompositions.get()["Adjoint(Hadamard)"].append(self_adjoint)
-decompositions.get()["Pow(Hadamard)"].append(pow_involutory2)
-decompositions.get()["Adjoint(RX)"].append(_adjoint_negate_angle)
-decompositions.get()["Pow(RX)"].append(_pow_scale_angle)
+decompositions.get()["Pow(Hadamard)"].append(pow_involutory)
+decompositions.get()["Adjoint(RX)"].append(adjoint_negate_angle_legacy)
+decompositions.get()["Pow(RX)"].append(pow_scale_angle)
 decompositions.get()["Adjoint(CNOT)"].append(self_adjoint)
-decompositions.get()["Adjoint(PhaseShift)"].append(adjoint_rotation2)
-decompositions.get()["Adjoint(ControlledPhaseShift)"].append(adjoint_rotation2)
+decompositions.get()["Adjoint(PhaseShift)"].append(adjoint_negate_angle)
+decompositions.get()["Adjoint(ControlledPhaseShift)"].append(adjoint_negate_angle)
+decompositions.get()["ControlledOp"].extend(
+    [controlled_to_unitary, many_zeroed_work_wires, single_work_wire]
+)

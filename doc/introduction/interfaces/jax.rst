@@ -16,7 +16,7 @@ JAX interface
 
     .. code::
 
-        import pennylane as qp
+        import pennylane2 as qp
         import jax
         import jax.numpy as jnp
 
@@ -173,7 +173,7 @@ Example:
 .. code-block:: python
 
     import jax
-    import pennylane as qp
+    import pennylane2 as qp
 
 
     @jax.jit
@@ -211,15 +211,13 @@ To optimize your hybrid classical-quantum model using the JAX interface, you
 **must** make use of a package meant for optimizing JAX code (such as `JAXopt
 <https://jaxopt.github.io/stable/>`_ or `Optax
 <https://optax.readthedocs.io/en/latest/>`_) or your own custom JAX optimizer.
-**The** :ref:`PennyLane optimizers <intro_ref_opt>` **cannot be used with the
-JAX interface**.
 
 As an example of using ``JAXopt``, the ``GradientDescent`` optimizer may be
 used to optimize a QNode that is transformed by ``jax.jit``:
 
 .. code-block:: python
 
-    import pennylane as qp
+    import pennylane2 as qp
     import jax
     import jaxopt
 
@@ -247,7 +245,7 @@ QNode:
 
 .. code-block:: python
 
-    import pennylane as qp
+    import pennylane2 as qp
     from jax import numpy as jnp
     import jax
     import optax

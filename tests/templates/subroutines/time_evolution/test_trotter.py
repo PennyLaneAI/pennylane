@@ -23,16 +23,16 @@ from functools import partial, reduce
 
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as qnp
-from pennylane.math import allclose, get_interface
-from pennylane.templates.subroutines.time_evolution.trotter import (
+import pennylane2 as qp
+from pennylane2 import numpy as qnp
+from pennylane2.math import allclose, get_interface
+from pennylane2.templates.subroutines.time_evolution.trotter import (
     TrotterizedQfunc,
     _recursive_expression,
     _recursive_qfunc,
     _scalar,
 )
-from pennylane.testing import assert_decomposable
+from pennylane2.testing import assert_decomposable
 
 test_hamiltonians = (
     qp.dot([1.0, 1.0, 1.0], [qp.PauliX(0), qp.PauliY(0), qp.PauliZ(1)]),
@@ -512,8 +512,10 @@ class TestDecomposition:
     def test_compute_decomposition(self, hamiltonian, hamiltonian_index, order):
         """Test the decomposition is correct and queues"""
         op = qp.TrotterProduct(hamiltonian, 4.2, order=order)
-        with qp.tape.QuantumTape() as tape:
+        with qp.core.queuing.AnnotatedQueue() as tape_queue:
             decomp = op.compute_decomposition(*op.parameters, **op.hyperparameters)
+
+        tape = qp.core.qscript.QuantumScript.from_queue(tape_queue)
 
         assert decomp == tape.operations  # queue matches decomp with circuit ordering
 

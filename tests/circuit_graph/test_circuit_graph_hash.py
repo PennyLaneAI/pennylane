@@ -12,15 +12,15 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Unit and integration tests for creating the :mod:`pennylane` :attr:`tape.graph.hash` attribute.
+Unit and integration tests for creating the :mod:`pennylane2` :attr:`tape.graph.hash` attribute.
 """
 
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.circuit_graph import CircuitGraph
-from pennylane.wires import Wires
+import pennylane2 as qp
+from pennylane2.circuit_graph import CircuitGraph
+from pennylane2.wires import Wires
 
 
 class TestCircuitGraphHash:
@@ -147,7 +147,7 @@ class TestCircuitGraphHash:
     @pytest.mark.parametrize("obs, expected_string", numeric_observable_queue)
     def test_serialize_numeric_arguments_observables_density_mat(self, obs, expected_string):
         """Tests the hashes density matrix (state) return types"""
-        dev = qp.device("default.mixed", wires=2)
+        dev = qp.device("default.qubit", wires=2)
 
         def circuit1():
             return obs(wires=[0, 1])

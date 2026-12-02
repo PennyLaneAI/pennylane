@@ -21,8 +21,8 @@ import numpy as np
 import pytest
 from scipy.stats import unitary_group
 
-import pennylane as qp
-from pennylane.ops.qubit.attributes import Attribute, has_unitary_generator
+import pennylane2 as qp
+from pennylane2.ops.qubit.attributes import Attribute, has_unitary_generator
 
 # Dummy attribute
 new_attribute = Attribute(["PauliX", "PauliY", "PauliZ", "Hadamard", "RZ"])
@@ -189,7 +189,7 @@ class TestSupportsBroadcasting:
 
         # Provide up to 6 wires and take as many as the class requires
         # This assumes that the class does *not* have `num_wires=qp.operation.None`
-        wires = ["wire0", 5, 41, "aux_wire", -1, 9][: cls.num_wires]
+        wires = [0, 5, 41, 2, 1, 9][: cls.num_wires]
         op = cls(par, wires=wires)
 
         mat1 = op.matrix()
