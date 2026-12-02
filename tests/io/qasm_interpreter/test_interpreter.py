@@ -873,6 +873,25 @@ class TestRegisters:
                 ast, context={"wire_map": None, "name": "qubit-registers-index"}
             )
 
+    def test_increments_next_largest_integer(self):
+        """Test that new wires not in the wire_map get mapped to the next largest integer."""
+
+        ast = parse("""
+        qubit[3] b;
+        qubit a;
+        x b[1];
+        x a;
+        x b[2];
+        """)
+
+        with qp.queuing.AnnotatedQueue() as q:
+            QasmInterpreter().interpret(ast, context={"wire_map": {"b[2]": 1}})
+
+        # ends with b[0]=2, b[1]=3, b[2]=1, a = 4
+        qp.assert_equal(q.queue[0], qp.X(3))
+        qp.assert_equal(q.queue[1], qp.X(4))
+        qp.assert_equal(q.queue[2], qp.X(1))
+
     def test_qubit_registers(self):
         # parse the QASM program
         ast = parse(
