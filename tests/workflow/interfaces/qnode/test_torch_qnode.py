@@ -20,9 +20,9 @@ import numpy as np
 import pytest
 from param_shift_dev import ParamShiftDerivativesDevice
 
-import pennylane as qp
-from pennylane import qnode
-from pennylane.devices import DefaultQubit
+import pennylane2 as qp
+from pennylane2 import qnode
+from pennylane2.devices import DefaultQubit
 
 pytestmark = pytest.mark.torch
 

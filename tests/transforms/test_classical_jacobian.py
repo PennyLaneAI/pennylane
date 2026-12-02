@@ -16,8 +16,8 @@
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.gradients.classical_jacobian import classical_jacobian
+import pennylane2 as qp
+from pennylane2.gradients.classical_jacobian import classical_jacobian
 
 a = np.array(-2.1)
 b = np.array(0.71)

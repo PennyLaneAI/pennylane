@@ -18,9 +18,9 @@ Unittests for is_commuting
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.exceptions import QuantumFunctionError
-from pennylane.ops.functions.is_commuting import _check_mat_commutation, _get_target_name
+import pennylane2 as qp
+from pennylane2.exceptions import QuantumFunctionError
+from pennylane2.ops.functions.is_commuting import _check_mat_commutation, _get_target_name
 
 control_base_map_data = [
     (qp.CNOT((0, 1)), "PauliX"),

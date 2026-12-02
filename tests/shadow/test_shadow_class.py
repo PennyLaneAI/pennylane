@@ -20,8 +20,8 @@
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.shadows import ClassicalShadow, median_of_means, pauli_expval
+import pennylane2 as qp
+from pennylane2.shadows import ClassicalShadow, median_of_means, pauli_expval
 
 wires = range(3)
 shots = 10000

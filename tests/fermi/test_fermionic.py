@@ -20,9 +20,9 @@ import numpy as np
 import pytest
 from scipy import sparse
 
-import pennylane as qp
-from pennylane.exceptions import PennyLaneDeprecationWarning
-from pennylane.fermi.fermionic import (
+import pennylane2 as qp
+from pennylane2.exceptions import PennyLaneDeprecationWarning
+from pennylane2.fermi.fermionic import (
     FermiA,
     FermiC,
     FermiSentence,

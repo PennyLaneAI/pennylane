@@ -19,9 +19,9 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.transforms import split_non_commuting
-from pennylane.transforms.split_non_commuting import ShotDistFunction
+import pennylane2 as qp
+from pennylane2.transforms import split_non_commuting
+from pennylane2.transforms.split_non_commuting import ShotDistFunction
 
 # Two qubit-wise commuting groups: [[0, 3], [1, 2, 4]]
 # Four groups based on wire overlaps: [[0, 2], [1], [3], [4]]

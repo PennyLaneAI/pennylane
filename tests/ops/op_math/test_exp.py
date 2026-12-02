@@ -19,14 +19,14 @@ import re
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.exceptions import (
+import pennylane2 as qp
+from pennylane2.exceptions import (
     DecompositionUndefinedError,
     GeneratorUndefinedError,
     ParameterFrequenciesUndefinedError,
 )
-from pennylane.gradients import parameter_frequencies
-from pennylane.ops.op_math import Evolution, Exp
+from pennylane2.gradients import parameter_frequencies
+from pennylane2.ops.op_math import Evolution, Exp
 
 
 @pytest.mark.parametrize("constructor", (qp.exp, Exp))

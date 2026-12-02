@@ -21,7 +21,7 @@ import numpy as np
 import pytest
 from autoray import numpy as anp
 
-from pennylane import math as fn
+from pennylane2 import math as fn
 
 pytestmark = pytest.mark.all_interfaces
 

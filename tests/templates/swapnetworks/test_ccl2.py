@@ -18,7 +18,7 @@ Tests for the TwoLocalSwapNetwork template.
 import numpy as np
 import pytest
 
-import pennylane as qp
+import pennylane2 as qp
 
 
 def test_flatten_unflatten():

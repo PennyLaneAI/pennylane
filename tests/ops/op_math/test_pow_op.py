@@ -24,11 +24,11 @@ import jax.numpy as jnp
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.exceptions import AdjointUndefinedError, DecompositionUndefinedError
-from pennylane.ops.op_math.controlled import ControlledOp
-from pennylane.ops.op_math.pow import Pow, PowOperation
-from pennylane.ops.op_math.pow2 import Pow2
+import pennylane2 as qp
+from pennylane2.exceptions import AdjointUndefinedError, DecompositionUndefinedError
+from pennylane2.ops.op_math.controlled import ControlledOp
+from pennylane2.ops.op_math.pow import Pow, PowOperation
+from pennylane2.ops.op_math.pow2 import Pow2
 
 
 class TempOperator(qp.operation.Operator):

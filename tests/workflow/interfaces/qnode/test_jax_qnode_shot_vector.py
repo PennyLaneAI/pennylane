@@ -20,8 +20,8 @@ import numpy as np
 import pytest
 from flaky import flaky
 
-import pennylane as qp
-from pennylane import qnode
+import pennylane2 as qp
+from pennylane2 import qnode
 
 pytestmark = pytest.mark.jax
 

@@ -19,8 +19,8 @@ from copy import copy, deepcopy
 import numpy as np
 import pytest
 
-from pennylane.bose import BoseSentence, BoseWord
-from pennylane.exceptions import PennyLaneDeprecationWarning
+from pennylane2.bose import BoseSentence, BoseWord
+from pennylane2.exceptions import PennyLaneDeprecationWarning
 
 bw1 = BoseWord({(0, 0): "+", (1, 1): "-"})
 bw1_dag = BoseWord({(0, 1): "+", (1, 0): "-"})

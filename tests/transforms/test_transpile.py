@@ -7,8 +7,8 @@ from math import isclose
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.transforms.transpile import transpile
+import pennylane2 as qp
+from pennylane2.transforms.transpile import transpile
 
 
 def build_qfunc_probs(wires):

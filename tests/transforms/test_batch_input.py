@@ -18,7 +18,7 @@ Unit tests for the ``batch_inputs`` transform.
 import numpy as np
 import pytest
 
-import pennylane as qp
+import pennylane2 as qp
 
 
 def test_simple_circuit():

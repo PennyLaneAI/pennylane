@@ -19,9 +19,9 @@ import numpy as np
 import pytest
 from utils import compare_operation_lists
 
-import pennylane as qp
-from pennylane.transforms.optimization import undo_swaps
-from pennylane.wires import Wires
+import pennylane2 as qp
+from pennylane2.transforms.optimization import undo_swaps
+from pennylane2.wires import Wires
 
 
 class TestUndoSwaps:

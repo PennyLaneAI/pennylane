@@ -18,7 +18,7 @@ ignored-modules=jax,numpy,scipy,autograd,toml,appdir,autograd.numpy,autograd.num
 # List of classes names for which member attributes should not be checked
 # (useful for classes with attributes dynamically set). This supports can work
 # with qualified names.
-ignored-classes=jax,numpy,scipy,autograd,toml,appdir,autograd.numpy,autograd.numpy.linalg,autograd.numpy.builtins,packaging,torch,LazyLoader,networkx,networkx.dag,math,pennylane.operation,rustworkx,kahypar
+ignored-classes=jax,numpy,scipy,autograd,toml,appdir,autograd.numpy,autograd.numpy.linalg,autograd.numpy.builtins,packaging,torch,LazyLoader,networkx,networkx.dag,math,pennylane2.operation,rustworkx,kahypar
 
 [MESSAGES CONTROL]
 

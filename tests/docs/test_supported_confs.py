@@ -27,8 +27,8 @@ QNode without an exception being raised."""
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.exceptions import DeviceError, QuantumFunctionError
+import pennylane2 as qp
+from pennylane2.exceptions import DeviceError, QuantumFunctionError
 
 pytestmark = pytest.mark.all_interfaces
 

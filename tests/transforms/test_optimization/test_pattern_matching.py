@@ -21,10 +21,10 @@ Unit tests for the optimization transform ``pattern_matching_optimization``.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.exceptions import QuantumFunctionError
-from pennylane.transforms.commutation_dag import commutation_dag
-from pennylane.transforms.optimization.pattern_matching import (
+import pennylane2 as qp
+from pennylane2.exceptions import QuantumFunctionError
+from pennylane2.transforms.commutation_dag import commutation_dag
+from pennylane2.transforms.optimization.pattern_matching import (
     BackwardMatch,
     ForwardMatch,
     _update_qubits,

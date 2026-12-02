@@ -21,9 +21,9 @@ import numpy as np
 import pytest
 from default_qubit_legacy import DefaultQubitLegacy
 
-import pennylane as qp
-from pennylane.exceptions import QuantumFunctionError
-from pennylane.gradients import finite_diff, finite_diff_coeffs
+import pennylane2 as qp
+from pennylane2.exceptions import QuantumFunctionError
+from pennylane2.gradients import finite_diff, finite_diff_coeffs
 
 
 def test_float32_warning():

@@ -23,7 +23,7 @@ import re
 import numpy as np
 import pytest
 
-import pennylane as qp
+import pennylane2 as qp
 
 
 @pytest.mark.torch

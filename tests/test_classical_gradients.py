@@ -19,7 +19,7 @@ import autograd
 import pytest
 from autograd import numpy as np
 
-import pennylane as qp
+import pennylane2 as qp
 
 
 class TestGradientUnivar:

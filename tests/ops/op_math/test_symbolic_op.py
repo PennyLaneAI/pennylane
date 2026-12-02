@@ -20,10 +20,10 @@ from copy import copy
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core.operator import Operator
-from pennylane.ops.op_math import ScalarSymbolicOp, SymbolicOp
-from pennylane.wires import Wires
+import pennylane2 as qp
+from pennylane2.core.operator import Operator
+from pennylane2.ops.op_math import ScalarSymbolicOp, SymbolicOp
+from pennylane2.wires import Wires
 
 
 class TempScalar(ScalarSymbolicOp):

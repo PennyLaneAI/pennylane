@@ -2,8 +2,8 @@
 
 import numpy as np
 
-import pennylane as qp
-from pennylane import math
+import pennylane2 as qp
+from pennylane2 import math
 
 # ========================================================
 #  fixed gates

@@ -18,8 +18,8 @@ Tests for the combine_global_phases transform.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.transforms import combine_global_phases
+import pennylane2 as qp
+from pennylane2.transforms import combine_global_phases
 
 
 def original_qfunc(phi1, phi2, return_state=False):

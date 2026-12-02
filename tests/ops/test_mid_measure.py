@@ -18,10 +18,10 @@ from itertools import product
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.exceptions import QuantumFunctionError
-from pennylane.ops import MeasurementValue, MidMeasure
-from pennylane.wires import Wires
+import pennylane2 as qp
+from pennylane2.exceptions import QuantumFunctionError
+from pennylane2.ops import MeasurementValue, MidMeasure
+from pennylane2.wires import Wires
 
 
 @pytest.mark.catalyst

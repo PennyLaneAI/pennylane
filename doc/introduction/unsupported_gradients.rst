@@ -40,7 +40,7 @@ An exception is raised if this configuration is used:
 >>> print_grad()
 Traceback (most recent call last):
     ...
-pennylane.exceptions.QuantumFunctionError: Device ... does not support device with requested circuit.
+pennylane2.exceptions.QuantumFunctionError: Device ... does not support device with requested circuit.
 
 .. _Analytic backpropagation:
 
@@ -69,7 +69,7 @@ Currently an exception is raised if this invalid configuration is used:
 >>> print_grad()
 Traceback (most recent call last):
     ...
-pennylane.exceptions.QuantumFunctionError: Device ... does not support backprop with requested circuit.
+pennylane2.exceptions.QuantumFunctionError: Device ... does not support backprop with requested circuit.
 ...
 
 Changing to ``shots=None`` allows computing the analytic gradient:
@@ -164,7 +164,7 @@ has ``shots>0``, an error is raised:
 >>> print_grad_ok()
 Traceback (most recent call last):
     ...
-pennylane.exceptions.QuantumFunctionError: Device ... does not support adjoint with requested circuit.
+pennylane2.exceptions.QuantumFunctionError: Device ... does not support adjoint with requested circuit.
 ...
 
 .. _State gradients:

@@ -16,7 +16,7 @@
 import numpy as np
 import pytest
 
-import pennylane as qp
+import pennylane2 as qp
 
 pytestmark = pytest.mark.all_interfaces
 

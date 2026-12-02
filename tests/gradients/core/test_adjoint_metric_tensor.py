@@ -18,7 +18,7 @@ Unit tests for the adjoint_metric_tensor function.
 import numpy as np
 import pytest
 
-import pennylane as qp
+import pennylane2 as qp
 
 fixed_pars = [-0.2, 0.2, 0.5, 0.3, 0.7]
 

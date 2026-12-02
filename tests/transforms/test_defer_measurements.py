@@ -22,9 +22,9 @@ import numpy as np
 import pytest
 from device_shots_to_analytic import shots_to_analytic
 
-import pennylane as qp
-from pennylane.devices import DefaultQubit
-from pennylane.ops import Controlled, MeasurementValue, MidMeasure
+import pennylane2 as qp
+from pennylane2.devices import DefaultQubit
+from pennylane2.ops import Controlled, MeasurementValue, MidMeasure
 
 
 def test_broadcasted_postselection(mocker):

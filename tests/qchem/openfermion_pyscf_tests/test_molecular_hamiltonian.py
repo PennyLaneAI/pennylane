@@ -21,8 +21,8 @@ Unit tests for molecular Hamiltonians.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import I, X, Y, Z, qchem
+import pennylane2 as qp
+from pennylane2 import I, X, Y, Z, qchem
 
 test_symbols = ["C", "C", "N", "H", "H", "H", "H", "H"]
 test_coordinates = np.array(

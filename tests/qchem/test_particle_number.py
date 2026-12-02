@@ -18,8 +18,8 @@ Unit tests for functions needed for computing the particle number observable.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import Identity, PauliZ, qchem
+import pennylane2 as qp
+from pennylane2 import Identity, PauliZ, qchem
 
 
 @pytest.mark.parametrize(

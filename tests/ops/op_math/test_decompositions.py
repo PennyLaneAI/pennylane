@@ -22,16 +22,16 @@ import pytest
 from gate_data import CNOT, SWAP, H, I, S, T, X, Y, Z
 from scipy import sparse
 
-import pennylane as qp
-from pennylane.decomposition_rules import (
+import pennylane2 as qp
+from pennylane2.decomposition_rules import (
     multi_qubit_decomposition,
     one_qubit_decomposition,
     two_qubit_decomposition,
 )
-from pennylane.decomposition_rules.qubit.matrix_ops import (
+from pennylane2.decomposition_rules.qubit.matrix_ops import (
     _compute_num_cnots,
 )
-from pennylane.wires import Wires
+from pennylane2.wires import Wires
 
 
 def check_matrix_equivalence(matrix_expected, matrix_obtained, atol=1e-8):

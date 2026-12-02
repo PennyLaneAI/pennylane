@@ -18,7 +18,7 @@ Unit tests for the RandomLayers template.
 import numpy as np
 import pytest
 
-import pennylane as qp
+import pennylane2 as qp
 
 
 @pytest.mark.usefixtures("enable_and_disable_capture")

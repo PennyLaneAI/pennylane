@@ -21,8 +21,8 @@ Unit tests for molecular dipole.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import I, X, Y, Z, qchem
+import pennylane2 as qp
+from pennylane2 import I, X, Y, Z, qchem
 
 h2 = ["H", "H"]
 x_h2 = np.array([0.0, 0.0, -0.661, 0.0, 0.0, 0.661])

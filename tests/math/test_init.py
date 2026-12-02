@@ -16,8 +16,8 @@
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.typing import AbstractArray
+import pennylane2 as qp
+from pennylane2.typing import AbstractArray
 
 
 class TestNumpyMimicForFFT:

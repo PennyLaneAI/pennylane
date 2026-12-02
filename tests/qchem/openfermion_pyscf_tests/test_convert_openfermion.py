@@ -21,8 +21,8 @@ import sys
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import fermi
+import pennylane2 as qp
+from pennylane2 import fermi
 
 openfermion = pytest.importorskip("openfermion")
 
@@ -169,7 +169,7 @@ class TestFromOpenFermion:
         ],
     )
     def test_convert_fermionic(self, of_op, pl_op):
-        r"""Test that conversion from openfermion fermionic operator to pennylane
+        r"""Test that conversion from openfermion fermionic operator to pennylane2
         fermionic operator is correct"""
 
         converted_op = qp.qchem.from_openfermion(of_op)

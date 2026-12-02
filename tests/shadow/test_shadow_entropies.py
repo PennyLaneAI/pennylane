@@ -17,9 +17,9 @@
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.shadows import ClassicalShadow
-from pennylane.shadows.classical_shadow import _project_density_matrix_spectrum
+import pennylane2 as qp
+from pennylane2.shadows import ClassicalShadow
+from pennylane2.shadows.classical_shadow import _project_density_matrix_spectrum
 
 
 def max_entangled_circuit(wires, shots=10000, interface="numpy"):

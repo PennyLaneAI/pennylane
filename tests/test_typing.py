@@ -21,9 +21,9 @@ import jax
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core.operator.base import AbstractOperator
-from pennylane.typing import (
+import pennylane2 as qp
+from pennylane2.core.operator.base import AbstractOperator
+from pennylane2.typing import (
     AbstractArray,
     AbstractWires,
     Bool,
@@ -35,7 +35,7 @@ from pennylane.typing import (
     _AbstractTypeFactory,
     _AbstractWireTypeFactory,
 )
-from pennylane.wires import Wires
+from pennylane2.wires import Wires
 
 try:
     import torch

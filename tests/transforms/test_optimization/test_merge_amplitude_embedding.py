@@ -18,9 +18,9 @@ Unit tests for the optimization transform ``merge_amplitude_embedding``.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.exceptions import DeviceError
-from pennylane.transforms.optimization import merge_amplitude_embedding
+import pennylane2 as qp
+from pennylane2.exceptions import DeviceError
+from pennylane2.transforms.optimization import merge_amplitude_embedding
 
 
 class TestMergeAmplitudeEmbedding:

@@ -12,15 +12,15 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Tests for the ``adjoint_jacobian`` method of the :mod:`pennylane` :class:`QubitDevice` class.
+Tests for the ``adjoint_jacobian`` method of the :mod:`pennylane2` :class:`QubitDevice` class.
 """
 
 import numpy as np
 import pytest
 from default_qubit_legacy import DefaultQubitLegacy
 
-import pennylane as qp
-from pennylane.exceptions import QuantumFunctionError
+import pennylane2 as qp
+from pennylane2.exceptions import QuantumFunctionError
 
 
 class TestAdjointJacobian:
@@ -220,7 +220,6 @@ class TestAdjointJacobian:
 
     ops = {qp.RX, qp.RY, qp.RZ, qp.PhaseShift, qp.CRX, qp.CRY, qp.CRZ, qp.Rot}
 
-    @pytest.mark.core
     @pytest.mark.parametrize("obs", [qp.PauliY])
     @pytest.mark.parametrize(
         "op", [qp.RX(0.4, wires=0), qp.CRZ(1.0, wires=[0, 1]), qp.Rot(0.2, -0.1, 0.2, wires=0)]
@@ -262,7 +261,6 @@ class TestAdjointJacobian:
 
         assert np.allclose(grad_D, grad_F, atol=tol, rtol=0)
 
-    @pytest.mark.core
     def test_gradient_gate_with_multiple_parameters(self, tol, dev):
         """Tests that gates with multiple free parameters yield correct gradients."""
         x, y, z = [0.5, 0.3, -0.7]

@@ -18,8 +18,8 @@ Tests for the ``DatasetArray`` attribute type.
 import numpy as np
 import pytest
 
-import pennylane.data.attributes.array
-from pennylane.data.attributes import DatasetArray
+import pennylane2.data.attributes.array
+from pennylane2.data.attributes import DatasetArray
 
 pytestmark = pytest.mark.data
 
@@ -46,7 +46,7 @@ class TestDatasetArray:
     def test_value_init_invalid_interface(self, monkeypatch, interface):
         """Test that a TypeError is raised if value initialized with an
         incompatible array type."""
-        monkeypatch.setattr(pennylane.data.attributes.array, "get_interface", lambda _: interface)
+        monkeypatch.setattr(pennylane2.data.attributes.array, "get_interface", lambda _: interface)
 
         with pytest.raises(TypeError):
             DatasetArray([1, 2, 3, 4])

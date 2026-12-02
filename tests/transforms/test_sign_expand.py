@@ -14,7 +14,7 @@
 import numpy as np
 import pytest
 
-import pennylane as qp
+import pennylane2 as qp
 
 # Defines the device used for all tests
 dev = qp.device("default.qubit", wires=5)
