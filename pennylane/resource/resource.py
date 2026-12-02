@@ -1366,14 +1366,14 @@ def _mp_to_str(mp: MeasurementProcess, num_wires: int) -> str:
     return meas_name
 
 
-def _circuit_depth(tape: QuantumScript) -> int:
+def _circuit_depth(operations, all_wires) -> int:
     """Length of the longest chain of operations that depend on each other through shared wires
-    or mid-circuit measurement results. Operations without wires act on all circuit wires."""
+    or mid-circuit measurement results. Operations without wires act on all of ``all_wires``."""
     wire_depths = {}
     mcm_depths = {}
     depth = 0
-    for op in tape.operations:
-        wires = op.wires or tape.wires
+    for op in operations:
+        wires = op.wires or all_wires
         op_depth = max((wire_depths.get(wire, 0) for wire in wires), default=0)
         if isinstance(op, Conditional):
             op_depth = max(op_depth, *(mcm_depths[m] for m in op.meas_val.measurements))
@@ -1399,7 +1399,7 @@ def _count_resources(tape: QuantumScript, compute_depth: bool = True) -> SpecsRe
     """
 
     num_wires = len(tape.wires)
-    depth = _circuit_depth(tape) if compute_depth else None
+    depth = _circuit_depth(tape.operations, tape.wires) if compute_depth else None
 
     quantum_operations = defaultdict(int)
     measurement_processes = defaultdict(int)

@@ -23,9 +23,12 @@ from pennylane.core.transforms import Transform
 from pennylane.gradients.gradient_transform import (
     SUPPORTED_GRADIENT_KWARGS,
     _find_gradient_methods,
+    _influencing_indices,
     _validate_gradient_methods,
     choose_trainable_param_indices,
 )
+from pennylane.ops import MeasurementValue
+from pennylane.wires import Wires
 
 
 def test_supported_gradient_kwargs():
@@ -65,101 +68,65 @@ def test_repr():
     assert repr(qp.gradients.finite_diff) == "<transform: finite_diff>"
 
 
-class TestZeroGradientDetection:
-    """Tests that parameters which cannot affect a measurement are given a zero gradient
-    without executing shifted circuits."""
+class TestInfluencingIndices:
+    """Tests for ``_influencing_indices``, which finds the operations that can affect a
+    measurement so that the other parameters get a zero gradient."""
 
-    @staticmethod
-    def _grad_and_executions(circuit, *args):
-        with qp.Tracker(circuit.device) as tracker:
-            grad = qp.gradients.param_shift(circuit)(*args)
-        return grad, tracker.totals.get("executions", 0)
-
-    def test_unconnected_operations(self):
-        """Operations that cannot reach a measurement through shared wires get a zero gradient."""
-
-        @qp.qnode(qp.device("default.qubit"))
-        def circuit(x, y, z):
-            qp.RX(x, 0)
-            qp.RY(y, 1)
-            qp.CNOT([0, 2])
-            qp.RZ(z, 1)
-            return qp.expval(qp.Z(0))
-
-        grad, executions = self._grad_and_executions(circuit, *np.array([0.1, 0.2, 0.3]))
-        assert executions == 2
-        assert np.allclose(grad, [-np.sin(0.1), 0, 0])
+    def test_unconnected_operations_excluded(self):
+        """Operations that cannot reach a measurement through shared wires are excluded."""
+        ops = [qp.RX(0.1, 0), qp.RY(0.2, 1), qp.CNOT([0, 2]), qp.RZ(0.3, 1)]
+        meas = [qp.expval(qp.Z(0))]
+        assert _influencing_indices(ops, meas, Wires([0, 1, 2])) == {0, 2, 4}
 
     def test_dependency_propagates_backwards(self):
-        """An operation is differentiated if it feeds a later operation that reaches a
-        measurement."""
+        """An operation is included if it feeds a later operation that reaches a measurement."""
+        ops = [qp.RY(0.2, 1), qp.CNOT([1, 0]), qp.RZ(0.3, 1)]
+        meas = [qp.expval(qp.Z(0))]
+        assert _influencing_indices(ops, meas, Wires([0, 1])) == {0, 1, 3}
 
-        @qp.qnode(qp.device("default.qubit"))
-        def circuit(x, y):
-            qp.RY(x, 1)
-            qp.CNOT([1, 0])
-            qp.RZ(y, 1)
-            return qp.expval(qp.Z(0))
-
-        grad, executions = self._grad_and_executions(circuit, *np.array([0.1, 0.2]))
-        assert executions == 2
-        assert np.allclose(grad, [-np.sin(0.1), 0])
-
-    def test_mid_circuit_measurement_dependency(self):
+    @pytest.mark.parametrize(
+        "mcm", [qp.ops.MidMeasure(1), qp.ops.PauliMeasure("Z", wires=1)], ids=["mid", "pauli"]
+    )
+    def test_mid_circuit_measurement_dependency(self, mcm):
         """Operations before a mid-circuit measurement that controls a measured wire are
-        differentiated."""
+        included."""
+        ops = [
+            qp.RY(0.2, 1),
+            mcm,
+            qp.ops.Conditional(MeasurementValue([mcm]), qp.X(0)),
+            qp.RZ(0.3, 2),
+        ]
+        meas = [qp.expval(qp.Z(0))]
+        assert _influencing_indices(ops, meas, Wires([0, 1, 2])) == {0, 1, 2, 4}
 
-        @qp.qnode(qp.device("default.qubit"))
-        def circuit(x, y):
-            qp.RY(x, 1)
-            m = qp.measure(1)
-            qp.cond(m, qp.X)(0)
-            qp.RZ(y, 2)
-            return qp.expval(qp.Z(0))
+    def test_unused_mid_circuit_measurement_excluded(self):
+        """A mid-circuit measurement whose result is not used by a relevant operation is
+        excluded."""
+        mcm = qp.ops.MidMeasure(1)
+        ops = [qp.RY(0.2, 1), mcm, qp.ops.Conditional(MeasurementValue([mcm]), qp.X(2))]
+        meas = [qp.expval(qp.Z(0))]
+        assert _influencing_indices(ops, meas, Wires([0, 1, 2])) == {3}
 
-        grad, executions = self._grad_and_executions(circuit, *np.array([0.4, 0.2]))
-        assert executions == 2
-        assert np.allclose(grad, [-np.sin(0.4), 0])
+    def test_multiple_measurements(self):
+        """Measurements are indexed after the operations, and each contributes its wires."""
+        ops = [qp.RX(0.1, 0), qp.RY(0.2, 1), qp.RZ(0.3, 2)]
+        meas = [qp.expval(qp.Z(0)), qp.var(qp.X(2))]
+        assert _influencing_indices(ops, meas, Wires([0, 1, 2])) == {0, 2, 3, 4}
 
     def test_wireless_measurement(self):
         """A measurement without wires depends on all operations."""
-
-        @qp.qnode(qp.device("default.qubit"))
-        def circuit(x, y):
-            qp.RX(x, 0)
-            qp.RY(y, 1)
-            return qp.probs()
-
-        _, executions = self._grad_and_executions(circuit, *np.array([0.1, 0.2]))
-        assert executions == 4
+        ops = [qp.RX(0.1, 0), qp.RY(0.2, 1)]
+        assert _influencing_indices(ops, [qp.state()], Wires([0, 1])) == {0, 1, 2}
 
     def test_wireless_operation(self):
         """An operation without wires connects all wires."""
-
-        @qp.qnode(qp.device("default.qubit"))
-        def circuit(x, y):
-            qp.RX(x, 1)
-            qp.GlobalPhase(0.2)
-            qp.RY(y, 1)
-            return qp.expval(qp.Z(0))
-
-        _, executions = self._grad_and_executions(circuit, *np.array([0.1, 0.2]))
-        assert executions == 2
+        ops = [qp.RX(0.1, 1), qp.GlobalPhase(0.2), qp.RY(0.3, 1)]
+        meas = [qp.expval(qp.Z(0))]
+        assert _influencing_indices(ops, meas, Wires([0, 1])) == {0, 1, 3}
 
 
 class TestGradAnalysis:
     """Tests for parameter gradient methods"""
-
-    def test_classical_measurement_dependency(self):
-        """Parameters influencing a Pauli-measurement conditional remain differentiable."""
-        with qp.queuing.AnnotatedQueue() as queue:
-            qp.RX(0.3, 0)
-            measurement = qp.pauli_measure("Z", wires=0)
-            qp.cond(measurement, qp.X)(1)
-            qp.expval(qp.Z(1))
-        tape = qp.tape.QuantumScript.from_queue(queue)
-
-        assert _find_gradient_methods(tape, [0]) == {0: "A"}
 
     def test_non_differentiable(self):
         """Test that a non-differentiable parameter is correctly marked"""

@@ -20,7 +20,6 @@ import functools
 import warnings
 from collections import namedtuple
 from functools import partial
-from typing import cast
 
 import numpy as np
 import rustworkx as rx
@@ -41,24 +40,30 @@ from pennylane.wires import Wires
 _LayerData = namedtuple("_LayerData", ["pre_ops", "ops", "param_inds"])
 
 
-def _iterate_parametrized_layers(tape: QuantumScript):
+def _iterate_parametrized_layers(operations, all_wires, param_op_indices):
     """Split the trainable parameters into layers for the block-diagonal metric tensor.
 
     Parameters are grouped in order, and a new layer starts whenever a parameter's operation
     depends (through shared wires) on an operation already in the current layer. Operations
-    without wires act on all circuit wires.
+    without wires act on all of ``all_wires``.
+
+    Args:
+        operations (Sequence[Operator]): the circuit operations
+        all_wires (Wires): all wires of the circuit
+        param_op_indices (Sequence[tuple[int, int]]): ``(parameter index, operation index)`` for
+            each trainable parameter, in parameter order
 
     Yields:
         _LayerData: for each layer, the operations it depends on in circuit order (``pre_ops``),
         the layer's parametrized operations (``ops``), and their parameter indices
         (``param_inds``).
     """
-    ops_queue = tape.operations
+    ops_queue = operations
     graph = rx.PyDiGraph(multigraph=False)
     last_on_wire = {}
     for index, op in enumerate(ops_queue):
         graph.add_node(index)
-        for wire in op.wires or tape.wires:
+        for wire in op.wires or all_wires:
             if wire in last_on_wire:
                 graph.add_edge(last_on_wire[wire], index, "")
             last_on_wire[wire] = index
@@ -66,16 +71,13 @@ def _iterate_parametrized_layers(tape: QuantumScript):
     layers = []
     ops, param_indices, op_indices = [], [], []
 
-    for index, info in enumerate(tape.par_info):
-        if index not in tape.trainable_params:
-            continue
-        op_index = cast(int, info["op_idx"])
+    for index, op_index in param_op_indices:
         ancestors = rx.ancestors(graph, op_index)
         # Compare identities to preserve layering when an operation instance is repeated.
         if any(op is ops_queue[ancestor] for op in ops for ancestor in ancestors):
             layers.append((ops, param_indices, op_indices))
             ops, param_indices, op_indices = [], [], []
-        ops.append(info["op"])
+        ops.append(ops_queue[op_index])
         param_indices.append(index)
         op_indices.append(op_index)
     layers.append((ops, param_indices, op_indices))
@@ -85,6 +87,12 @@ def _iterate_parametrized_layers(tape: QuantumScript):
         yield _LayerData(
             [ops_queue[index] for index in sorted(ancestors)], ops, tuple(param_indices)
         )
+
+
+def _tape_parametrized_layers(tape: QuantumScript):
+    """Apply ``_iterate_parametrized_layers`` to the trainable parameters of a tape."""
+    param_op_indices = [(i, tape.par_info[i]["op_idx"]) for i in sorted(tape.trainable_params)]
+    return _iterate_parametrized_layers(tape.operations, tape.wires, param_op_indices)
 
 
 class _WrappedObj:
@@ -561,7 +569,7 @@ def _metric_tensor_cov_matrix(tape, argnum, diag_approx):
     obs_ids = []
 
     i = 0
-    for queue, curr_ops, param_idx in _iterate_parametrized_layers(tape):
+    for queue, curr_ops, param_idx in _tape_parametrized_layers(tape):
         params_list.append(param_idx)
         in_argnum_list.append([p in argnum for p in param_idx])
 
@@ -784,7 +792,7 @@ def _metric_tensor_hadamard(tape, argnum, allow_nonunitary, aux_wire, device_wir
     par_idx_to_trainable_idx = {idx: i for i, idx in enumerate(sorted(tape.trainable_params))}
     layers = []
 
-    for layer, in_argnum in zip(_iterate_parametrized_layers(tape), in_argnum_list, strict=True):
+    for layer, in_argnum in zip(_tape_parametrized_layers(tape), in_argnum_list, strict=True):
         if not any(in_argnum):
             # no tapes need to be constructed for this layer
             continue

@@ -157,21 +157,22 @@ def choose_trainable_param_indices(tape, argnum=None):
     return argnum
 
 
-def _influencing_indices(tape):
-    """Indices of the tape operations and measurements that can affect a measurement result.
+def _influencing_indices(operations, measurements, all_wires):
+    """Indices of the operations and measurements that can affect a measurement result.
 
-    Sweeps backwards, tracking the wires and mid-circuit measurements that still feed into a
-    measurement. Objects without wires act on all circuit wires.
+    Measurement ``i`` has index ``len(operations) + i``. Sweeps backwards, tracking the wires and
+    mid-circuit measurements that still feed into a measurement. Operations and measurements
+    without wires act on all of ``all_wires``.
     """
     live_wires = set()
     live_mcms = set()
-    for mp in tape.measurements:
-        live_wires.update(mp.wires or tape.wires)
-    influencing = set(range(len(tape.operations), len(tape)))
+    for mp in measurements:
+        live_wires.update(mp.wires or all_wires)
+    influencing = set(range(len(operations), len(operations) + len(measurements)))
 
-    for index in reversed(range(len(tape.operations))):
-        op = tape.operations[index]
-        wires = op.wires or tape.wires
+    for index in reversed(range(len(operations))):
+        op = operations[index]
+        wires = op.wires or all_wires
         is_live_mcm = isinstance(op, (MidMeasure, PauliMeasure)) and op in live_mcms
         if is_live_mcm or not live_wires.isdisjoint(wires):
             influencing.add(index)
@@ -183,7 +184,9 @@ def _influencing_indices(tape):
 
 def _find_gradient_methods(tape, trainable_param_indices, use_graph=True):
     """Returns a dictionary with gradient information of each trainable parameter."""
-    influencing_indices = _influencing_indices(tape) if use_graph else None
+    influencing_indices = (
+        _influencing_indices(tape.operations, tape.measurements, tape.wires) if use_graph else None
+    )
 
     diff_methods = {}
     for idx in trainable_param_indices:

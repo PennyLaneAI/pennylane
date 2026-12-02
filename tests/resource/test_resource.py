@@ -26,6 +26,7 @@ import pytest
 import pennylane as qp
 from pennylane.core.qscript import QuantumScript
 from pennylane.core.shots import Shots
+from pennylane.ops import MeasurementValue
 from pennylane.resource.expression import Expression
 from pennylane.resource.extension import _RESOURCE_EXTENSIONS, weighted_sum
 from pennylane.resource.resource import (
@@ -33,6 +34,7 @@ from pennylane.resource.resource import (
     PBCSpecsResources,
     Resources,
     SpecsResources,
+    _circuit_depth,
     _collect_vars,
     _count_to_str,
     _flatten_dict,
@@ -40,6 +42,7 @@ from pennylane.resource.resource import (
     num_to_letters,
     resources_from_tape,
 )
+from pennylane.wires import Wires
 
 
 @pytest.mark.parametrize("compute_depth", (True, False))
@@ -60,70 +63,28 @@ def test_specs_compute_depth(compute_depth):
     assert resources.depth == (3 if compute_depth else None)
 
 
-def _empty():
-    pass
-
-
-def _parallel():
-    qp.X(0)
-    qp.X(1)
-    qp.X(2)
-
-
-def _cnot_chain():
-    qp.X(0)
-    qp.CNOT([0, 1])
-    qp.X(2)
-    qp.CNOT([1, 2])
-
-
-def _repeated_on_one_wire():
-    qp.X(0)
-    qp.X(0)
-    qp.X(1)
-
-
 def _classical_dependency():
-    qp.Hadamard(0)
-    qp.X(0)
-    m = qp.measure(0)
-    qp.cond(m, qp.X)(1)
-
-
-def _wireless_operation():
-    qp.X(0)
-    qp.X(0)
-    qp.GlobalPhase(0.2)
-    qp.X(1)
+    mcm = qp.ops.MidMeasure(0)
+    return [qp.Hadamard(0), qp.X(0), mcm, qp.ops.Conditional(MeasurementValue([mcm]), qp.X(1))]
 
 
 @pytest.mark.parametrize(
     "ops, depth",
     [
-        (_empty, 0),
-        (_parallel, 1),
-        (_cnot_chain, 3),
-        (_repeated_on_one_wire, 2),
+        ([], 0),
+        ([qp.X(0), qp.X(1), qp.X(2)], 1),
+        ([qp.X(0), qp.CNOT([0, 1]), qp.X(2), qp.CNOT([1, 2])], 3),
+        ([qp.X(0), qp.X(0), qp.X(1)], 2),
         # Cross-wire classical control contributes to the longest path.
-        (_classical_dependency, 4),
+        (_classical_dependency(), 4),
         # A wireless operation connects the preceding and succeeding wire chains.
-        (_wireless_operation, 4),
+        ([qp.X(0), qp.X(0), qp.GlobalPhase(0.2), qp.X(1)], 4),
     ],
 )
 def test_circuit_depth(ops, depth):
     """The depth is the longest chain of operations connected through shared wires or
     mid-circuit measurement results."""
-    dev = qp.device("default.qubit", wires=3)
-
-    @qp.qnode(dev, mcm_method="tree-traversal")
-    def circuit():
-        ops()
-        return qp.expval(qp.Z(1))
-
-    with qp.Tracker(dev) as tracker:
-        circuit()
-
-    assert tracker.history["resources"][0].depth == depth
+    assert _circuit_depth(ops, Wires([0, 1, 2])) == depth
 
 
 class TestBaseResources:
