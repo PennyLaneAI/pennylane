@@ -1128,7 +1128,7 @@ class QubitDevice(Device):  # pylint: disable=too-many-public-methods
         Returns:
             float: expectation value estimate.
         """
-        from pennylane2.shadows import (  # pylint: disable=import-outside-toplevel # tach-ignore
+        from pennylane2.shadows import (  # pylint: disable=import-outside-toplevel
             ClassicalShadow,
         )
 
