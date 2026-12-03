@@ -317,7 +317,7 @@ class TestAliasSamplingTHC:
         mu_wires, nu_wires, sup_work, edge_flag, work_wires = _wire_layout(M, N, aleph)
         total_wires = max(mu_wires + nu_wires + sup_work + work_wires) + 1
 
-        @qp.qjit(collect_decomp_rules=False)
+        @qp.qjit
         @qp.qnode(qp.device("lightning.qubit", wires=total_wires))
         def circuit():
             qp.SuperpositionTHC(M, N, mu_wires, nu_wires, sup_work)
