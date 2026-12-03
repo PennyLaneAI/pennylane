@@ -184,7 +184,7 @@ class TestParametricMidMeasure:
         dev = qp.device("default.qubit")
 
         @diagonalize_mcms
-        @qp.qnode(dev, mcm_method="tree-traversal")
+        @qp.qnode(dev, mcm_method="deferred")
         def circ(state, angle):
             qp.StatePrep(state, wires=0)
             mp = ParametricMidMeasure([0], angle=angle, plane=plane)
@@ -348,7 +348,7 @@ class TestMidMeasureXAndY:
         dev = qp.device("default.qubit")
 
         @diagonalize_mcms
-        @qp.qnode(dev, mcm_method="tree-traversal")
+        @qp.qnode(dev, mcm_method="deferred")
         def circ(state):
             qp.StatePrep(state, wires=0)
             mp = XMidMeasure([0])
@@ -373,7 +373,7 @@ class TestMidMeasureXAndY:
         dev = qp.device("default.qubit")
 
         @diagonalize_mcms
-        @qp.qnode(dev, mcm_method="tree-traversal")
+        @qp.qnode(dev, mcm_method="deferred")
         def circ(state):
             qp.StatePrep(state, wires=0)
             mp = YMidMeasure([0])
@@ -698,7 +698,7 @@ class TestDrawParametricMidMeasure:
         else:
             args = {"wires": Wires([0])}
 
-        @qp.qnode(dev, mcm_method="tree-traversal")
+        @qp.qnode(dev, mcm_method="deferred")
         def circ():
             mp_class(**args)
             return qp.expval(qp.Z(0))
@@ -892,7 +892,7 @@ class TestWorkflows:
             (partial(qp.RX, 2.345), partial(measure_arbitrary_basis, angle=np.pi / 2, plane="XY")),
         ],
     )
-    @pytest.mark.parametrize("mcm_method, shots", [("tree-traversal", None), ("one-shot", 10000)])
+    @pytest.mark.parametrize("mcm_method, shots", [("deferred", None), ("one-shot", 10000)])
     def test_simple_execution(self, rot_gate, measurement_fn, mcm_method, shots):
         """Test that we can execute a QNode with a ParametricMidMeasure and produce
         an accurate result"""
@@ -925,7 +925,7 @@ class TestWorkflows:
             ),
         ],
     )
-    @pytest.mark.parametrize("mcm_method, shots", [("tree-traversal", None), ("one-shot", 10000)])
+    @pytest.mark.parametrize("mcm_method, shots", [("deferred", None), ("one-shot", 10000)])
     def test_condition_of_cond(self, rot_gate, measurement_fn, mcm_method, shots):
         """Test that we can execute a QNode with a ParametricMidMeasure as the condition of a conditional,
         and produce an accurate result"""
@@ -949,7 +949,7 @@ class TestWorkflows:
         else:
             assert np.allclose(circ(), [np.cos(2.345), -1])
 
-    @pytest.mark.parametrize("mcm_method, shots", [("tree-traversal", None), ("one-shot", 10000)])
+    @pytest.mark.parametrize("mcm_method, shots", [("deferred", None), ("one-shot", 10000)])
     @pytest.mark.parametrize("angle", [0.1234, np.array([-0.4321])])
     @pytest.mark.parametrize("angle_type", ["float", "numpy", "jax"])
     @pytest.mark.parametrize("use_jit", [False, True])
@@ -964,10 +964,6 @@ class TestWorkflows:
             array_fn = jax.numpy.array
         else:
             array_fn = np.array
-
-        if mcm_method == "tree-traversal" and use_jit:
-            # https://docs.pennylane.ai/en/stable/introduction/dynamic_quantum_circuits.html#tree-traversal-algorithm
-            pytest.skip("TT & jax.jit are incompatible")
 
         dev = qp.device("default.qubit")
 
@@ -996,7 +992,7 @@ class TestWorkflows:
 
         circ(angle)
 
-    @pytest.mark.parametrize("mcm_method, shots", [("tree-traversal", None), ("one-shot", 10000)])
+    @pytest.mark.parametrize("mcm_method, shots", [("deferred", None), ("one-shot", 10000)])
     def test_diagonalize_mcms_returns_cond_measure_result(self, mcm_method, shots):
         """Test that when diagonalizing, the MeasurementValue output by cond_measure can be returned
         by the QNode"""

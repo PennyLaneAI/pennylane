@@ -230,9 +230,9 @@ Collecting statistics for sequences of mid-circuit measurements is supported wit
 Simulation techniques
 ---------------------
 
-PennyLane currently offers three methods to simulate mid-circuit measurements
-on classical computers: the deferred measurements principle, dynamic one-shot
-sampling, and a tree-traversal approach. These methods differ in their memory requirements
+PennyLane currently offers two methods to simulate mid-circuit measurements
+on classical computers: the deferred measurements principle and dynamic one-shot
+sampling. These methods differ in their memory requirements
 and computational cost, as well as their compatibility with other features such as
 shots and differentiation methods.
 While the requirements depend on details of the simulation, the expected
@@ -282,8 +282,6 @@ scalings with respect to the number of mid-circuit measurements (and shots) are
 +--------------------------+-------------------------------------------+-----------------------------------------------------------+-------------------------------------------+--------------+--------------+
 | Dynamic one-shot         | :gr:`\ ` :math:`\mathcal{O}(1)`           | :rd:`\ ` :math:`\mathcal{O}(n_{shots})`                   | :or:`\ ` finite differences\ :math:`{}^2` | :gr:`\ ` yes | :rd:`\ ` no  |
 +--------------------------+-------------------------------------------+-----------------------------------------------------------+-------------------------------------------+--------------+--------------+
-| Tree-traversal           | :or:`\ ` :math:`\mathcal{O}(n_{MCM}+1)`   | :or:`\ ` :math:`\mathcal{O}(min(n_{shots}, 2^{n_{MCM}}))` | :or:`\ ` finite differences\ :math:`{}^2` | :gr:`\ ` yes | :gr:`\ ` yes |
-+--------------------------+-------------------------------------------+-----------------------------------------------------------+-------------------------------------------+--------------+--------------+
 
 
 :math:`{}^1` Backpropagation and finite differences are fully supported. The adjoint method
@@ -297,10 +295,7 @@ fall back to finite differences, so a proper value for ``h`` should be provided 
 The strengths and weaknesses of the simulation techniques differ strongly and the best
 technique will depend on details of the simulation workflow. As a rule of thumb:
 
-- dynamic one-shot sampling excels in the many-measurements-few-shots regime,
-
-- the tree-traversal technique can handle large-scale simulations with many shots
-  and measurements, and
+- dynamic one-shot sampling excels in the many-measurements-few-shots regime, and
 
 - deferred measurements are the generalist solution that enables mid-circuit measurement
   support under (almost) all circumstances, but at large memory cost. It is the only method
@@ -382,45 +377,6 @@ mid-circuit measurement in the circuit.
 
     Dynamic circuits executed with shots should be differentiated with the finite difference method.
 
-.. _tree_traversal:
-
-Tree-traversal algorithm
-************************
-
-Dynamic circuit execution is akin to traversing a binary tree where each mid-circuit measurement
-corresponds to a node and gates between them correspond to edges. The tree-traversal algorithm
-explores this tree depth-first. It improves upon the dynamic one-shot approach above, which
-simulates a randomly chosen branch from beginning to end for each shot, by collecting all
-samples at a node or leaf at once.
-
-In PennyLane, this technique is available via the QNode argument ``mcm_method="tree-traversal"``;
-it is not a transform.
-
-The tree-traversal algorithm combines the exponential savings of memory of the one-shot
-approach with sampling efficiency of deferred measurements.
-Neglecting overheads, simulating all branches requires the same
-amount of computations as :func:`~.pennylane2.defer_measurements`, but without the
-:math:`O(2^{n_{MCM}})` memory cost. To save time, a copy of the state vector
-is made at every mid-circuit measurement, requiring :math:`n_{MCM}+1` state
-vectors, an exponential improvement over :func:`~.pennylane2.defer_measurements`.
-Since the counts of many nodes come out to be zero for shot-based simulations,
-it is often possible to ignore entire sub-trees, thereby reducing the computational
-cost.
-
-.. note::
-
-    The tree-traversal algorithm is supported by the following devices:
-
-    * `default.qubit <https://pennylane.ai/devices/default-qubit>`_,
-
-    * `lightning.qubit <https://docs.pennylane.ai/projects/lightning/en/stable/lightning_qubit/device.html>`_,
-
-    * `lightning.gpu <https://docs.pennylane.ai/projects/lightning/en/stable/lightning_gpu/device.html>`_
-
-    * `lightning.kokkos <https://docs.pennylane.ai/projects/lightning/en/stable/lightning_kokkos/device.html>`_,
-
-    Just-in-time (JIT) compilation is not available on ``DefaultQubit`` with ``shots=None``.
-
 .. _mcm_config:
 
 Configuring mid-circuit measurements
@@ -431,8 +387,8 @@ mid-circuit measurements in PennyLane. They can be configured when initializing 
 :class:`~pennylane2.QNode`, using the following keywords:
 
 * ``mcm_method``: Sets the method used for applying mid-circuit measurements.
-  The three techniques described above can be specified with ``"deferred"``,
-  ``"one-shot"``, and ``"tree-traversal"``. When using :func:`~pennylane2.qjit`,
+  The two techniques described above can be specified with ``"deferred"``
+  and ``"one-shot"``. When using :func:`~pennylane2.qjit`,
   there is the additional option ``"single-branch-statistics"``, which
   explores a single branch of the execution tree at random. If not provided,
   the method is selected by the device. For ``default.qubit`` and ``lightning.qubit``,

@@ -24,14 +24,14 @@ from pennylane2.decomposition.decomposition_rule import (
     get_fixed_decomp,
 )
 from pennylane2.decomposition.resources import resolve_work_wire_type
-from pennylane2.decomposition_rules.op_math.pow2 import pow_involutory
-from pennylane2.decomposition_rules.op_math.symbolicop2 import self_adjoint
 from pennylane2.ops.op_math.controlled import _resolve_ctrl_values
 from pennylane2.ops.op_math.controlled_ops import MultiControlledX
 from pennylane2.typing import Bool, Complex, Float, Wire
 from pennylane2.wires import concatenate_wires
 
 from .controlled_qubit_unitary import _ctrl_decomp_bisect_md
+from .pow2 import pow_involutory
+from .symbolicop2 import self_adjoint
 
 
 def wrap_with_alloc(base_rule, num_work_wires, work_wire_type, name=""):
