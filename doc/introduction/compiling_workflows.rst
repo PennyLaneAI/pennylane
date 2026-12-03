@@ -90,7 +90,7 @@ using ``@jax.jit``:
 
 Compiling the entire hybrid workflow using ``@qp.qjit`` however will lead to better
 performance. For more details, please see
-`the Catalyst documentation <https://docs.pennylane.ai/projects/catalyst/en/latest/dev/sharp_bits.html#try-and-compile-the-full-workflow>`__.
+:ref:`compiling the full workflow <sharp_bits_full_workflow>`.
 
 Control flow
 ------------
@@ -128,10 +128,9 @@ Additional resources
 
 For more details on using the :func:`~.qjit` decorator and Catalyst
 with PennyLane, please refer to the Catalyst
-:doc:`quickstart guide <catalyst:dev/quick_start>`, as well as the :doc:`sharp
-bits and debugging tips <catalyst:dev/sharp_bits>` page for an overview of
-the differences between Catalyst and PennyLane, and how to best structure
-your workflows to improve performance when using Catalyst.
+:doc:`quickstart guide <catalyst:dev/quick_start>`, as well as the :doc:`sharp bits </introduction/sharp_bits>` page for an overview of
+the restrictions of compiled workflows, and how to best structure
+your workflows to improve performance.
 
 To make your own compiler compatible with PennyLane, please see
 the :mod:`~.compiler` module documentation.
