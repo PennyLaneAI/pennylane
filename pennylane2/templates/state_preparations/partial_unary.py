@@ -1091,7 +1091,9 @@ def _partial_unary_state_prep_core(coefficients, wires, indices, work_wires):
         wires = Wires(work_wires[needed_work_wires:]) + wires
 
     # Catalyst reconstructs static array attributes as lists when loading rules on demand.
-    circuit, fanout_bits, bijection, is_affine = _select_isometry(tuple(indices), len(wires), n_subspace)
+    circuit, fanout_bits, bijection, is_affine = _select_isometry(
+        tuple(indices), len(wires), n_subspace
+    )
 
     subspace_wires = Wires(wires[:n_subspace])
     nonsubspace_wires = Wires(wires[n_subspace:])
