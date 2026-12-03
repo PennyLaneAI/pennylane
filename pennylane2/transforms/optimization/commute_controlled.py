@@ -32,6 +32,7 @@ def _commute_controlled_right(op_list):
         list[Operation]: The modified list of operations with all single-qubit
         gates as far right as possible.
     """
+    op_list = list(op_list)
     # We will go through the list backwards; whenever we find a single-qubit
     # gate, we will extract it and push it through 2-qubit gates as far as
     # possible to the right.
@@ -80,6 +81,7 @@ def _commute_controlled_left(op_list):
         list[Operation]: The modified list of operations with all single-qubit
         gates as far left as possible.
     """
+    op_list = list(op_list)
     # We will go through the list forwards; whenever we find a single-qubit
     # gate, we will extract it and push it through 2-qubit gates as far as
     # possible back to the left.
