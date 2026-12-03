@@ -54,7 +54,7 @@ With program capture enabled, all devices that Catalyst supports require
 that ``wires`` be specified at device instantiation.
 
 >>> import pennylane2 as qp
->>> @qp.qjit(capture=True)
+>>> @qp.qjit
 ... @qp.qnode(qp.device('lightning.qubit'))
 ... def circuit():
 ...     qp.Hadamard(0)
@@ -320,7 +320,7 @@ Autograph and Pythonic control flow
 
 Autograph is a feature that allows for users to use standard Pythonic control flow
 like ``for``, ``while``, etc., instead of :func:`~.pennylane2.for_loop` and :func:`~.pennylane2.while_loop`
-and still have program structure preserved. This can be accessed with ``qjit(capture=True, autograph=True)``:
+and still have program structure preserved. This can be accessed with ``qjit(autograph=True)``:
 
 .. code-block:: python
 
