@@ -601,10 +601,11 @@ New features since last release
   :class:`~.resource.CircuitSpecs`. This is the same device-level tracking that :func:`~.specs`
   performs with ``level="device"``, but the result of the circuit execution is no longer discarded.
   `(#10228) <https://github.com/PennyLaneAI/pennylane/pull/10228>`__
+  `(#10228) <https://github.com/PennyLaneAI/pennylane/pull/10642>`__
 
   .. code-block:: python
 
-      dev = qp.device("null.qubit", wires=2)
+      dev = qp.device("lightning.qubit", wires=2)
 
       @qp.qjit
       @qp.qnode(dev)
@@ -616,8 +617,8 @@ New features since last release
   .. code-block:: pycon
 
       >>> result, circuit_specs = qp.track(circuit)(1.23)
-      >>> result.shape
-      (4,)
+      >>> result
+      Array([0.66711886, 0.        , 0.        , 0.33288114], dtype=float64)
       >>> circuit_specs.resources.quantum_operations
       {'CNOT': 1, 'RX': 1}
 
