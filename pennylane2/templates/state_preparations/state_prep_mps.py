@@ -15,12 +15,9 @@
 Contains the MPSPrep template.
 """
 
-import numpy as np
-
-import pennylane2 as qp
+from pennylane2 import math
 from pennylane2.core.operator import Operator2
-from pennylane2.decomposition import add_decomps, register_resources
-from pennylane2.typing import Complex, Wire
+from pennylane2.typing import Wire
 
 
 def _validate_mps_shape(mps):
@@ -31,43 +28,43 @@ def _validate_mps_shape(mps):
     """
 
     # Validate the shape and dimensions of the first tensor
-    assert qp.math.isclose(
-        len(qp.math.shape(mps[0])), 2
+    assert math.isclose(
+        len(math.shape(mps[0])), 2
     ), "The first tensor must have exactly 2 dimensions."
-    dj0, dj2 = qp.math.shape(mps[0])
-    assert qp.math.isclose(dj0, 2), "The first dimension of the first tensor must be exactly 2."
-    assert qp.math.log2(
+    dj0, dj2 = math.shape(mps[0])
+    assert math.isclose(dj0, 2), "The first dimension of the first tensor must be exactly 2."
+    assert math.log2(
         dj2
     ).is_integer(), "The second dimension of the first tensor must be a power of 2."
 
     # Validate the shapes of the intermediate tensors
     for i, array in enumerate(mps[1:-1], start=1):
-        shape = qp.math.shape(array)
-        assert qp.math.isclose(len(shape), 3), f"Tensor {i} must have exactly 3 dimensions."
+        shape = math.shape(array)
+        assert math.isclose(len(shape), 3), f"Tensor {i} must have exactly 3 dimensions."
         new_dj0, new_dj1, new_dj2 = shape
-        assert qp.math.isclose(new_dj1, 2), f"The second dimension of tensor {i} must be exactly 2."
-        assert qp.math.log2(
+        assert math.isclose(new_dj1, 2), f"The second dimension of tensor {i} must be exactly 2."
+        assert math.log2(
             new_dj0
         ).is_integer(), f"The first dimension of tensor {i} must be a power of 2."
-        assert qp.math.isclose(new_dj1, 2), f"The second dimension of tensor {i} must be exactly 2."
-        assert qp.math.log2(
+        assert math.isclose(new_dj1, 2), f"The second dimension of tensor {i} must be exactly 2."
+        assert math.log2(
             new_dj2
         ).is_integer(), f"The third dimension of tensor {i} must be a power of 2."
-        assert qp.math.isclose(
+        assert math.isclose(
             new_dj0, dj2
         ), f"Dimension mismatch: tensor {i}'s first dimension does not match the previous third dimension."
         dj2 = new_dj2
 
     # Validate the shape and dimensions of the last tensor
-    assert qp.math.isclose(
-        len(qp.math.shape(mps[-1])), 2
+    assert math.isclose(
+        len(math.shape(mps[-1])), 2
     ), "The last tensor must have exactly 2 dimensions."
-    new_dj0, new_dj1 = qp.math.shape(mps[-1])
+    new_dj0, new_dj1 = math.shape(mps[-1])
     assert new_dj1 == 2, "The second dimension of the last tensor must be exactly 2."
-    assert qp.math.log2(
+    assert math.log2(
         new_dj0
     ).is_integer(), "The first dimension of the last tensor must be a power of 2."
-    assert qp.math.isclose(
+    assert math.isclose(
         new_dj0, dj2
     ), "Dimension mismatch: the last tensor's first dimension does not match the previous third dimension."
 
@@ -170,12 +167,12 @@ def right_canonicalize_mps(mps):
     mps[0] = mps[0].reshape((1, *mps[0].shape))
     mps[-1] = mps[-1].reshape((*mps[-1].shape, 1))
 
-    if not qp.math.is_tracer(mps[0]):
+    if not math.is_tracer(mps[0]):
         is_right_canonical = True
         for tensor in mps[1:-1]:
             # Right-canonical definition
-            input_matrix = qp.math.tensordot(tensor, tensor.conj(), axes=([1, 2], [1, 2]))
-            if not qp.math.allclose(input_matrix, qp.math.eye(tensor.shape[0])):
+            input_matrix = math.tensordot(tensor, tensor.conj(), axes=([1, 2], [1, 2]))
+            if not math.allclose(input_matrix, math.eye(tensor.shape[0])):
                 is_right_canonical = False
                 break
 
@@ -188,7 +185,7 @@ def right_canonicalize_mps(mps):
     for tensor in mps[1:-1]:
         d_shapes += tensor.shape
 
-    max_bond_dim = qp.math.max(d_shapes)
+    max_bond_dim = math.max(d_shapes)
 
     n_sites = len(mps)
     output_mps = [None] * n_sites
@@ -199,7 +196,7 @@ def right_canonicalize_mps(mps):
         chi_left, d, chi_right = mps[i].shape
         input_matrix = mps[i].reshape(chi_left, d * chi_right)
 
-        u_matrix, s_diag, vd_matrix = qp.math.linalg.svd(input_matrix, full_matrices=False)
+        u_matrix, s_diag, vd_matrix = math.linalg.svd(input_matrix, full_matrices=False)
 
         # Truncate SVD components if needed
         chi_new = min(int(max_bond_dim), len(s_diag))
@@ -211,7 +208,7 @@ def right_canonicalize_mps(mps):
         output_mps[i] = vd_matrix.reshape(chi_new, d, chi_right)
 
         # Contract U with diag(S) and merge it with the preceding MPS tensor, preserving the canonical structure
-        mps[i - 1] = qp.math.tensordot(mps[i - 1], u_matrix @ qp.math.diag(s_diag), axes=([2], [0]))
+        mps[i - 1] = math.tensordot(mps[i - 1], u_matrix @ math.diag(s_diag), axes=([2], [0]))
 
     output_mps[0] = mps[0][0]
     output_mps[-1] = output_mps[-1][:, :, 0]
@@ -355,84 +352,10 @@ class MPSPrep(Operator2):
         _validate_mps_shape(mps)
 
         # Cast each tensor to an array so that every tensor is treated as a single pytree
-        mps = [tensor if hasattr(tensor, "shape") else qp.math.asarray(tensor) for tensor in mps]
+        mps = [tensor if hasattr(tensor, "shape") else math.asarray(tensor) for tensor in mps]
 
         work_wires = () if work_wires is None else work_wires
 
         super().__init__(
             mps, wires=wires, work_wires=work_wires, right_canonicalize=right_canonicalize
         )
-
-
-# pylint: disable-next=unused-argument
-def _mps_prep_standard_resources(mps, wires, work_wires=None, right_canonicalize=False):
-    num_work_wires = len(work_wires)
-    num_sites = len(mps)
-    return {
-        qp.QubitUnitary(
-            Complex[2 ** (1 + num_work_wires), 2 ** (1 + num_work_wires)],
-            wires=Wire[1 + num_work_wires],
-        ): num_sites
-    }
-
-
-# pylint: disable-next=unused-argument
-def _work_wires_bond_dimension_condition(mps, wires, work_wires=None, right_canonicalize=False):
-    bond_dimensions = [data.shape[-1] for data in mps]
-    max_bond_dimension = max(bond_dimensions[:-1])
-
-    return (
-        work_wires is not None
-        and len(work_wires) > 0
-        and 2 ** len(work_wires) >= max_bond_dimension
-    )
-
-
-@qp.register_condition(_work_wires_bond_dimension_condition)
-@register_resources(_mps_prep_standard_resources, name="sequential_unitaries")
-def _mps_prep_standard(mps, wires, work_wires=None, right_canonicalize=False):
-    mps = list(mps)
-
-    n_wires = len(work_wires) + 1
-
-    mps = mps.copy()
-
-    # Transform the MPS to ensure that the generated matrix is unitary
-    if right_canonicalize:
-        mps = right_canonicalize_mps(mps)
-
-    #  NOTE: tensor legs assignment convention is (vL, p, vR)
-    mps[0] = mps[0].reshape((1, *mps[0].shape))
-    mps[-1] = mps[-1].reshape((*mps[-1].shape, 1))
-
-    interface, dtype = qp.math.get_interface(mps[0]), mps[0].dtype
-
-    for i, Ai in enumerate(mps):
-
-        vectors = []
-        for column in Ai:
-            vector = qp.math.zeros(2**n_wires, like=interface, dtype=dtype)
-            if interface == "jax":
-                vector = vector.at[: len(column[0])].set(column[0])
-                vector = vector.at[2 ** (n_wires - 1) : 2 ** (n_wires - 1) + len(column[1])].set(
-                    column[1]
-                )
-            else:
-                vector[: len(column[0])] = column[0]
-                vector[2 ** (n_wires - 1) : 2 ** (n_wires - 1) + len(column[1])] = column[1]
-            vectors.append(vector)
-        vectors = qp.math.stack(vectors).T
-        # The unitary is completed using QR decomposition
-        d, k = vectors.shape
-        assert d == 2**n_wires, "The first dimension of the vectors must match 2**n_wires."
-        assert (
-            k <= d
-        ), "The second dimension of the vectors must be less than or equal to 2**(n_wires-1)."
-        new_columns = qp.math.array(np.random.RandomState(42).random((d, d - k)))
-        unitary_matrix, R = qp.math.linalg.qr(qp.math.hstack([vectors, new_columns]))
-        unitary_matrix *= qp.math.sign(qp.math.diag(R))  # Enforce uniqueness for QR decomposition
-
-        qp.QubitUnitary(unitary_matrix, wires=[wires[i], *work_wires])
-
-
-add_decomps(MPSPrep, _mps_prep_standard)
