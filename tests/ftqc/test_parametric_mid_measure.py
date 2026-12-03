@@ -218,7 +218,7 @@ class TestParametricMidMeasure:
         dev = qp.device("default.qubit")
 
         @diagonalize_mcms
-        @qp.qnode(dev, mcm_method="tree-traversal")
+        @qp.qnode(dev, mcm_method="deferred")
         def circ():
             qp.StatePrep(basis_state(angle), wires=0)
             m = measure_arbitrary_basis(0, angle=angle, plane=plane)
