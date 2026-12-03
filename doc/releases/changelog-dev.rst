@@ -1111,8 +1111,8 @@ Improvements 🛠
   work wires are supplied to :func:`~.ctrl` with ``work_wire_type="zeroed"``.
   The reduction in rotations comes at the cost of additional ``TemporaryAND`` and CNOT gates.
   The original decomposition is used when fewer work wires are supplied.
-  With the same work wires, further rules apply the rotations of both spin channels together, as
-  :class:`~.BasisRotationPair` and :class:`~.RZLayer` operations.
+  The decompositions apply the rotations of both spin channels together, as
+  :class:`~.BasisRotationPair` and :class:`~.RZLayer` operations, which receive the work wires.
   `(#10380) <https://github.com/PennyLaneAI/pennylane/pull/10380>`__
   `(#10580) <https://github.com/PennyLaneAI/pennylane/pull/10580>`__
   

@@ -17,7 +17,6 @@
 from pennylane2.decomposition import add_decomps
 from pennylane2.decomposition_rules.op_math.controlled2 import flip_zero_control
 from pennylane2.templates.subroutines.time_evolution.trotter_cdf import (
-    _controlled_trotter_cdf_parallel_decomp,
     _controlled_trotter_cdf_standard,
     _trotter_cdf_multi_control,
 )
@@ -26,8 +25,4 @@ add_decomps(
     "C(TrotterCDF)",
     flip_zero_control(_controlled_trotter_cdf_standard, name="controlled_double_factorized_steps"),
     _trotter_cdf_multi_control,
-    flip_zero_control(
-        _controlled_trotter_cdf_parallel_decomp,
-        name="controlled_parallel_double_factorized_steps",
-    ),
 )

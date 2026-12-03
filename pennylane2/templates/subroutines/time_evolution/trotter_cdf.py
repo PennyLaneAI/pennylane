@@ -32,7 +32,6 @@ from pennylane2.ops import CNOT, CRZ, RZ, GlobalPhase, IsingZZ, PhaseShift
 from pennylane2.ops.op_math import adjoint, ctrl
 from pennylane2.templates.subroutines.arithmetic.temporary_and import TemporaryAND
 from pennylane2.templates.subroutines.multix import MultiX
-from pennylane2.templates.subroutines.qchem.basis_rotation import BasisRotation
 from pennylane2.templates.subroutines.qchem.basis_rotation_pair import BasisRotationPair
 from pennylane2.templates.subroutines.rz_layer import RZLayer
 from pennylane2.typing import AbstractArray, AbstractWires, Bool, Float, Wire
@@ -139,22 +138,6 @@ class TrotterCDF(Operator2):
 
             .. decomposition-rule:: double_factorized_steps
                 :image: /_static/decomposition_thumbnails/trotter_cdf_second_order.svg
-                :where: :math:`B = (2L-1)n + 1` two-body blocks. The counts are upper bounds, as
-                    basis rotations that are the identity are skipped. The circuit shows
-                    :math:`w = 0`
-
-                :class:`~.BasisRotation` on :math:`N` wires | :math:`4Ln + 4` | 8
-                :class:`~.IsingZZ` | :math:`BN(2N-1)` if :math:`w = 0` | 12
-                :class:`~.RZ` | :math:`2Nn` if :math:`w = 0`, :math:`2Nn + BN` if :math:`w \geq 1` | 4
-                :class:`~.CRZ` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 0
-                :class:`~.CNOT` | :math:`BN(N+1)` if :math:`w \geq 1` | 0
-                :class:`~.TemporaryAND` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 0
-                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 0
-                :class:`~.GlobalPhase` | :math:`1` | 1
-
-            .. decomposition-rule:: parallel_double_factorized_steps
-                :image: /_static/decomposition_thumbnails/trotter_cdf_parallel.svg
-                :requires: :math:`w \geq 1` work wire
                 :where: :math:`B = (2L-1)n + 1` two-body blocks, and the
                     :class:`~.BasisRotationPair` and :class:`~.RZLayer` gates receive the
                     :math:`w` work wires. The counts are upper bounds, as basis rotations that are
@@ -162,11 +145,12 @@ class TrotterCDF(Operator2):
 
                 :class:`~.BasisRotationPair` on :math:`2N` wires | :math:`2Ln + 2` | 4
                 :class:`~.RZLayer` on two wires | :math:`Nn` | 2
-                :class:`~.RZ` | :math:`BN` | 4
-                :class:`~.CRZ` | :math:`BN(N-1)/2` | 2
-                :class:`~.CNOT` | :math:`BN(N+1)` | 12
-                :class:`~.TemporaryAND` | :math:`BN(N-1)/2` | 2
-                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`BN(N-1)/2` | 2
+                :class:`~.IsingZZ` | :math:`BN(2N-1)` if :math:`w = 0` | 0
+                :class:`~.RZ` | :math:`BN` if :math:`w \geq 1` | 4
+                :class:`~.CRZ` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 2
+                :class:`~.CNOT` | :math:`BN(N+1)` if :math:`w \geq 1` | 12
+                :class:`~.TemporaryAND` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 2
+                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 2
                 :class:`~.GlobalPhase` | :math:`1` | 1
 
             .. decomposition-rule:: controlled_double_factorized_steps
@@ -174,56 +158,25 @@ class TrotterCDF(Operator2):
                 :region: controlled
                 :requires: ``double_phase=False``
                 :where: :math:`B = (2L-1)n + 1` two-body blocks, for one control wire, whose
-                    control value :math:`0` adds two :class:`~.PauliX` gates.
-                    The counts are upper bounds, as basis rotations that are the identity are
-                    skipped. The circuit shows :math:`w = 0`
+                    control value :math:`0` adds two :class:`~.PauliX` gates, and the
+                    :class:`~.BasisRotationPair` and :class:`~.RZLayer` gates receive the
+                    :math:`w` work wires. The counts are upper bounds, as basis rotations that are
+                    the identity are skipped. The circuit shows :math:`w = 2`
 
-                :class:`~.BasisRotation` on :math:`N` wires | :math:`4Ln + 4` | 8
-                :class:`~.CRZ` | :math:`2Nn` if :math:`w < 2`, :math:`2Nn + BN(N+1)/2` if :math:`w \geq 2` | 4
-                :class:`~.IsingZZ` with one control | :math:`BN(2N-1)` if :math:`w < 2` | 12
-                :class:`~.CNOT` | :math:`BN(N+1)` if :math:`w \geq 2` | 0
-                :class:`~.TemporaryAND` | :math:`B(N-1)(N+2)/2` if :math:`w \geq 2` | 0
-                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`B(N-1)(N+2)/2` if :math:`w \geq 2` | 0
+                :class:`~.BasisRotationPair` on :math:`2N` wires | :math:`2Ln + 2` | 4
+                :class:`~.RZLayer` on two wires | :math:`2Nn` | 4
+                :class:`~.MultiX` on :math:`2N` wires with one control | :math:`2n` | 2
+                :class:`~.IsingZZ` with one control | :math:`BN(2N-1)` if :math:`w < 2` | 0
+                :class:`~.CRZ` | :math:`BN(N+1)/2` if :math:`w \geq 2` | 6
+                :class:`~.CNOT` | :math:`BN(N+1)` if :math:`w \geq 2` | 12
+                :class:`~.TemporaryAND` | :math:`B(N-1)(N+2)/2` if :math:`w \geq 2` | 4
+                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`B(N-1)(N+2)/2` if :math:`w \geq 2` | 4
                 :class:`~.PhaseShift` | :math:`1` | 1
 
             .. decomposition-rule:: controlled_double_factorized_steps
                 :image: /_static/decomposition_thumbnails/trotter_cdf_controlled_double_phase.svg
                 :region: controlled
                 :requires: ``double_phase=True``
-                :where: :math:`B = (2L-1)n + 1` two-body blocks, for one control wire, whose
-                    control value :math:`0` adds two :class:`~.PauliX` gates.
-                    The counts are upper bounds, as basis rotations that are the identity are
-                    skipped. The circuit shows :math:`w = 0`
-
-                :class:`~.BasisRotation` on :math:`N` wires | :math:`4Ln + 4` | 8
-                :class:`~.IsingZZ` | :math:`2Nn + BN(2N-1)` if :math:`w = 0`, :math:`2Nn + BN` if :math:`w \geq 1` | 16
-                :class:`~.CNOT` | :math:`2B(2N-1)` if :math:`w = 0`, :math:`B(N^2+3N-2)` if :math:`w \geq 1` | 12
-                :class:`~.CRZ` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 0
-                :class:`~.TemporaryAND` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 0
-                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 0
-                :class:`~.RZ` | :math:`1` | 1
-
-            .. decomposition-rule:: controlled_parallel_double_factorized_steps
-                :image: /_static/decomposition_thumbnails/trotter_cdf_controlled_parallel.svg
-                :region: controlled
-                :requires: ``double_phase=False`` and :math:`w \geq 2` work wires
-                :where: :math:`B = (2L-1)n + 1` two-body blocks, for one control wire, whose
-                    control value :math:`0` adds two :class:`~.PauliX` gates, and the
-                    :class:`~.BasisRotationPair` gates receive the :math:`w` work wires. The
-                    counts are upper bounds, as basis rotations that are the identity are skipped.
-                    The circuit shows :math:`w = 2`
-
-                :class:`~.BasisRotationPair` on :math:`2N` wires | :math:`2Ln + 2` | 4
-                :class:`~.CRZ` | :math:`2Nn + BN(N+1)/2` | 10
-                :class:`~.CNOT` | :math:`BN(N+1)` | 12
-                :class:`~.TemporaryAND` | :math:`B(N-1)(N+2)/2` | 4
-                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`B(N-1)(N+2)/2` | 4
-                :class:`~.PhaseShift` | :math:`1` | 1
-
-            .. decomposition-rule:: controlled_parallel_double_factorized_steps
-                :image: /_static/decomposition_thumbnails/trotter_cdf_controlled_parallel_double_phase.svg
-                :region: controlled
-                :requires: ``double_phase=True`` and :math:`w \geq 1` work wire
                 :where: :math:`B = (2L-1)n + 1` two-body blocks, for one control wire, whose
                     control value :math:`0` adds two :class:`~.PauliX` gates, and the
                     :class:`~.BasisRotationPair` and :class:`~.RZLayer` gates receive the
@@ -233,11 +186,11 @@ class TrotterCDF(Operator2):
                 :class:`~.BasisRotationPair` on :math:`2N` wires | :math:`2Ln + 2` | 4
                 :class:`~.RZLayer` on two wires | :math:`Nn` | 2
                 :class:`~.MultiX` on :math:`2N` wires with one control | :math:`2n` | 2
-                :class:`~.IsingZZ` | :math:`BN` | 4
-                :class:`~.CRZ` | :math:`BN(N-1)/2` | 2
-                :class:`~.CNOT` | :math:`B(N^2+3N-2)` | 16
-                :class:`~.TemporaryAND` | :math:`BN(N-1)/2` | 2
-                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`BN(N-1)/2` | 2
+                :class:`~.IsingZZ` | :math:`BN(2N-1)` if :math:`w = 0`, :math:`BN` if :math:`w \geq 1` | 4
+                :class:`~.CNOT` | :math:`2B(2N-1)` if :math:`w = 0`, :math:`B(N^2+3N-2)` if :math:`w \geq 1` | 16
+                :class:`~.CRZ` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 2
+                :class:`~.TemporaryAND` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 2
+                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 2
                 :class:`~.RZ` | :math:`1` | 1
 
     .. details ::
@@ -272,11 +225,10 @@ class TrotterCDF(Operator2):
         The two circuits above are not equal as unitaries; only the relative phase between the
         control-0 and control-1 branches -- which is what the Hadamard test reads out -- agrees.
 
-        With enough ``work_wires`` (one, or two under genuine control), another
-        decomposition can apply the basis rotations of both spin channels as
-        one :class:`~.BasisRotationPair` and, except under genuine control, the two equal one-body
-        rotations of each orbital as one :class:`~.RZLayer`. These operators receive the
-        ``work_wires`` as well, so that their decompositions can synergize between rotations.
+        The decompositions apply the basis rotations of both spin channels as one
+        :class:`~.BasisRotationPair` and the two equal one-body rotations of each orbital as one
+        :class:`~.RZLayer`. These operators receive the ``work_wires`` as well, so that their
+        decompositions can synergize between rotations.
 
     .. details::
         :title: Combining four IsingZZ gates into one CRZ
@@ -532,16 +484,10 @@ class TrotterCDF(Operator2):
         )
 
 
-def _apply_system_basis_rotation(U, wires):
-    """Apply a fragment's basis rotation on the alpha and beta spin channels."""
-    if math.is_tracer(U) or not np.allclose(U, np.eye(len(U))):
-        BasisRotation(unitary_matrix=U, wires=wires[::2])
-        BasisRotation(unitary_matrix=U, wires=wires[1::2])
-
-
-def _apply_basis_rotation_pair(U, wires, work_wires):
+def _apply_basis_rotation_pair(U, wires, work_wires=()):
     """Apply a fragment's basis rotation on both spin channels as one ``BasisRotationPair``,
-    which may use the clean ``work_wires``."""
+    which may use the clean ``work_wires``. It is skipped only if ``U`` is concrete (not traced)
+    and equal to the identity."""
     if math.is_tracer(U) or not np.allclose(U, np.eye(len(U))):
         BasisRotationPair(U, wires[::2], wires[1::2], work_wires=work_wires)
 
@@ -606,23 +552,50 @@ def _apply_two_body_diagonal(Z, wires, first_order_time_step, control_wires, dou
         zz_rotations(wire_idx0)
 
 
-def _apply_one_body_diagonal(Z_one_body, wires, first_order_time_step, control_wires, double_phase):
-    """Apply the one-body ``RZ`` layer (base / double-phase / genuine controlled)."""
-    num_cas = Z_one_body.shape[0]
+def _apply_one_body_diagonal(  # pylint: disable=too-many-arguments
+    Z_one_body, wires, first_order_time_step, control_wires, double_phase, work_wires=()
+):
+    """Apply the one-body layer as one ``RZLayer`` on the two wires of each orbital
+    (base / double-phase / genuine controlled).
 
-    @for_loop(2 * num_cas)
-    def z_rotations(wire_idx):
-        # One-body prefactor derivation (identical to CGF).
-        #   n_p = (I - Z_p) / 2  ->  the Z-piece of eps n_p has coefficient -eps/2.
-        #   target operator exp(-i eps n_p t) has Z-piece exp(+i eps t / 2 Z) = RZ(-eps t).
-        #   The one-body fragment is visited ONCE per Trotter step, at duration
-        #   first_order_time_step = dt_trotter / 2, so to accumulate a total RZ angle of
-        #   -eps * dt_trotter we need angle-per-step = -2 * eps * first_order_time_step,
-        #   i.e. alpha_oneB = -2.
-        angle = -2.0 * Z_one_body[wire_idx // 2, wire_idx // 2] * first_order_time_step
-        _emit_one_body_rz(angle, wires[wire_idx], control_wires, double_phase)
+    With a control, a ``C(MultiX)`` from the control onto all wires flips the sign of the
+    rotations in the control-1 branch, so that the ``RZLayer`` operators stay uncontrolled.
+    Under double phase, it encloses the layer, which turns each rotation into the ``IsingZZ`` of
+    ``_emit_one_body_rz``. Under genuine control, it encloses a layer by minus half the angle
+    after a layer by half the angle, which turns each rotation into the ``CRZ`` of
+    ``_emit_one_body_rz``.
+    """
 
-    z_rotations()  # pylint: disable=no-value-for-parameter
+    def _layer(scale):
+        def _orbital(p):
+            # One-body prefactor derivation (identical to CGF).
+            #   n_p = (I - Z_p) / 2  ->  the Z-piece of eps n_p has coefficient -eps/2.
+            #   target operator exp(-i eps n_p t) has Z-piece exp(+i eps t / 2 Z) = RZ(-eps t).
+            #   The one-body fragment is visited ONCE per Trotter step, at duration
+            #   first_order_time_step = dt_trotter / 2, so to accumulate a total RZ angle of
+            #   -eps * dt_trotter we need angle-per-step = -2 * eps * first_order_time_step,
+            #   i.e. alpha_oneB = -2.
+            angle = -2.0 * scale * Z_one_body[p, p] * first_order_time_step
+            RZLayer(angle, [wires[2 * p], wires[2 * p + 1]], work_wires)
+
+        for_loop(Z_one_body.shape[0])(_orbital)()
+
+    if len(control_wires) == 0:
+        _layer(1.0)
+        return
+
+    def _flip():
+        ctrl(MultiX([1] * len(wires), wires), control=control_wires[0])
+
+    if double_phase:
+        _flip()
+        _layer(1.0)
+        _flip()
+        return
+    _layer(0.5)
+    _flip()
+    _layer(-0.5)
+    _flip()
 
 
 def _apply_two_body_diagonal_with_work_wires(  # pylint: disable=too-many-arguments
@@ -719,7 +692,7 @@ def _energy_shift(hamiltonian):
 
 
 _CDF_HELPERS = {
-    "apply_system_basis_rotation": _apply_system_basis_rotation,
+    "apply_system_basis_rotation": _apply_basis_rotation_pair,
     "apply_two_body_diagonal": _apply_two_body_diagonal,
     "apply_one_body_diagonal": _apply_one_body_diagonal,
     "merge_leaves": _merge_leaves,
@@ -733,51 +706,17 @@ def _use_work_wire_decomposition(num_work_wires, has_control, double_phase):
 
 
 def _cdf_decomposition_helpers(work_wires, has_control=False, double_phase=False):
-    """Select the two-body decomposition and bind its work wires when available."""
-    if _use_work_wire_decomposition(len(work_wires), has_control, double_phase):
-        return {
-            **_CDF_HELPERS,
-            "apply_two_body_diagonal": partial(
-                _apply_two_body_diagonal_with_work_wires, work_wires=work_wires
-            ),
-        }
-    return _CDF_HELPERS
-
-
-def _cdf_parallel_helpers(work_wires, genuine_control=False):
-    """Select the helpers that pass the clean work wires on to the basis rotations and, without
-    genuine control, to the one-body rotations, as one RZLayer per orbital."""
+    """Select the helpers, which pass the clean work wires on to the basis rotations, the
+    one-body rotations and, if there are enough, the two-body decomposition."""
     helpers = {
         **_CDF_HELPERS,
         "apply_system_basis_rotation": partial(_apply_basis_rotation_pair, work_wires=work_wires),
-        "apply_two_body_diagonal": partial(
-            _apply_two_body_diagonal_with_work_wires, work_wires=work_wires
-        ),
+        "apply_one_body_diagonal": partial(_apply_one_body_diagonal, work_wires=work_wires),
     }
-    if not genuine_control:
-
-        def _apply_one_body_rz_layers(
-            Z_one_body, wires, first_order_time_step, control_wires, double_phase
-        ):
-            """Apply the one-body layer as one ``RZLayer`` on the two wires of each orbital
-            (base / double-phase controlled).
-
-            Under double phase, a ``C(MultiX)`` from the control onto all wires before and after
-            the layer turns each rotation into the ``IsingZZ`` of ``_emit_one_body_rz``, so that
-            the ``RZLayer`` operators stay uncontrolled.
-            """
-
-            def _orbital(p):
-                angle = -2.0 * Z_one_body[p, p] * first_order_time_step
-                RZLayer(angle, [wires[2 * p], wires[2 * p + 1]], work_wires)
-
-            if double_phase:
-                ctrl(MultiX([1] * len(wires), wires), control=control_wires[0])
-            for_loop(len(wires) // 2)(_orbital)()
-            if double_phase:
-                ctrl(MultiX([1] * len(wires), wires), control=control_wires[0])
-
-        helpers["apply_one_body_diagonal"] = _apply_one_body_rz_layers
+    if _use_work_wire_decomposition(len(work_wires), has_control, double_phase):
+        helpers["apply_two_body_diagonal"] = partial(
+            _apply_two_body_diagonal_with_work_wires, work_wires=work_wires
+        )
     return helpers
 
 
@@ -802,12 +741,22 @@ def _cdf_resource_counts(
     num_twobody_blocks = (2 * num_two_body_fragments - 1) * num_trotter_steps + 1
     num_onebody_blocks = num_trotter_steps
     num_twobody_rotations = num_twobody_blocks * num_cas * (2 * num_cas - 1)
-    num_onebody_rotations = num_onebody_blocks * 2 * num_cas
 
-    # NOTE: 'BasisRotation' decomposes differently depending on the dtype of the unitary matrix.
+    # NOTE: 'BasisRotationPair' decomposes differently depending on the dtype of the unitary matrix.
     dtype_leaf, _ = math.get_abstract_and_cast_dtype(leaf_tensors)
-    sysrot_key = BasisRotation(dtype_leaf[num_cas, num_cas], wires=Wire[num_cas])
-    resources[sysrot_key] += 2 * num_sysrot_calls
+    sysrot_key = BasisRotationPair(
+        dtype_leaf[num_cas, num_cas],
+        wires_up=Wire[num_cas],
+        wires_down=Wire[num_cas],
+        work_wires=Wire[num_work_wires],
+    )
+    resources[sysrot_key] += num_sysrot_calls
+    standard_control = has_control and not double_phase
+    num_rz_layers = (1 + int(standard_control)) * num_cas * num_onebody_blocks
+    resources[RZLayer(Float, Wire[2], Wire[num_work_wires])] += num_rz_layers
+    if has_control:
+        flip = ctrl(MultiX(Bool[2 * num_cas], Wire[2 * num_cas]), control=Wire[1])
+        resources[flip] += 2 * num_onebody_blocks
 
     if not has_control:
         one_body_rotation = RZ
@@ -820,12 +769,10 @@ def _cdf_resource_counts(
         one_body_rotation = CRZ
         two_body_rotation = ctrl(IsingZZ(Float, wires=Wire[2]), control=Wire[1])
         resources[PhaseShift] += 1
-    resources[one_body_rotation] += num_onebody_rotations
 
     if _use_work_wire_decomposition(num_work_wires, has_control, double_phase):
         num_pairs = num_twobody_blocks * num_cas * (num_cas - 1) // 2
         num_same_orbital_rotations = num_twobody_blocks * num_cas
-        standard_control = has_control and not double_phase
         if has_control and double_phase:
             resources[CNOT] += 2 * num_twobody_blocks * (num_cas - 1)
         resources[one_body_rotation] += num_same_orbital_rotations
@@ -841,44 +788,6 @@ def _cdf_resource_counts(
         if has_control and double_phase:
             resources[CNOT] += num_twobody_blocks * 2 * (2 * num_cas - 1)
 
-    return {op: count for op, count in resources.items() if count}
-
-
-def _cdf_parallel_resource_counts(
-    num_trotter_steps, hamiltonian, has_control, double_phase, num_work_wires
-):
-    """Upper-bound gate counts of the work-wire CDF circuits of ``_cdf_resource_counts``, with
-    one ``BasisRotationPair`` per pair of ``BasisRotation`` operators and, without genuine
-    control, one ``RZLayer`` per orbital in each one-body layer."""
-    if num_trotter_steps <= 0:
-        return {}
-
-    leaf_tensors = hamiltonian.leaf_tensors
-    num_two_body_fragments = leaf_tensors.shape[0] - 1
-    num_cas = leaf_tensors.shape[-1]
-    num_sysrot_calls = 2 * num_two_body_fragments * num_trotter_steps + 2
-    num_onebody_blocks = num_trotter_steps
-
-    resources = _cdf_resource_counts(
-        num_trotter_steps, hamiltonian, has_control, double_phase, num_work_wires
-    )
-    dtype_leaf, _ = math.get_abstract_and_cast_dtype(leaf_tensors)
-    del resources[BasisRotation(dtype_leaf[num_cas, num_cas], wires=Wire[num_cas])]
-    sysrot_key = BasisRotationPair(
-        dtype_leaf[num_cas, num_cas],
-        wires_up=Wire[num_cas],
-        wires_down=Wire[num_cas],
-        work_wires=Wire[num_work_wires],
-    )
-    resources[sysrot_key] = num_sysrot_calls
-    if has_control and not double_phase:
-        return resources
-
-    resources[IsingZZ if has_control else RZ] -= 2 * num_cas * num_onebody_blocks
-    resources[RZLayer(Float, Wire[2], Wire[num_work_wires])] = num_cas * num_onebody_blocks
-    if has_control:
-        flip = ctrl(MultiX(Bool[2 * num_cas], Wire[2 * num_cas]), control=Wire[1])
-        resources[flip] = 2 * num_onebody_blocks
     return {op: count for op, count in resources.items() if count}
 
 
@@ -920,43 +829,6 @@ def _trotter_cdf_standard(  # pylint: disable=too-many-arguments,unused-argument
 
 
 add_decomps(TrotterCDF, _trotter_cdf_standard)
-
-
-def _trotter_cdf_parallel_resources(num_trotter_steps, hamiltonian, work_wires=(), **_):
-    return _cdf_parallel_resource_counts(
-        num_trotter_steps,
-        hamiltonian,
-        has_control=False,
-        double_phase=False,
-        num_work_wires=len(work_wires),
-    )
-
-
-@register_condition(
-    lambda work_wires, **_: _use_work_wire_decomposition(
-        len(work_wires), has_control=False, double_phase=False
-    )
-)
-@register_resources(
-    _trotter_cdf_parallel_resources, exact=False, name="parallel_double_factorized_steps"
-)
-def _trotter_cdf_parallel_decomposition(
-    evolution_time, num_trotter_steps, hamiltonian, wires, work_wires=(), **_
-):
-    if num_trotter_steps > 0:
-        _run_trotter_steps(
-            evolution_time,
-            num_trotter_steps,
-            hamiltonian.normalize_leaf_determinant(),
-            wires,
-            (),
-            **_cdf_parallel_helpers(work_wires),
-        )
-        phi = (_energy_shift(hamiltonian) * evolution_time) % (4 * np.pi)
-        GlobalPhase(phi)
-
-
-add_decomps(TrotterCDF, _trotter_cdf_parallel_decomposition)
 
 
 def _controlled_trotter_cdf_standard_resources(  # pylint: disable=unused-argument
@@ -1069,55 +941,3 @@ def _trotter_cdf_multi_control(base, control_wires, control_values, work_wires, 
         }
     )
     many_zeroed_work_wires(base, control_wires, control_values, work_wires, work_wire_type)
-
-
-def _controlled_trotter_cdf_parallel_resource(base, *_, **__):
-    return _cdf_parallel_resource_counts(
-        base.arguments["num_trotter_steps"],
-        base.arguments["hamiltonian"],
-        has_control=True,
-        double_phase=base.arguments["double_phase"],
-        num_work_wires=len(base.arguments["work_wires"]),
-    )
-
-
-def _controlled_trotter_cdf_parallel_condition(base, control_wires, **_):
-    num_cdf_work_wires = len(base.arguments["work_wires"])
-    double_phase = base.arguments["double_phase"]
-    return len(control_wires) == 1 and _use_work_wire_decomposition(
-        num_cdf_work_wires, has_control=True, double_phase=double_phase
-    )
-
-
-@register_condition(_controlled_trotter_cdf_parallel_condition)
-@register_resources(
-    _controlled_trotter_cdf_parallel_resource,
-    exact=False,
-    name="controlled_parallel_double_factorized_steps",
-)
-def _controlled_trotter_cdf_parallel_decomp(base, control_wires, *_, **__):
-    evolution_time = base.arguments["evolution_time"]
-    num_trotter_steps = base.arguments["num_trotter_steps"]
-    hamiltonian = base.arguments["hamiltonian"]
-    wires = base.arguments["wires"]
-    double_phase = base.arguments["double_phase"]
-    cdf_work_wires = base.arguments["work_wires"]
-    validate_no_wire_overlaps({"control_wires": control_wires, "work_wires": cdf_work_wires})
-
-    if num_trotter_steps == 0:
-        return
-
-    phi = (_energy_shift(hamiltonian) * evolution_time) % (4 * np.pi)
-    _run_trotter_steps(
-        evolution_time,
-        num_trotter_steps,
-        hamiltonian.normalize_leaf_determinant(),
-        wires,
-        control_wires,
-        double_phase,
-        **_cdf_parallel_helpers(cdf_work_wires, genuine_control=not double_phase),
-    )
-    if double_phase:
-        RZ(2 * phi, control_wires)
-    else:
-        PhaseShift(-phi, control_wires)
