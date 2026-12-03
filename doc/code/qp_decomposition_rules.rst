@@ -10,4 +10,4 @@ qp.decomposition_rules
 
 .. rubric:: Modules
 
-.. automodule:: pennylane.decomposition_rules
+.. automodule:: pennylane2.decomposition_rules
