@@ -3,7 +3,7 @@ qp.typing
 
 .. currentmodule:: pennylane2.typing
 
-.. automodule:: pennylane.typing
+.. automodule:: pennylane2.typing
 
 .. autosummary::
     :toctree: api
