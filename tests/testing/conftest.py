@@ -46,6 +46,29 @@ from pennylane2.decomposition_rules.qubit.qchem_ops import (
     _SingleExcitationRotations,
     _SingleExcitationRZRotations,
 )
+from pennylane2.decomposition_rules.templates.subroutines.arithmetic.out_adder import (
+    _OutAdderTarget,
+)
+from pennylane2.decomposition_rules.templates.subroutines.arithmetic.out_multiplier import (
+    _OutMultiplierHadamards,
+)
+from pennylane2.decomposition_rules.templates.subroutines.arithmetic.phase_adder import (
+    _PhaseAdderBasis,
+)
+from pennylane2.decomposition_rules.templates.subroutines.arithmetic.temporary_and import (
+    _TemporaryANDBasis,
+)
+from pennylane2.decomposition_rules.templates.subroutines.qchem.givens_pair import _GivensPairFrame
+from pennylane2.decomposition_rules.templates.subroutines.qubitization_thc import _THCPrepare
+from pennylane2.decomposition_rules.templates.subroutines.rz_layer import _HWPPhaseShifts
+from pennylane2.decomposition_rules.templates.subroutines.select_pauli_rot import (
+    _SelectPauliRotYBasis,
+    _UniformRZ,
+)
+from pennylane2.decomposition_rules.templates.subroutines.select_thc import (
+    _SelectTHCBasis,
+    _THCIndexSwaps,
+)
 from pennylane2.drawer.label import LabelledOp
 from pennylane2.exceptions import DeviceError
 from pennylane2.ops.op_math import ChangeOpBasis
@@ -56,18 +79,6 @@ from pennylane2.ops.op_math.pow import PowOperation
 from pennylane2.ops.op_math.pow2 import Pow2
 from pennylane2.ops.op_math.symbolicop2 import SymbolicOp2
 from pennylane2.templates.subroutines.arithmetic.hamming_weight import _HammingWeight
-from pennylane2.templates.subroutines.arithmetic.out_adder import _OutAdderTarget
-from pennylane2.templates.subroutines.arithmetic.out_multiplier import _OutMultiplierHadamards
-from pennylane2.templates.subroutines.arithmetic.phase_adder import _PhaseAdderBasis
-from pennylane2.templates.subroutines.arithmetic.temporary_and import _TemporaryANDBasis
-from pennylane2.templates.subroutines.qchem.givens_pair import _GivensPairFrame
-from pennylane2.templates.subroutines.qubitization_thc import _THCPrepare
-from pennylane2.templates.subroutines.rz_layer import _HWPPhaseShifts
-from pennylane2.templates.subroutines.select_pauli_rot import (
-    _SelectPauliRotYBasis,
-    _UniformRZ,
-)
-from pennylane2.templates.subroutines.select_thc import _SelectTHCBasis, _THCIndexSwaps
 from pennylane2.templates.subroutines.time_evolution.trotter import TrotterizedQfunc
 from pennylane2.transforms.decompositions.crz_phase_gradient import _CRZPhaseGradientCompute
 from pennylane2.transforms.decompositions.select_pauli_rot_phase_gradient import (

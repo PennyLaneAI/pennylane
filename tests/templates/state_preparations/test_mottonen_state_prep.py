@@ -20,12 +20,12 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.core.operator import abstractify
+from pennylane2.decomposition_rules.templates.state_preparations.mottonen import mottonen_decomp
 from pennylane2.templates.state_preparations.mottonen import (
     _get_alpha_y,
     _get_alpha_z,
     compute_theta,
     gray_code,
-    mottonen_decomp,
 )
 
 

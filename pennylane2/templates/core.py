@@ -45,9 +45,7 @@ from pennylane2.core.apply import apply
 from pennylane2.core.operator import Operation, Operator, abstractify
 from pennylane2.decomposition import (
     CompressedResourceOp,
-    add_decomps,
     adjoint_resource_rep,
-    register_resources,
     resource_rep,
 )
 from pennylane2.ops import ChangeOpBasis
@@ -391,21 +389,6 @@ def _default_resources(subroutine: "Subroutine", *args, **kwargs) -> defaultdict
         resources[abstractify(op)] += 1
     return resources
 
-
-def _subroutine_standard_resources(subroutine: "Subroutine", signature_key):
-    sig = subroutine.signature.bind(*signature_key)
-    for arg in subroutine.dynamic_argnames:
-        struct, shapes = sig.arguments[arg]
-        sig.arguments[arg] = unflatten(shapes, struct)
-    return subroutine.compute_resources(**sig.arguments)
-
-
-@register_resources(_subroutine_standard_resources, name="expand_operations")
-def _subroutine_standard(*data, wires, decomposition):  # pylint: disable=unused-argument
-    _ = [apply(op) for op in decomposition]
-
-
-add_decomps(SubroutineOp, _subroutine_standard)
 
 P = ParamSpec("P")
 

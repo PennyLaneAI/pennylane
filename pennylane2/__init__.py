@@ -90,7 +90,6 @@ from pennylane2.numeric_hamiltonians import (
 from pennylane2._grad import grad, jacobian, vjp, jvp, value_and_grad
 from pennylane2._version import __version__
 from pennylane2.about import about
-from pennylane2.circuit_graph import CircuitGraph
 from pennylane2.registers import registers
 from pennylane2.measurements import (
     counts,

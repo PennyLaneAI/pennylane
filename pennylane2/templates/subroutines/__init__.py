@@ -66,13 +66,14 @@ from .select_pauli_rot import (
 from .qsvt import poly_to_angles, QSVT, qsvt, transform_angles
 
 from .qchem import (
+    AllSinglesDoubles,
+    BasisRotation,
     FermionicDoubleExcitation,
     FermionicSingleExcitation,
-    UCCSD,
-    AllSinglesDoubles,
-    kUpCCGSD,
-    BasisRotation,
     GivensPair,
+    UCCSD,
+    kUpCCGSD,
+    BasisRotationPair,
 )
 from .arithmetic import (
     PhaseAdder,
@@ -119,6 +120,7 @@ __all__ = [
     "FlipSign",
     "BasisRotation",
     "GivensPair",
+    "BasisRotationPair",
     "QuantumMonteCarlo",
     "FABLE",
     "FFFT",

@@ -4,10 +4,11 @@ Release 0.46.0 (development release)
 New features since last release
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-* The new :class:`~.GivensPair` applies the same :class:`~.SingleExcitation` to two pairs of
-  wires, such as a spin-up and a spin-down pair. Its decomposition can apply the shared angle with
-  one :class:`~.RZLayer`.
+* The new :class:`~.GivensPair` and :class:`~.BasisRotationPair` apply the same
+  :class:`~.SingleExcitation` or :class:`~.BasisRotation` to the spin-up and spin-down wires.
+  Their decompositions apply the shared angles together, using :class:`~.RZLayer`.
   `(#10578) <https://github.com/PennyLaneAI/pennylane/pull/10578>`__
+  `(#10579) <https://github.com/PennyLaneAI/pennylane/pull/10579>`__
 
 * The new :class:`~.RZLayer` applies :class:`~.RZ` rotations by the same angle to each of its
   wires. The shared angle allows for more efficient decomposition rules than individual rotations,
@@ -1715,6 +1716,11 @@ Breaking changes 💔
   differentiation.
   `(#10633) <https://github.com/PennyLaneAI/pennylane/pull/10633>`__
 
+* Removed ``qp.CircuitGraph``, the ``pennylane2.circuit_graph`` module, and
+  ``QuantumScript.graph``. Metric tensors, gradient transforms, and resource depth
+  calculations remain available.
+  `(#10602) <https://github.com/PennyLaneAI/pennylane/pull/10602>`__
+
 * Catalyst (``pennylane-catalyst``) is now a required dependency of PennyLane on supported
   platforms (Linux ``x86_64``/``aarch64`` and macOS ``arm64``). Installing PennyLane on these
   platforms automatically installs Catalyst and its dependencies.
@@ -1754,6 +1760,7 @@ Breaking changes 💔
   ``pennylane2.decomposition_rules``.
   `(#10596) <https://github.com/PennyLaneAI/pennylane/pull/10596>`__
   `(#10610) <https://github.com/PennyLaneAI/pennylane/pull/10610>`__
+  `(#10627) <https://github.com/PennyLaneAI/pennylane/pull/10627>`__
 
 * :func:`~.sign_expand` now requires `controls` wires instead of defaulting to ``("Hadamard", "Target")``
   as string wires will no longer be supported.
@@ -2757,6 +2764,9 @@ Internal changes ⚙️
 
 Documentation 📝
 ~~~~~~~~~~~~~~~~
+
+* Removed ``qp.estimator`` from the public API documentation toctree.
+  `(#10644) <https://github.com/PennyLaneAI/pennylane/pull/10644>`__
 
 * The documentation of :attr:`~.Node.init_args` now describes ``peer=``, the ``config`` key with
   which an RDMA :class:`~.Coprocessor` names the kind of controller it answers, and the

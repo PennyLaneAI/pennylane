@@ -208,11 +208,6 @@ layer = "core"
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 
 [[modules]]
-path = "pennylane2.circuit_graph"
-layer = "core"
-cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
-
-[[modules]]
 path = "pennylane2.allocation"
 layer = "core"
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
