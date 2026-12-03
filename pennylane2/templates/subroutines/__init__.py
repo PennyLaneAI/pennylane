@@ -73,8 +73,6 @@ from .qchem import (
     GivensPair,
     UCCSD,
     kUpCCGSD,
-    BasisRotation,
-    GivensPair,
     BasisRotationPair,
 )
 from .arithmetic import (
