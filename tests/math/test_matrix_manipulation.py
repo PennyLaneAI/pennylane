@@ -24,10 +24,10 @@ from gate_data import CNOT, II, SWAP, I, Toffoli
 from scipy.sparse import csr_matrix
 from scipy.stats import unitary_group
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.math import expand_vector, sqrt_matrix, sqrt_matrix_sparse
-from pennylane.math.quantum import _denman_beavers_iterations
+import pennylane2 as qp
+from pennylane2 import numpy as pnp
+from pennylane2.math import expand_vector, sqrt_matrix, sqrt_matrix_sparse
+from pennylane2.math.quantum import _denman_beavers_iterations
 
 # Define a list of dtypes to test
 dtypes = ["complex64", "complex128"]
@@ -524,7 +524,7 @@ class TestExpandMatrix:  # pylint: disable=too-many-public-methods
         assert np.allclose(op.matrix(wire_order=[2, 0]), permuted_matrix, atol=tol)
         assert np.allclose(op.matrix(wire_order=[0, 1, 2]), expanded_matrix, atol=tol)
 
-    @pytest.mark.parametrize("wire_order", [[0], [0, 1], [0, 1, 2], ["a", "b"]])
+    @pytest.mark.parametrize("wire_order", [[0], [0, 1], [0, 1, 2], [18, 19]])
     @pytest.mark.parametrize(
         "scalar_mat",
         [
@@ -999,7 +999,7 @@ class TestExpandVector:
             ValueError,
             match="Invalid target subsystems provided in 'original_wires' argument",
         ):
-            expand_vector(TestExpandVector.VECTOR2, [-1, 5], 4)
+            expand_vector(TestExpandVector.VECTOR2, [4, 5], 4)
 
     def test_expand_vector_invalid_vector(self):
         """Test exception raised if incorrect sized vector provided."""

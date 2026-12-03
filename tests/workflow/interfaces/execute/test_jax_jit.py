@@ -16,10 +16,11 @@
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import execute
-from pennylane.gradients import param_shift
-from pennylane.typing import TensorLike
+import pennylane2 as qp
+from pennylane2 import execute
+from pennylane2.decomposition.gate_sets import ROTATIONS_PLUS_CNOT
+from pennylane2.gradients import param_shift
+from pennylane2.typing import TensorLike
 
 pytestmark = pytest.mark.jax
 
@@ -634,12 +635,15 @@ class TestJaxExecuteIntegration:
             qscript = qp.tape.QuantumScript(
                 [qp.RX(a, wires=0), MyU3(*p, wires=0)], [qp.expval(qp.PauliX(0))]
             )
-            [qscript], _ = qp.transforms._tape_decompose(  # pylint: disable=protected-access
-                qscript, stopping_condition=qp.devices.default_qubit.stopping_condition
+            # pylint: disable-next=protected-access
+            [qscript], _ = qp.transforms._tape_decompose(
+                qscript,
+                gate_set=ROTATIONS_PLUS_CNOT,
+                stopping_condition=qp.devices.default_qubit.stopping_condition,
             )
             return execute([qscript], device, **execute_kwargs)[0]
 
-        @qp.register_resources({qp.Rot: 1, qp.PhaseShift: 1})
+        @qp.register_resources({qp.Rot: 1, qp.PhaseShift: 1}, name="decomp")
         def _decomp(theta, phi, delta, wires):
             qp.Rot(delta, theta, -delta, wires)
             qp.PhaseShift(phi + delta, wires)
@@ -908,7 +912,7 @@ class TestJitAllCounts:
 
     def test_counts_without_all_outcomes_raises_vjp(self):
         """Test that counts without all_outcomes riases NotImplementedError in the VJP path."""
-        from pennylane.workflow.interfaces.jax_jit import jax_jit_vjp_execute
+        from pennylane2.workflow.interfaces.jax_jit import jax_jit_vjp_execute
 
         tape = qp.tape.QuantumScript([qp.RX(0.1, 0)], [qp.counts(wires=0)], shots=50)
         dev = qp.device("default.qubit", wires=1)

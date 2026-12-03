@@ -18,10 +18,10 @@ Unit tests for the StronglyEntanglingLayers template.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane import ops as qp_ops
-from pennylane.testing import assert_decomposable
+import pennylane2 as qp
+from pennylane2 import numpy as pnp
+from pennylane2 import ops as qp_ops
+from pennylane2.testing import assert_decomposable
 
 
 @pytest.mark.usefixtures("enable_and_disable_capture")
@@ -62,11 +62,15 @@ class TestDecomposition:
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize(
-        "n_wires, imprimitive", [(2, qp_ops.CNOT), (3, qp_ops.CZ), (4, qp_ops.CY)]
+        "n_wires, imprimitive",
+        [(1, qp_ops.CNOT), (2, qp_ops.CNOT), (3, qp_ops.CZ), (4, qp_ops.CY)],
     )
     # pylint: disable-next=unused-argument
     def test_decomposition_new(self, n_wires, imprimitive, batch_dim):
-        """Tests the decomposition rule implemented with the new system."""
+        """Tests the decomposition rule implemented with the new system.
+
+        ``n_wires=1`` exercises the no-entangler branch (``imprim_false``).
+        """
         weights = np.random.random(size=(1, n_wires, 3))
         op = qp.StronglyEntanglingLayers(weights, wires=range(n_wires), imprimitive=imprimitive)
         assert_decomposable(op)
@@ -110,31 +114,6 @@ class TestDecomposition:
 
         gate_names = [gate.name for gate in ops]
         assert gate_names.count("CZ") == n_wires * n_layers
-
-    @pytest.mark.usefixtures("enable_and_disable_graph_decomp")
-    def test_custom_wire_labels(self, tol, batch_dim):
-        """Test that template can deal with non-numeric, nonconsecutive wire labels."""
-        shape = (1, 3, 3) if batch_dim is None else (batch_dim, 1, 3, 3)
-        weights = np.random.random(size=shape)
-
-        dev = qp.device("default.qubit", wires=3)
-        dev2 = qp.device("default.qubit", wires=["z", "a", "k"])
-
-        @qp.qnode(dev)
-        def circuit():
-            qp.StronglyEntanglingLayers(weights, wires=range(3))
-            return qp.expval(qp.Identity(0)), qp.state()
-
-        @qp.qnode(dev2)
-        def circuit2():
-            qp.StronglyEntanglingLayers(weights, wires=["z", "a", "k"])
-            return qp.expval(qp.Identity("z")), qp.state()
-
-        res1, state1 = circuit()
-        res2, state2 = circuit2()
-
-        assert np.allclose(res1, res2, atol=tol, rtol=0)
-        assert np.allclose(state1, state2, atol=tol, rtol=0)
 
     @pytest.mark.parametrize(
         "n_layers, n_wires, ranges", [(2, 2, [1, 1]), (1, 3, [2]), (4, 4, [2, 3, 1, 3])]

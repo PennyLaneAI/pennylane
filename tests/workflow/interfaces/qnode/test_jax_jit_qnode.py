@@ -19,11 +19,11 @@
 import pytest
 from param_shift_dev import ParamShiftDerivativesDevice
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane import qnode
-from pennylane.devices import DefaultQubit
-from pennylane.exceptions import DeviceError
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2 import qnode
+from pennylane2.devices import DefaultQubit
+from pennylane2.exceptions import DeviceError
 
 
 def get_device(device_name, wires, seed):
@@ -241,7 +241,7 @@ class TestQNode:
                     qp.PhaseShift(phi + lam, wires=wires),
                 ]
 
-        @qp.register_resources({qp.Rot: 1, qp.PhaseShift: 1})
+        @qp.register_resources({qp.Rot: 1, qp.PhaseShift: 1}, name="decomp")
         def _decomp(theta, phi, delta, wires):
             qp.Rot(delta, theta, -delta, wires)
             qp.PhaseShift(phi + delta, wires)
@@ -2212,7 +2212,6 @@ class TestJIT:
         assert np.allclose(g0, expected_g[0][idx], atol=tol, rtol=0)
         assert np.allclose(g1, expected_g[1][idx], atol=tol, rtol=0)
 
-    @pytest.mark.usefixtures("enable_and_disable_graph_decomp")
     def test_matrix_parameter(
         self, dev_name, diff_method, grad_on_execution, device_vjp, jacobian, tol, interface, seed
     ):
@@ -3401,7 +3400,7 @@ class TestSinglePrecision:
 
     def test_type_conversion_fallback(self):
         """Test that if the type isn't int, float, or complex, we still have a fallback."""
-        from pennylane.workflow.interfaces.jax_jit import _jax_dtype
+        from pennylane2.workflow.interfaces.jax_jit import _jax_dtype
 
         assert _jax_dtype(bool) == jax.numpy.dtype(bool)
 

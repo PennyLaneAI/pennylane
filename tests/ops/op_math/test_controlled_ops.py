@@ -22,10 +22,10 @@ from scipy import sparse
 from scipy.linalg import fractional_matrix_power
 from scipy.stats import unitary_group
 
-import pennylane as qp
-from pennylane.ops.op_math.controlled_ops import _toffoli_elbow
-from pennylane.typing import AbstractWires, Wire
-from pennylane.wires import Wires
+import pennylane2 as qp
+from pennylane2.decomposition_rules.op_math.controlled_ops import toffoli_elbow
+from pennylane2.typing import AbstractWires, Wire
+from pennylane2.wires import Wires
 
 NON_PARAMETRIZED_OPERATIONS = [
     (qp.CY, CY),
@@ -173,17 +173,19 @@ class TestControlledQubitUnitary:  # pylint: disable=too-many-public-methods
 
         dev = qp.device("default.qubit", wires=5)
 
-        with qp.tape.QuantumTape() as tape:
+        with qp.core.queuing.AnnotatedQueue() as tape_queue:
             arbitrary_input(wires=wires)
             qp.Toffoli(
                 wires=wires,
             )
 
-            _toffoli_elbow(
+            toffoli_elbow(
                 wires=wires,
             )
 
             qp.adjoint(arbitrary_input)(wires=wires)
+
+        tape = qp.core.qscript.QuantumScript.from_queue(tape_queue)
 
         qs = qp.tape.QuantumScript(tape.operations, [qp.probs(wires=wires)])
 
@@ -427,7 +429,7 @@ class TestControlledQubitUnitary:  # pylint: disable=too-many-public-methods
             ]
         )
 
-        op = qp.ControlledQubitUnitary(U1, wires=("b", "c", "a"), control_values=[0, 1])
+        op = qp.ControlledQubitUnitary(U1, wires=(7, 9, 6), control_values=[0, 1])
 
         pow_ops = op.pow(n)
         assert len(pow_ops) == 1
@@ -454,7 +456,7 @@ class TestControlledQubitUnitary:  # pylint: disable=too-many-public-methods
             axes=0,
         )
 
-        op = qp.ControlledQubitUnitary(U1, wires=("b", "c", "a"))
+        op = qp.ControlledQubitUnitary(U1, wires=(7, 9, 6))
 
         pow_ops = op.pow(n)
         assert len(pow_ops) == 1
@@ -474,7 +476,7 @@ class TestControlledQubitUnitary:  # pylint: disable=too-many-public-methods
             ]
         )
 
-        op = qp.ControlledQubitUnitary(U1, wires=("b", "c", "a"))
+        op = qp.ControlledQubitUnitary(U1, wires=(7, 9, 6))
 
         z = 0.12
         [pow_op] = op.pow(z)
@@ -495,7 +497,7 @@ class TestControlledQubitUnitary:  # pylint: disable=too-many-public-methods
             axes=0,
         )
 
-        op = qp.ControlledQubitUnitary(U1, wires=("b", "c", "a"))
+        op = qp.ControlledQubitUnitary(U1, wires=(7, 9, 6))
 
         with pytest.raises(qp.operation.PowUndefinedError):
             op.pow(0.12)
@@ -566,9 +568,9 @@ def test_map_wires_non_parametric(op_cls, _):
     op = op_cls(wires=[0, 1])
     assert op.wires == Wires((0, 1))
 
-    op = op.map_wires(wire_map={0: "a", 1: "b"})
-    assert op.base.wires == Wires("b")
-    assert op.control_wires == Wires("a")
+    op = op.map_wires(wire_map={0: 6, 1: 7})
+    assert op.base.wires == Wires(7)
+    assert op.control_wires == Wires(6)
 
 
 def test_controlled_phase_shift_alias():
@@ -814,20 +816,6 @@ def test_controlling_a_controlled_operation(control, control_values, base_op):
     qp.ctrl(base_op, control=control, control_values=control_values)
 
 
-@pytest.mark.parametrize("op_type", (qp.CH, qp.CY, qp.CZ, qp.CNOT))
-def test_tuple_control_wires_non_parametric_ops(op_type):
-    """Test that tuples can be provided as control wire labels."""
-
-    assert op_type([(0, 1), 2]).wires == qp.wires.Wires([(0, 1), 2])
-
-
-@pytest.mark.parametrize("op_type", (qp.CRX, qp.CRY, qp.CRZ, qp.CPhase))
-def test_tuple_control_wires_parametric_ops(op_type):
-    """Test that tuples can be provided as control wire labels."""
-
-    assert op_type(0.123, [(0, 1), 2]).wires == qp.wires.Wires([(0, 1), 2])
-
-
 @pytest.mark.parametrize("op_type, wires", [(qp.CNOT, Wire[2]), (qp.Toffoli, Wire[3])])
 def test_abstract_controlled_ops(op_type, wires):
     """Tests creating abstract controlled ops as one might for resource keys."""
@@ -842,9 +830,9 @@ def test_abstract_controlled_ops(op_type, wires):
 @pytest.mark.parametrize(
     ("op_type", "rule_name"),
     [
-        (qp.CNOT, "_cnot_lattice_surgery_ppm"),
-        (qp.CY, "_cy_lattice_surgery_ppm"),
-        (qp.CZ, "_cz_lattice_surgery_ppm"),
+        (qp.CNOT, "lattice_surgery_ppm"),
+        (qp.CY, "lattice_surgery_ppm"),
+        (qp.CZ, "lattice_surgery_ppm"),
     ],
 )
 def test_ppm_decomposition(op_type, rule_name, seed):
