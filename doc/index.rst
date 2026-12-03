@@ -199,13 +199,15 @@ PennyLane is **free** and **open source**, released under the Apache License, Ve
    introduction/circuits
    introduction/interfaces
    introduction/operations
+   introduction/subroutines
    introduction/measurements
+   introduction/devices
    introduction/dynamic_quantum_circuits
-   introduction/templates
    introduction/inspecting_circuits
    introduction/compiling_circuits
    introduction/compiling_workflows
    introduction/importing_workflows
+   introduction/coming_from_classic
    introduction/data
    introduction/logging
 
