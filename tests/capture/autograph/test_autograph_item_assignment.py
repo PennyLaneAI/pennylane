@@ -14,18 +14,20 @@
 
 """Test autograph support for standard Python item assignment with JAX Arrays."""
 
+# pylint: disable=wrong-import-position
+
+
 import pytest
 
 pytestmark = pytest.mark.capture
 jax = pytest.importorskip("jax")
 
-# pylint: disable = wrong-import-position
 import jax.numpy as jnp
 from jax import make_jaxpr
 from jax.core import eval_jaxpr
 
-import pennylane as qp
-from pennylane.capture.autograph import run_autograph
+import pennylane2 as qp
+from pennylane2.capture.autograph import run_autograph
 
 
 @pytest.mark.capture

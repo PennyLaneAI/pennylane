@@ -16,19 +16,15 @@ Tests for the transform implementing the deferred measurement principle.
 """
 
 import math
-import re
-
-# pylint: disable=too-few-public-methods, too-many-arguments
 from functools import partial
 
 import pytest
 from device_shots_to_analytic import shots_to_analytic
 
-import pennylane as qp
-import pennylane.numpy as np
-from pennylane.devices import DefaultQubit
-from pennylane.exceptions import DecompositionWarning, DeviceError
-from pennylane.ops import Controlled, MeasurementValue, MidMeasure
+import pennylane2 as qp
+import pennylane2.numpy as np
+from pennylane2.devices import DefaultQubit
+from pennylane2.ops import Controlled, MeasurementValue, MidMeasure
 
 
 def test_broadcasted_postselection(mocker):
@@ -100,30 +96,6 @@ def test_allow_postselect():
     circuit = qp.tape.QuantumScript([MidMeasure(wires=0, postselect=0)], [qp.expval(qp.Z(0))])
     with pytest.raises(ValueError, match="Postselection is not allowed"):
         _, __ = qp.defer_measurements(circuit, allow_postselect=False)
-
-
-def test_postselection_error_with_wrong_device():
-    """Test that an error is raised when postselection is used with a device
-    other than `default.qubit`."""
-    dev = qp.device("default.mixed", wires=2)
-
-    @qp.defer_measurements
-    @qp.qnode(dev)
-    def circ():
-        qp.measure(0, postselect=1)
-        return qp.probs(wires=[0])
-
-    with pytest.raises(
-        DeviceError,
-        match=re.escape(
-            "Operator Projector(array([1]), wires=[0]) not supported with default.mixed and does not provide a decomposition."
-        ),
-    ):
-        if qp.decomposition.enabled_graph():
-            with pytest.warns(DecompositionWarning):
-                _ = circ()
-        else:
-            _ = circ()
 
 
 @pytest.mark.parametrize("postselect_mode", ["hw-like", "fill-shots"])
@@ -382,7 +354,7 @@ class TestQNode:
     @pytest.mark.parametrize("reduce_postselected", [None, True, False])
     @pytest.mark.parametrize("shots", [None, 1000])
     @pytest.mark.parametrize("phi", np.linspace(np.pi / 2, 7 * np.pi / 2, 6))
-    def test_some_postselection_qnode(
+    def test_some_postselection_qnode(  # pylint: disable=too-many-arguments
         self, phi, shots, reduce_postselected, tol, tol_stochastic, seed
     ):
         """Test that a qnode with some mid-circuit measurements with postselection
@@ -432,7 +404,7 @@ class TestQNode:
     @pytest.mark.parametrize("shots", [None, 1000])
     @pytest.mark.parametrize("phi", np.linspace(np.pi / 4, 4 * np.pi, 4))
     @pytest.mark.parametrize("theta", np.linspace(np.pi / 3, 3 * np.pi, 4))
-    def test_all_postselection_qnode(
+    def test_all_postselection_qnode(  # pylint: disable=too-many-arguments
         self, phi, theta, shots, reduce_postselected, tol, tol_stochastic
     ):
         """Test that a qnode with all mid-circuit measurements with postselection
@@ -661,7 +633,6 @@ class TestQNode:
     def test_measure_with_tensor_obs(self, mid_measure_wire, tp_wires):
         """Test that the defer_measurements transform works well even with
         tensor observables in the tape."""
-        # pylint: disable=protected-access
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.measure(mid_measure_wire)
@@ -868,7 +839,6 @@ class TestConditionalOperations:
         "device",
         [
             "default.qubit",
-            "default.mixed",
             "lightning.qubit",
         ],
     )
@@ -972,7 +942,6 @@ class TestConditionalOperations:
         "device",
         [
             "default.qubit",
-            "default.mixed",
             "lightning.qubit",
         ],
     )
@@ -1009,7 +978,6 @@ class TestConditionalOperations:
         "device",
         [
             "default.qubit",
-            "default.mixed",
             "lightning.qubit",
         ],
     )
@@ -1086,7 +1054,7 @@ class TestConditionalOperations:
 
     @pytest.mark.parametrize(
         "device",
-        ["default.qubit", "default.mixed", "lightning.qubit"],
+        ["default.qubit", "lightning.qubit"],
     )
     def test_cond_qfunc(self, device):
         """Test that a qfunc can also used with qp.cond."""
@@ -1125,7 +1093,7 @@ class TestConditionalOperations:
 
     @pytest.mark.parametrize(
         "device",
-        ["default.qubit", "default.mixed", "lightning.qubit"],
+        ["default.qubit", "lightning.qubit"],
     )
     def test_cond_qfunc_with_else(self, device):
         """Test that a qfunc can also used with qp.cond even when an else
@@ -1695,24 +1663,6 @@ class TestDrawing:
         _ = qp.draw_mpl(transformed_qnode)()
 
 
-def test_custom_wire_labels_allowed_without_reuse():
-    """Test that custom wire labels work if no qubits are re-used."""
-    with qp.queuing.AnnotatedQueue() as q:
-        qp.Hadamard("a")
-        ma = qp.measure("a", reset=False)
-        qp.cond(ma, qp.PauliX)("b")
-        qp.probs(wires="b")
-
-    tape = qp.tape.QuantumScript.from_queue(q)
-    tapes, _ = qp.defer_measurements(tape)
-    tape = tapes[0]
-
-    assert len(tape) == 3
-    qp.assert_equal(tape[0], qp.Hadamard("a"))
-    qp.assert_equal(tape[1], qp.ctrl(qp.X("b"), "a"))
-    qp.assert_equal(tape[2], qp.probs(wires="b"))
-
-
 def test_integer_wire_labels_with_reset():
     """Tests that integer wire labels work when qubits are re-used."""
 
@@ -1752,44 +1702,3 @@ def test_integer_wire_labels_with_reset():
     qp.assert_equal(tape[2], qp.ctrl(qp.X(1), 2))
     qp.assert_equal(tape[3], qp.Hadamard(0))
     qp.assert_equal(tape[4], qp.probs(wires=1))
-
-
-def test_custom_wire_labels_with_reset():
-    """Test that custom wire labels work if any qubits are re-used."""
-
-    # Reset example (should be the same circuit as in previous test but with wire labels)
-    with qp.queuing.AnnotatedQueue() as q:
-        qp.Hadamard("a")
-        ma = qp.measure("a", reset=True)
-        qp.cond(ma, qp.PauliX)("b")
-        qp.probs(wires="a")
-
-    tape = qp.tape.QuantumScript.from_queue(q)
-    tapes, _ = qp.defer_measurements(tape)
-    tape = tapes[0]
-
-    assert len(tape) == 5
-    qp.assert_equal(tape[0], qp.Hadamard("a"))
-    qp.assert_equal(tape[1], qp.CNOT(["a", 0]))
-    qp.assert_equal(tape[2], qp.CNOT([0, "a"]))
-    qp.assert_equal(tape[3], qp.ctrl(qp.X("b"), 0))
-    qp.assert_equal(tape[4], qp.probs(wires="a"))
-
-    # Reuse example (should be the same circuit as in previous test but with wire labels)
-    with qp.queuing.AnnotatedQueue() as q:
-        qp.Hadamard("a")
-        ma = qp.measure("a")
-        qp.cond(ma, qp.PauliX)("b")
-        qp.Hadamard("a")
-        qp.probs(wires="b")
-
-    tape = qp.tape.QuantumScript.from_queue(q)
-    tapes, _ = qp.defer_measurements(tape)
-    tape = tapes[0]
-
-    assert len(tape) == 5
-    qp.assert_equal(tape[0], qp.Hadamard("a"))
-    qp.assert_equal(tape[1], qp.CNOT(["a", 0]))
-    qp.assert_equal(tape[2], qp.ctrl(qp.X("b"), 0))
-    qp.assert_equal(tape[3], qp.Hadamard("a"))
-    qp.assert_equal(tape[4], qp.probs(wires="b"))

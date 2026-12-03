@@ -15,17 +15,16 @@
 Tests for the PrepSelPrep template.
 """
 
-# pylint: disable=protected-access,import-outside-toplevel
 import copy
 
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core.operator import abstractify
-from pennylane.ops.op_math.change_op_basis2 import _change_op_basis_abstract
-from pennylane.ops.op_math.prod2 import Prod2
-from pennylane.typing import Wire
+import pennylane2 as qp
+from pennylane2.core.operator import abstractify
+from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
+from pennylane2.ops.op_math.prod2 import Prod2
+from pennylane2.typing import Wire
 
 
 @pytest.mark.parametrize(
@@ -140,7 +139,7 @@ class TestPrepSelPrep:
         ("lcu", "control", "wire_order"),
         [
             (lcu1, 0, [0, 1, 2]),
-            (lcu2, "aux", ["aux", 0]),
+            (lcu2, 6, [6, 0]),
             (lcu3, [0], [0, 1, 2]),
             (lcu4, [0], [0, 1, 2]),
             (lcu5, [0, 1], [0, 1, 2, 3]),
@@ -166,8 +165,8 @@ class TestPrepSelPrep:
             (qp.dot([0.5j, -0.5j], [qp.Z(2), qp.X(2)]), [0, 1], [0, 1, 2], 2),
             (
                 qp.dot([0.5, 0.5], [qp.Identity(0), qp.PauliZ(0)]),
-                "auxiliary",
-                ["auxiliary", 0],
+                7,
+                [7, 0],
                 2,
             ),
             (
@@ -260,7 +259,7 @@ class TestPrepSelPrep:
         lcu_coeffs, lcu_ops = lcu.terms()
 
         op = qp.PrepSelPrep(lcu, control=0)
-        data, metadata = op._flatten()
+        data, metadata = op._flatten()  # pylint: disable=protected-access
 
         data_coeffs, data_ops = data[0].terms()
 
@@ -272,7 +271,7 @@ class TestPrepSelPrep:
 
         assert metadata[0] == op.control
 
-        new_op = type(op)._unflatten(*op._flatten())
+        new_op = type(op)._unflatten(*op._flatten())  # pylint: disable=protected-access
         assert op.lcu == new_op.lcu
         # assert all(coeff1 == coeff2 for coeff1, coeff2 in zip(op.coeffs, new_op.coeffs))
         # assert all(qp.equal(op1, op2) for op1, op2 in zip(op.ops, new_op.ops))

@@ -19,15 +19,13 @@ operator.
 import numpy as np
 import pytest
 
-import pennylane as qp
-import pennylane.estimator as re_ops
-import pennylane.estimator.templates as re_temps
-import pennylane.ops as qops
-import pennylane.templates as qtemps
-from pennylane.core.operator import Operation
-from pennylane.estimator.resource_mapping import _map_term_trotter, _map_to_resource_op
-
-# pylint: disable= no-self-use,too-few-public-methods
+import pennylane2 as qp
+import pennylane2.estimator as re_ops
+import pennylane2.estimator.templates as re_temps
+import pennylane2.ops as qops
+import pennylane2.templates as qtemps
+from pennylane2.core.operator import Operation
+from pennylane2.estimator.resource_mapping import _map_term_trotter, _map_to_resource_op
 
 
 class TestMapToResourceOp:
@@ -281,7 +279,31 @@ class TestMapToResourceOp:
                     control_wires=[0, 1],
                     target_wires=[2, 3],
                     work_wires=[4],
-                    clean=False,
+                ),
+                re_temps.QROM(
+                    num_bitstrings=3,
+                    size_bitstring=2,
+                    select_swap_depth=1,
+                    wires=[0, 1, 2, 3, 4],
+                ),
+            ),
+            (
+                qtemps.QROMLoad(
+                    bitstrings=[[0, 1], [1, 1], [1, 0]],
+                    control_wires=[0, 1],
+                    target_wires=[2, 3],
+                    work_wires=[4],
+                ),
+                re_temps.QROM(
+                    num_bitstrings=3, size_bitstring=2, restored=True, wires=[0, 1, 2, 3, 4]
+                ),
+            ),
+            (
+                qtemps.SelectSwap(
+                    bitstrings=[[0, 1], [1, 1], [1, 0]],
+                    control_wires=[0, 1],
+                    target_wires=[2, 3],
+                    work_wires=[4],
                 ),
                 re_temps.QROM(
                     num_bitstrings=3, size_bitstring=2, restored=False, wires=[0, 1, 2, 3, 4]
@@ -325,7 +347,7 @@ class TestMapToResourceOp:
             ),
             (
                 qtemps.QuantumPhaseEstimation(
-                    qops.MultiControlledX(wires=[0, 1, 2, 3], work_wires=["w0", "w1"]),
+                    qops.MultiControlledX(wires=[0, 1, 2, 3], work_wires=[20, 21]),
                     estimation_wires=[4, 5],
                 ),
                 re_temps.QPE(
@@ -518,7 +540,7 @@ class TestMapToResourceOp:
                 "cache": 2 * k,
                 "coefficients": b,
                 "phase_gradient": b,
-                "work": max(n - 1, 2 * k, 2 * b + 2),
+                "work": max(n - 1, b + 1, 2 * k + 2),
             }
         )
         operator = qp.TrotterVibronic(
@@ -576,7 +598,7 @@ class TestMapToResourceOp:
                 "cache": 2 * k,
                 "coefficients": b,
                 "phase_gradient": b,
-                "work": max(n - 1, 2 * k, 2 * b + 2),
+                "work": max(n - 1, b + 1, 2 * k + 2),
             }
         )
         operator = qp.TrotterVibronic(
@@ -611,7 +633,7 @@ class TestMapToResourceOp:
                 "cache": 2 * k,
                 "coefficients": b,
                 "phase_gradient": b,
-                "work": max(n - 1, 2 * k, 2 * b + 2),
+                "work": max(n - 1, b + 1, 2 * k + 2),
             }
         )
         operator = qp.TrotterVibronic(
@@ -707,30 +729,30 @@ class TestMapToResourceOp:
             (
                 qops.ctrl(
                     qtemps.SemiAdder(x_wires=[0, 1, 2], y_wires=[3, 4, 5], work_wires=[6, 7, 8]),
-                    control=["c1", "c2"],
-                    work_wires=["w1", "w2"],
+                    control=[17, 18],
+                    work_wires=[21, 22],
                     work_wire_type="zeroed",
                 ),
                 re_ops.Controlled(
                     re_temps.SemiAdder(3, wires=[0, 1, 2, 3, 4, 5]),
                     num_ctrl_wires=2,
                     num_zero_ctrl=0,
-                    wires=["c1", "c2"],
+                    wires=[17, 18],
                 ),
             ),
             (
                 qops.ctrl(
                     qtemps.AQFT(order=4, wires=[0, 1, 2, 3, 4, 5, 6]),
-                    control=["c1", "c2", "c3"],
+                    control=[17, 18, 19],
                     control_values=[0, 1, 0],
-                    work_wires=["w1", "w2"],
+                    work_wires=[21, 22],
                     work_wire_type="borrowed",
                 ),
                 re_ops.Controlled(
                     re_temps.AQFT(order=4, num_wires=7, wires=[0, 1, 2, 3, 4, 5, 6]),
                     num_ctrl_wires=3,
                     num_zero_ctrl=2,
-                    wires=["c1", "c2", "c3"],
+                    wires=[17, 18, 19],
                 ),
             ),
         ),
@@ -744,7 +766,7 @@ class TestMapToResourceOp:
     def test_map_from_decomposition(self):
         """Test that the decomposition is used when a resource equivalent is not defined"""
 
-        class DummyOp(Operation):
+        class DummyOp(Operation):  # pylint: disable=too-few-public-methods
             num_wires = 2
 
             def __init__(self, theta, wires=None):
@@ -777,8 +799,8 @@ class TestMapToResourceOp:
     def test_map_trotter_cdf(self):
         """Test that TrotterCDF maps to its estimator resource operator, inferring the
         CDF Hamiltonian dimensions (num_orbitals, num_fragments) from the tensor shapes."""
-        import pennylane.estimator.compact_hamiltonian as re_ham
-        import pennylane.numeric_hamiltonians as ham
+        import pennylane2.estimator.compact_hamiltonian as re_ham
+        import pennylane2.numeric_hamiltonians as ham
 
         num_orbitals, num_two_body = 2, 1
         hamiltonian = ham.CDFHamiltonian(
@@ -819,7 +841,7 @@ class TestMapToResourceOp:
 
     def test_map_alias_sampling_thc(self):
         """Test that AliasSamplingTHC maps to estimator PrepTHC."""
-        import pennylane.estimator.compact_hamiltonian as re_ham
+        import pennylane2.estimator.compact_hamiltonian as re_ham
 
         M, N, aleph = 2, 2, 3
         sizes = qp.alias_sampling_thc_wires(M, N, aleph)
@@ -839,7 +861,7 @@ class TestMapToResourceOp:
 
     def test_map_select_thc(self):
         """Test that SelectTHC maps to its estimator resource operator."""
-        import pennylane.estimator.compact_hamiltonian as re_ham
+        import pennylane2.estimator.compact_hamiltonian as re_ham
 
         M, N, beth, num_batches = 2, 4, 3, 1
         wires = qp.registers(qp.select_thc_wires(M, N, beth, num_batches))

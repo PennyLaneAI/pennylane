@@ -11,7 +11,6 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-# pylint: disable=no-name-in-module, no-self-use, protected-access
 """Tests for expressing gates in the MBQC representation"""
 
 from functools import partial
@@ -20,8 +19,8 @@ import networkx as nx
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.ftqc import generate_lattice
+import pennylane2 as qp
+from pennylane2.ftqc import generate_lattice
 
 PARAMETRIC_MCM_XFAIL = pytest.mark.pl2do(
     reason="Parametric mid-circuit measurements have not yet been migrated to Operator2 [sc-130033]."

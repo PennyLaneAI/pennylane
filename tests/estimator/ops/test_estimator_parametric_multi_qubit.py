@@ -15,9 +15,7 @@
 
 import pytest
 
-import pennylane.estimator as qre
-
-# pylint: disable=use-implicit-booleaness-not-comparison,no-self-use,too-many-arguments
+import pennylane2.estimator as qre
 
 
 class TestMultiRZ:
