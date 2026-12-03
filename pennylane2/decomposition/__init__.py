@@ -152,7 +152,7 @@ among ``my_cnot1``, ``my_cnot2``, and all existing decomposition rules defined f
 {'GlobalPhase': 6, 'CZ': 3, 'RX': 7, 'RZ': 12}
 
 To register alternative decomposition rules under an operator to be used globally, use
-:func:`~pennylane2.add_decomps`. See :ref:`Inspecting and Managing Decomposition Rules <decomps_management>`
+:func:`~pennylane2.decomposition.add_decomps`. See :ref:`Inspecting and Managing Decomposition Rules <decomps_management>`
 for details.
 
 Graph-based Decomposition Solver

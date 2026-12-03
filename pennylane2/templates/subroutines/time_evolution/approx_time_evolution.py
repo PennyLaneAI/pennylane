@@ -16,18 +16,12 @@ Contains the ApproxTimeEvolution template.
 """
 
 import copy
-from collections import defaultdict
 
-from pennylane2.control_flow import for_loop
 from pennylane2.core.apply import apply
 from pennylane2.core.operator import Operation
 from pennylane2.core.queuing import QueuingManager
-from pennylane2.decomposition import add_decomps, register_resources
 from pennylane2.ops import PauliRot
-from pennylane2.ops.op_math.linear_combination import Hamiltonian
-from pennylane2.pauli import PauliWord
-from pennylane2.typing import Float, Wire
-from pennylane2.wires import Wires, WiresLike
+from pennylane2.wires import Wires
 
 
 class ApproxTimeEvolution(Operation):
@@ -183,7 +177,6 @@ class ApproxTimeEvolution(Operation):
         .. math:: O = O_1 O_2 \dots O_n.
 
 
-
         .. seealso:: :meth:`~.ApproxTimeEvolution.decomposition`.
 
         Args:
@@ -237,44 +230,3 @@ class ApproxTimeEvolution(Operation):
             _ = [apply(op) for op in full_decomp]
 
         return full_decomp
-
-
-def _approx_time_evolution_standard_resources(words: tuple[PauliWord], n: int):
-    resources = defaultdict(int)
-
-    for _ in range(n):
-        for pw in words:
-            if len(pw) != 0:
-                term_str = "".join(pw.values())
-                resources[PauliRot(Float, pauli_word=term_str, wires=Wire[len(term_str)])] += 1
-
-    return resources
-
-
-@register_resources(_approx_time_evolution_standard_resources, name="pauli_rotations")
-def _approx_time_evolution_standard(  # pylint: disable=unused-argument
-    *coeffs_and_time: list,
-    wires: WiresLike,
-    hamiltonian: Hamiltonian,
-    n: int,
-):
-    time = coeffs_and_time[-1]
-
-    @for_loop(n)
-    def rounds_loop(_):
-
-        for pauli_key in list(hamiltonian.pauli_rep.keys()):
-            for pk, coeff in hamiltonian.pauli_rep.items():
-                if pauli_key == pk:
-                    break
-
-            if len(pauli_key) != 0:
-                theta = 2 * time * coeff / n  # pylint: disable=undefined-loop-variable
-                term_str = "".join(pauli_key.values())
-                wires = Wires(pauli_key.keys())
-                PauliRot(theta, term_str, wires=wires)
-
-    rounds_loop()  # pylint: disable=no-value-for-parameter
-
-
-add_decomps(ApproxTimeEvolution, _approx_time_evolution_standard)
