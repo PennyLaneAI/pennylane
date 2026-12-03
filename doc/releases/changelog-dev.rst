@@ -9,6 +9,13 @@ New features since last release
   Their decompositions apply the shared angles together, using :class:`~.RZLayer`.
   `(#10578) <https://github.com/PennyLaneAI/pennylane/pull/10578>`__
   `(#10579) <https://github.com/PennyLaneAI/pennylane/pull/10579>`__
+  
+* A new function :func:`~.visualize` dumps the graph-decomposition solver solution for each
+  ``graph-decomposition`` pass in a qjit'd circuit (user transforms and device preprocessing)
+  as JSON, builds a :class:`networkx.MultiDiGraph` from the target gateset toward the roots
+  (solution paths by default; ``only_solution=False`` for the full candidate graph), and
+  exports Graphviz DOT via :meth:`~.resource.visualize.VisualizationResult.write_dot`.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
 
 * The new :class:`~.RZLayer` applies :class:`~.RZ` rotations by the same angle to each of its
   wires. The shared angle allows for more efficient decomposition rules than individual rotations,
@@ -1021,6 +1028,10 @@ New features since last release
 
 Improvements 🛠
 ~~~~~~~~~~~~~~
+
+* :func:`~.transforms.decompose` now accepts ``output_json`` and ``output_fname`` and
+  forwards them to Catalyst's ``graph-decomposition`` pass for solver JSON dumps.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
 
 * Generic decomposition rules for controlled operators are now registered under ``"ControlledOp"``.
   Rules added to ``"ControlledOp"`` via :func:`~.decomposition.add_decomps` apply to every controlled operator.
