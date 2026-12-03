@@ -19,9 +19,7 @@ the more specific file.
 
 import pytest
 
-import pennylane as qp
-
-# pylint: disable=too-few-public-methods
+import pennylane2 as qp
 
 
 @pytest.mark.parametrize(

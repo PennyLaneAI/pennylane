@@ -1,8 +1,9 @@
 """
-Unit tests for the :mod:`pennylane.io.qasm_interpreter` module.
+Unit tests for the :mod:`pennylane2.io.qasm_interpreter` module.
 """
 
 # pylint: disable=consider-using-with,unspecified-encoding
+
 
 from re import escape
 from unittest.mock import MagicMock
@@ -10,8 +11,8 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import (
+import pennylane2 as qp
+from pennylane2 import (
     CH,
     CNOT,
     CRX,
@@ -43,24 +44,24 @@ from pennylane import (
     probs,
     qnode,
 )
-from pennylane.core import queuing
-from pennylane.ops import (
+from pennylane2.core import queuing
+from pennylane2.ops import (
     Adjoint,
     Controlled,
     ControlledPhaseShift,
     MeasurementValue,
     MidMeasure,
 )
-from pennylane.ops.op_math.pow import PowOperation
-from pennylane.ops.op_math.pow2 import Pow2
-from pennylane.wires import Wires
+from pennylane2.ops.op_math.pow import PowOperation
+from pennylane2.ops.op_math.pow2 import Pow2
+from pennylane2.wires import Wires
 
 try:
     pytest.importorskip("openqasm3")
 
     from openqasm3.parser import parse
 
-    from pennylane.io.qasm_interpreter import (  # pylint: disable=ungrouped-imports
+    from pennylane2.io.qasm_interpreter import (  # pylint: disable=ungrouped-imports
         Context,
         QasmInterpreter,
         Variable,
@@ -73,7 +74,7 @@ except (ModuleNotFoundError, ImportError) as import_error:
 
 
 @pytest.mark.external
-class TestBuiltIns:  # pylint: disable=too-few-public-methods
+class TestBuiltIns:
 
     VALID_BIT_TYPE_VAL = [
         ## Valid
@@ -509,7 +510,7 @@ class TestControlFlow:
         assert q.queue == [PauliX("q0"), PauliY("q0"), RX(0.1, wires=["q0"])]
 
     def test_if_else(self, mocker):
-        from pennylane import ops
+        from pennylane2 import ops
 
         # parse the QASM
         ast = parse(open("tests/io/qasm_interpreter/if_else.qasm").read(), permissive=True)
@@ -701,6 +702,7 @@ class TestExpressions:
         assert context.vars["c"].val == (not False)
 
     def test_different_binary_exprs(self):
+        # pylint: disable=comparison-of-constants
         # parse the QASM
         ast = parse(
             open("tests/io/qasm_interpreter/binary_expressions.qasm").read(),
@@ -712,7 +714,6 @@ class TestExpressions:
         )
 
         # comparison expressions
-        # pylint: disable=comparison-of-constants
         assert context.vars["a"].val == (0 == 1)
         assert context.vars["b"].val == (0 != 1)
         assert context.vars["c"].val == (0 > 1)

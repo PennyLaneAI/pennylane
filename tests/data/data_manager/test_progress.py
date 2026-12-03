@@ -12,19 +12,17 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Tests for :class:`pennylane.data.progress`
+Tests for :class:`pennylane2.data.progress`
 """
 
 import shutil
 
 import pytest
 
-import pennylane.data.data_manager.progress
-import pennylane.data.data_manager.progress._default
-from pennylane.data.data_manager.progress import Progress, Task
-from pennylane.data.data_manager.progress._default import term
-
-# pylint: disable=redefined-outer-name
+import pennylane2.data.data_manager.progress
+import pennylane2.data.data_manager.progress._default
+from pennylane2.data.data_manager.progress import Progress, Task
+from pennylane2.data.data_manager.progress._default import term
 
 
 @pytest.fixture
@@ -36,11 +34,11 @@ def disable_rich(request, monkeypatch):
     installed.
     """
     if getattr(request, "param", True):
-        monkeypatch.setattr(pennylane.data.data_manager.progress, "make_progress_rich", None)
+        monkeypatch.setattr(pennylane2.data.data_manager.progress, "make_progress_rich", None)
         return True
 
     try:
-        from pennylane.data.data_manager.progress._rich import RichProgress
+        from pennylane2.data.data_manager.progress._rich import RichProgress
 
         del RichProgress
     except ImportError:
@@ -50,17 +48,17 @@ def disable_rich(request, monkeypatch):
 
 
 class TestProgress:
-    """Tests for :class:`pennylane.data.progress.Progress`."""
+    """Tests for :class:`pennylane2.data.progress.Progress`."""
 
     @pytest.mark.parametrize(
         "disable_rich, expect_cls",
         [
-            (True, "pennylane.data.data_manager.progress._default.DefaultProgress"),
+            (True, "pennylane2.data.data_manager.progress._default.DefaultProgress"),
             (False, "rich.progress.Progress"),
         ],
         indirect=["disable_rich"],
     )
-    def test_init(self, disable_rich, expect_cls):
+    def test_init(self, disable_rich, expect_cls):  # pylint: disable=redefined-outer-name
         """Test that ``__init__()`` uses the correct implementation based
         on the value of ``disable_rich``."""
         del disable_rich
@@ -89,14 +87,13 @@ class TestProgress:
 
 @pytest.mark.usefixtures("disable_rich")
 class TestDefaultProgress:
-    """Tests for :class:`pennylane.data.data_manger.progress._default.DefaultProgress`."""
+    """Tests for :class:`pennylane2.data.data_manger.progress._default.DefaultProgress`."""
 
     @pytest.fixture(autouse=True)
     def terminal_size(self, monkeypatch):
         """Patches terminal size for testing."""
 
-        def get_terminal_size(fallback=None):
-            # pylint: disable=unused-argument
+        def get_terminal_size(fallback=None):  # pylint: disable=unused-argument
             return (40, 4)
 
         monkeypatch.setattr(shutil, "get_terminal_size", get_terminal_size)

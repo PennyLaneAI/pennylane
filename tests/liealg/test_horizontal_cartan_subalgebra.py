@@ -11,17 +11,15 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Tests for pennylane/labs/dla/horizontal_cartan_subalgebra.py functionality"""
+"""Tests for pennylane2/labs/dla/horizontal_cartan_subalgebra.py functionality"""
 
 import numpy as np
-
-# pylint: disable=no-self-use,too-few-public-methods,missing-class-docstring, too-many-positional-arguments, too-many-arguments
 import pytest
 from scipy.linalg import sqrtm
 
-import pennylane as qp
-from pennylane import X, Y, Z
-from pennylane.liealg import (
+import pennylane2 as qp
+from pennylane2 import X, Y, Z
+from pennylane2.liealg import (
     adjvec_to_op,
     cartan_decomp,
     change_basis_ad_rep,
@@ -30,7 +28,7 @@ from pennylane.liealg import (
     horizontal_cartan_subalgebra,
     op_to_adjvec,
 )
-from pennylane.pauli import PauliSentence
+from pennylane2.pauli import PauliSentence
 
 
 class TestCartanSubalgebra:
@@ -242,7 +240,12 @@ def _generate_test_cases(seed_value):
 
     # Translate test cases to qp.operation.Operations
     op_test_cases = [
-        (adj_vecs, [ps.operation() for ps in basis], [ps.operation() for ps in expected], is_ortho)
+        (
+            adj_vecs,
+            [qp.pauli.to_operator(ps) for ps in basis],
+            [qp.pauli.to_operator(ps) for ps in expected],
+            is_ortho,
+        )
         for adj_vecs, basis, expected, is_ortho in ps_test_cases
     ]
 
@@ -260,12 +263,13 @@ def _generate_test_cases(seed_value):
     return ps_test_cases, op_test_cases, dense_test_cases
 
 
-class TestData:  # pylint: disable=attribute-defined-outside-init
+class TestData:
     """A base class to provide shared, seed-dependent test case fixtures."""
 
     @pytest.fixture(autouse=True)
     def setup_test_cases(self, seed):
         """Generate test cases for the class instance."""
+        # pylint: disable-next=attribute-defined-outside-init
         self.ps_cases, self.op_cases, self.dense_cases = _generate_test_cases(seed)
 
     @pytest.fixture(params=[0, 1, 2, 3], ids=["case0", "case1", "case2", "case3"])

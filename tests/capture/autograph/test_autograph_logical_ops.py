@@ -13,7 +13,8 @@
 # limitations under the License.
 """The tests for logical operations in AutoGraph"""
 
-# pylint: disable = unnecessary-lambda-assignment, wrong-import-position
+# pylint: disable=wrong-import-position
+
 
 import pytest
 
@@ -21,14 +22,12 @@ pytestmark = pytest.mark.capture
 
 jax = pytest.importorskip("jax")
 import jax.numpy as jnp
-
-# pylint: disable=wrong-import-position
 from jax import make_jaxpr
 from jax.core import eval_jaxpr
 
-import pennylane as qp
-from pennylane.capture.autograph import run_autograph
-from pennylane.testing import extract_all_primitives
+import pennylane2 as qp
+from pennylane2.capture.autograph import run_autograph
+from pennylane2.testing import extract_all_primitives
 
 
 @pytest.mark.capture
