@@ -28,7 +28,8 @@ from typing import Any
 from pennylane2.core.measurements import MeasurementProcess
 from pennylane2.core.qscript import QuantumScript
 from pennylane2.core.shots import Shots
-from pennylane2.ops.op_math import Controlled, ControlledOp
+from pennylane2.ops.mid_measure import MidMeasure, PauliMeasure
+from pennylane2.ops.op_math import Conditional, Controlled, ControlledOp
 from pennylane2.pytrees import flatten, unflatten
 
 from .expression import Expression
@@ -1365,6 +1366,26 @@ def _mp_to_str(mp: MeasurementProcess, num_wires: int) -> str:
     return meas_name
 
 
+def _circuit_depth(operations, all_wires) -> int:
+    """Length of the longest chain of operations that depend on each other through shared wires
+    or mid-circuit measurement results. Operations without wires act on all of ``all_wires``."""
+    wire_depths = {}
+    mcm_depths = {}
+    depth = 0
+    for op in operations:
+        wires = op.wires or all_wires
+        op_depth = max((wire_depths.get(wire, 0) for wire in wires), default=0)
+        if isinstance(op, Conditional):
+            op_depth = max(op_depth, *(mcm_depths[m] for m in op.meas_val.measurements))
+        op_depth += 1
+        for wire in wires:
+            wire_depths[wire] = op_depth
+        if isinstance(op, (MidMeasure, PauliMeasure)):
+            mcm_depths[op] = op_depth
+        depth = max(depth, op_depth)
+    return depth
+
+
 def _count_resources(tape: QuantumScript, compute_depth: bool = True) -> SpecsResources:
     """Given a quantum tape, this function counts the resources used by standard PennyLane operations.
 
@@ -1378,7 +1399,7 @@ def _count_resources(tape: QuantumScript, compute_depth: bool = True) -> SpecsRe
     """
 
     num_wires = len(tape.wires)
-    depth = tape.graph.get_depth() if compute_depth else None
+    depth = _circuit_depth(tape.operations, tape.wires) if compute_depth else None
 
     quantum_operations = defaultdict(int)
     measurement_processes = defaultdict(int)

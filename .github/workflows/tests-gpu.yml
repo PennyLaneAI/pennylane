@@ -111,8 +111,12 @@ jobs:
           uv build --wheel
           uv pip install --extra-index-url https://test.pypi.org/simple/ --index-strategy unsafe-best-match dist/pennylane2*.whl
 
-      - name: Install Lightning-master
-        run: uv pip install --extra-index-url https://test.pypi.org/simple/ --index-strategy unsafe-best-match --prerelease=allow --upgrade-package PennyLane-Lightning PennyLane-Lightning
+      - name: Install Catalyst and Lightning (dev)
+        run: |
+          uv pip install --index-strategy unsafe-best-match --prerelease=allow --upgrade-package pennylane-catalyst --upgrade-package pennylane-lightning --extra-index-url https://test.pypi.org/simple/ --group ci-ecosystem
+          # Keep the selected ecosystem versions while restoring the PennyLane wheel under test.
+          uv pip install --no-deps dist/pennylane2*.whl
+          uv pip show pennylane2 pennylane-catalyst pennylane-lightning
 
       - name: Run non-triton GPU tests
         run: python -m pytest -m "${{ env.SUITE }}" tests --ignore=tests/backline/decoders --no-flaky-report --tb=native
