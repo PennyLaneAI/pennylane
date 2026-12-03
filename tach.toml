@@ -2,15 +2,15 @@
 layers = ["ui", "tertiary", "auxiliary", "core"]
 
 exclude = [
-  "**/*__pycache__",
-  "**/*egg-info",
-  "**/docs",
-  "**/tests",
-  "**/venv",
+    "**/*__pycache__",
+    "**/*egg-info",
+    "**/docs",
+    "**/tests",
+    "**/venv",
 ]
 
 source_roots = [
-  ".",
+    ".",
 ]
 
 # Forbids circular dependencies to be defined WITHIN this tach.toml file.
@@ -64,6 +64,7 @@ path = "pennylane2._class_property"
 utility = true
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 
+
 ## CORE module(s)
 # These modules are fundamental to the PennyLane ecosystem and
 # they cannot depend on any module "lower" than them.
@@ -81,8 +82,12 @@ depends_on = ["pennylane2.capture"]
 [[modules]]
 path = "pennylane2.core.measurements"
 layer = "core"
-depends_on = ["pennylane2.capture", "pennylane2.math", "pennylane2.wires", "pennylane2.exceptions", "pennylane2.operation2", "pennylane2.core.operator", "pennylane2.core.queuing", "pennylane2.typing", "pennylane2.pytrees"]
+depends_on = ["pennylane2.capture",  "pennylane2.math", "pennylane2.wires", "pennylane2.exceptions",  "pennylane2.operation2", "pennylane2.core.operator", "pennylane2.core.queuing", "pennylane2.typing", "pennylane2.pytrees"]
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
+
+[[interfaces]]
+expose = ["MeasurementProcess", "StateMeasurement", "SampleMeasurement", "MeasurementTransform"]
+from = ["pennylane2.core.measurements"]
 
 [[modules]]
 path = "pennylane2.core.pauli"
@@ -90,16 +95,28 @@ layer = "core"
 depends_on = ["pennylane2.math", "pennylane2.typing", "pennylane2.wires", "pennylane2.exceptions"]
 cannot_depend_on = ["pennylane2", "pennylane2.ops", "pennylane2.pauli", "pennylane2.core.operator", "pennylane2.ftqc", "pennylane2.labs"]
 
+[[interfaces]]
+expose = ["PauliWord", "PauliSentence"]
+from = ["pennylane2.core.pauli"]
+
 [[modules]]
 path = "pennylane2.core.shots"
 layer = "core"
 depends_on = ["pennylane2.math"]
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 
+[[interfaces]]
+expose = ["Shots", "ShotCopies", "ShotsLike"]
+from = ["pennylane2.core.shots"]
+
 [[modules]]
 path = "pennylane2.core.qscript"
 layer = "core"
 depends_on = ["pennylane2.core.operator", "pennylane2.core.shots", "pennylane2.core.measurements", "pennylane2.exceptions", "pennylane2.pytrees", "pennylane2.core.queuing", "pennylane2.typing", "pennylane2.wires"]
+
+[[interfaces]]
+expose = ["QuantumScript", "QuantumScriptBatch", "QuantumScriptOrBatch", "make_qscript", "process_queue"]
+from = ["pennylane2.core.qscript"]
 
 [[modules]]
 path = "pennylane2.core.queuing"
@@ -107,17 +124,29 @@ depends_on = ["pennylane2.capture", "pennylane2.exceptions"]
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 layer = "core"
 
+[[interfaces]]
+expose = ["QueuingManager", "AnnotatedQueue", "remove_from_program"]
+from = ["pennylane2.core.queuing"]
+
 [[modules]]
 path = "pennylane2.core.apply"
 depends_on = ["pennylane2.capture", "pennylane2.core.queuing", "pennylane2.pytrees"]
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 layer = "core"
 
+[[interfaces]]
+expose = ["apply"]
+from = ["pennylane2.core.apply"]
+
 [[modules]]
 path = "pennylane2.core.transforms"
 layer = "core"
 depends_on = ["pennylane2.capture", "pennylane2.math", "pennylane2.core.apply", "pennylane2.core.measurements", "pennylane2.core.operator", "pennylane2.core.qscript", "pennylane2.core.queuing", "pennylane2.exceptions", "pennylane2.pytrees", "pennylane2.typing", "pennylane2._grad"]
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
+
+[[interfaces]]
+expose = ["transform", "Transform", "BoundTransform", "CompilePipeline", "compile_pipeline.DEVICE_PREPROCESSING"]
+from = ["pennylane2.core.transforms"]
 
 [[modules]]
 path = "pennylane2.math"
@@ -287,9 +316,17 @@ cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 path = "pennylane2.operation"
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 
+[[interfaces]]
+expose = ["operation_derivative", "is_trainable"]
+from = ["pennylane2.operation"]
+
 [[modules]]
 path = "pennylane2.core.operator"
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
+
+[[interfaces]]
+expose = ["Operator", "Operator1", "Operator2", "Operation", "Channel", "StatePrepBase", "StatePrepBase2", "abstractify", "get_op_class_by_name"]
+from = ["pennylane2.core.operator"]
 
 [[modules]]
 path = "pennylane2.ops"
@@ -311,6 +348,7 @@ cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 path = "pennylane2.capture"
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 
+
 [[modules]]
 path = "pennylane2.pauli"
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
@@ -324,6 +362,10 @@ cannot_depend_on = ["pennylane2", "pennylane2.ops", "pennylane2.core.operator"]
 path = "pennylane2.resource"
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 
+[[interfaces]]
+expose = ["SpecsResources", "SymbolicSpecsResources", "CircuitSpecs", "resources_from_tape", "Expression", "analyze", "estimate", "specs", "track"]
+from = ["pennylane2.resource"]
+
 [[modules]]
 path = "pennylane2.decomposition"
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
@@ -335,43 +377,3 @@ cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 [[modules]]
 path = "pennylane2.workflow"
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
-
-[[interfaces]]
-expose = ["MeasurementProcess", "StateMeasurement", "SampleMeasurement", "MeasurementTransform"]
-from = ["pennylane2.core.measurements"]
-
-[[interfaces]]
-expose = ["PauliWord", "PauliSentence"]
-from = ["pennylane2.core.pauli"]
-
-[[interfaces]]
-expose = ["Shots", "ShotCopies", "ShotsLike"]
-from = ["pennylane2.core.shots"]
-
-[[interfaces]]
-expose = ["QuantumScript", "QuantumScriptBatch", "QuantumScriptOrBatch", "make_qscript", "process_queue"]
-from = ["pennylane2.core.qscript"]
-
-[[interfaces]]
-expose = ["QueuingManager", "AnnotatedQueue", "remove_from_program"]
-from = ["pennylane2.core.queuing"]
-
-[[interfaces]]
-expose = ["apply"]
-from = ["pennylane2.core.apply"]
-
-[[interfaces]]
-expose = ["transform", "Transform", "BoundTransform", "CompilePipeline", "compile_pipeline.DEVICE_PREPROCESSING"]
-from = ["pennylane2.core.transforms"]
-
-[[interfaces]]
-expose = ["operation_derivative", "is_trainable"]
-from = ["pennylane2.operation"]
-
-[[interfaces]]
-expose = ["Operator", "Operator1", "Operator2", "Operation", "Channel", "StatePrepBase", "StatePrepBase2", "abstractify", "get_op_class_by_name"]
-from = ["pennylane2.core.operator"]
-
-[[interfaces]]
-expose = ["SpecsResources", "SymbolicSpecsResources", "CircuitSpecs", "resources_from_tape", "Expression", "analyze", "estimate", "specs", "track"]
-from = ["pennylane2.resource"]
