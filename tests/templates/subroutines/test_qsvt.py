@@ -15,17 +15,16 @@
 Tests for the QSVT template and qsvt wrapper function.
 """
 
-# pylint: disable=too-many-arguments, import-outside-toplevel, no-self-use
 from copy import deepcopy
 
 import pytest
 from numpy.linalg import matrix_power
 from numpy.polynomial.chebyshev import Chebyshev
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.core.queuing import AnnotatedQueue
-from pennylane.templates.subroutines.qsvt import (
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.core.queuing import AnnotatedQueue
+from pennylane2.templates.subroutines.qsvt import (
     _cheby_pol,
     _complementary_poly,
     _poly_func_scipy,
@@ -35,8 +34,8 @@ from pennylane.templates.subroutines.qsvt import (
     _W_of_x,
     _z_rotation,
 )
-from pennylane.testing import assert_decomposable
-from pennylane.transforms import _tape_decompose as decompose  # pylint: disable=protected-access
+from pennylane2.testing import assert_decomposable
+from pennylane2.transforms import _tape_decompose as decompose
 
 
 def qfunc(A):
@@ -168,16 +167,8 @@ class TestQSVTBasics:
             jaxpr = qp.capture.make_plxpr(circuit)()
             tape = qp.testing.plxpr_to_tape(jaxpr.jaxpr, jaxpr.consts)
 
-            # NOTE: Need to flatten COB before comparing.
-            flat_expected = []
-            for op in expected:
-                if isinstance(op, qp.ops.op_math.ChangeOpBasis2):
-                    flat_expected.extend([op.compute_op, op.target_op, op.uncompute_op])
-                else:
-                    flat_expected.append(op)
-
-            assert len(tape.operations) == len(flat_expected)
-            for actual, op in zip(tape.operations, flat_expected, strict=True):
+            assert len(tape.operations) == len(expected)
+            for actual, op in zip(tape.operations, expected, strict=True):
                 qp.assert_equal(actual, op)
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
@@ -250,7 +241,6 @@ class TestQSVTBasics:
         assert op.data == (1, 2, 3)
 
 
-@pytest.mark.usefixtures("enable_and_disable_graph_decomp")
 @pytest.mark.integration
 class TestQSVTIntegration:
     """Test the qp.QSVT template."""
@@ -336,8 +326,10 @@ class TestQSVTIntegration:
     )
     def test_queuing_ops(self, U_A, lst_projectors, results):
         """Test that qp.QSVT queues operations in the correct order."""
-        with qp.tape.QuantumTape() as tape:
+        with qp.core.queuing.AnnotatedQueue() as tape_queue:
             qp.QSVT(U_A, lst_projectors)
+
+        tape = qp.core.qscript.QuantumScript.from_queue(tape_queue)
 
         [tape], _ = decompose(tape, gate_set={"PCPhase", "BlockEncode", "RZ", "RY", "Z"})
         for idx, val in enumerate(tape.operations):
@@ -417,8 +409,10 @@ class TestQSVTIntegration:
     def test_queuing_callables(self, quantum_function, phi_func, A, phis, results):
         """Test that qp.QSVT queues operations correctly when a function is called"""
 
-        with qp.tape.QuantumTape() as tape:
+        with qp.core.queuing.AnnotatedQueue() as tape_queue:
             qp.QSVT(quantum_function(A), phi_func(phis))
+
+        tape = qp.core.qscript.QuantumScript.from_queue(tape_queue)
 
         [tape], _ = decompose(tape, gate_set={"PCPhase", "X", "RX", "RZ"})
         for idx, val in enumerate(tape.operations):
@@ -688,9 +682,7 @@ class Testqsvt:
             (qp.Z(0) - qp.X(0), [0.3, 0, 0.4], "prepselprep", [0], "Control wires in"),
         ],
     )
-    def test_raise_error(
-        self, A, poly, block_encoding, encoding_wires, msg_match
-    ):  # pylint: disable=too-many-arguments
+    def test_raise_error(self, A, poly, block_encoding, encoding_wires, msg_match):
         """Test that proper errors are raised"""
 
         with pytest.raises(ValueError, match=msg_match):
@@ -1031,7 +1023,7 @@ class TestIterativeSolver:
         )
 
         assert qp.math.isclose(
-            _qsp_iterate_broadcast(phis, x_point, None),
+            _qsp_iterate_broadcast(phis, x_point),
             _poly_func_scipy(coeffs=target_polynomial_coeffs, parity=parity, x=x_point),
             atol=tolerance,
         )
@@ -1066,26 +1058,13 @@ class TestIterativeSolver:
 
     @pytest.mark.parametrize("angle", list([0.1, 0.2, 0.3, 0.4]))
     def test_z_rotation_scipy(self, angle):
-        """Test internal function _z_rotation_scipy"""
-        try:
-            import jax  # pylint: disable=unused-import
-
-            interface = "jax"
-        except ModuleNotFoundError:
-            interface = None
-        assert np.allclose(_z_rotation(angle, interface), qp.RZ.compute_matrix(-2 * angle))
+        """Test internal function _z_rotation"""
+        assert np.allclose(_z_rotation(angle), qp.RZ.compute_matrix(-2 * angle))
 
     @pytest.mark.parametrize("phi", [0.1, 0.2, 0.3, 0.4])
     def test_qsp_iterate_scipy(self, phi):
-        """Test internal function _qsp_iterate_scipy"""
-        try:
-            import jax  # pylint: disable=unused-import
-
-            interface = "jax"
-        except ModuleNotFoundError:
-            interface = None
-
-        mtx = _qsp_iterate(0.0, phi, interface)
+        """Test internal function _qsp_iterate"""
+        mtx = _qsp_iterate(0.0, phi)
         ref = qp.RX.compute_matrix(-2 * np.arccos(phi))
         assert np.allclose(mtx, ref)
 
@@ -1095,30 +1074,16 @@ class TestIterativeSolver:
     )
     @pytest.mark.parametrize("degree", range(2, 6))
     def test_qsp_iterate_broadcast_scipy(self, x, degree):
-        """Test internal function _qsp_iterate_broadcast_scipy"""
-        try:
-            from jax import numpy as np  # pylint: disable=redefined-outer-name
-
-            interface = "jax"
-        except ModuleNotFoundError:
-            import numpy as np
-
-            interface = "numpy"
+        """Test internal function _qsp_iterate_broadcast"""
         phis = np.array([np.pi / 4] + [0.0] * (degree - 1) + [-np.pi / 4])
-        qsp_be = _qsp_iterate_broadcast(phis, x, interface)
+        qsp_be = _qsp_iterate_broadcast(phis, x)
         ref = qp.RX.compute_matrix(-2 * (degree) * np.arccos(x))[0, 0]
         assert np.isclose(qsp_be, ref)
 
     @pytest.mark.parametrize("x", [0.1, 0.2, 0.3, 0.4])
     def test_W_of_x_scipy(self, x):
-        """Test internal function _W_of_x_scipy"""
-        try:
-            import jax  # pylint:disable=unused-import
-
-            interface = "jax"
-        except ModuleNotFoundError:
-            interface = None
-        mtx = _W_of_x(x, interface)
+        """Test internal function _W_of_x"""
+        mtx = _W_of_x(x)
         ref = qp.RX.compute_matrix(-2 * np.arccos(x))
         assert np.allclose(mtx, ref)
 

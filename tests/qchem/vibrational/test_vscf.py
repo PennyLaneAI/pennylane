@@ -20,11 +20,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.qchem import vibrational
-from pennylane.qchem.vibrational import vscf
-
-# pylint: disable=protected-access
+import pennylane2 as qp
+from pennylane2.qchem import vibrational
+from pennylane2.qchem.vibrational import vscf
 
 h5py = pytest.importorskip("h5py")
 
@@ -129,6 +127,7 @@ def test_modal_error(h_data):
 def test_vscf_calculation(h_data, h2s_result):
     r"""Test that vscf calculation produces correct energy and rotation matrices"""
 
+    # pylint: disable-next=protected-access
     vib_energy, rot_matrix = vscf._vscf(h_data, modals=[3, 3, 3], cutoff=1e-8)
     assert np.isclose(vib_energy, h2s_result["energy"])
     assert np.allclose(rot_matrix, h2s_result["u_mat"])

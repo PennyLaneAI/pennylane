@@ -6,7 +6,7 @@
 Measurements
 ============
 
-.. currentmodule:: pennylane.measure
+.. currentmodule:: pennylane2.measure
 
 A circuit in PennyLane2 can return different types of terminal measurement
 results, including the expectation of an observable, its variance, samples of a
@@ -18,12 +18,12 @@ The available measurement functions in PennyLane2 are
 
 .. autosummary::
 
-    ~pennylane.expval
-    ~pennylane.sample
-    ~pennylane.counts
-    ~pennylane.var
-    ~pennylane.probs
-    ~pennylane.state
+    ~pennylane2.expval
+    ~pennylane2.sample
+    ~pennylane2.counts
+    ~pennylane2.var
+    ~pennylane2.probs
+    ~pennylane2.state
 
 :html:`</div>`
 
@@ -32,7 +32,7 @@ of a QNode:
 
 .. code-block:: python
 
-    import pennylane as qp
+    import pennylane2 as qp
 
     @qp.qjit
     @qp.qnode(qp.device("lightning.qubit", wires=2))
@@ -55,27 +55,27 @@ measurement function.
      - Example output
      - Analytic mode support
      - Finite-shots support
-   * - :func:`qp.expval(qp.Z(1)) <pennylane.expval>`
+   * - :func:`qp.expval(qp.Z(1)) <pennylane2.expval>`
      - ``0.9928``
      - ✓
      - ✓
-   * - :func:`qp.var(qp.Z(1)) <pennylane.var>`
+   * - :func:`qp.var(qp.Z(1)) <pennylane2.var>`
      - ``0.0143``
      - ✓
      - ✓
-   * - :func:`qp.sample(qp.Z(1)) <pennylane.sample>`
+   * - :func:`qp.sample(qp.Z(1)) <pennylane2.sample>`
      - ``[1., 1., 1., 1., 1.]``
      - ✗
      - ✓
-   * - :func:`qp.counts(qp.Z(1)) <pennylane.counts>`
+   * - :func:`qp.counts(qp.Z(1)) <pennylane2.counts>`
      - ``{-1.0: 4, 1.0: 996}``
      - ✗
      - ✓
-   * - :func:`qp.probs(wires=(0, 1)) <pennylane.probs>`
+   * - :func:`qp.probs(wires=(0, 1)) <pennylane2.probs>`
      - ``[0.9964, 0.0036, 0., 0.]``
      - ✓
      - ✓
-   * - :func:`qp.state() <pennylane.state>`
+   * - :func:`qp.state() <pennylane2.state>`
      - ``[0.962-0.2663j, 0.0578-0.016j, 0.+0.j, 0.+0.j]``
      - ✓
      - ✗
@@ -86,7 +86,7 @@ Analytic and finite-shots
 If ``shots`` is not specified in a workflow anywhere, the workflow will run
 analytically by default (analytic mode). A finite-shot simulation will be
 performed if ``shots`` is set to a positive integer. The shot number can be
-changed using the :func:`~.pennylane.set_shots` decorator, which can also be
+changed using the :func:`~.pennylane2.set_shots` decorator, which can also be
 directly applied to a QNode.
 
 .. code-block:: python
@@ -108,8 +108,8 @@ Mid-circuit measurements
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
 A wire can also be measured in the middle of a circuit with
-:func:`~pennylane.measure` (a mid-circuit measurement, MCM), and subsequent
-operations can be conditioned on the outcome with :func:`~pennylane.cond`.
+:func:`~pennylane2.measure` (a mid-circuit measurement, MCM), and subsequent
+operations can be conditioned on the outcome with :func:`~pennylane2.cond`.
 Two MCM methods are supported with ``qp.qjit``:
 
 * ``"one-shot"`` (default): the circuit is executed once per shot, each shot

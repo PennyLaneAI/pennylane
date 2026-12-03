@@ -17,13 +17,13 @@ Tests for the OutPoly template.
 
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.templates.subroutines.arithmetic.out_poly import (
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.templates.subroutines.arithmetic.out_poly import (
     _get_polynomial,
     _mobius_inversion_of_zeta_transform,
 )
-from pennylane.testing import assert_decomposable
+from pennylane2.testing import assert_decomposable
 
 
 def test_get_polynomial():
@@ -87,7 +87,7 @@ class TestOutPoly:
     )
     def test_operation_result(
         self, polynomial_function, input_registers, output_wires, mod, work_wires
-    ):  # pylint: disable=too-many-arguments
+    ):
         """Test the correctness of the OutPoly template output."""
 
         x_wires, y_wires = input_registers
@@ -128,7 +128,7 @@ class TestOutPoly:
     )
     def test_operation_and_test_wires_error(
         self, input_registers, output_wires, mod, work_wires, msg_match
-    ):  # pylint: disable=too-many-arguments
+    ):
         """Test that proper errors are raised"""
         x_wires, y_wires = input_registers
 

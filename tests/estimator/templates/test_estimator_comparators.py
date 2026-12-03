@@ -17,11 +17,9 @@ Tests for quantum algorithmic subroutines resource operators.
 
 import pytest
 
-import pennylane.estimator as qre
-from pennylane.estimator import GateCount, resource_rep
-from pennylane.estimator.wires_manager import Allocate, Deallocate
-
-# pylint: disable=no-self-use,too-many-arguments,use-implicit-booleaness-not-comparison
+import pennylane2.estimator as qre
+from pennylane2.estimator import GateCount, resource_rep
+from pennylane2.estimator.wires_manager import Allocate, Deallocate
 
 
 class TestSingleQubitComparator:

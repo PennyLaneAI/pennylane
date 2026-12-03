@@ -15,24 +15,20 @@
 Tests for capturing for while loops into jaxpr.
 """
 
-# pylint: disable=unbalanced-tuple-unpacking
-
 from functools import partial
 
 import numpy as np
 import pytest
 
-import pennylane as qp
+import pennylane2 as qp
 
 pytestmark = [pytest.mark.jax, pytest.mark.capture]
 
 jax = pytest.importorskip("jax")
 jnp = pytest.importorskip("jax.numpy")
 
-from pennylane.capture.primitives import while_loop_prim  # pylint: disable=wrong-import-position
-from pennylane.testing import (  # pylint: disable=wrong-import-position
-    extract_all_primitives,
-)
+from pennylane2.capture.primitives import while_loop_prim  # pylint: disable=wrong-import-position
+from pennylane2.testing import extract_all_primitives  # pylint: disable=wrong-import-position
 
 
 class TestCaptureWhileLoop:
@@ -262,7 +258,7 @@ class TestCaptureCircuitsWhileLoop:
 
     def test_while_loop_grad(self):
         """Test simple while-loop primitive with gradient."""
-        from pennylane.capture.primitives import jacobian_prim
+        from pennylane2.capture.primitives import jacobian_prim
 
         @qp.qnode(qp.device("default.qubit", wires=2))
         def inner_func(x):
@@ -505,9 +501,8 @@ class TestCaptureWhileLoopDynamicShapes:
 
         def f(sz):
 
-            # pylint: disable=unused-argument
             @qp.while_loop(lambda i, a: i < 5)
-            def loop(i, a):
+            def loop(i, a):  # pylint: disable=unused-argument
                 return i + 1, jnp.ones([sz])
 
             _, a2 = loop(0, jnp.ones([sz]))
@@ -548,8 +543,7 @@ class TestCaptureWhileLoopDynamicShapes:
         Encountered in benchmarking suite.
         """
 
-        # pylint: disable=too-few-public-methods
-        class ThingWithShape:
+        class ThingWithShape:  # pylint: disable=too-few-public-methods
 
             def __init__(self):
                 pass
