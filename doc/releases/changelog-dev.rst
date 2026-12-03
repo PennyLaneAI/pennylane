@@ -2238,7 +2238,7 @@ Internal changes ⚙️
 
 * The compiled ``SuperpositionTHC`` and ``AliasSamplingTHC`` execution tests skip
   decomposition-rule collection to reduce tracing overhead.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10669) <https://github.com/PennyLaneAI/pennylane/pull/10669>`__
 
 * CI selects Catalyst and Lightning through the ``ci-ecosystem`` dependency group and retains
   them when installing the PennyLane branch under test. The editable-install metadata test now
