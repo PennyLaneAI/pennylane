@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Unit tests for conversion and helper methods used in `pennylane.transforms.zx`
+Unit tests for conversion and helper methods used in `pennylane2.transforms.zx`
 """
 
 import sys
@@ -20,9 +20,9 @@ import sys
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core.qscript import QuantumScript
-from pennylane.exceptions import DecompositionWarning, QuantumFunctionError
+import pennylane2 as qp
+from pennylane2.core.qscript import QuantumScript
+from pennylane2.exceptions import DecompositionWarning, QuantumFunctionError
 
 pyzx = pytest.importorskip("pyzx")
 pytestmark = pytest.mark.external
@@ -76,7 +76,6 @@ def test_pyzx_min_version_error(monkeypatch):
         qp.transforms.to_zx(qp.PauliX(wires=0))
 
 
-@pytest.mark.usefixtures("enable_and_disable_graph_decomp")
 class TestConvertersZX:
     """Test converters to_zx and from_zx."""
 
@@ -390,10 +389,7 @@ class TestConvertersZX:
             QuantumFunctionError,
             match="The expansion of the quantum tape failed, PyZX does not support",
         ):
-            if qp.decomposition.enabled_graph():
-                with pytest.warns(DecompositionWarning):
-                    qp.transforms.to_zx(qs)
-            else:
+            with pytest.warns(DecompositionWarning):
                 qp.transforms.to_zx(qs)
 
     def test_same_type_nodes_simple_edge(self):

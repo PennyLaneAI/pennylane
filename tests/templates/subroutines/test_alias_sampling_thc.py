@@ -16,8 +16,8 @@
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.templates.subroutines.alias_sampling_thc import (
+import pennylane2 as qp
+from pennylane2.templates.subroutines.alias_sampling_thc import (
     _build_alias_tables,
     _build_qrom_data,
     _build_thc_pairs,
@@ -25,8 +25,8 @@ from pennylane.templates.subroutines.alias_sampling_thc import (
     _cswap_pair,
     _symmetrize,
 )
-from pennylane.testing import assert_valid
-from pennylane.typing import AbstractWires
+from pennylane2.testing import assert_valid
+from pennylane2.typing import AbstractWires
 
 
 def _wire_layout(M, N, aleph):
@@ -339,7 +339,6 @@ class TestAliasSamplingTHC:
         expected = _reconstruct_distribution(M, N, zeta, t_ell, aleph)
         assert np.allclose(probs, expected)
 
-    @pytest.mark.usefixtures("enable_graph_decomposition")
     @pytest.mark.parametrize(("M", "N", "aleph"), _INSTANCES)
     def test_marginal_matches_reconstruction(self, M, N, aleph, seed):
         """Test that the prepared distribution matches the classical alias reconstruction."""
@@ -373,8 +372,7 @@ class TestAliasSamplingTHC:
         zeta, t_ell = _static_coeffs(np.ones((M, M)), np.ones(N // 2))
 
         op = qp.AliasSamplingTHC(M, N, zeta, t_ell, mu_wires, nu_wires, 2 * n, work_wires, aleph)
-        with qp.decomposition.toggle_graph_ctx(True):
-            qroms = [g for g in op.decomposition() if isinstance(g, qp.QROM)]
+        qroms = [g for g in op.decomposition() if isinstance(g, qp.QROMLoad)]
         assert len(qroms) == 1
 
         d = N // 2 + M * (M + 1) // 2

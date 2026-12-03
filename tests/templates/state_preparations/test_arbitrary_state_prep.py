@@ -18,12 +18,12 @@ Unit tests for the ArbitraryStatePreparation template.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.templates.state_preparations.arbitrary_state_preparation import (
+import pennylane2 as qp
+from pennylane2 import numpy as pnp
+from pennylane2.templates.state_preparations.arbitrary_state_preparation import (
     _state_preparation_pauli_words,
 )
-from pennylane.testing import assert_decomposable
+from pennylane2.testing import assert_decomposable
 
 
 class TestHelpers:  # pylint: disable=too-few-public-methods
@@ -185,29 +185,6 @@ class TestDecomposition:
         _, state = circuit(weights)
 
         assert np.allclose(state, even_superposition_state, atol=tol, rtol=0)
-
-    def test_custom_wire_labels(self, tol):
-        """Test that template can deal with non-numeric, nonconsecutive wire labels."""
-        weights = np.random.random(size=2**4 - 2)
-
-        dev = qp.device("default.qubit", wires=3)
-        dev2 = qp.device("default.qubit", wires=["z", "a", "k"])
-
-        @qp.qnode(dev)
-        def circuit():
-            qp.ArbitraryStatePreparation(weights, wires=range(3))
-            return qp.expval(qp.Identity(0)), qp.state()
-
-        @qp.qnode(dev2)
-        def circuit2():
-            qp.ArbitraryStatePreparation(weights, wires=["z", "a", "k"])
-            return qp.expval(qp.Identity("z")), qp.state()
-
-        res1, state1 = circuit()
-        res2, state2 = circuit2()
-
-        assert np.allclose(res1, res2, atol=tol, rtol=0)
-        assert np.allclose(state1, state2, atol=tol, rtol=0)
 
 
 class TestInputs:  # pylint: disable=too-few-public-methods

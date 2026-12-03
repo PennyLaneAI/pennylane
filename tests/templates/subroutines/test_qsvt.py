@@ -21,10 +21,10 @@ import pytest
 from numpy.linalg import matrix_power
 from numpy.polynomial.chebyshev import Chebyshev
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.core.queuing import AnnotatedQueue
-from pennylane.templates.subroutines.qsvt import (
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.core.queuing import AnnotatedQueue
+from pennylane2.templates.subroutines.qsvt import (
     _cheby_pol,
     _complementary_poly,
     _poly_func_scipy,
@@ -34,8 +34,8 @@ from pennylane.templates.subroutines.qsvt import (
     _W_of_x,
     _z_rotation,
 )
-from pennylane.testing import assert_decomposable
-from pennylane.transforms import _tape_decompose as decompose
+from pennylane2.testing import assert_decomposable
+from pennylane2.transforms import _tape_decompose as decompose
 
 
 def qfunc(A):
@@ -167,16 +167,8 @@ class TestQSVTBasics:
             jaxpr = qp.capture.make_plxpr(circuit)()
             tape = qp.testing.plxpr_to_tape(jaxpr.jaxpr, jaxpr.consts)
 
-            # NOTE: Need to flatten COB before comparing.
-            flat_expected = []
-            for op in expected:
-                if isinstance(op, qp.ops.op_math.ChangeOpBasis2):
-                    flat_expected.extend([op.compute_op, op.target_op, op.uncompute_op])
-                else:
-                    flat_expected.append(op)
-
-            assert len(tape.operations) == len(flat_expected)
-            for actual, op in zip(tape.operations, flat_expected, strict=True):
+            assert len(tape.operations) == len(expected)
+            for actual, op in zip(tape.operations, expected, strict=True):
                 qp.assert_equal(actual, op)
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
@@ -249,7 +241,6 @@ class TestQSVTBasics:
         assert op.data == (1, 2, 3)
 
 
-@pytest.mark.usefixtures("enable_and_disable_graph_decomp")
 @pytest.mark.integration
 class TestQSVTIntegration:
     """Test the qp.QSVT template."""
@@ -335,8 +326,10 @@ class TestQSVTIntegration:
     )
     def test_queuing_ops(self, U_A, lst_projectors, results):
         """Test that qp.QSVT queues operations in the correct order."""
-        with qp.tape.QuantumTape() as tape:
+        with qp.core.queuing.AnnotatedQueue() as tape_queue:
             qp.QSVT(U_A, lst_projectors)
+
+        tape = qp.core.qscript.QuantumScript.from_queue(tape_queue)
 
         [tape], _ = decompose(tape, gate_set={"PCPhase", "BlockEncode", "RZ", "RY", "Z"})
         for idx, val in enumerate(tape.operations):
@@ -416,8 +409,10 @@ class TestQSVTIntegration:
     def test_queuing_callables(self, quantum_function, phi_func, A, phis, results):
         """Test that qp.QSVT queues operations correctly when a function is called"""
 
-        with qp.tape.QuantumTape() as tape:
+        with qp.core.queuing.AnnotatedQueue() as tape_queue:
             qp.QSVT(quantum_function(A), phi_func(phis))
+
+        tape = qp.core.qscript.QuantumScript.from_queue(tape_queue)
 
         [tape], _ = decompose(tape, gate_set={"PCPhase", "X", "RX", "RZ"})
         for idx, val in enumerate(tape.operations):

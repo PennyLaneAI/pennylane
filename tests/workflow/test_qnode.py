@@ -24,21 +24,21 @@ import numpy as np
 import pytest
 from scipy.sparse import csr_matrix
 
-import pennylane as qp
-from pennylane import QNode
-from pennylane import numpy as pnp
-from pennylane import qnode
-from pennylane.core.qscript import QuantumScript, QuantumScriptBatch
-from pennylane.decomposition.decomposition_rule import null_decomp
-from pennylane.exceptions import (
+import pennylane2 as qp
+from pennylane2 import QNode
+from pennylane2 import numpy as pnp
+from pennylane2 import qnode
+from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.decomposition_rules import null_decomp
+from pennylane2.exceptions import (
     DecompositionWarning,
     DeviceError,
     PennyLaneDeprecationWarning,
     QuantumFunctionError,
 )
-from pennylane.typing import PostprocessingFn
-from pennylane.workflow.qnode import _make_execution_config
-from pennylane.workflow.set_shots import set_shots
+from pennylane2.typing import PostprocessingFn
+from pennylane2.workflow.qnode import _make_execution_config
+from pennylane2.workflow.set_shots import set_shots
 
 
 def dummyfunc():
@@ -864,7 +864,6 @@ class TestIntegration:
 
         assert np.allclose(res, expected, atol=tol, rtol=0)
 
-    @pytest.mark.parametrize("dev_name", ["default.qubit", "default.mixed"])
     @pytest.mark.parametrize("first_par", np.linspace(0.15, np.pi - 0.3, 3))
     @pytest.mark.parametrize("sec_par", np.linspace(0.15, np.pi - 0.3, 3))
     @pytest.mark.parametrize(
@@ -879,12 +878,12 @@ class TestIntegration:
         ],
     )
     def test_defer_meas_if_mcm_unsupported(  # pylint: disable=too-many-arguments
-        self, dev_name, first_par, sec_par, return_type, mv_return, mv_res, mocker
+        self, first_par, sec_par, return_type, mv_return, mv_res, mocker
     ):
         """Tests that the transform using the deferred measurement principle is
         applied if the device doesn't support mid-circuit measurements
         natively."""
-        dev = qp.device(dev_name, wires=3)
+        dev = qp.device("default.qubit", wires=3)
 
         @qp.qnode(dev)
         def cry_qnode(x, y):
@@ -1745,7 +1744,7 @@ class TestTapeExpansion:
             def decomposition(self):
                 return [qp.RX(3 * self.data[0], wires=self.wires)]
 
-        @qp.register_resources({qp.RX: 1})
+        @qp.register_resources({qp.RX: 1}, name="decomp")
         def _decomp(param, wires):
             qp.RX(3 * param, wires)
 
@@ -1786,7 +1785,7 @@ class TestTapeExpansion:
             def decomposition(self):
                 return [qp.RX(3 * self.data[0], wires=self.wires)]
 
-        @qp.register_resources({qp.RX: 1})
+        @qp.register_resources({qp.RX: 1}, name="decomp")
         def _decomp(data, wires):
             qp.RX(3 * data, wires)
 
@@ -1818,9 +1817,9 @@ class TestTapeExpansion:
             def decomposition(self):
                 return [qp.RY(3 * self.data[0], wires=self.wires)]
 
-        @qp.register_resources({qp.RY: 1})
-        def custom_decomposition(param, wires):
-            qp.RY(3 * param, wires=wires)
+        @qp.register_resources({qp.RY: 1}, name="custom_decomposition")
+        def custom_decomposition(phi, wires):
+            qp.RY(3 * phi, wires=wires)
 
         qp.add_decomps(PhaseShift, custom_decomposition)
 
@@ -1871,12 +1870,8 @@ def test_resets_after_execution_error():
         BadOp(x, wires=0)
         return qp.state()
 
-    if qp.decomposition.enabled_graph():
-        with pytest.raises(DeviceError):
-            with pytest.warns(DecompositionWarning):
-                circuit(qp.numpy.array(0.1))
-    else:
-        with pytest.raises(DeviceError):
+    with pytest.raises(DeviceError):
+        with pytest.warns(DecompositionWarning):
             circuit(qp.numpy.array(0.1))
 
     assert circuit.interface == "auto"

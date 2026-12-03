@@ -20,26 +20,26 @@ from itertools import product
 
 import pytest
 
-import pennylane as qp
-from pennylane.templates.subroutines.arithmetic.adder_blocks import (
+import pennylane2 as qp
+from pennylane2.templates.subroutines.arithmetic.adder_blocks import (
     CtrlRightFullAdder,
     CtrlRightHalfAdder,
     LeftFullAdder,
     RightFullAdder,
     RightHalfAdder,
 )
-from pennylane.templates.subroutines.arithmetic.out_multiplier import (
+from pennylane2.templates.subroutines.arithmetic.out_multiplier import (
     OutMultiplier,
     _out_multiplier_with_caddsub,
 )
-from pennylane.templates.subroutines.arithmetic.out_square import (
+from pennylane2.templates.subroutines.arithmetic.out_square import (
     OutSquare,
     _out_square_with_adder_zeroed,
     _out_square_with_caddsub,
 )
-from pennylane.templates.subroutines.arithmetic.signed_out_square import SignedOutSquare
-from pennylane.testing import assert_decomposable
-from pennylane.transforms.decompose import _tape_decompose
+from pennylane2.templates.subroutines.arithmetic.signed_out_square import SignedOutSquare
+from pennylane2.testing import assert_decomposable
+from pennylane2.transforms.decompose import _tape_decompose
 
 
 def _run_on_basis_state(make_op, bits):
@@ -172,7 +172,7 @@ _GATE_COUNT_CASES = [
     (
         lambda: qp.ctrl(qp.SemiAdder(_r(0, 5), _r(5, 8), _r(8, 10)), control=[10]),
         None,
-        {"Adjoint(TemporaryAND)": 2, "CNOT": 6, "MultiControlledX": 4, "TemporaryAND": 2},
+        {"Adjoint(TemporaryAND)": 2, "CNOT": 8, "MultiControlledX": 3, "TemporaryAND": 2},
     ),
     (
         lambda: OutSquare(_r(0, 3), _r(3, 9), _r(9, 21), True),
@@ -259,7 +259,6 @@ _GATE_COUNT_CASES = [
 ]
 
 
-@pytest.mark.usefixtures("enable_graph_decomposition")
 @pytest.mark.parametrize(("make_op", "fixed_decomps", "expected"), _GATE_COUNT_CASES)
 def test_elementary_gate_counts(make_op, fixed_decomps, expected):
     """Test the gate counts of arithmetic templates built from adder blocks, fully decomposed

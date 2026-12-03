@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Integration tests for the capture of pennylane operations into jaxpr.
+Integration tests for the capture of pennylane2 operations into jaxpr.
 """
 
 # pylint: disable=protected-access,wrong-import-position
@@ -21,13 +21,13 @@ Integration tests for the capture of pennylane operations into jaxpr.
 import numpy as np
 import pytest
 
-import pennylane as qp
+import pennylane2 as qp
 
 jax = pytest.importorskip("jax")
 
-from pennylane.capture.primitives import AbstractOperator, barrier_p, operator_p
-from pennylane.tape.plxpr_conversion import CollectOpsandMeas
-from pennylane.testing import assert_eqn_matches_op
+from pennylane2.capture.primitives import AbstractOperator, barrier_p, operator_p
+from pennylane2.tape.plxpr_conversion import CollectOpsandMeas
+from pennylane2.testing import assert_eqn_matches_op
 
 pytestmark = [pytest.mark.jax, pytest.mark.capture]
 
@@ -499,6 +499,17 @@ class TestOpmath:
         collector.eval(jaxpr.jaxpr, jaxpr.consts, 0, 1)
         assert len(collector.state["ops"]) == 1
         qp.assert_equal(collector.state["ops"][0], op)
+
+    def test_ctrl_empty_controls(self):
+        """Empty controls capture the base operator once without adding controls."""
+
+        def circuit(angle):
+            qp.ctrl(qp.RX(angle, wires=0), control=[])
+
+        closed = jax.make_jaxpr(circuit)(0.123)
+        assert len(closed.eqns) == 1
+        assert_eqn_matches_op(closed.eqns[0], qp.RX)
+        assert closed.eqns[0].params["n_ctrls"] == 0
 
     def test_ctrl_op_constructed_outside_qfunc(self):
         """Test an op constructed outside the qfunc can be controlled."""
