@@ -282,11 +282,8 @@ def pattern_matching_optimization(
 
                         # Then add the inverse of the template.
                         for index in template_inverse:
-                            all_qubits = tape.wires.tolist()
-                            all_qubits.sort()
                             wires_t = group.template_dag.get_node(index).wires
-                            wires_c = [qubit[x] for x in wires_t]
-                            wires = [all_qubits[x] for x in wires_c]
+                            wires = [qubit[x] for x in wires_t]
 
                             node = group.template_dag.get_node(index)
                             inst = copy.deepcopy(node.op)
