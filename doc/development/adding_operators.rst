@@ -23,11 +23,19 @@ Abstraction
 
 Operators in quantum mechanics are maps that act on vector spaces, and in differentiable quantum computing, these
 maps can depend on a set of trainable parameters. The :class:`~.LegacyOperator` class
-serves as the main abstraction of such objects, and all operators (such as gates, channels, observables)
-inherit from it.
+provides an abstraction for such objects. Here, we define a simple custom operator that
+applies an X rotation followed by a Y rotation with the same angle.
 
 >>> from jax import numpy as jnp
->>> op = qp.PSWAP(jnp.array(0.1), wires=["a", "b"])
+>>> class CustomRotation(qp.operation.LegacyOperator):
+...     num_wires = 1
+...     num_params = 1
+...
+...     @staticmethod
+...     def compute_decomposition(angle, wires):
+...         return [qp.RX(angle, wires=wires), qp.RY(angle, wires=wires)]
+...
+>>> op = CustomRotation(jnp.array(0.1), wires=["a"])
 >>> isinstance(op, qp.operation.LegacyOperator)
 True
 
@@ -37,16 +45,16 @@ The basic components of operators are the following:
    or could be a name specific to PennyLane.
 
    >>> op.name
-   'PSWAP'
+   'CustomRotation'
 
 #. **The subsystems that the operator addresses** (:attr:`.LegacyOperator.wires`), which mathematically speaking defines the subspace that it acts on.
 
    >>> op.wires
-   Wires(['a', 'b'])
+   Wires(['a'])
 
 #. **Trainable parameters** (:attr:`.LegacyOperator.parameters`) that the map depends on, such as a rotation angle,
    which can be fed to the operator as tensor-like objects. For example, since we used jax arrays to
-   specify the phase angle of ``op``, its parameter is a jax ``Array``.
+   specify the rotation angle of ``op``, its parameter is a jax ``Array``.
 
    >>> op.parameters
    [Array(0.1, dtype=float32, weak_type=True)]
@@ -62,9 +70,9 @@ The basic components of operators are the following:
 
    * Representation as a **product of operators** (:meth:`.LegacyOperator.decomposition`):
 
-     >>> op = qp.PSWAP(0.1, wires=["a", "b"])
+     >>> op = CustomRotation(0.1, wires=["a"])
      >>> op.decomposition()
-     [SWAP(wires=['a', 'b']), CNOT(wires=['a', 'b']), PhaseShift(0.1, wires=['b']), CNOT(wires=['a', 'b'])]
+     [RX(0.1, wires=['a']), RY(0.1, wires=['a'])]
 
    * Representation as a **linear combination of operators** (:meth:`.LegacyOperator.terms`):
 
