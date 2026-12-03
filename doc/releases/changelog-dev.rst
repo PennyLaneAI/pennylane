@@ -1711,6 +1711,11 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
+* The ``"tree-traversal"`` mid-circuit measurement method (``MCM_METHOD.TREE_TRAVERSAL``) has been
+  removed, along with ``mcm_method="device"`` support on ``default.qubit``. Use
+  ``mcm_method="deferred"`` or ``mcm_method="one-shot"`` instead.
+  `(#10643) <https://github.com/PennyLaneAI/pennylane/pull/10643>`__
+
 * Removed ``qp.CircuitGraph``, the ``pennylane2.circuit_graph`` module, and
   ``QuantumScript.graph``. Metric tensors, gradient transforms, and resource depth
   calculations remain available.

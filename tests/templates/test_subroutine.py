@@ -575,14 +575,15 @@ class TestTapePLIntegration:
         g0 = qp.grad(lambda x, y: c(x, y)[0])(qp.numpy.array(0.5), 1.2)
         assert qp.math.allclose(g0, -qp.math.sin(0.5))
 
-    def test_mcm_integration(self):
+    def test_mcm_integration(self, seed):
         """Test that subroutines can return the results of mid circuit measurements."""
 
         @qp.templates.Subroutine
         def MCMTester(wires):
             return [qp.measure(wires=w, reset=True) for w in wires]
 
-        @qp.qnode(qp.device("default.qubit", wires=2), mcm_method="tree-traversal")
+        @qp.set_shots(5000)
+        @qp.qnode(qp.device("default.qubit", wires=2, seed=seed), mcm_method="one-shot")
         def c(x):
             qp.X(0)
             m1, m2 = MCMTester((0, 1))
@@ -591,7 +592,7 @@ class TestTapePLIntegration:
             return qp.expval(qp.Z(0)), qp.expval(qp.Z(1))
 
         r1, r2 = c(0.5)
-        assert qp.math.allclose(r1, qp.math.cos(0.5))
+        assert qp.math.allclose(r1, qp.math.cos(0.5), atol=0.05)
         assert qp.math.allclose(r2, 1)
 
     def test_drawing(self):
