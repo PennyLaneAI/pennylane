@@ -19,7 +19,7 @@ additional thumbnail column. Each content line is an object name followed by an 
 
     .. subroutine-table::
 
-        ~pennylane.QFT  /_static/templates/subroutines/qft.svg
+        ~pennylane2.QFT  /_static/templates/subroutines/qft.svg
 """
 
 from docutils import nodes

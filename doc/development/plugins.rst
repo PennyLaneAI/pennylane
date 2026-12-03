@@ -11,7 +11,7 @@ Creating a device
     `PennyLane Classic documentation <https://docs.pennylane.ai/en/v0.45.1/development/plugins.html>`__.
 
 PennyLane2 workflows are compiled with :doc:`Catalyst <catalyst:index>` via
-:func:`~pennylane.qjit`. Compiled programs are then executed on devices defined
+:func:`~pennylane2.qjit`. Compiled programs are then executed on devices defined
 in the :doc:`Catalyst <catalyst:index>` runtime, which uses a C++ interface
 called ``QuantumDevice``. To make your own simulator or hardware backend
 available in PennyLane2, you need three things:
@@ -24,7 +24,7 @@ available in PennyLane2, you need three things:
 
 #. A Python class that tells PennyLane2 where to find the shared library and the
    TOML configuration file, so that the device can be loaded with
-   :func:`qp.device() <pennylane.device>`.
+   :func:`qp.device() <pennylane2.device>`.
 
 This page walks through each of these necessities. For examples,
 see the `Lightning <https://github.com/PennyLaneAI/pennylane-lightning>`__ simulators,
@@ -101,21 +101,21 @@ its :ref:`configuration file <device_capabilities>`. For example:
 
     * - To support...
       - Implement...
-    * - Gates applied by name, such as :class:`~pennylane.RX`
+    * - Gates applied by name, such as :class:`~pennylane2.RX`
       - ``NamedOperation``
-    * - :class:`~pennylane.QubitUnitary`
+    * - :class:`~pennylane2.QubitUnitary`
       - ``MatrixOperation``
     * - Observables
       - ``Observable``, ``TensorObservable`` and ``HamiltonianObservable``
-    * - :func:`~pennylane.expval` and :func:`~pennylane.var`
+    * - :func:`~pennylane2.expval` and :func:`~pennylane2.var`
       - ``Expval`` and ``Var``
-    * - :func:`~pennylane.probs`
+    * - :func:`~pennylane2.probs`
       - ``Probs`` and ``PartialProbs``
-    * - :func:`~pennylane.sample` and :func:`~pennylane.counts`
+    * - :func:`~pennylane2.sample` and :func:`~pennylane2.counts`
       - ``Sample``, ``PartialSample``, ``Counts`` and ``PartialCounts``
-    * - :func:`~pennylane.state`
+    * - :func:`~pennylane2.state`
       - ``State``
-    * - Mid-circuit measurements (:func:`~pennylane.measure`)
+    * - Mid-circuit measurements (:func:`~pennylane2.measure`)
       - ``Measure``
     * - The adjoint differentiation method
       - ``Gradient``, ``StartTapeRecording`` and ``StopTapeRecording``
@@ -317,7 +317,7 @@ All headers and fields are required unless stated otherwise.
 
 
 The configuration file is also loaded into the
-:attr:`~pennylane.devices.Device.capabilities` attribute of your
+:attr:`~pennylane2.devices.Device.capabilities` attribute of your
 :ref:`Python device class <python_device_class>`.
 
 .. _python_device_class:
@@ -326,7 +326,7 @@ The configuration file is also loaded into the
 --------------------------
 
 To use a custom ``QuantumDevice`` with PennyLane2 in Python, a Python class
-that inherits from :class:`~pennylane.devices.Device` and points PennyLane2 to
+that inherits from :class:`~pennylane2.devices.Device` and points PennyLane2 to
 your shared library and configuration file is required. It needs:
 
 * A ``config_filepath`` class variable with the path to your configuration
@@ -340,12 +340,12 @@ your shared library and configuration file is required. It needs:
 * A ``device_kwargs`` dictionary of options to pass to the ``QuantumDevice``
   constructor, if applicable.
 
-* Optionally, override :attr:`~pennylane.devices.Device.name` with
+* Optionally, override :attr:`~pennylane2.devices.Device.name` with
   the name that the device is registered under (see :ref:`registering_device`).
 
-* An :meth:`~pennylane.devices.Device.execute` method. It's required by the
-  :class:`~pennylane.devices.Device` class, but compiled programs run on your
-  ``QuantumDevice`` and do not actually call :meth:`~pennylane.devices.Device.execute`, so
+* An :meth:`~pennylane2.devices.Device.execute` method. It's required by the
+  :class:`~pennylane2.devices.Device` class, but compiled programs run on your
+  ``QuantumDevice`` and do not actually call :meth:`~pennylane2.devices.Device.execute`, so
   it can simply raise an error as shown in the code example below.
 
 .. code-block:: python
@@ -353,7 +353,7 @@ your shared library and configuration file is required. It needs:
     import pathlib
     import sys
 
-    import pennylane as qp
+    import pennylane2 as qp
 
     PACKAGE_DIR = pathlib.Path(__file__).parent
 
@@ -403,22 +403,22 @@ it also needs ``NamedOperation`` for the ``RY`` and ``CNOT``.
 When initializing a custom device in PennyLane2, the device's ``wires`` argument
 must be an integer or consecutive integers starting at
 ``0``, such as ``wires=2`` or ``wires=[0, 1]``. Shots are set with
-:func:`~pennylane.set_shots` and reach the device through ``SetDeviceShots``.
+:func:`~pennylane2.set_shots` and reach the device through ``SetDeviceShots``.
 
 .. _registering_device:
 
 Registering and packaging the device
 ------------------------------------
 
-To load your device by name with :func:`qp.device() <pennylane.device>`,
+To load your device by name with :func:`qp.device() <pennylane2.device>`,
 register the Python class as an
 `entry point <https://packaging.python.org/specifications/entry-points/>`__ in
-the ``pennylane.plugins`` group. For example, in your package's
+the ``pennylane2.plugins`` group. For example, in your package's
 ``pyproject.toml``:
 
 .. code-block:: toml
 
-    [project.entry-points."pennylane.plugins"]
+    [project.entry-points."pennylane2.plugins"]
     "custom.device" = "my_package.device:CustomDevice"
 
 The name should have the form ``pluginname.devicename``, using periods for

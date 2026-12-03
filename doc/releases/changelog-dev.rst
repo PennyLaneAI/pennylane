@@ -2825,11 +2825,11 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
 
-* Fixed a bug where :func:`~pennylane.backline.decode` returned a wrong correction, with no error,
+* Fixed a bug where :func:`~pennylane2.backline.decode` returned a wrong correction, with no error,
   from coprocessor functions that do not take bit-packed syndromes, such as Catalyst's built-in
   Steane decoders. ``decode`` now sends the syndrome's bytes as they are, unless the coprocessor
   function has ``bitpack=True``, a new argument of :class:`~.CoprocessorFunction`.
-  :func:`~pennylane.backline.css_bp_decoder` sets it, and :func:`~pennylane.backline.triton_decoder`
+  :func:`~pennylane2.backline.css_bp_decoder` sets it, and :func:`~pennylane2.backline.triton_decoder`
   takes it as an argument that defaults to ``True``.
   `(#10497) <https://github.com/PennyLaneAI/pennylane/pull/10497>`__
 
