@@ -321,7 +321,6 @@ gate in its required resources. Additionally,
                 :image: /_static/decomposition_thumbnails/my_new_operator_decomp_controlled.svg
                 :region: controlled
                 :lightbox:
-
                 :requires: :math:`n + 2` work wires
                 :where: :math:`m = 2(n - 1)`, :math:`c` is the number of control wires and the example circuit shows :math:`c = 2`
 
