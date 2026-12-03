@@ -19,7 +19,7 @@ import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2.templates.subroutines.arithmetic.adder_blocks import LeftFullAdder, LeftHalfAdder
+from pennylane2.templates.subroutines.arithmetic.adder_blocks import LeftAdd
 from pennylane2.templates.subroutines.arithmetic.hamming_weight import _HammingWeight
 
 # (n, full adders, half adders, CNOTs) of the circuit for n input bits
@@ -99,12 +99,12 @@ def test_gate_counts(n, num_full, num_half, num_cnots):
     op = _HammingWeight(range(n), carry_wires)
     qp.testing.assert_valid_decomp_rule(op, qp.list_decomps(_HammingWeight)[0], check_matrix=False)
     ops = op.decomposition()
-    counts = Counter(type(op) for op in ops)
-    assert set(counts) <= {LeftFullAdder, LeftHalfAdder, qp.CNOT}
-    assert (counts[LeftFullAdder], counts[LeftHalfAdder], counts[qp.CNOT]) == (
+    counts = Counter((type(op), len(op.wires)) for op in ops)
+    assert set(counts) <= {(LeftAdd, 4), (LeftAdd, 3), (qp.CNOT, 2)}
+    assert (counts[(LeftAdd, 4)], counts[(LeftAdd, 3)], counts[(qp.CNOT, 2)]) == (
         num_full,
         num_half,
         num_cnots,
     )
-    carry_targets = [op.wires[-1] for op in ops if type(op) in {LeftFullAdder, LeftHalfAdder}]
+    carry_targets = [op.wires[-1] for op in ops if op.name == "LeftAdd"]
     assert sorted(carry_targets) == carry_wires

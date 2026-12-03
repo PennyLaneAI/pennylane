@@ -22,11 +22,9 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.templates.subroutines.arithmetic.adder_blocks import (
-    CtrlRightFullAdder,
-    CtrlRightHalfAdder,
-    LeftFullAdder,
-    RightFullAdder,
-    RightHalfAdder,
+    CtrlRightAdd,
+    LeftAdd,
+    RightAdd,
 )
 from pennylane2.templates.subroutines.arithmetic.out_square import (
     OutSquare,
@@ -60,41 +58,45 @@ class TestAdderBlocks:
     """Test the action and decompositions of the adder block operators."""
 
     @pytest.mark.parametrize(("c", "x", "y"), list(product([0, 1], repeat=3)))
-    def test_left_full_adder_block(self, c, x, y):
-        """Test that LeftFullAdder computes the output carry."""
-        out = _run_on_basis_state(lambda: LeftFullAdder([0, 1, 2, 3]), [c, x, y, 0])
+    def test_left_add_full(self, c, x, y):
+        """Test that LeftAdd on four wires computes the output carry."""
+        out = _run_on_basis_state(lambda: LeftAdd([0, 1, 2, 3]), [c, x, y, 0])
         assert out == [c, x ^ c, y ^ c, _maj(c, x, y)]
 
+    @pytest.mark.parametrize(("c", "y"), list(product([0, 1], repeat=2)))
+    def test_left_add_half(self, c, y):
+        """Test that LeftAdd on three wires computes the output carry."""
+        out = _run_on_basis_state(lambda: LeftAdd([0, 1, 2]), [c, y, 0])
+        assert out == [c, y, c & y]
+
     @pytest.mark.parametrize(("c", "x", "y"), list(product([0, 1], repeat=3)))
-    def test_right_full_adder_block(self, c, x, y):
-        """Test that RightFullAdder uncomputes the carry and writes the sum bit."""
+    def test_right_add_full(self, c, x, y):
+        """Test that RightAdd on four wires uncomputes the carry and writes the sum bit."""
         bits = [c, x ^ c, y ^ c, _maj(c, x, y)]
-        out = _run_on_basis_state(lambda: RightFullAdder([0, 1, 2, 3]), bits)
+        out = _run_on_basis_state(lambda: RightAdd([0, 1, 2, 3]), bits)
         assert out == [c, x, x ^ y ^ c, 0]
 
     @pytest.mark.parametrize(("c", "y"), list(product([0, 1], repeat=2)))
-    def test_right_half_adder_block(self, c, y):
-        """Test that RightHalfAdder uncomputes the carry and writes the sum bit."""
-        out = _run_on_basis_state(lambda: RightHalfAdder([0, 1, 2]), [c, y, c & y])
+    def test_right_add_half(self, c, y):
+        """Test that RightAdd on three wires uncomputes the carry and writes the sum bit."""
+        out = _run_on_basis_state(lambda: RightAdd([0, 1, 2]), [c, y, c & y])
         assert out == [c, y ^ c, 0]
 
     @pytest.mark.parametrize(("ctrl_0", "ctrl_1", "c", "x", "y"), list(product([0, 1], repeat=5)))
-    def test_ctrl_right_full_adder_block(self, ctrl_0, ctrl_1, c, x, y):
-        """Test that CtrlRightFullAdder acts like RightFullAdder if all controls are
-        set, and like the inverse of LeftFullAdder otherwise."""
+    def test_ctrl_right_add_full(self, ctrl_0, ctrl_1, c, x, y):
+        """Test that CtrlRightAdd on four wires acts like RightAdd if all controls are
+        set, and like the inverse of LeftAdd otherwise."""
         bits = [ctrl_0, ctrl_1, c, x ^ c, y ^ c, _maj(c, x, y), 0]
-        out = _run_on_basis_state(
-            lambda: CtrlRightFullAdder([0, 1], [2, 3, 4, 5], [6], "zeroed"), bits
-        )
+        out = _run_on_basis_state(lambda: CtrlRightAdd([0, 1], [2, 3, 4, 5], [6], "zeroed"), bits)
         new_y = x ^ y ^ c if ctrl_0 and ctrl_1 else y
         assert out == [ctrl_0, ctrl_1, c, x, new_y, 0, 0]
 
     @pytest.mark.parametrize(("ctrl_0", "ctrl_1", "c", "y"), list(product([0, 1], repeat=4)))
-    def test_ctrl_right_half_adder_block(self, ctrl_0, ctrl_1, c, y):
-        """Test that CtrlRightHalfAdder acts like RightHalfAdder if all controls are
-        set, and like the inverse of TemporaryAND otherwise."""
+    def test_ctrl_right_add_half(self, ctrl_0, ctrl_1, c, y):
+        """Test that CtrlRightAdd on three wires acts like RightAdd if all controls are
+        set, and like the inverse of LeftAdd otherwise."""
         bits = [ctrl_0, ctrl_1, c, y, c & y]
-        out = _run_on_basis_state(lambda: CtrlRightHalfAdder([0, 1], [2, 3, 4]), bits)
+        out = _run_on_basis_state(lambda: CtrlRightAdd([0, 1], [2, 3, 4]), bits)
         new_y = y ^ c if ctrl_0 and ctrl_1 else y
         assert out == [ctrl_0, ctrl_1, c, new_y, 0]
 
@@ -102,16 +104,45 @@ class TestAdderBlocks:
     @pytest.mark.parametrize(
         "op",
         [
-            LeftFullAdder([0, 1, 2, 3]),
-            RightFullAdder([0, 1, 2, 3]),
-            RightHalfAdder([0, 1, 2]),
-            CtrlRightFullAdder([4, 5], [0, 1, 2, 3], [6], "zeroed"),
-            CtrlRightHalfAdder([4], [0, 1, 2]),
+            LeftAdd([0, 1, 2, 3]),
+            LeftAdd([0, 1, 2]),
+            RightAdd([0, 1, 2, 3]),
+            RightAdd([0, 1, 2]),
+            CtrlRightAdd([4, 5], [0, 1, 2, 3], [6], "zeroed"),
+            CtrlRightAdd([4], [0, 1, 2]),
         ],
     )
     def test_decomposition_rule(self, op):
         """Test the decomposition rules of the adder blocks."""
         assert_decomposable(op)
+
+    def test_draw_ctrl_right_add(self):
+        """Test that the control wires of CtrlRightAdd are drawn as control nodes."""
+        tape = qp.tape.QuantumScript([CtrlRightAdd(["k"], ["c", "x", "y", "a"])])
+        expected = (
+            "k: ─╭●────────────┤\n"
+            "c: ─├CtrlRightAdd─┤\n"
+            "x: ─├CtrlRightAdd─┤\n"
+            "y: ─├CtrlRightAdd─┤\n"
+            "a: ─╰CtrlRightAdd─┤"
+        )
+        assert qp.drawer.tape_text(tape) == expected
+
+    @pytest.mark.mpl
+    def test_draw_mpl_ctrl_right_add(self):
+        """Test that the control wires of CtrlRightAdd are drawn as control nodes with
+        draw_mpl."""
+        mpl = pytest.importorskip("matplotlib")
+
+        tape = qp.tape.QuantumScript([CtrlRightAdd([0], [1, 2, 3])])
+        _, ax = qp.drawer.tape_mpl(tape)
+
+        assert isinstance(ax.patches[0], mpl.patches.Circle)
+        assert ax.patches[0].center == (0, 0)
+        assert isinstance(ax.patches[1], mpl.patches.FancyBboxPatch)
+        # four wire labels, so [4] is the box gate label
+        assert ax.texts[4].get_text() == "CtrlRightAdd"
+        mpl.pyplot.close()
 
 
 _ELEMENTARY_GATE_SET = {

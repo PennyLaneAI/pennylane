@@ -25,14 +25,7 @@ from pennylane2.ops.mid_measure.pauli_measure import PauliMeasure
 from pennylane2.typing import Float, Wire
 from pennylane2.wires import Wires, WiresLike, validate_no_wire_overlaps
 
-from .adder_blocks import (
-    CtrlRightFullAdder,
-    CtrlRightHalfAdder,
-    LeftFullAdder,
-    LeftHalfAdder,
-    RightFullAdder,
-    RightHalfAdder,
-)
+from .adder_blocks import CtrlRightAdd, LeftAdd, RightAdd
 from .temporary_and import _temporary_and_to_ppr
 
 
@@ -60,11 +53,11 @@ def _left_ladder(x_wires, y_wires, work_wires, skip_input_pos):
         if i in skip_input_pos:
             # For a skipped input position, we don't have an input bit in x, so we just
             # need to propagate the carry over y
-            LeftHalfAdder([work_wires[i - 1], y_wires[i], work_wires[i]])
+            LeftAdd([work_wires[i - 1], y_wires[i], work_wires[i]])
         else:
             # Add the bit of x as well as the previous carry to the bit of y, and compute
             # the next carry
-            LeftFullAdder([work_wires[i - 1], x_wires[x_pos], y_wires[i], work_wires[i]])
+            LeftAdd([work_wires[i - 1], x_wires[x_pos], y_wires[i], work_wires[i]])
             x_pos += 1
 
     return x_pos
@@ -93,27 +86,21 @@ def _right_ladder(x_wires, y_wires, work_wires, skip_input_pos, ctrl_kwargs=None
         if i in skip_input_pos:
             # For these bits, we don't have any bits in x, we only need to uncompute the
             # carry propagation
-            _right_half_block([work_wires[i - 1], y_wires[i], work_wires[i]], ctrl_kwargs)
+            _right_block([work_wires[i - 1], y_wires[i], work_wires[i]], ctrl_kwargs)
         else:
             # Uncompute the carry and the addition of the bit of x and the next
             # less-significant carry into the bit of y.
-            wires = [work_wires[i - 1], x_wires[x_pos], y_wires[i], work_wires[i]]
-            _right_full_block(wires, ctrl_kwargs)
+            _right_block(
+                [work_wires[i - 1], x_wires[x_pos], y_wires[i], work_wires[i]], ctrl_kwargs
+            )
             x_pos -= 1
 
 
-def _right_full_block(wires, ctrl_kwargs=None):
+def _right_block(wires, ctrl_kwargs=None):
     if ctrl_kwargs is None:
-        RightFullAdder(wires)
+        RightAdd(wires)
     else:
-        CtrlRightFullAdder(wires=wires, **ctrl_kwargs)
-
-
-def _right_half_block(wires, ctrl_kwargs=None):
-    if ctrl_kwargs is None:
-        RightHalfAdder(wires)
-    else:
-        CtrlRightHalfAdder(wires=wires, **ctrl_kwargs)
+        CtrlRightAdd(wires=wires, **ctrl_kwargs)
 
 
 def _ctrl_middle_cnots(carry, x_msb, target, ctrl_kwargs):
@@ -228,10 +215,10 @@ class SemiAdder(Operator2):
                 :where: :math:`\ell = \min(m, n - 1)`, and :math:`[m \geq n]` equal to 1 if
                     :math:`m \geq n` and 0 otherwise
 
-                ``LeftHalfAdder`` (:class:`~.TemporaryAND`) | :math:`n - \ell` | 1
-                ``LeftFullAdder`` | :math:`\ell - 1` | 1
-                ``RightFullAdder`` | :math:`\ell - 1` | 1
-                ``RightHalfAdder`` | :math:`n - \ell` | 1
+                ``LeftAdd`` on 3 wires | :math:`n - \ell` | 1
+                ``LeftAdd`` on 4 wires | :math:`\ell - 1` | 1
+                ``RightAdd`` on 4 wires | :math:`\ell - 1` | 1
+                ``RightAdd`` on 3 wires | :math:`n - \ell` | 1
                 :class:`~.CNOT` | :math:`1 + [m \geq n]` | 2
 
         The PPM circuits below use one-bit registers. The uncontrolled example reduces to
@@ -325,10 +312,10 @@ def _semi_adder_standard_resources(x_wires, y_wires, work_wires=None, skip_input
     second_middle_cnot = int((num_y_wires - 1) not in skip_input_pos)
     # The least significant bit position is always a half adder, with x_wires[0] as carry
     return {
-        LeftHalfAdder: num_half_blocks + 1,
-        LeftFullAdder: num_full_blocks,
-        RightFullAdder: num_full_blocks,
-        RightHalfAdder: num_half_blocks + 1,
+        LeftAdd(Wire[3]): num_half_blocks + 1,
+        LeftAdd(Wire[4]): num_full_blocks,
+        RightAdd(Wire[4]): num_full_blocks,
+        RightAdd(Wire[3]): num_half_blocks + 1,
         CNOT: 1 + second_middle_cnot,
     }
 
@@ -378,7 +365,7 @@ def _semi_adder_standard(x_wires, y_wires, work_wires=None, carry_flip=None, ski
         y_wires = y_wires[::-1]
         work_wires = work_wires[: num_y_wires - 1][::-1]
 
-        LeftHalfAdder([x_wires[0], y_wires[0], work_wires[0]])
+        LeftAdd([x_wires[0], y_wires[0], work_wires[0]])
         if carry_flip is not None:
             carry_flip(work_wires[0])
 
@@ -393,7 +380,7 @@ def _semi_adder_standard(x_wires, y_wires, work_wires=None, carry_flip=None, ski
 
         if carry_flip is not None:
             carry_flip(work_wires[0])
-        RightHalfAdder([x_wires[0], y_wires[0], work_wires[0]])
+        RightAdd([x_wires[0], y_wires[0], work_wires[0]])
 
 
 #######################################################################################
@@ -616,10 +603,10 @@ def _controlled_semi_adder_standard_resources(
         "work_wire_type": work_wire_type,
     }
     return {
-        LeftHalfAdder: num_half_blocks + 1,
-        LeftFullAdder: num_full_blocks,
-        CtrlRightFullAdder(wires=Wire[4], **ctrl_block_kwargs): num_full_blocks,
-        CtrlRightHalfAdder(wires=Wire[3], **ctrl_block_kwargs): num_half_blocks + 1,
+        LeftAdd(Wire[3]): num_half_blocks + 1,
+        LeftAdd(Wire[4]): num_full_blocks,
+        CtrlRightAdd(wires=Wire[4], **ctrl_block_kwargs): num_full_blocks,
+        CtrlRightAdd(wires=Wire[3], **ctrl_block_kwargs): num_half_blocks + 1,
         CNOT: 2 * second_middle_cnot,
         ctrl_cnot: 1,
     }
@@ -684,7 +671,7 @@ def _controlled_semi_adder_standard(  # pylint: disable=too-many-arguments,unuse
         work_wires = base_work_wires[::-1]
 
         skip_input_pos = _effective_skip_input_pos(len(x_wires), num_y_wires, [])
-        LeftHalfAdder([x_wires[0], y_wires[0], work_wires[0]])
+        LeftAdd([x_wires[0], y_wires[0], work_wires[0]])
         if carry_flip is not None:
             carry_flip(work_wires[0])
 
@@ -697,7 +684,7 @@ def _controlled_semi_adder_standard(  # pylint: disable=too-many-arguments,unuse
 
         if carry_flip is not None:
             carry_flip(work_wires[0])
-        _right_half_block([x_wires[0], y_wires[0], work_wires[0]], ctrl_kwargs)
+        _right_block([x_wires[0], y_wires[0], work_wires[0]], ctrl_kwargs)
 
 
 def _ppm_controlled_left_block(wires, zeroed=True):
@@ -892,11 +879,11 @@ def _self_ctrl_one_sparse_add_resources(
     # a half adder block pair with x_0 as carry, which is uncontrolled because x_0 is the control.
     first_is_copy = int(first_and_is_output_copy)
     return {
-        LeftHalfAdder: num_half_blocks + 1 - first_is_copy,
-        RightHalfAdder: 1 - first_is_copy,
-        LeftFullAdder: num_full_blocks,
-        CtrlRightFullAdder(wires=Wire[4], **ctrl_kwargs): num_full_blocks,
-        CtrlRightHalfAdder(wires=Wire[3], **ctrl_kwargs): num_half_blocks,
+        LeftAdd(Wire[3]): num_half_blocks + 1 - first_is_copy,
+        RightAdd(Wire[3]): 1 - first_is_copy,
+        LeftAdd(Wire[4]): num_full_blocks,
+        CtrlRightAdd(wires=Wire[4], **ctrl_kwargs): num_full_blocks,
+        CtrlRightAdd(wires=Wire[3], **ctrl_kwargs): num_half_blocks,
         CNOT: 3 * first_is_copy + 2 * second_middle_cnot,
         ccnot_rep: 1,
     }
@@ -929,7 +916,7 @@ def _self_ctrl_one_sparse_add(x_wires, y_wires, work_wires, first_and_is_output_
     if first_and_is_output_copy:
         CNOT([y_wires[0], work_wires[0]])
     else:
-        LeftHalfAdder([x_wires[0], y_wires[0], work_wires[0]])
+        LeftAdd([x_wires[0], y_wires[0], work_wires[0]])
 
     x_pos = _left_ladder(x_wires, y_wires, work_wires, skip_input_pos)
 
@@ -944,4 +931,4 @@ def _self_ctrl_one_sparse_add(x_wires, y_wires, work_wires, first_and_is_output_
         CNOT([y_wires[0], work_wires[0]])
         CNOT([x_wires[0], y_wires[0]])
     else:
-        RightHalfAdder([x_wires[0], y_wires[0], work_wires[0]])
+        RightAdd([x_wires[0], y_wires[0], work_wires[0]])

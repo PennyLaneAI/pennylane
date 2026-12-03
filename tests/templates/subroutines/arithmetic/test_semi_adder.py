@@ -168,14 +168,14 @@ class TestSemiAdder:
             x_wires, y_wires, work_wires
         )
 
-        names = [op.name for op in adder_decomposition]
+        names = [(op.name, len(op.wires)) for op in adder_decomposition]
 
         # Example in Fig 1.  https://arxiv.org/pdf/1709.06648
-        assert names.count("TemporaryAND") == 1
-        assert names.count("LeftFullAdder") == 3
-        assert names.count("RightFullAdder") == 3
-        assert names.count("RightHalfAdder") == 1
-        assert names.count("CNOT") == 2
+        assert names.count(("LeftAdd", 3)) == 1
+        assert names.count(("LeftAdd", 4)) == 3
+        assert names.count(("RightAdd", 4)) == 3
+        assert names.count(("RightAdd", 3)) == 1
+        assert names.count(("CNOT", 2)) == 2
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize("work_wires", [[9, 10, 11], None])
@@ -462,12 +462,12 @@ class TestSemiAdderSkipInputPos:
         with qp.queuing.AnnotatedQueue() as q:
             _semi_adder_standard(x_wires, y_wires, work_wires, skip_input_pos=skip_input_pos)
 
-        names = Counter(op.name for op in qp.tape.QuantumScript.from_queue(q).operations)
+        ops = Counter(abstractify(op) for op in qp.tape.QuantumScript.from_queue(q).operations)
         resources = _semi_adder_standard_resources(
             x_wires, y_wires, work_wires, skip_input_pos=skip_input_pos
         )
 
-        assert names == {op_type.__name__: num for op_type, num in resources.items() if num}
+        assert ops == {abstractify(op): num for op, num in resources.items() if num}
 
 
 class TestControlledSemiAdderPPM:

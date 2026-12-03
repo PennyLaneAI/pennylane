@@ -58,6 +58,7 @@ from pennylane2.templates.subroutines import (
     SelectSwap,
     TemporaryAND,
 )
+from pennylane2.templates.subroutines.arithmetic.adder_blocks import CtrlRightAdd
 
 from .utils import unwrap_temporary_and
 
@@ -258,6 +259,23 @@ def _add_select_pauli_rot(obj: SelectPauliRot, layer_str, config, skip_grouping_
     ).replace("\n", "")
     for w in obj.target_wire:
         layer_str[config.wire_map[w]] += target_label
+
+    return layer_str
+
+
+@_add_obj.register
+def _add_ctrl_right_add(obj: CtrlRightAdd, layer_str, config, skip_grouping_symbols=False):
+    """Updates ``layer_str`` with ``op`` operation of type ``CtrlRightAdd``."""
+    if not skip_grouping_symbols:
+        layer_str = _add_grouping_symbols(obj.wires, layer_str, config)
+
+    for w in obj.control_wires:
+        layer_str[config.wire_map[w]] += "●"
+
+    label = obj.label(decimals=config.decimals, cache=config.cache).replace("\n", "")
+    for w in obj.wires:
+        if w not in obj.control_wires:
+            layer_str[config.wire_map[w]] += label
 
     return layer_str
 

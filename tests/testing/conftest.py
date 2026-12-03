@@ -56,11 +56,9 @@ from pennylane2.ops.op_math.pow import PowOperation
 from pennylane2.ops.op_math.pow2 import Pow2
 from pennylane2.ops.op_math.symbolicop2 import SymbolicOp2
 from pennylane2.templates.subroutines.arithmetic.adder_blocks import (
-    CtrlRightFullAdder,
-    CtrlRightHalfAdder,
-    LeftFullAdder,
-    RightFullAdder,
-    RightHalfAdder,
+    CtrlRightAdd,
+    LeftAdd,
+    RightAdd,
 )
 from pennylane2.templates.subroutines.arithmetic.hamming_weight import _HammingWeight
 from pennylane2.templates.subroutines.arithmetic.out_adder import _OutAdderTarget
@@ -138,11 +136,12 @@ def _subcircuit_instances():
         (_HammingWeight([0, 1, 2], [3]), {}),
         (_HWPPhaseShifts(0.37, [0, 1], [2]), {}),
         (_GivensPairFrame([0, 1, 2, 3]), {}),
-        (LeftFullAdder([0, 1, 2, 3]), {}),
-        (RightFullAdder([0, 1, 2, 3]), {}),
-        (RightHalfAdder([0, 1, 2]), {}),
-        (CtrlRightFullAdder([4, 5], [0, 1, 2, 3], [6], "zeroed"), {}),
-        (CtrlRightHalfAdder([4], [0, 1, 2]), {}),
+        (LeftAdd([0, 1, 2, 3]), {}),
+        (LeftAdd([0, 1, 2]), {}),
+        (RightAdd([0, 1, 2, 3]), {}),
+        (RightAdd([0, 1, 2]), {}),
+        (CtrlRightAdd([4, 5], [0, 1, 2, 3], [6], "zeroed"), {}),
+        (CtrlRightAdd([4], [0, 1, 2]), {}),
     ]
 
 

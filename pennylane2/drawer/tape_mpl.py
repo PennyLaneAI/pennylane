@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING
 
 from pennylane2 import ops
 from pennylane2.ops.mid_measure.pauli_measure import PauliMeasure
+from pennylane2.templates.subroutines.arithmetic.adder_blocks import CtrlRightAdd
 
 from .drawable_layers import drawable_layers
 from .mpldrawer import MPLDrawer
@@ -97,6 +98,20 @@ def _add_operation_to_drawer(op: Operator, drawer: MPLDrawer, layer: int, config
         target_wires,
         op.label(decimals=config.decimals),
         box_options={"zorder": 4},  # make sure box and text above control wires if controlled
+        text_options={"zorder": 5},
+        active_wire_notches=config.active_wire_notches,
+    )
+
+
+@_add_operation_to_drawer.register
+def _(op: CtrlRightAdd, drawer, layer, config) -> None:
+    target_wires = [w for w in op.wires if w not in op.control_wires]
+    drawer.ctrl(layer, op.control_wires, wires_target=target_wires)
+    drawer.box_gate(
+        layer,
+        target_wires,
+        op.label(decimals=config.decimals),
+        box_options={"zorder": 4},
         text_options={"zorder": 5},
         active_wire_notches=config.active_wire_notches,
     )

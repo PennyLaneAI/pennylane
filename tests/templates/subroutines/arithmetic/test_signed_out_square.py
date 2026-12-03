@@ -22,7 +22,7 @@ import pytest
 import pennylane2 as qp
 from pennylane2 import numpy as np
 from pennylane2.core.operator import abstractify
-from pennylane2.templates.subroutines.arithmetic.adder_blocks import CtrlRightHalfAdder
+from pennylane2.templates.subroutines.arithmetic.adder_blocks import CtrlRightAdd, LeftAdd
 from pennylane2.templates.subroutines.arithmetic.signed_out_square import (
     OutSquare,
     SignedOutSquare,
@@ -291,13 +291,13 @@ class TestSignedOutSquare:
             qp.OutSquare(x_wires[1:], output_wires, work_wires, output_wires_zeroed),
             qp.MultiX([1], [1]),
             qp.X(4),
-            qp.TemporaryAND([2, 4, 8]),
+            LeftAdd([2, 4, 8]),
             qp.X(8),
             qp.CNOT([1, 8]),
             qp.ctrl(qp.CNOT([8, 3]), [0], work_wires=[9, 10, 11, 12], work_wire_type="zeroed"),
             qp.CNOT([1, 8]),
             qp.X(8),
-            CtrlRightHalfAdder([0], [2, 4, 8], [9, 10, 11, 12], "zeroed"),
+            CtrlRightAdd([0], [2, 4, 8], [9, 10, 11, 12], "zeroed"),
             qp.X(4),
             qp.MultiX([1], [1]),
             qp.X(3),

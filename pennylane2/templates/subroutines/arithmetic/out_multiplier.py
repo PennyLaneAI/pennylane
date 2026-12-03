@@ -144,10 +144,10 @@ class OutMultiplier(Operator2):
                 :requires: :math:`w \geq k + 1` work wires
                 :where: :math:`[m > 1]` equal to 1 if :math:`m > 1` and 0 otherwise
 
-                ``LeftHalfAdder`` (:class:`~.TemporaryAND`) | :math:`(n + 1)(k - m) + 1 - \binom{n}{2}` | 3
-                ``LeftFullAdder`` | :math:`nm - 1` | 0
-                ``RightFullAdder`` | :math:`nm - 1` | 0
-                ``RightHalfAdder`` | :math:`(n + 1)(k - m) + 1 - \binom{n}{2}` | 3
+                ``LeftAdd`` on 3 wires | :math:`(n + 1)(k - m) + 1 - \binom{n}{2}` | 3
+                ``LeftAdd`` on 4 wires | :math:`nm - 1` | 0
+                ``RightAdd`` on 4 wires | :math:`nm - 1` | 0
+                ``RightAdd`` on 3 wires | :math:`(n + 1)(k - m) + 1 - \binom{n}{2}` | 3
                 :class:`~.CNOT` | :math:`n + 1` | 2
                 :class:`~.X` | :math:`2k + 8` | 12
                 :class:`~.X` with 1 control on :math:`|0\rangle` | :math:`4n` | 4
