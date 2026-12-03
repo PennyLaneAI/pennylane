@@ -2252,6 +2252,9 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
+* Tach now enforces the auxiliary layer for the entire ``pennylane2.templates`` package.
+  `(#10672) <https://github.com/PennyLaneAI/pennylane/pull/10672>`__
+
 * Widen the ``autoray`` dependency to ``>=0.8.4,<=0.8.10`` so ``pennylane2`` can co-install with
   Classic PennyLane (``autoray==0.8.4``).
   `(#10666) <https://github.com/PennyLaneAI/pennylane/pull/10666>`__
