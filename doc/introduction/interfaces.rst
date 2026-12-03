@@ -16,8 +16,8 @@ Training and interfaces
 
 The bridge between the quantum and classical worlds is provided in PennyLane via interfaces to
 automatic differentiation libraries.
-Currently, three libraries are supported: :doc:`NumPy <interfaces/numpy>`, :doc:`PyTorch
-<interfaces/torch>`, and :doc:`JAX <interfaces/jax>`. PennyLane makes
+Currently, three libraries are supported: NumPy, :doc:`PyTorch
+<interfaces/torch>`, and JAX. PennyLane makes
 each of these libraries quantum-aware, allowing quantum circuits to be treated just
 like any other operation. Any automatic differentiation framework can be chosen with any device.
 
@@ -131,7 +131,7 @@ JAX
 
 Check out the `JAXopt <https://github.com/google/jaxopt>`_ and the `Optax
 <https://optax.readthedocs.io/en/latest/>`_ packages to find optimizers for the
-:ref:`PennyLane JAX framework <jax_interf>`. Optax optimizers are compatible with ``jax.jit`` and
+PennyLane JAX framework. Optax optimizers are compatible with ``jax.jit`` and
 :func:`~.qjit`; see the :doc:`Catalyst quickstart guide <catalyst:dev/quick_start>` for examples of
 using them in just-in-time compiled workflows.
 
@@ -466,21 +466,18 @@ At the moment, it takes into account the following parameters:
 1. Not supported. Gradients are not computed even though ``diff_method`` is provided. Fails with error.
 2. Not supported. Gradients are not computed even though ``diff_method`` is provided. Warns that no auto-differentiation framework is being used, but does not fail.
    Forward pass is still supported.
-3. Not supported. The ``default.qubit`` device does not provide a native way to compute gradients. See
-   :ref:`Device jacobian <Device jacobian>` for details.
-4. Supported, but only when ``shots=None``. See :ref:`Backpropagation <Analytic backpropagation>` for details.
+3. Not supported. The ``default.qubit`` device does not provide a native way to compute gradients.
+4. Supported, but only when ``shots=None``.
 
    If the circuit returns a state, then the circuit itself is not differentiable
    directly. However, any real scalar-valued post-processing done to the output of the
-   circuit will be differentiable. See :ref:`State gradients <State gradients>` for details.
-5. Supported, but only when ``shots=None``. See :ref:`Backpropagation <Analytic backpropagation>` for details.
-6. Not supported. The adjoint differentiation algorithm is only implemented for analytic simulation. See
-   :ref:`Adjoint differentiation <Adjoint differentiation>` for details.
-7. Supported. Raises error when ``shots>0`` since the gradient is always computed analytically. See
-   :ref:`Adjoint differentiation <Adjoint differentiation>` for details.
+   circuit will be differentiable.
+5. Supported, but only when ``shots=None``.
+6. Not supported. The adjoint differentiation algorithm is only implemented for analytic simulation.
+7. Supported. Raises error when ``shots>0`` since the gradient is always computed analytically.
 8. Supported.
 9. Not supported. The discretization of the output caused by wave function collapse is
-   not differentiable. The forward pass is still supported. See :ref:`Sample gradients <Sample gradients>` for details.
+   not differentiable. The forward pass is still supported.
 10. Not supported. "We just don't have the theory yet."
 11. Not implemented.
 
@@ -489,7 +486,4 @@ At the moment, it takes into account the following parameters:
 .. toctree::
     :hidden:
 
-    interfaces/numpy
     interfaces/torch
-    interfaces/jax
-    unsupported_gradients
