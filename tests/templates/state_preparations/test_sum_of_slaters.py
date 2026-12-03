@@ -1031,3 +1031,21 @@ class TestRowSelectionCache:
 
         assert SumOfSlatersPrep.required_register_sizes(jax_indices, 4) == expected
         SumOfSlatersPrep(self.coefficients, range(4), indices=jax_indices)
+
+    @pytest.mark.catalyst
+    def test_on_demand_decomposition_with_list_indices(self):
+        """Test that on-demand rules accept indices reconstructed from MLIR as a list."""
+        indices = self.indices
+        coefficients = np.arange(1, 7) / np.sqrt(91)
+        sizes = SumOfSlatersPrep.required_register_sizes(indices, 4)
+        registers = qp.registers(sizes)
+
+        @qp.qjit(collect_decomp_rules=False)
+        @qp.qnode(qp.device("lightning.qubit", wires=sum(sizes.values())))
+        def circuit(values):
+            SumOfSlatersPrep(values, indices=indices, **registers)
+            return qp.probs(wires=registers["wires"])
+
+        expected = np.zeros(16)
+        expected[list(indices)] = coefficients**2
+        assert qp.math.allclose(circuit(coefficients), expected)

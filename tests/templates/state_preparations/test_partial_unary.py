@@ -535,6 +535,22 @@ class TestPartialUnaryStatePreparation:
         assert bijection.shape == (len(indices),)
         assert not bijection.flags.writeable
 
+    @pytest.mark.catalyst
+    def test_on_demand_decomposition_with_list_indices(self):
+        """Test that on-demand rules accept indices reconstructed from MLIR as a list."""
+        indices = (0, 3, 7, 17, 25)
+        coefficients = np.arange(1, 6) / np.sqrt(55)
+
+        @qp.qjit(collect_decomp_rules=False)
+        @qp.qnode(qp.device("lightning.qubit", wires=7))
+        def circuit(values):
+            PartialUnaryStatePreparation(values, range(5), indices, work_wires=(5, 6))
+            return qp.state()
+
+        expected = np.zeros(128)
+        expected[np.array(indices) << 2] = coefficients
+        assert qp.math.allclose(circuit(coefficients), expected)
+
     @pytest.mark.parametrize(
         "coefficients, state_type",
         [
