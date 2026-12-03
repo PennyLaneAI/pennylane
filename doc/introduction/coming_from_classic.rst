@@ -16,6 +16,14 @@ While PennyLane2 has a very similar user-interface compared to PennyLane Classic
 
     PennyLane Classic means ``pennylane==0.45.1``.
 
+Requirements
+------------
+
+* PennyLane2 requires Python 3.12 or later.
+* JAX 0.7.1 is a hard requirement.
+* The ZX-calculus transforms require ``pyzx>=0.10``. Upgrade with
+  ``pip install 'pyzx>=0.10'``.
+
 Differences at a glance
 -----------------------
 
@@ -408,8 +416,8 @@ The following modules of PennyLane Classic are not supported in PennyLane2.
         <pennylane.math.iqp_expval>`
     * - TensorFlow or PyTorch interface
       - JAX
-    * - ``qp.io`` module, including conversions to Qiskit, OpenQASM, Qualtran,
-        and more
+    * - ``qp.io`` module, including conversions to Qiskit, OpenQASM, PyQuil,
+        Qualtran, and more
       - None
     * - ``qp.qaoa`` module: mixer and cost Hamiltonians, ``cost_layer``,
         ``mixer_layer`` and the ``cycle`` helpers
@@ -418,8 +426,29 @@ The following modules of PennyLane Classic are not supported in PennyLane2.
     * - ``qp.pulse`` module, including ``ParametrizedHamiltonian``,
         ``ParametrizedEvolution``, ``stoch_pulse_grad`` and ``pulse_odegen``
       - None
-    * - ``qp.fourier`` module
-      - ``qp.fourier.reconstruct`` is now ``qp.optimize.reconstruct``
+    * - ``qp.fourier`` module, including ``circuit_spectrum``, ``coefficients``,
+        ``qnode_spectrum``, ``reconstruct`` and the ``qp.fourier.visualize``
+        plotting functions
+      - None
+    * - ``qp.optimize`` module, including all PennyLane optimizers (such as
+        ``GradientDescentOptimizer``, ``AdamOptimizer`` and ``QNGOptimizer``)
+        and ``qp.reconstruct``
+      - The native optimizers of your interface, such as
+        `Optax <https://optax.readthedocs.io>`__ with JAX and :func:`~.qjit`
+    * - ``qp.noise`` module, including ``NoiseModel``, ``add_noise``,
+        ``insert``, ``from_qiskit_noise`` and the noise-mitigation transforms
+        (``mitigate_with_zne``, ``fold_global`` and the extrapolation functions)
+      - None
+    * - ``default.mixed`` device and the ``qubit_mixed`` simulation tools
+      - None
+    * - ``qp.kernels`` module, including ``kernel_matrix`` and
+        ``target_alignment``, and the ``kernels`` installation extra
+      - None
+    * - Compiling with CUDA Quantum through :func:`~.qjit`
+      - None
+    * - ``qp.BooleanFn``, the ``boolean_fn`` module and
+        ``qp.operation.is_trainable``
+      - Ordinary Python callables
     * - ``qp.qcut`` module, including ``cut_circuit``, ``cut_circuit_mc`` and
         ``WireCut``
       - None
@@ -451,7 +480,6 @@ As operators are migrated, this list will be updated.
     .. hlist::
         :columns: 3
 
-        * `Adder <https://docs.pennylane.ai/en/stable/code/api/pennylane.Adder.html>`__
         * `AllSinglesDoubles <https://docs.pennylane.ai/en/stable/code/api/pennylane.AllSinglesDoubles.html>`__
         * `AmplitudeAmplification <https://docs.pennylane.ai/en/stable/code/api/pennylane.AmplitudeAmplification.html>`__
         * `AmplitudeDamping <https://docs.pennylane.ai/en/stable/code/api/pennylane.AmplitudeDamping.html>`__
@@ -465,13 +493,8 @@ As operators are migrated, this list will be updated.
         * `BitFlip <https://docs.pennylane.ai/en/stable/code/api/pennylane.BitFlip.html>`__
         * `Channel <https://docs.pennylane.ai/en/stable/code/api/pennylane.operation.Channel.html>`__
         * `CommutingEvolution <https://docs.pennylane.ai/en/stable/code/api/pennylane.CommutingEvolution.html>`__
-        * `ControlledSequence <https://docs.pennylane.ai/en/stable/code/api/pennylane.ControlledSequence.html>`__
         * `CosineWindow <https://docs.pennylane.ai/en/stable/code/api/pennylane.CosineWindow.html>`__
-        * `CPhaseShift00 <https://docs.pennylane.ai/en/stable/code/api/pennylane.CPhaseShift00.html>`__
-        * `CPhaseShift01 <https://docs.pennylane.ai/en/stable/code/api/pennylane.CPhaseShift01.html>`__
-        * `CPhaseShift10 <https://docs.pennylane.ai/en/stable/code/api/pennylane.CPhaseShift10.html>`__
         * `DepolarizingChannel <https://docs.pennylane.ai/en/stable/code/api/pennylane.DepolarizingChannel.html>`__
-        * `DoubleExcitation <https://docs.pennylane.ai/en/stable/code/api/pennylane.DoubleExcitation.html>`__
         * `DoubleExcitationMinus <https://docs.pennylane.ai/en/stable/code/api/pennylane.DoubleExcitationMinus.html>`__
         * `DoubleExcitationPlus <https://docs.pennylane.ai/en/stable/code/api/pennylane.DoubleExcitationPlus.html>`__
         * `DoubleFactorization <https://docs.pennylane.ai/en/stable/code/api/pennylane.estimator.qpe_resources.DoubleFactorization.html>`__
@@ -480,7 +503,6 @@ As operators are migrated, this list will be updated.
         * `FABLE <https://docs.pennylane.ai/en/stable/code/api/pennylane.FABLE.html>`__
         * `FermionicDoubleExcitation <https://docs.pennylane.ai/en/stable/code/api/pennylane.FermionicDoubleExcitation.html>`__
         * `FermionicSingleExcitation <https://docs.pennylane.ai/en/stable/code/api/pennylane.FermionicSingleExcitation.html>`__
-        * `FermionicSWAP <https://docs.pennylane.ai/en/stable/code/api/pennylane.FermionicSWAP.html>`__
         * `FirstQuantization <https://docs.pennylane.ai/en/stable/code/api/pennylane.estimator.qpe_resources.FirstQuantization.html>`__
         * `FromBloq <https://docs.pennylane.ai/en/stable/code/api/pennylane.FromBloq.html>`__
         * `GateFabric <https://docs.pennylane.ai/en/stable/code/api/pennylane.GateFabric.html>`__
@@ -491,7 +513,6 @@ As operators are migrated, this list will be updated.
         * `HilbertSchmidt <https://docs.pennylane.ai/en/stable/code/api/pennylane.HilbertSchmidt.html>`__
         * `HybridQRAM <https://docs.pennylane.ai/en/stable/code/api/pennylane.HybridQRAM.html>`__
         * `IntegerComparator <https://docs.pennylane.ai/en/stable/code/api/pennylane.IntegerComparator.html>`__
-        * `IQPEmbedding <https://docs.pennylane.ai/en/stable/code/api/pennylane.IQPEmbedding.html>`__
         * `kUpCCGSD <https://docs.pennylane.ai/en/stable/code/api/pennylane.kUpCCGSD.html>`__
         * `LinearCombination <https://docs.pennylane.ai/en/stable/code/api/pennylane.ops.op_math.LinearCombination.html>`__
         * `LocalHilbertSchmidt <https://docs.pennylane.ai/en/stable/code/api/pennylane.LocalHilbertSchmidt.html>`__
@@ -499,17 +520,14 @@ As operators are migrated, this list will be updated.
         * `ModExp <https://docs.pennylane.ai/en/stable/code/api/pennylane.ModExp.html>`__
         * `MottonenStatePreparation <https://docs.pennylane.ai/en/stable/code/api/pennylane.MottonenStatePreparation.html>`__
         * `MPS <https://docs.pennylane.ai/en/stable/code/api/pennylane.MPS.html>`__
-        * `MPSPrep <https://docs.pennylane.ai/en/stable/code/api/pennylane.MPSPrep.html>`__
         * `Multiplier <https://docs.pennylane.ai/en/stable/code/api/pennylane.Multiplier.html>`__
         * `Operation <https://docs.pennylane.ai/en/stable/code/api/pennylane.operation.Operation.html>`__
-        * `OrbitalRotation <https://docs.pennylane.ai/en/stable/code/api/pennylane.OrbitalRotation.html>`__
         * `OutAdder <https://docs.pennylane.ai/en/stable/code/api/pennylane.OutAdder.html>`__
         * `OutPoly <https://docs.pennylane.ai/en/stable/code/api/pennylane.OutPoly.html>`__
         * `ParticleConservingU1 <https://docs.pennylane.ai/en/stable/code/api/pennylane.ParticleConservingU1.html>`__
         * `ParticleConservingU2 <https://docs.pennylane.ai/en/stable/code/api/pennylane.ParticleConservingU2.html>`__
         * `PauliError <https://docs.pennylane.ai/en/stable/code/api/pennylane.PauliError.html>`__
         * `Permute <https://docs.pennylane.ai/en/stable/code/api/pennylane.Permute.html>`__
-        * `PhaseAdder <https://docs.pennylane.ai/en/stable/code/api/pennylane.PhaseAdder.html>`__
         * `PhaseDamping <https://docs.pennylane.ai/en/stable/code/api/pennylane.PhaseDamping.html>`__
         * `PhaseFlip <https://docs.pennylane.ai/en/stable/code/api/pennylane.PhaseFlip.html>`__
         * `PrepSelPrep <https://docs.pennylane.ai/en/stable/code/api/pennylane.PrepSelPrep.html>`__
@@ -546,6 +564,261 @@ As operators are migrated, this list will be updated.
         * `TTN <https://docs.pennylane.ai/en/stable/code/api/pennylane.TTN.html>`__
         * `TwoLocalSwapNetwork <https://docs.pennylane.ai/en/stable/code/api/pennylane.TwoLocalSwapNetwork.html>`__
         * `UCCSD <https://docs.pennylane.ai/en/stable/code/api/pennylane.UCCSD.html>`__
+
+Changed APIs
+------------
+
+The following PennyLane Classic APIs have been renamed, moved, or changed in
+behaviour in PennyLane2.
+
+Execution and workflows
+^^^^^^^^^^^^^^^^^^^^^^^
+
+.. list-table::
+    :header-rows: 1
+    :widths: 50 50
+    :class: comparison-table
+
+    * - PennyLane Classic
+      - PennyLane2
+    * - Setting shots when calling a QNode, as in ``circuit(x, shots=100)``
+      - Set shots when creating the QNode, or with :func:`~pennylane.set_shots`
+    * - ``qp.Configuration`` and ``qp.device(..., config=...)``
+      - Removed
+    * - Executing a captured program (PLxPR) without :func:`~.qjit`, and
+        PLxPR transforms
+      - Compile with :func:`~.qjit`
+    * - ``qp.tape.plxpr_to_tape``
+      - :func:`qp.testing.plxpr_to_tape <pennylane.testing.plxpr_to_tape>`
+    * - ``qp.tape.QuantumTape``, as in ``with qp.tape.QuantumTape() as tape:``
+      - ``qp.core.QuantumScript(ops, measurements)``, or
+        ``qp.core.QuantumScript.from_queue(queue)`` with an
+        :class:`~.AnnotatedQueue`
+    * - ``qp.tape.OperationRecorder``
+      - :class:`~.AnnotatedQueue`
+    * - ``QuantumScript.expand``, ``qp.tape.expand_tape`` and related
+        expansion functions
+      - :func:`qp.transforms.decompose <pennylane.transforms.decompose>`
+    * - ``qnode.transform_program`` and ``qp.workflow.get_transform_program``
+      - ``qnode.compile_pipeline`` and
+        :func:`~pennylane.workflow.get_compile_pipeline`
+    * - ``get_compile_pipeline(qnode, level)(*args, **kwargs)``
+      - ``get_compile_pipeline(qnode, level)``, for :func:`~.qjit`-compiled
+        QNodes only. ``level="gradient"`` is no longer supported, and the
+        device preprocessing transforms are shown as a single
+        ``Device Preprocessing`` level.
+    * - ``BoundTransform.transform``
+      - ``BoundTransform.tape_transform``
+    * - Tape support in ``qp.specs``, and ``QuantumScript.specs``
+      - :func:`~.resource.resources_from_tape`
+    * - ``qp.gradients.hadamard_grad(..., aux_wire=None)`` assigns an
+        auxiliary wire automatically
+      - ``aux_wire`` must be given for ``mode="reversed"`` and
+        ``mode="standard"``
+
+Decompositions
+^^^^^^^^^^^^^^
+
+.. list-table::
+    :header-rows: 1
+    :widths: 50 50
+    :class: comparison-table
+
+    * - PennyLane Classic
+      - PennyLane2
+    * - ``qp.decomposition.enable_graph``, ``disable_graph``,
+        ``enabled_graph`` and ``toggle_graph_ctx``
+      - Graph-based decomposition is always enabled. Remove these calls.
+    * - Tape-based :func:`qp.transforms.decompose
+        <pennylane.transforms.decompose>` with an optional ``gate_set``
+      - A compilation pass that runs under :func:`~.qjit` and requires a
+        ``gate_set``
+    * - ``alt_decomps`` argument of :func:`~.transforms.decompose`
+      - ``exclude_decomps``
+    * - ``qp.decomposition.reconstruct``
+      - Removed
+    * - ``one_qubit_decomposition``, ``two_qubit_decomposition``,
+        ``multi_qubit_decomposition``, ``ctrl_decomp_bisect`` and
+        ``ctrl_decomp_zyz`` in ``pennylane.ops``
+      - The same functions in ``pennylane.decomposition_rules``
+    * - Built-in decomposition rules with private function names
+      - Short strategy names, such as ``"to_cnot"`` for :class:`~.SWAP`.
+        Pass them to ``fixed_decomps`` or look them up with
+        ``qp.list_decomps(qp.SWAP)["to_cnot"]``. Custom rule names, set
+        with the ``name`` argument of :func:`~pennylane.register_resources`,
+        cannot start with an underscore.
+    * - ``compute_decomposition`` of :class:`~.AmplitudeAmplification`,
+        :class:`~.Multiplier`, :class:`~.OutAdder` and
+        :class:`~.QAOAEmbedding`
+      - ``op.decomposition()`` uses their registered decomposition rules
+    * - Phase gradient decomposition rules for ``RZ``, ``CRZ`` and
+        ``SelectPauliRot`` in ``qp.labs``
+      - ``pennylane.transforms.decompositions``
+
+Operators and templates
+^^^^^^^^^^^^^^^^^^^^^^^
+
+.. list-table::
+    :header-rows: 1
+    :widths: 50 50
+    :class: comparison-table
+
+    * - PennyLane Classic
+      - PennyLane2
+    * - Setting parameters with ``op.data = new_data``
+      - ``op.data`` is read-only. Use
+        ``qp.ops.functions.bind_new_parameters(op, new_data)``, which returns
+        a new operator.
+    * - ``id`` keyword argument of operators and measurement processes
+      - Removed. For ``qp.ops.MidMeasure``, it is renamed to ``meas_uid``.
+    * - ``Operator.generator`` defined as a property
+      - Define a ``generator()`` method that returns an operator
+    * - ``_queue_category = None`` to keep an operator out of the circuit
+      - Override ``Operator.queue``
+    * - ``qp.adjoint(op, lazy=...)``
+      - Adjoints are always symbolic. Remove ``lazy=True``. Replace
+        ``lazy=False`` with a known inverse, such as
+        ``qp.RX(-theta, wires=0)``, or with ``qp.simplify(qp.adjoint(op))``.
+    * - :func:`~.ctrl` dispatches to specialized gates such as ``CNOT`` or
+        ``CRX``
+      - :func:`~.ctrl` builds a symbolic controlled operator
+    * - ``qp.ctrl(qp.GlobalPhase(phi), control=...)`` returns a controlled
+        :class:`~.GlobalPhase`
+      - When all control values are ``1``, returns a :class:`~.PhaseShift`
+        (one control wire) or a controlled :class:`~.PhaseShift` (several
+        control wires)
+    * - ``qp.GlobalPhase(phi, wires=...)``
+      - ``qp.GlobalPhase(phi)``, without wires
+    * - Integer input to :class:`~.BasisState`
+      - Convert with ``qp.math.int_to_binary`` first
+    * - :class:`~.BasisEmbedding` as a separate template
+      - An alias of :class:`~.BasisState`
+    * - ``qp.QROM(data, ..., clean=...)``
+      - ``qp.QROM(bitstrings, ...)``, without ``clean``. For data loading
+        with Select-SWAP, use :class:`~.QROMLoad` or :class:`~.SelectSwap`.
+    * - :class:`~.IQPEmbedding` ``pattern`` given as wire labels, such as
+        ``pattern=[["z", "k"]]``
+      - Indices into ``wires``, such as ``pattern=[[0, 2]]`` for
+        ``wires=["z", "a", "k"]``
+    * - ``qp.QuantumPhaseEstimation(matrix, target_wires=..., estimation_wires=...)``
+      - ``qp.QuantumPhaseEstimation(qp.QubitUnitary(matrix, wires=...), estimation_wires=...)``.
+        The target wires are the wires of the unitary.
+    * - ``qp.IQP(..., num_wires=2)``
+      - ``qp.IQP(..., wires=[0, 1])``
+    * - ``qp.Barrier(..., only_visual=True)``
+      - Removed. Barriers are preserved by simplification and separate
+        compilation into blocks.
+    * - Quantum functions passed to :func:`~.change_op_basis` under program
+        capture
+      - Operator instances. Convert quantum functions into operators with
+        :func:`~.subcircuit`.
+    * - :func:`~.sign_expand` with default string wires
+        ``("Hadamard", "Target")``
+      - ``controls`` wires must be given
+    * - :class:`~.MultiplexerStatePreparation` validates the norm of the
+        input state
+      - Validation is opt-in with ``check=True``
+    * - ``"MidMeasureMP"`` as the name of mid-circuit measurements in
+        ``op.name`` and resource counts
+      - ``"MidMeasure"``
+    * - ``qp.math.decomposition.zyz_rotation_angles`` and related helpers
+        with ``return_global_phase``
+      - Always return the global phase as the last value
+    * - ``PauliWord.operation()`` and ``PauliSentence.operation()``
+      - ``qp.pauli.to_operator(word)``. Its ``identity_wires`` argument
+        replaces ``wire_order``.
+    * - ``PauliWord.commutator`` and ``PauliSentence.commutator`` with
+        operator inputs
+      - ``qp.commutator(pauli_value, operator, pauli=True)``
+    * - ``qp.ops.functions.assert_valid``
+      - :func:`qp.testing.assert_valid <pennylane.testing.assert_valid>`
+    * - ``__repr__`` of :class:`~.MultiControlledX` shows ``wires`` and
+        ``control_values``
+      - Also shows ``work_wires`` and ``work_wire_type`` when work wires are
+        given
+
+Imports and renames
+^^^^^^^^^^^^^^^^^^^
+
+.. list-table::
+    :header-rows: 1
+    :widths: 50 50
+    :class: comparison-table
+
+    * - PennyLane Classic
+      - PennyLane2
+    * - ``pennylane.queuing``
+      - ``pennylane.core.queuing``, which ``qp.queuing`` now refers to
+    * - ``qp.queuing.apply``
+      - :func:`qp.apply <pennylane.apply>`
+    * - ``qp.queuing.process_queue``
+      - ``qp.tape.qscript.process_queue``
+    * - ``qp.math.is_abstract``
+      - ``qp.math.is_tracer``
+
+Deprecations
+------------
+
+The following APIs are deprecated in PennyLane2 and will be removed in a future
+release.
+
+.. list-table::
+    :header-rows: 1
+    :widths: 50 50
+    :class: comparison-table
+
+    * - Deprecated
+      - Use instead
+    * - ``Operation.basis``
+      - :func:`~pennylane.is_commuting`, as in
+        ``qp.is_commuting(op, qp.X(op.wires[0]))``
+    * - ``Operation.single_qubit_rot_angles()``
+      - ``qp.single_qubit_zyz_angles(op)``
+    * - ``Operator.hash`` and ``MeasurementProcess.hash``
+      - The built-in ``hash(obj)``
+    * - ``simplify`` method of ``PauliSentence``, ``FermiSentence`` and
+        ``BoseSentence``
+      - ``prune``
+    * - ``QuantumScript.adjoint``
+      - ``QuantumScript([qp.adjoint(op) for op in reversed(tape.operations)])``
+    * - ``templates.layer``
+      - Apply the unitary in a loop, such as :func:`~.for_loop`
+
+Behaviour differences
+---------------------
+
+The following PennyLane Classic behaviour was incorrect and has been fixed in
+PennyLane2. Results of affected circuits can differ.
+
+* :class:`~.BasisRotation` with a real-valued matrix :math:`u` implemented
+  :math:`S u S` instead of :math:`u`, with :math:`S=\operatorname{diag}((-1)^p)`,
+  and handled matrices with determinant :math:`-1` inconsistently. It now
+  implements the same operator for real-valued and complex-valued matrices.
+* ``qp.math.decomposition.givens_decomposition`` and the complex-valued
+  :class:`~.BasisRotation` lost precision for unitaries close to the identity,
+  and produced ``nan`` values for unitaries with exact zeros, such as diagonal
+  matrices.
+* The matrix of a product (``Prod``) could use the wrong wire order when groups
+  of factors had overlapping wires, such as
+  ``H(1) @ H(0) @ CNOT([2, 1]) @ CNOT([1, 0])``.
+* :func:`~.evolve` and ``Evolution`` gave incorrect results and gradients with
+  autograd/backprop when the generator was a linear combination of overlapping
+  Pauli words.
+* :class:`~.Select` with ``partial=False`` did not restore its work wires when
+  the number of operators was much smaller than the capacity of the control
+  wires.
+* :class:`~.OutMultiplier` gave incorrect results for small output registers.
+* ``qp.eigvals`` returned ``NaN`` for valid fractional powers of operators.
+* ``qp.math.ceil_log2`` was off by one for inputs with more significant bits
+  than a float can hold, such as ``2 ** 53 + 1``.
+* :func:`~pennylane.equal` returned ``True`` when comparing an operator with an
+  instance of one of its subclasses that had the same data and wires.
+* Two measurement processes of different mid-circuit measurement values could
+  have the same hash.
+* The ZX-calculus transforms could permute circuits on non-consecutive,
+  non-canonical, or string-valued wires. They now preserve the original wire
+  labels.
+* The ``qp.qchem.vibrational`` submodule miscounted the number of modes.
 
 Further reading
 ---------------
