@@ -24,15 +24,17 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.decomposition import list_decomps
-from pennylane2.math import binary_matrix_rank, ceil_log2
-from pennylane2.templates.state_preparations.partial_unary import (
-    PartialUnaryStatePreparation,
-    PUIsometryFinder,
+from pennylane2.decomposition_rules.templates.state_preparations.partial_unary import (
     _find_affine_subspace_isometry,
     _is_affine_subspace,
     _partial_unary_dense_state,
     _partial_unary_state_prep_core,
     _partial_unary_state_prep_standard_resources,
+)
+from pennylane2.math import binary_matrix_rank, ceil_log2
+from pennylane2.templates.state_preparations.partial_unary import (
+    PartialUnaryStatePreparation,
+    PUIsometryFinder,
 )
 from pennylane2.testing import assert_valid, assert_valid_decomp_rule
 from pennylane2.typing import Complex, Float, Wire

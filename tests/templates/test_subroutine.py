@@ -25,16 +25,17 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.core.operator import abstractify
-from pennylane2.decomposition.gate_sets import ROTATIONS_PLUS_CNOT
-from pennylane2.ops import CNOT, Adjoint, PauliX
-from pennylane2.ops.op_math.adjoint2 import Adjoint2
-from pennylane2.templates import Subroutine, SubroutineOp, subroutine_resource_rep
-from pennylane2.templates.core import (
-    CollectedSubroutine,
-    _make_signature_key,
+from pennylane2.decomposition import (
     adjoint_subroutine_resource_rep,
     change_op_basis_subroutine_resource_rep,
+    subroutine_resource_rep,
 )
+from pennylane2.decomposition.gate_sets import ROTATIONS_PLUS_CNOT
+from pennylane2.decomposition.resources import _make_signature_key
+from pennylane2.ops import CNOT, Adjoint, PauliX
+from pennylane2.ops.op_math.adjoint2 import Adjoint2
+from pennylane2.templates import Subroutine, SubroutineOp
+from pennylane2.templates.core import CollectedSubroutine
 from pennylane2.typing import AbstractArray, AbstractWires, Float, Wire
 
 
