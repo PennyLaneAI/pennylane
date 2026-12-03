@@ -305,11 +305,11 @@ Other useful templates which do not belong to the previous categories can be fou
     :figure: _static/templates/subroutines/iqp.png
 
 .. gallery-item::
-    :description: :doc:`Grover Diffusion LegacyOperator <../code/api/pennylane2.GroverOperator>`
+    :description: :doc:`Grover Diffusion Operator <../code/api/pennylane2.GroverOperator>`
     :figure: _static/templates/subroutines/grover.svg
 
 .. gallery-item::
-    :description: :doc:`Reflection LegacyOperator <../code/api/pennylane2.Reflection>`
+    :description: :doc:`Reflection Operator <../code/api/pennylane2.Reflection>`
     :figure: _static/templates/subroutines/reflection.png
 
 .. gallery-item::
