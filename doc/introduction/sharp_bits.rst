@@ -11,7 +11,7 @@ This page lists the ones that most often cause errors, and how to work around th
 
     For an introduction to compiling workflows, see :doc:`/introduction/compiling_workflows`. For
     more detail on the compiler, see the :doc:`Catalyst documentation <catalyst:index>`. The
-    examples below assume ``import pennylane as qp``, ``import jax`` and ``import jax.numpy as jnp``.
+    examples below assume ``import pennylane2 as qp``, ``import jax`` and ``import jax.numpy as jnp``.
 
 Compile time vs. runtime
 ------------------------
@@ -38,7 +38,7 @@ Array(4., dtype=float64)
 Array(9., dtype=float64)
 
 To print values at runtime, use :func:`catalyst.debug.print`. To assert on values at runtime, use
-:func:`catalyst.debug.debug_assert`. The Python statements ``raise`` and ``assert`` are evaluated
+:func:`catalyst.debug_assert`. The Python statements ``raise`` and ``assert`` are evaluated
 at compile time.
 
 .. code-block:: python
@@ -333,8 +333,8 @@ Transforms that are defined only for tapes raise a ``ValueError`` when applied t
 :func:`~.transforms.single_qubit_fusion`, :func:`~.transforms.transpile`,
 :func:`~.transforms.unitary_to_rot`, :func:`~.transforms.rz_phase_gradient`,
 :func:`~.transforms.undo_swaps`, :func:`~.transforms.rowcol`,
-:func:`~.transforms.split_non_commuting`, :func:`~.transforms.defer_measurements`, the
-:mod:`~.transforms.zx` transforms, and custom tape transforms made with :func:`~.transform`.
+:func:`~.transforms.split_non_commuting`, ``defer_measurements``, the
+``zx`` transforms, and custom tape transforms made with :func:`~.transform`.
 
 Measurements
 ------------
