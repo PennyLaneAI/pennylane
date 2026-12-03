@@ -22,3 +22,4 @@ from .fermionic_single_excitation import FermionicSingleExcitation
 from .givens_pair import GivensPair
 from .kupccgsd import kUpCCGSD
 from .uccsd import UCCSD
+from .basis_rotation_pair import BasisRotationPair

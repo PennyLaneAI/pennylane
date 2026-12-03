@@ -17,6 +17,7 @@
 from . import (
     all_singles_doubles,
     basis_rotation,
+    basis_rotation_pair,
     fermionic_double_excitation,
     fermionic_single_excitation,
     givens_pair,
