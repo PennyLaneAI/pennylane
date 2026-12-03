@@ -192,7 +192,13 @@ class OutSquare(_SquareArithmeticOp):
 
             dev = qp.device("lightning.qubit", wires=20, seed=295)
 
-            @qp.transforms._tape_decompose(gate_set=qp.gate_sets.ROTATIONS_PLUS_CNOT, max_expansion=1) # To see resources easily
+            # To see resources easily
+            gate_set = {
+                "X", "CNOT", "TemporaryAND", "Adjoint(TemporaryAND)", "MultiControlledX", "MultiX",
+                "C(MultiX)", "SemiAdder",
+            }
+
+            @qp.transforms._tape_decompose(gate_set=gate_set)
             @qp.qnode(dev, shots=1_000)
             def circuit(zeroed):
                 qp.BasisState(qp.math.int_to_binary(13, len(x_wires)), wires=x_wires)
@@ -204,13 +210,13 @@ class OutSquare(_SquareArithmeticOp):
 
         >>> specs_false = qp.specs(circuit)(False).resources.quantum_operations  # doctest: +SKIP
         >>> print(specs_false)  # doctest: +SKIP
-        {'BasisState': 1, 'C(MultiX)': 4, 'MultiControlledX': 12, 'TemporaryAND': 19, 'CNOT': 49, 'Adjoint(TemporaryAND)': 19, 'MultiX': 4, 'SemiAdder': 2}
+        {'PauliX': 3, 'C(MultiX)': 4, 'MultiControlledX': 12, 'TemporaryAND': 19, 'CNOT': 49, 'Adjoint(TemporaryAND)': 19, 'MultiX': 4, 'SemiAdder': 2}
 
         When we do pass the information, we reduce the required resources by a lot:
 
         >>> specs_true = qp.specs(circuit)(True).resources.quantum_operations  # doctest: +SKIP
         >>> print(specs_true)  # doctest: +SKIP
-        {'BasisState': 1, 'TemporaryAND': 10, 'CNOT': 24, 'MultiControlledX': 8, 'Adjoint(TemporaryAND)': 7}
+        {'PauliX': 3, 'TemporaryAND': 10, 'CNOT': 24, 'MultiControlledX': 8, 'Adjoint(TemporaryAND)': 7}
 
         Of course, both decompositions are correctly implementing the squaring operation:
 

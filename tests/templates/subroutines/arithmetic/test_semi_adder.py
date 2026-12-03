@@ -23,7 +23,6 @@ import pytest
 import pennylane2 as qp
 from pennylane2 import numpy as np
 from pennylane2.core.operator import abstractify
-from pennylane2.ops import CNOT, adjoint
 from pennylane2.templates.subroutines.arithmetic.semi_adder import (
     _controlled_semi_adder_ppm,
     _controlled_semi_adder_ppm_condition,
@@ -35,7 +34,6 @@ from pennylane2.templates.subroutines.arithmetic.semi_adder import (
     _semi_adder_standard,
     _semi_adder_standard_resources,
 )
-from pennylane2.templates.subroutines.arithmetic.temporary_and import TemporaryAND
 from pennylane2.testing import assert_decomposable, assert_valid_decomp_rule
 from pennylane2.typing import Wire
 from pennylane2.wires import Wires
@@ -170,12 +168,14 @@ class TestSemiAdder:
             x_wires, y_wires, work_wires
         )
 
-        names = [op.name for op in adder_decomposition]
+        names = [(op.name, len(op.wires)) for op in adder_decomposition]
 
         # Example in Fig 1.  https://arxiv.org/pdf/1709.06648
-        assert names.count("TemporaryAND") == 4
-        assert names.count("Adjoint(TemporaryAND)") == 4
-        assert names.count("CNOT") == 21
+        assert names.count(("LeftAdd", 3)) == 1
+        assert names.count(("LeftAdd", 4)) == 3
+        assert names.count(("RightAdd", 4)) == 3
+        assert names.count(("RightAdd", 3)) == 1
+        assert names.count(("CNOT", 2)) == 2
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize("work_wires", [[9, 10, 11], None])
@@ -309,6 +309,7 @@ class TestSemiAdder:
             work_wires_ctrl = None
 
         op = qp.SemiAdder(x_wires, y_wires, work_wires_adder)
+        rule = qp.list_decomps("C(SemiAdder)")[0]
 
         @qp.set_shots(1)
         @qp.qnode(dev)
@@ -319,9 +320,7 @@ class TestSemiAdder:
             qp.BasisState(x_value_bin, x_wires)
             qp.BasisState(y_value_bin, y_wires)
             qp.BasisState(c_value_bin, control_wires)
-            _controlled_semi_adder_standard(
-                op, control_wires, control_values, work_wires_ctrl, work_wire_type="zeroed"
-            )
+            rule(op, control_wires, control_values, work_wires_ctrl, work_wire_type="zeroed")
             return (
                 qp.counts(wires=x_wires),
                 qp.counts(wires=y_wires),
@@ -463,14 +462,12 @@ class TestSemiAdderSkipInputPos:
         with qp.queuing.AnnotatedQueue() as q:
             _semi_adder_standard(x_wires, y_wires, work_wires, skip_input_pos=skip_input_pos)
 
-        names = [op.name for op in qp.tape.QuantumScript.from_queue(q).operations]
+        ops = Counter(abstractify(op) for op in qp.tape.QuantumScript.from_queue(q).operations)
         resources = _semi_adder_standard_resources(
             x_wires, y_wires, work_wires, skip_input_pos=skip_input_pos
         )
 
-        assert names.count("TemporaryAND") == resources[TemporaryAND]
-        assert names.count("Adjoint(TemporaryAND)") == resources[adjoint(TemporaryAND(Wire[3]))]
-        assert names.count("CNOT") == resources[CNOT]
+        assert ops == {abstractify(op): num for op, num in resources.items() if num}
 
 
 class TestControlledSemiAdderPPM:
@@ -884,10 +881,11 @@ class TestSemiAdderPPM:
     @pytest.mark.parametrize("num_controls", [0, 1, 2, 3])
     def test_graph_selects_ppm_with_spare_work_wire_budget(self, num_controls):
         """Graph planning selects PPM when the spare work-wire budget is sufficient."""
+        # With two uncontrolled output bits, PPM and the carry ladder have the same cost.
         base = qp.SemiAdder(
             range(num_controls, num_controls + 2),
-            range(num_controls + 2, num_controls + 4),
-            [num_controls + 4],
+            range(num_controls + 2, num_controls + 5),
+            [num_controls + 5],
         )
         op = qp.ctrl(base, range(num_controls)) if num_controls else base
         graph = qp.decomposition.DecompositionGraph(
@@ -903,7 +901,7 @@ class TestSemiAdderPPM:
         expected_rule = (
             "flip_zero_ctrl_values(controlled_semi_adder_ppm)" if num_controls else "semi_adder_ppm"
         )
-        needed = num_controls + 2
+        needed = num_controls + 3
         solution = graph.solve(num_work_wires=needed - 1)
         assert solution.decomposition(op, num_work_wires=needed - 1).name != expected_rule
         solution = graph.solve(num_work_wires=needed)

@@ -193,22 +193,22 @@ class SignedOutSquare(_SquareArithmeticOp):
         >>> op = qp.SignedOutSquare(range(3), range(3, 10), range(10, 16), True)
         >>> qp.inspect_decomps(op, "from_unsigned")
         Decomposition 0 (name: from_unsigned)
-         0: ──────────────────────────────────────────╭●────────╭●──────────────╭●──────────── ···
-         1: ─╭OutSquare──MultiX(M0)───────╭X────╭●────│──────●╮─├●────╭X────────│───MultiX(M0) ···
-         2: ─├OutSquare─────────────╭●────│─────│─────│───────│─│─────│──────●╮─├●──────────── ···
-         3: ─├OutSquare─────────────│─────│─────│─────│───────│─│─────│───────│─│───────────── ···
-         4: ─├OutSquare─────────────│─────│─────│─────├X──────│─│─────│───────│─│───X───────── ···
-         5: ─├OutSquare─────────────│─────│──╭X─├●────│──────●┤─╰X─╭X─│───────│─│───X───────── ···
-         6: ─├OutSquare──X──────────├●────│──│──│─────│───────│────│──│──────●┤─╰X──X───────── ···
-         7: ─├OutSquare─────────────│─────│──│──│─────│───────│────│──│───────│─────────────── ···
-         8: ─├OutSquare─────────────│─────│──│──│─────│───────│────│──│───────│─────────────── ···
-         9: ─├OutSquare─────────────│─────│──│──│─────│───────│────│──│───────│─────────────── ···
-        10: ─├OutSquare─────────────│─────│──│──╰⊕─╭X─╰●─╭X──⊕╯────│──│───────│─────────────── ···
-        11: ─├OutSquare─────────────╰⊕──X─╰●─╰●────╰●────╰●────────╰●─╰●──X──⊕╯─────────────── ···
-        12: ─├OutSquare─────────────────────────────────────────────────────────────────────── ···
-        13: ─├OutSquare─────────────────────────────────────────────────────────────────────── ···
-        14: ─├OutSquare─────────────────────────────────────────────────────────────────────── ···
-        15: ─╰OutSquare─────────────────────────────────────────────────────────────────────── ···
+         0: ─────────────────────────────────────────────╭●─╭●───────────────╭●─────────────────────── ···
+         1: ─╭OutSquare──MultiX(M0)─────────────╭LeftAdd─│──├CtrlRightAdd────│──────────────MultiX(M0) ···
+         2: ─├OutSquare─────────────╭LeftAdd────│────────│──│────────────────├CtrlRightAdd──────────── ···
+         3: ─├OutSquare─────────────│───────────│────────│──│────────────────│──────────────────────── ···
+         4: ─├OutSquare─────────────│───────────│────────├X─│────────────────│──────────────X───────── ···
+         5: ─├OutSquare─────────────│───────────├LeftAdd─│──├CtrlRightAdd────│──────────────X───────── ···
+         6: ─├OutSquare──X──────────├LeftAdd────│────────│──│────────────────├CtrlRightAdd──X───────── ···
+         7: ─├OutSquare─────────────│───────────│────────│──│────────────────│──────────────────────── ···
+         8: ─├OutSquare─────────────│───────────│────────│──│────────────────│──────────────────────── ···
+         9: ─├OutSquare─────────────│───────────│────────│──│────────────────│──────────────────────── ···
+        10: ─├OutSquare─────────────│───────────├LeftAdd─╰●─├CtrlRightAdd────│──────────────────────── ···
+        11: ─├OutSquare─────────────╰LeftAdd──X─╰LeftAdd────╰CtrlRightAdd──X─╰CtrlRightAdd──────────── ···
+        12: ─├OutSquare─────────────────────────────────────────────────────────────────────────────── ···
+        13: ─├OutSquare─────────────────────────────────────────────────────────────────────────────── ···
+        14: ─├OutSquare─────────────────────────────────────────────────────────────────────────────── ···
+        15: ─╰OutSquare─────────────────────────────────────────────────────────────────────────────── ···
         <BLANKLINE>
          0: ··· ─╭SemiAdder────┤
          1: ··· ─│─────────────┤
@@ -228,7 +228,7 @@ class SignedOutSquare(_SquareArithmeticOp):
         15: ··· ─╰SemiAdder────┤
         M0 =
         [ True]
-        Gate Count: {Adjoint(TemporaryAND): 2, CNOT: 6, Controlled(PauliX, control_wires=AbstractWires(2), work_wires=AbstractWires(4), control_values=AbstractArray((2,), bool)): 3, MultiX(AbstractArray((1,), bool, weak_type=True), wires=AbstractWires(1)): 2, OutSquare(x_wires=AbstractWires(2), output_wires=AbstractWires(7), work_wires=AbstractWires(6), output_wires_zeroed=True): 1, PauliX: 8, SemiAdder(x_wires=AbstractWires(1), y_wires=AbstractWires(2), work_wires=AbstractWires(6)): 1, TemporaryAND: 2}
+        Gate Count: {Controlled(PauliX, control_wires=AbstractWires(2), work_wires=AbstractWires(4), control_values=AbstractArray((2,), bool)): 1, CtrlRightAdd(control_wires=AbstractWires(1), wires=AbstractWires(3), work_wires=AbstractWires(4), work_wire_type=zeroed): 1, CtrlRightAdd(control_wires=AbstractWires(1), wires=AbstractWires(4), work_wires=AbstractWires(4), work_wire_type=zeroed): 1, LeftAdd(wires=AbstractWires(3)): 1, LeftAdd(wires=AbstractWires(4)): 1, MultiX(AbstractArray((1,), bool, weak_type=True), wires=AbstractWires(1)): 2, OutSquare(x_wires=AbstractWires(2), output_wires=AbstractWires(7), work_wires=AbstractWires(6), output_wires_zeroed=True): 1, PauliX: 8, SemiAdder(x_wires=AbstractWires(1), y_wires=AbstractWires(2), work_wires=AbstractWires(6)): 1}
 
     """
 
