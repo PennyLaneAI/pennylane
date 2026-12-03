@@ -13,21 +13,19 @@
 # limitations under the License.
 """Unit tests for local `qp.workflow.executors`"""
 
-# pylint: disable=too-many-arguments
-
 import os
 import sys
 
 import numpy as np
 import pytest
 
-from pennylane.concurrency.executors.backends import (
+from pennylane2.concurrency.executors.backends import (
     ExecBackends,
     create_executor,
     get_executor,
     get_supported_backends,
 )
-from pennylane.concurrency.executors.native import (
+from pennylane2.concurrency.executors.native import (
     MPPoolExec,
     ProcPoolExec,
     SerialExec,

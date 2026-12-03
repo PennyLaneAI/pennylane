@@ -20,11 +20,10 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.debugging import PLDB, pldb_device_manager
+import pennylane2 as qp
+from pennylane2.debugging import PLDB, pldb_device_manager
 
 
-# pylint: disable=protected-access
 class TestPLDB:
     """Test the interactive debugging integration"""
 
@@ -60,7 +59,7 @@ class TestPLDB:
     def test_valid_context_not_compatible_device(self):
         """Test that valid_context raises an error when breakpoint
         is called with an incompatible device."""
-        dev = qp.device("default.mixed", wires=2)
+        dev = qp.device("null.qubit", wires=2)
 
         @qp.qnode(dev)
         def my_circ():
@@ -173,7 +172,7 @@ class TestPLDB:
     def test_execute(self, dev, tape, expected_result):
         """Test that the _execute method works as expected."""
         PLDB.add_device(dev)
-        executed_results = PLDB._execute((tape,))
+        executed_results = PLDB._execute((tape,))  # pylint: disable=protected-access
         assert np.allclose(expected_result, executed_results)
         PLDB.reset_active_dev()
 
@@ -203,7 +202,7 @@ def test_measure(mock_method, measurement_process):
     with qp.queuing.AnnotatedQueue() as queue:
         ops = [qp.X(0), qp.Y(1), qp.Z(0)] + [qp.Hadamard(i) for i in range(3)]
         measurements = [qp.expval(qp.X(2)), qp.state(), qp.probs(), qp.var(qp.Z(3))]
-        qp.debugging.debugger._measure(measurement_process)
+        qp.debugging.debugger._measure(measurement_process)  # pylint: disable=protected-access
 
     executed_tape = qp.tape.QuantumScript.from_queue(queue)
     expected_tape = qp.tape.QuantumScript(ops, measurements)
@@ -309,7 +308,7 @@ def test_breakpoint_integration(mock_method):
 @patch.object(PLDB, "set_trace")
 def test_breakpoint_integration_with_valid_context_error(mock_method):
     """Test that the PLDB.valid_context() integrates well with qp.breakpoint"""
-    dev = qp.device("default.mixed", wires=2)
+    dev = qp.device("null.qubit", wires=2)
 
     @qp.qnode(dev)
     def my_circ():

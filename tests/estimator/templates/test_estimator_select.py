@@ -19,9 +19,7 @@ import re
 
 import pytest
 
-import pennylane.estimator as qre
-
-# pylint: disable=no-self-use, too-many-arguments
+import pennylane2.estimator as qre
 
 
 class TestSelectTHC:
@@ -199,7 +197,7 @@ class TestSelectTHC:
             ),
         ),
     )
-    def test_controlled_resources(
+    def test_controlled_resources(  # pylint: disable=too-many-arguments
         self,
         thc_ham,
         num_batches,

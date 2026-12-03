@@ -16,8 +16,8 @@
 import numpy as onp
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
+import pennylane2 as qp
+from pennylane2 import numpy as np
 
 pytestmark = pytest.mark.all_interfaces
 
@@ -291,8 +291,6 @@ def expected_grad_multi2(x):
 
 class TestGradient:
     """Test the gradient of qp.math.fidelity"""
-
-    # pylint: disable=too-many-arguments
 
     cost_fns = [
         (cost_fn_single, expected_res_single, expected_grad_single),

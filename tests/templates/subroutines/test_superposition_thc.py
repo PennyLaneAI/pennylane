@@ -18,9 +18,9 @@ Tests for the SuperpositionTHC template.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.templates.subroutines.superposition_thc import SuperpositionTHC
-from pennylane.testing import assert_valid
+import pennylane2 as qp
+from pennylane2.templates.subroutines.superposition_thc import SuperpositionTHC
+from pennylane2.testing import assert_valid
 
 
 def _wire_layout(n):
@@ -88,7 +88,7 @@ def test_standard_validity(M, N, n):
     """Check the operation using the assert_valid function.
 
     The full check (including the graph-based decomposition path) is run, which
-    also exercises ``_superposition_thc_resources``: the resource function must
+    also exercises ``_superposition_thc_standard_resources``: the resource function must
     report exactly the gate counts produced by the decomposition.
     """
     mu_wires, nu_wires, work_wires = _wire_layout(n)
@@ -311,9 +311,8 @@ class TestSuperpositionTHC:
             ),
         ],
     )
-    def test_wires_error(
-        self, M, N, mu_wires, nu_wires, work_wires, msg_match
-    ):  # pylint:disable=too-many-arguments
+    # pylint: disable-next=too-many-arguments
+    def test_wires_error(self, M, N, mu_wires, nu_wires, work_wires, msg_match):
         """An error is raised when the registers do not meet the requirements."""
         with pytest.raises(ValueError, match=msg_match):
             SuperpositionTHC(M, N, mu_wires, nu_wires, work_wires)

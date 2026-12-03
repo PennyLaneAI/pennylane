@@ -24,18 +24,18 @@ from gate_data import I, X, Y, Z
 from scipy.sparse import csr_matrix, kron
 from scipy.stats import unitary_group
 
-import pennylane as qp
-from pennylane.core.operator import Operation
-from pennylane.devices.qubit.apply_operation import (
+import pennylane2 as qp
+from pennylane2.core.operator import Operation
+from pennylane2.devices.qubit.apply_operation import (
     apply_operation,
     apply_operation_csr_matrix,
     apply_operation_einsum,
     apply_operation_tensordot,
 )
-from pennylane.operation import _UNSET_BATCH_SIZE
-from pennylane.ops.op_math.controlled2 import ControlledOp2
+from pennylane2.operation import _UNSET_BATCH_SIZE
+from pennylane2.ops.op_math.controlled2 import ControlledOp2
 
-apply_operation_module = importlib.import_module("pennylane.devices.qubit.apply_operation")
+apply_operation_module = importlib.import_module("pennylane2.devices.qubit.apply_operation")
 
 ml_frameworks_list = [
     "numpy",
@@ -60,8 +60,6 @@ methods = [
     apply_operation,
 ]
 
-# pylint: disable=import-outside-toplevel,unsubscriptable-object,arguments-differ
-
 
 def test_custom_operator_with_matrix():
     """Test that apply_operation works with any operation that defines a matrix."""
@@ -73,8 +71,7 @@ def test_custom_operator_with_matrix():
         ]
     )
 
-    # pylint: disable=too-few-public-methods
-    class CustomOp(Operation):
+    class CustomOp(Operation):  # pylint: disable=too-few-public-methods
         """Custom Operation"""
 
         num_wires = 1
@@ -694,7 +691,7 @@ class TestRXCalcGrad:
 
 @pytest.mark.parametrize("ml_framework", ml_frameworks_list)
 @pytest.mark.parametrize("method", methods)
-class TestBroadcasting:  # pylint: disable=too-few-public-methods
+class TestBroadcasting:
     """Tests that broadcasted operations are applied correctly."""
 
     # include operations both with batch_size==1 and batch_size>1
@@ -788,7 +785,7 @@ class TestBroadcasting:  # pylint: disable=too-few-public-methods
         param = qp.math.asarray([0.1, 0.2, 0.3], like=ml_framework)
         state = np.ones((2, 2)) / 2
         op = qp.RX(param, 0)
-        assert op._batch_size is _UNSET_BATCH_SIZE  # pylint:disable=protected-access
+        assert op._batch_size is _UNSET_BATCH_SIZE  # pylint: disable=protected-access
         state = method(op, state)
         assert state.shape == (3, 2, 2)
 
@@ -900,7 +897,6 @@ class TestApplyGroverOperator:
     )
     def test_dispatching(self, op_wires, state_wires, einsum_called, tensordot_called, mocker):
         """Test that apply_operation dispatches to einsum, tensordot and the kernel correctly."""
-        # pylint: disable=too-many-arguments
         state = np.random.random([2] * state_wires) + 1j * np.random.random([2] * state_wires)
 
         op = qp.GroverOperator(list(range(op_wires)))
@@ -1035,7 +1031,6 @@ class TestApplyGroverOperator:
 class TestMultiControlledXKernel:
     """Test the specialized kernel for MultiControlledX and its dispatching."""
 
-    # pylint: disable=too-many-arguments
     @pytest.mark.parametrize(
         "num_op_wires, num_state_wires, einsum_called, tdot_called",
         [
@@ -1119,7 +1114,6 @@ class TestMultiControlledXKernel:
         assert qp.math.allclose(out, exp_out)
 
 
-# pylint: disable=too-few-public-methods
 class TestConditionalsAndMidMeasure:
     """Test dispatching for mid-circuit measurements and conditionals."""
 
@@ -1340,7 +1334,7 @@ class TestNumpyFastPathAutograd:
     def test_default_fastpath_skips_autograd_params(self):
         """Test that _apply_operation_default does not use numpy fast path
         when op parameters are autograd-traced, even if state is numpy."""
-        from pennylane.devices.qubit.apply_operation import _apply_operation_default
+        from pennylane2.devices.qubit.apply_operation import _apply_operation_default
 
         state = np.array([1.0 + 0j, 0.0], dtype=complex)
         phi = qp.numpy.array(0.5, requires_grad=True)
@@ -1371,7 +1365,7 @@ class TestNumpyFastPathAutograd:
         on a numpy state via the einsum path."""
         import jax
 
-        from pennylane.devices.qubit.apply_operation import _apply_operation_default
+        from pennylane2.devices.qubit.apply_operation import _apply_operation_default
 
         state = np.array([1.0 + 0j, 0.0], dtype=complex)
         phi = jax.numpy.array(0.5)

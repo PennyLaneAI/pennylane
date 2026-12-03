@@ -14,7 +14,8 @@
 
 """Tests for the Triton decoder frontend."""
 
-# pylint: disable=protected-access,wrong-import-position,broad-exception-caught,import-outside-toplevel,too-few-public-methods
+# pylint: disable=protected-access,wrong-import-position
+
 
 import ctypes
 import shutil
@@ -28,7 +29,7 @@ triton = pytest.importorskip("triton")
 def _has_cuda_target() -> bool:
     try:
         return triton.runtime.driver.active.get_current_target().backend == "cuda"
-    except Exception:
+    except Exception:  # pylint: disable=broad-exception-caught
         return False
 
 
@@ -37,8 +38,8 @@ pytestmark = [
     pytest.mark.skipif(not _has_cuda_target(), reason="Triton decoder tests require a CUDA device"),
 ]
 
-from pennylane.backline import CoprocessorFunction, css_bp_decoder, triton_decoder
-from pennylane.backline.decoders.triton import decoder_frontend as frontend
+from pennylane2.backline import CoprocessorFunction, css_bp_decoder, triton_decoder
+from pennylane2.backline.decoders.triton import decoder_frontend as frontend
 
 
 def _echo_decoder(syndrome):
@@ -50,7 +51,7 @@ def _cuda_platform() -> str:
     return f"{target.backend}:{target.arch}:{target.warp_size}"
 
 
-class TestPollingCacheModifier:
+class TestPollingCacheModifier:  # pylint: disable=too-few-public-methods
     """The polling loads need a per-backend cache modifier.
 
     ``volatile=True`` is kept on both backends, but the cache modifier is not portable:
@@ -241,6 +242,7 @@ class TestPublicDecoderWrappers:
         assert fn.name.endswith("_catalyst")
         assert fn.lib_path is not None
         assert fn.lib_path.endswith(".so")
+        assert fn.bitpack is True
 
     def test_css_bp_decoder_returns_a_coprocessor_function(self):
         """``qp.backline.css_bp_decoder`` compiles and wraps the result in a CoprocessorFunction."""
@@ -264,3 +266,4 @@ class TestPublicDecoderWrappers:
         assert fn.name.endswith("_catalyst")
         assert fn.lib_path is not None
         assert fn.lib_path.endswith(".so")
+        assert fn.bitpack is True
