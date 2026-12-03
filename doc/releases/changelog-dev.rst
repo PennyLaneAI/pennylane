@@ -468,6 +468,7 @@ New features since last release
   `(#10008) <https://github.com/PennyLaneAI/pennylane/pull/10008>`__
   `(#10053) <https://github.com/PennyLaneAI/pennylane/pull/10053>`__
   `(#10414) <https://github.com/PennyLaneAI/pennylane/pull/10414>`__
+  `(#10623) <https://github.com/PennyLaneAI/pennylane/pull/10623>`__
 
   Given the ``amplitudes`` and the computational basis state ``indices`` of the sparse state we
   want to prepare, the template is simple to call. Consider the following example:
@@ -1288,6 +1289,11 @@ Improvements 🛠
 
 * ``SumOfSlaterPrep`` can now accept ``indicies=None`` for the purposes of resource estimation later on.
   `(#10143) <https://github.com/PennyLaneAI/pennylane/pull/10143>`__
+
+* :class:`~.SumOfSlatersPrep` now caches the classical selection of bits from the input ``indices``,
+  so that it is computed only once while the operator is constructed, its resources and work wires
+  are computed, and its decomposition is traced during compilation.
+  `(#10623) <https://github.com/PennyLaneAI/pennylane/pull/10623>`__
 
 * :class:`~.IsingZZ`'s decomposition is now expressed as a :func:`~.change_op_basis` (``CNOT``
   compute/uncompute around the ``RZ``) instead of three bare gates. This lets PennyLane's generic
