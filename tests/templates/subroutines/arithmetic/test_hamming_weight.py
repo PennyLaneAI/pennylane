@@ -19,11 +19,19 @@ import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2.templates.subroutines.arithmetic.adder_blocks import LeftFullAdder
+from pennylane2.templates.subroutines.arithmetic.adder_blocks import LeftFullAdder, LeftHalfAdder
 from pennylane2.templates.subroutines.arithmetic.hamming_weight import _HammingWeight
 
-# (n, ANDs, CNOTs) of the circuit for n input bits
-GATE_COUNTS = [(1, 0, 0), (2, 1, 1), (3, 1, 5), (4, 3, 7), (5, 3, 11), (6, 4, 16), (7, 4, 20)]
+# (n, full adders, half adders, CNOTs) of the circuit for n input bits
+GATE_COUNTS = [
+    (1, 0, 0, 0),
+    (2, 0, 1, 1),
+    (3, 1, 0, 2),
+    (4, 1, 2, 4),
+    (5, 2, 1, 5),
+    (6, 3, 1, 7),
+    (7, 4, 0, 8),
+]
 
 
 def _hamming_weight_circuit(n):
@@ -82,21 +90,21 @@ def test_qjit():
     assert np.allclose(circuit(), _expected_probs(n))
 
 
-@pytest.mark.parametrize("n, num_ands, num_cnots", GATE_COUNTS)
-def test_gate_counts(n, num_ands, num_cnots):
-    """Test that the circuit uses n - popcount(n) ANDs, each with its own carry wire as target, and
-    5n - 4 * n.bit_length() - popcount(n) CNOTs, and no other gates, matching the registered
-    resources."""
-    carry_wires = list(range(n, n + num_ands))
+@pytest.mark.parametrize("n, num_full, num_half, num_cnots", GATE_COUNTS)
+def test_gate_counts(n, num_full, num_half, num_cnots):
+    """Test that the circuit uses n - n.bit_length() full adders and
+    n.bit_length() - popcount(n) half adders, each with its own carry wire as target, and
+    n - popcount(n) + num_full CNOTs, and no other gates, matching the registered resources."""
+    carry_wires = list(range(n, n + num_full + num_half))
     op = _HammingWeight(range(n), carry_wires)
     qp.testing.assert_valid_decomp_rule(op, qp.list_decomps(_HammingWeight)[0], check_matrix=False)
-    ops = [
-        gate
-        for block in op.decomposition()
-        for gate in (block.decomposition() if isinstance(block, LeftFullAdder) else [block])
-    ]
+    ops = op.decomposition()
     counts = Counter(type(op) for op in ops)
-    assert set(counts) <= {qp.TemporaryAND, qp.CNOT}
-    assert (counts[qp.TemporaryAND], counts[qp.CNOT]) == (num_ands, num_cnots)
-    and_targets = [op.wires[2] for op in ops if isinstance(op, qp.TemporaryAND)]
-    assert sorted(and_targets) == carry_wires
+    assert set(counts) <= {LeftFullAdder, LeftHalfAdder, qp.CNOT}
+    assert (counts[LeftFullAdder], counts[LeftHalfAdder], counts[qp.CNOT]) == (
+        num_full,
+        num_half,
+        num_cnots,
+    )
+    carry_targets = [op.wires[-1] for op in ops if type(op) in {LeftFullAdder, LeftHalfAdder}]
+    assert sorted(carry_targets) == carry_wires

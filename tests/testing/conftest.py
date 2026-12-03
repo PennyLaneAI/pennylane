@@ -55,7 +55,13 @@ from pennylane2.ops.op_math.controlled2 import Controlled2, ControlledOp2
 from pennylane2.ops.op_math.pow import PowOperation
 from pennylane2.ops.op_math.pow2 import Pow2
 from pennylane2.ops.op_math.symbolicop2 import SymbolicOp2
-from pennylane2.templates.subroutines.arithmetic import adder_blocks
+from pennylane2.templates.subroutines.arithmetic.adder_blocks import (
+    CtrlRightFullAdder,
+    CtrlRightHalfAdder,
+    LeftFullAdder,
+    RightFullAdder,
+    RightHalfAdder,
+)
 from pennylane2.templates.subroutines.arithmetic.hamming_weight import _HammingWeight
 from pennylane2.templates.subroutines.arithmetic.out_adder import _OutAdderTarget
 from pennylane2.templates.subroutines.arithmetic.out_multiplier import _OutMultiplierHadamards
@@ -132,6 +138,11 @@ def _subcircuit_instances():
         (_HammingWeight([0, 1, 2], [3]), {}),
         (_HWPPhaseShifts(0.37, [0, 1], [2]), {}),
         (_GivensPairFrame([0, 1, 2, 3]), {}),
+        (LeftFullAdder([0, 1, 2, 3]), {}),
+        (RightFullAdder([0, 1, 2, 3]), {}),
+        (RightHalfAdder([0, 1, 2]), {}),
+        (CtrlRightFullAdder([4, 5], [0, 1, 2, 3], [6], "zeroed"), {}),
+        (CtrlRightHalfAdder([4], [0, 1, 2]), {}),
     ]
 
 
@@ -246,11 +257,6 @@ _INSTANCES_TO_TEST = [
         ),
         {},
     ),
-    (adder_blocks.LeftFullAdder([0, 1, 2, 3]), {}),
-    (adder_blocks.RightFullAdder([0, 1, 2, 3]), {}),
-    (adder_blocks.RightHalfAdder([0, 1, 2]), {}),
-    (adder_blocks.CtrlRightFullAdder([4, 5], [0, 1, 2, 3], [6], "zeroed"), {}),
-    (adder_blocks.CtrlRightHalfAdder([4], [0, 1, 2]), {}),
     *[
         pytest.param(instance, id=type(instance[0]).__name__)
         for instance in _subcircuit_instances()
@@ -319,8 +325,6 @@ _ABSTRACT_OR_META_TYPES = {
     qp.templates.core.CollectedSubroutine,
     # pylint: disable-next=protected-access
     qp.templates.subroutines.arithmetic.out_square._SquareArithmeticOp,
-    adder_blocks._AdderBlock,  # pylint: disable=protected-access
-    adder_blocks._CtrlRightAdderBlock,  # pylint: disable=protected-access
     qp.ops.qubit.non_parametric_ops._FixedAnglePPR,  # pylint: disable=protected-access
     StatePrepBase,
     StatePrepBase2,

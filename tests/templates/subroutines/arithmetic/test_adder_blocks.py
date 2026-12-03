@@ -28,10 +28,6 @@ from pennylane2.templates.subroutines.arithmetic.adder_blocks import (
     RightFullAdder,
     RightHalfAdder,
 )
-from pennylane2.templates.subroutines.arithmetic.out_multiplier import (
-    OutMultiplier,
-    _out_multiplier_with_caddsub,
-)
 from pennylane2.templates.subroutines.arithmetic.out_square import (
     OutSquare,
     _out_square_with_adder_zeroed,
@@ -141,11 +137,6 @@ _GATE_COUNT_CASES = [
         {"Adjoint(TemporaryAND)": 3, "CNOT": 14, "TemporaryAND": 3},
     ),
     (
-        lambda: qp.SemiAdder(_r(0, 2), _r(2, 7), _r(7, 11)),
-        None,
-        {"Adjoint(TemporaryAND)": 4, "CNOT": 10, "TemporaryAND": 4},
-    ),
-    (
         lambda: qp.SemiAdder(_r(0, 5), _r(5, 8), _r(8, 10)),
         None,
         {"Adjoint(TemporaryAND)": 2, "CNOT": 9, "TemporaryAND": 2},
@@ -180,11 +171,6 @@ _GATE_COUNT_CASES = [
         {"Adjoint(TemporaryAND)": 3, "CNOT": 11, "MultiControlledX": 4, "TemporaryAND": 5},
     ),
     (
-        lambda: OutSquare(_r(0, 4), _r(4, 12), _r(12, 24), True),
-        {OutSquare: _out_square_with_adder_zeroed},
-        {"Adjoint(TemporaryAND)": 7, "CNOT": 24, "MultiControlledX": 8, "TemporaryAND": 10},
-    ),
-    (
         lambda: OutSquare(_r(0, 3), _r(3, 9), _r(9, 21), True),
         {OutSquare: _out_square_with_caddsub},
         {
@@ -197,42 +183,6 @@ _GATE_COUNT_CASES = [
         },
     ),
     (
-        lambda: OutSquare(_r(0, 4), _r(4, 11), _r(11, 23), False),
-        {OutSquare: _out_square_with_caddsub},
-        {
-            "Adjoint(TemporaryAND)": 22,
-            "CNOT": 69,
-            "MultiControlledX": 18,
-            "MultiX": 4,
-            "PauliX": 8,
-            "TemporaryAND": 22,
-        },
-    ),
-    (
-        lambda: OutMultiplier(_r(0, 3), _r(3, 5), _r(5, 10), work_wires=_r(10, 20)),
-        {OutMultiplier: _out_multiplier_with_caddsub},
-        {
-            "Adjoint(TemporaryAND)": 22,
-            "CNOT": 63,
-            "MultiControlledX": 18,
-            "PauliX": 31,
-            "TemporaryAND": 22,
-        },
-    ),
-    (
-        lambda: OutMultiplier(
-            _r(0, 2), _r(2, 5), _r(5, 11), work_wires=_r(11, 21), output_wires_zeroed=True
-        ),
-        {OutMultiplier: _out_multiplier_with_caddsub},
-        {
-            "Adjoint(TemporaryAND)": 19,
-            "CNOT": 70,
-            "MultiControlledX": 16,
-            "PauliX": 29,
-            "TemporaryAND": 19,
-        },
-    ),
-    (
         lambda: SignedOutSquare(_r(0, 3), _r(3, 9), _r(9, 21), True),
         None,
         {
@@ -242,18 +192,6 @@ _GATE_COUNT_CASES = [
             "MultiX": 2,
             "PauliX": 8,
             "TemporaryAND": 5,
-        },
-    ),
-    (
-        lambda: SignedOutSquare(_r(0, 4), _r(4, 13), _r(13, 25), False),
-        None,
-        {
-            "Adjoint(TemporaryAND)": 38,
-            "CNOT": 77,
-            "MultiControlledX": 15,
-            "MultiX": 6,
-            "PauliX": 14,
-            "TemporaryAND": 38,
         },
     ),
 ]

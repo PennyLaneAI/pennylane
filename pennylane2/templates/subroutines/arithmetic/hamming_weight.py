@@ -19,8 +19,7 @@ Private helper for computing the Hamming weight of a register in place, with
 from pennylane2.decomposition import register_resources
 from pennylane2.ops import CNOT, subcircuit
 
-from .adder_blocks import LeftFullAdder
-from .temporary_and import TemporaryAND
+from .adder_blocks import LeftFullAdder, LeftHalfAdder
 
 
 def _hamming_weight_resources(wires, **_):
@@ -32,7 +31,7 @@ def _hamming_weight_resources(wires, **_):
     num_half_adders = n.bit_length() - n.bit_count()
     return {
         LeftFullAdder: num_full_adders,
-        TemporaryAND: num_half_adders,
+        LeftHalfAdder: num_half_adders,
         CNOT: 2 * num_full_adders + num_half_adders,
     }
 
@@ -114,6 +113,6 @@ def _HammingWeight(wires, carry_wires):
                 CNOT([c, total])
             else:
                 # For an even number of bits, a is left over and only needs a half adder
-                TemporaryAND([a, total, carry])
+                LeftHalfAdder([a, total, carry])
             CNOT([a, total])
         wires = carries

@@ -144,7 +144,7 @@ class OutMultiplier(Operator2):
                 :requires: :math:`w \geq k + 1` work wires
                 :where: :math:`[m > 1]` equal to 1 if :math:`m > 1` and 0 otherwise
 
-                :class:`~.TemporaryAND` | :math:`(n + 1)(k - m) + 1 - \binom{n}{2}` | 3
+                ``LeftHalfAdder`` (:class:`~.TemporaryAND`) | :math:`(n + 1)(k - m) + 1 - \binom{n}{2}` | 3
                 ``LeftFullAdder`` | :math:`nm - 1` | 0
                 ``RightFullAdder`` | :math:`nm - 1` | 0
                 ``RightHalfAdder`` | :math:`(n + 1)(k - m) + 1 - \binom{n}{2}` | 3

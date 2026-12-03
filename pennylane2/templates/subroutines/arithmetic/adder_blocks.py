@@ -14,33 +14,33 @@
 """Internal building blocks of the ripple-carry adder from
 `arXiv:1709.06648 <https://arxiv.org/abs/1709.06648>`_ (figures 2 and 4).
 
-The left half adder block is :class:`~.TemporaryAND` itself, so it has no dedicated operator.
+The left half adder block is :class:`~.TemporaryAND` itself, available under the alias
+``LeftHalfAdder``.
 
 These operators are not meant to be used directly, but to compose adder decompositions such as
 those of :class:`~.SemiAdder`. Each block assumes the state produced by the matching blocks of
 an adder ladder, as stated in its docstring.
 """
 
-from pennylane2.core.operator import Operator2
-from pennylane2.decomposition import add_decomps, register_resources
+from pennylane2.decomposition import register_resources
 from pennylane2.ops import CNOT, adjoint, ctrl
-from pennylane2.ops.op_math.controlled2 import _validate_work_wire_type
+from pennylane2.ops.subcircuit import subcircuit
 from pennylane2.typing import Wire
-from pennylane2.wires import Wires, WiresLike
+from pennylane2.wires import WiresLike
 
 from .temporary_and import TemporaryAND
 
+LeftHalfAdder = TemporaryAND
+r"""LeftHalfAdder(wires, control_values)
+The left half adder block, i.e., the :class:`~.TemporaryAND` operator.
 
-class _AdderBlock(Operator2, is_baseclass=True):
-    """Shared ``Operator2`` boilerplate for the uncontrolled adder blocks."""
-
-    grad_method = None
-
-    def __init__(self, wires: WiresLike):
-        super().__init__(wires=wires)
+.. seealso:: The alias :class:`~.TemporaryAND` for more details.
+"""
 
 
-class LeftFullAdder(_AdderBlock):
+@subcircuit(arg_specs={"wires": Wire[4]})
+@register_resources({CNOT: 3, TemporaryAND: 1})
+def LeftFullAdder(wires: WiresLike):
     r"""Left full adder block, computing the carry of a single bit position.
 
     The wires are ``[c, x, y, aux]`` for the input carry :math:`c`, the bits :math:`x` and
@@ -55,18 +55,12 @@ class LeftFullAdder(_AdderBlock):
 
         .. decomposition-table:: "LeftFullAdder"
 
-            .. decomposition-rule:: left_full_adder
+            .. decomposition-rule:: LeftFullAdder_decomp
                 :image: /_static/decomposition_thumbnails/left_full_adder_decomp.svg
 
                 :class:`~.TemporaryAND` | :math:`1`
                 :class:`~.CNOT` | :math:`3`
     """
-
-    arg_specs = {"wires": Wire[4]}
-
-
-@register_resources({CNOT: 3, TemporaryAND: 1})
-def _left_full_adder(wires):
     ck, ik, tk, aux = wires
     CNOT([ck, ik])
     CNOT([ck, tk])
@@ -74,10 +68,9 @@ def _left_full_adder(wires):
     CNOT([ck, aux])
 
 
-add_decomps(LeftFullAdder, _left_full_adder)
-
-
-class RightFullAdder(_AdderBlock):
+@subcircuit(arg_specs={"wires": Wire[4]})
+@register_resources({CNOT: 3, adjoint(TemporaryAND(Wire[3])): 1})
+def RightFullAdder(wires: WiresLike):
     r"""Right full adder block, uncomputing the carry of a single bit position and writing the
     sum bit.
 
@@ -94,18 +87,12 @@ class RightFullAdder(_AdderBlock):
 
         .. decomposition-table:: "RightFullAdder"
 
-            .. decomposition-rule:: right_full_adder
+            .. decomposition-rule:: RightFullAdder_decomp
                 :image: /_static/decomposition_thumbnails/right_full_adder_decomp.svg
 
                 :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`1`
                 :class:`~.CNOT` | :math:`3`
     """
-
-    arg_specs = {"wires": Wire[4]}
-
-
-@register_resources({CNOT: 3, adjoint(TemporaryAND(Wire[3])): 1})
-def _right_full_adder(wires):
     ck, ik, tk, aux = wires
     CNOT([ck, aux])
     adjoint(TemporaryAND([ik, tk, aux]))
@@ -113,15 +100,14 @@ def _right_full_adder(wires):
     CNOT([ik, tk])
 
 
-add_decomps(RightFullAdder, _right_full_adder)
-
-
-class RightHalfAdder(_AdderBlock):
+@subcircuit(arg_specs={"wires": Wire[3]})
+@register_resources({CNOT: 1, adjoint(TemporaryAND(Wire[3])): 1})
+def RightHalfAdder(wires: WiresLike):
     r"""Right half adder block, uncomputing the carry of a bit position without input bit and
     writing the sum bit.
 
     The wires are ``[c, y, aux]`` for the input carry :math:`c`, the bit :math:`y` and the
-    output carry computed by :class:`~.TemporaryAND`:
+    output carry computed by ``LeftHalfAdder``, i.e., :class:`~.TemporaryAND`:
 
     .. math::
 
@@ -132,42 +118,14 @@ class RightHalfAdder(_AdderBlock):
 
         .. decomposition-table:: "RightHalfAdder"
 
-            .. decomposition-rule:: right_half_adder
+            .. decomposition-rule:: RightHalfAdder_decomp
                 :image: /_static/decomposition_thumbnails/right_half_adder_decomp.svg
 
                 :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`1`
                 :class:`~.CNOT` | :math:`1`
     """
-
-    arg_specs = {"wires": Wire[3]}
-
-
-@register_resources({CNOT: 1, adjoint(TemporaryAND(Wire[3])): 1})
-def _right_half_adder(wires):
     adjoint(TemporaryAND(wires))
     CNOT(wires[:2])
-
-
-add_decomps(RightHalfAdder, _right_half_adder)
-
-
-class _CtrlRightAdderBlock(Operator2, is_baseclass=True):
-    """Shared ``Operator2`` boilerplate for the controlled right adder blocks."""
-
-    grad_method = None
-    wire_argnames = ("control_wires", "wires", "work_wires")
-    static_argnames = ("work_wire_type",)
-
-    def __init__(
-        self,
-        control_wires: WiresLike,
-        wires: WiresLike,
-        work_wires: WiresLike | None = None,
-        work_wire_type: str = "borrowed",
-    ):
-        work_wires = Wires(()) if work_wires is None else work_wires
-        _validate_work_wire_type(work_wire_type)
-        super().__init__(control_wires, wires, work_wires, work_wire_type)
 
 
 def _ctrl_cnot_rep(control_wires, work_wires, work_wire_type):
@@ -179,7 +137,27 @@ def _ctrl_cnot_rep(control_wires, work_wires, work_wire_type):
     )
 
 
-class CtrlRightFullAdder(_CtrlRightAdderBlock):
+def _ctrl_right_full_adder_resources(control_wires, wires, work_wires, work_wire_type):
+    # pylint: disable=unused-argument
+    return {
+        CNOT: 3,
+        adjoint(TemporaryAND(Wire[3])): 1,
+        _ctrl_cnot_rep(control_wires, work_wires, work_wire_type): 1,
+    }
+
+
+@subcircuit(
+    wire_argnames=("control_wires", "wires", "work_wires"),
+    static_argnames=("work_wire_type",),
+    arg_specs={"control_wires": Wire[-1], "wires": Wire[4], "work_wires": Wire[-1]},
+)
+@register_resources(_ctrl_right_full_adder_resources)
+def CtrlRightFullAdder(
+    control_wires: WiresLike,
+    wires: WiresLike,
+    work_wires: WiresLike = (),
+    work_wire_type: str = "borrowed",
+):
     r"""Right full adder block in which only the sum bit is written controlled on
     ``control_wires`` (figure 4 in `arXiv:1709.06648 <https://arxiv.org/abs/1709.06648>`_).
 
@@ -198,65 +176,19 @@ class CtrlRightFullAdder(_CtrlRightAdderBlock):
             :symbols: :math:`c` ``control_wires``
             :example: :math:`c=1`
 
-            .. decomposition-rule:: ctrl_right_full_adder
+            .. decomposition-rule:: CtrlRightFullAdder_decomp
                 :image: /_static/decomposition_thumbnails/ctrl_right_full_adder_decomp.svg
 
                 :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`1` | 1
                 :class:`~.CNOT` | :math:`3` | 3
                 :class:`~.CNOT` with :math:`c` controls | :math:`1` | 1
     """
-
-    arg_specs = {"control_wires": Wire[-1], "wires": Wire[4], "work_wires": Wire[-1]}
-
-
-def _ctrl_right_full_adder_resources(control_wires, wires, work_wires, work_wire_type):
-    # pylint: disable=unused-argument
-    return {
-        CNOT: 3,
-        adjoint(TemporaryAND(Wire[3])): 1,
-        _ctrl_cnot_rep(control_wires, work_wires, work_wire_type): 1,
-    }
-
-
-@register_resources(_ctrl_right_full_adder_resources)
-def _ctrl_right_full_adder(control_wires, wires, work_wires, work_wire_type):
     ck, ik, tk, aux = wires
     CNOT([ck, aux])
     adjoint(TemporaryAND([ik, tk, aux]))
     ctrl(CNOT([ik, tk]), control_wires, work_wires=work_wires, work_wire_type=work_wire_type)
     CNOT([ck, tk])
     CNOT([ck, ik])
-
-
-add_decomps(CtrlRightFullAdder, _ctrl_right_full_adder)
-
-
-class CtrlRightHalfAdder(_CtrlRightAdderBlock):
-    r"""Right half adder block in which only the sum bit is written controlled on
-    ``control_wires`` (figure 4 in `arXiv:1709.06648 <https://arxiv.org/abs/1709.06648>`_).
-
-    The ``wires`` are ``[c, y, aux]`` and the input state is as for
-    :class:`~.RightHalfAdder`. If all control wires are in the state :math:`|1\rangle`,
-    this block acts like :class:`~.RightHalfAdder`, otherwise it acts like the inverse of
-    :class:`~.TemporaryAND`.
-
-    The ``work_wires`` and ``work_wire_type`` are passed on to the controlled ``CNOT``.
-
-    .. details::
-        :title: Available decompositions
-
-        .. decomposition-table:: "CtrlRightHalfAdder"
-            :symbols: :math:`c` ``control_wires``
-            :example: :math:`c=1`
-
-            .. decomposition-rule:: ctrl_right_half_adder
-                :image: /_static/decomposition_thumbnails/ctrl_right_half_adder_decomp.svg
-
-                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`1` | 1
-                :class:`~.CNOT` with :math:`c` controls | :math:`1` | 1
-    """
-
-    arg_specs = {"control_wires": Wire[-1], "wires": Wire[3], "work_wires": Wire[-1]}
 
 
 def _ctrl_right_half_adder_resources(control_wires, wires, work_wires, work_wire_type):
@@ -267,10 +199,40 @@ def _ctrl_right_half_adder_resources(control_wires, wires, work_wires, work_wire
     }
 
 
+@subcircuit(
+    wire_argnames=("control_wires", "wires", "work_wires"),
+    static_argnames=("work_wire_type",),
+    arg_specs={"control_wires": Wire[-1], "wires": Wire[3], "work_wires": Wire[-1]},
+)
 @register_resources(_ctrl_right_half_adder_resources)
-def _ctrl_right_half_adder(control_wires, wires, work_wires, work_wire_type):
+def CtrlRightHalfAdder(
+    control_wires: WiresLike,
+    wires: WiresLike,
+    work_wires: WiresLike = (),
+    work_wire_type: str = "borrowed",
+):
+    r"""Right half adder block in which only the sum bit is written controlled on
+    ``control_wires`` (figure 4 in `arXiv:1709.06648 <https://arxiv.org/abs/1709.06648>`_).
+
+    The ``wires`` are ``[c, y, aux]`` and the input state is as for
+    :class:`~.RightHalfAdder`. If all control wires are in the state :math:`|1\rangle`,
+    this block acts like :class:`~.RightHalfAdder`, otherwise it acts like the inverse of
+    ``LeftHalfAdder``, i.e., of :class:`~.TemporaryAND`.
+
+    The ``work_wires`` and ``work_wire_type`` are passed on to the controlled ``CNOT``.
+
+    .. details::
+        :title: Available decompositions
+
+        .. decomposition-table:: "CtrlRightHalfAdder"
+            :symbols: :math:`c` ``control_wires``
+            :example: :math:`c=1`
+
+            .. decomposition-rule:: CtrlRightHalfAdder_decomp
+                :image: /_static/decomposition_thumbnails/ctrl_right_half_adder_decomp.svg
+
+                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`1` | 1
+                :class:`~.CNOT` with :math:`c` controls | :math:`1` | 1
+    """
     adjoint(TemporaryAND(wires))
     ctrl(CNOT(wires[:2]), control_wires, work_wires=work_wires, work_wire_type=work_wire_type)
-
-
-add_decomps(CtrlRightHalfAdder, _ctrl_right_half_adder)

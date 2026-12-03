@@ -29,10 +29,11 @@ from .adder_blocks import (
     CtrlRightFullAdder,
     CtrlRightHalfAdder,
     LeftFullAdder,
+    LeftHalfAdder,
     RightFullAdder,
     RightHalfAdder,
 )
-from .temporary_and import TemporaryAND, _temporary_and_to_ppr
+from .temporary_and import _temporary_and_to_ppr
 
 
 def _left_ladder(x_wires, y_wires, work_wires, skip_input_pos):
@@ -59,7 +60,7 @@ def _left_ladder(x_wires, y_wires, work_wires, skip_input_pos):
         if i in skip_input_pos:
             # For a skipped input position, we don't have an input bit in x, so we just
             # need to propagate the carry over y
-            TemporaryAND([work_wires[i - 1], y_wires[i], work_wires[i]])
+            LeftHalfAdder([work_wires[i - 1], y_wires[i], work_wires[i]])
         else:
             # Add the bit of x as well as the previous carry to the bit of y, and compute
             # the next carry
@@ -115,22 +116,18 @@ def _right_half_block(wires, ctrl_kwargs=None):
         CtrlRightHalfAdder(wires=wires, **ctrl_kwargs)
 
 
-def _ctrl_cnot(wires, ctrl_kwargs):
-    ctrl(
-        CNOT(wires),
-        ctrl_kwargs["control_wires"],
-        work_wires=ctrl_kwargs["work_wires"],
-        work_wire_type=ctrl_kwargs["work_wire_type"],
-    )
-
-
 def _ctrl_middle_cnots(carry, x_msb, target, ctrl_kwargs):
     """Controlled addition of the carry and, if given, of ``x_msb`` onto ``target``. Instead of
     two ctrl-CNOTs, the parity of both is computed onto ``carry`` with a CNOT, added with
     one ctrl-CNOT, and uncomputed with another CNOT."""
     if x_msb is not None:
         CNOT([x_msb, carry])
-    _ctrl_cnot([carry, target], ctrl_kwargs)
+    ctrl(
+        CNOT([carry, target]),
+        ctrl_kwargs["control_wires"],
+        work_wires=ctrl_kwargs["work_wires"],
+        work_wire_type=ctrl_kwargs["work_wire_type"],
+    )
     if x_msb is not None:
         CNOT([x_msb, carry])
 
@@ -231,7 +228,7 @@ class SemiAdder(Operator2):
                 :where: :math:`\ell = \min(m, n - 1)`, and :math:`[m \geq n]` equal to 1 if
                     :math:`m \geq n` and 0 otherwise
 
-                :class:`~.TemporaryAND` | :math:`n - \ell` | 1
+                ``LeftHalfAdder`` (:class:`~.TemporaryAND`) | :math:`n - \ell` | 1
                 ``LeftFullAdder`` | :math:`\ell - 1` | 1
                 ``RightFullAdder`` | :math:`\ell - 1` | 1
                 ``RightHalfAdder`` | :math:`n - \ell` | 1
@@ -328,7 +325,7 @@ def _semi_adder_standard_resources(x_wires, y_wires, work_wires=None, skip_input
     second_middle_cnot = int((num_y_wires - 1) not in skip_input_pos)
     # The least significant bit position is always a half adder, with x_wires[0] as carry
     return {
-        TemporaryAND: num_half_blocks + 1,
+        LeftHalfAdder: num_half_blocks + 1,
         LeftFullAdder: num_full_blocks,
         RightFullAdder: num_full_blocks,
         RightHalfAdder: num_half_blocks + 1,
@@ -381,7 +378,7 @@ def _semi_adder_standard(x_wires, y_wires, work_wires=None, carry_flip=None, ski
         y_wires = y_wires[::-1]
         work_wires = work_wires[: num_y_wires - 1][::-1]
 
-        TemporaryAND([x_wires[0], y_wires[0], work_wires[0]])
+        LeftHalfAdder([x_wires[0], y_wires[0], work_wires[0]])
         if carry_flip is not None:
             carry_flip(work_wires[0])
 
@@ -619,7 +616,7 @@ def _controlled_semi_adder_standard_resources(
         "work_wire_type": work_wire_type,
     }
     return {
-        TemporaryAND: num_half_blocks + 1,
+        LeftHalfAdder: num_half_blocks + 1,
         LeftFullAdder: num_full_blocks,
         CtrlRightFullAdder(wires=Wire[4], **ctrl_block_kwargs): num_full_blocks,
         CtrlRightHalfAdder(wires=Wire[3], **ctrl_block_kwargs): num_half_blocks + 1,
@@ -672,7 +669,12 @@ def _controlled_semi_adder_standard(  # pylint: disable=too-many-arguments,unuse
 
         num_y_wires = len(y_wires)
         if num_y_wires == 1:
-            _ctrl_cnot([x_wires[-1], y_wires[0]], ctrl_kwargs)
+            ctrl(
+                CNOT([x_wires[-1], y_wires[0]]),
+                control_wires,
+                work_wires=ctrl_kwargs["work_wires"],
+                work_wire_type=ctrl_work_wire_type,
+            )
             return
 
         # Turn wires from big endian to little endian
@@ -682,7 +684,7 @@ def _controlled_semi_adder_standard(  # pylint: disable=too-many-arguments,unuse
         work_wires = base_work_wires[::-1]
 
         skip_input_pos = _effective_skip_input_pos(len(x_wires), num_y_wires, [])
-        TemporaryAND([x_wires[0], y_wires[0], work_wires[0]])
+        LeftHalfAdder([x_wires[0], y_wires[0], work_wires[0]])
         if carry_flip is not None:
             carry_flip(work_wires[0])
 
@@ -890,7 +892,7 @@ def _self_ctrl_one_sparse_add_resources(
     # a half adder block pair with x_0 as carry, which is uncontrolled because x_0 is the control.
     first_is_copy = int(first_and_is_output_copy)
     return {
-        TemporaryAND: num_half_blocks + 1 - first_is_copy,
+        LeftHalfAdder: num_half_blocks + 1 - first_is_copy,
         RightHalfAdder: 1 - first_is_copy,
         LeftFullAdder: num_full_blocks,
         CtrlRightFullAdder(wires=Wire[4], **ctrl_kwargs): num_full_blocks,
@@ -927,7 +929,7 @@ def _self_ctrl_one_sparse_add(x_wires, y_wires, work_wires, first_and_is_output_
     if first_and_is_output_copy:
         CNOT([y_wires[0], work_wires[0]])
     else:
-        TemporaryAND([x_wires[0], y_wires[0], work_wires[0]])
+        LeftHalfAdder([x_wires[0], y_wires[0], work_wires[0]])
 
     x_pos = _left_ladder(x_wires, y_wires, work_wires, skip_input_pos)
 
