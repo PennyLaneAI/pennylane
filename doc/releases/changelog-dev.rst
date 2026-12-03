@@ -3196,6 +3196,10 @@ Bug fixes 🐛
   ``work_wire_type`` of the length-zero control work wires, which defaults to ``"borrowed"``.
   `(#10506) <https://github.com/PennyLaneAI/pennylane/pull/10506>`__
 
+* Removes ``Operation.basis`` and its operator overrides instead of waiting out the
+  deprecation cycle, as ``pennylane2`` introduces breaking changes directly.
+  `(#10671) <https://github.com/PennyLaneAI/pennylane/pull/10671>`__
+  
 Contributors ✍️
 ~~~~~~~~~~~~~~~
 
