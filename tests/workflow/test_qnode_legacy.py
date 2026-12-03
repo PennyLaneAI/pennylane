@@ -22,14 +22,14 @@ import pytest
 from default_qubit_legacy import DefaultQubitLegacy
 from scipy.sparse import csr_matrix
 
-import pennylane as qp
-from pennylane import QNode
-from pennylane import numpy as pnp
-from pennylane import qnode
-from pennylane.core.qscript import QuantumScript, QuantumScriptBatch
-from pennylane.exceptions import QuantumFunctionError
-from pennylane.resource import SpecsResources
-from pennylane.typing import PostprocessingFn
+import pennylane2 as qp
+from pennylane2 import QNode
+from pennylane2 import numpy as pnp
+from pennylane2 import qnode
+from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.exceptions import QuantumFunctionError
+from pennylane2.resource import SpecsResources
+from pennylane2.typing import PostprocessingFn
 
 
 def dummyfunc():
@@ -922,7 +922,7 @@ class TestTapeExpansion:
             def decomposition(self):
                 return [qp.RX(3 * self.data[0], wires=self.wires)]
 
-        @qp.register_resources({qp.RX: 1})
+        @qp.register_resources({qp.RX: 1}, name="decomp")
         def _decomp(param, wires):
             qp.RX(3 * param, wires)
 
@@ -962,7 +962,7 @@ class TestTapeExpansion:
             def decomposition(self):
                 return [qp.RX(3 * self.data[0], wires=self.wires)]
 
-        @qp.register_resources({qp.RX: 1})
+        @qp.register_resources({qp.RX: 1}, name="decomp")
         def _decomp(data, wires):
             qp.RX(3 * data, wires)
 
@@ -993,9 +993,9 @@ class TestTapeExpansion:
             def decomposition(self):
                 return [qp.RY(3 * self.data[0], wires=self.wires)]
 
-        @qp.register_resources({qp.RY: 1})
-        def custom_decomposition(param, wires):
-            qp.RY(3 * param, wires=wires)
+        @qp.register_resources({qp.RY: 1}, name="custom_decomposition")
+        def custom_decomposition(phi, wires):
+            qp.RY(3 * phi, wires=wires)
 
         qp.add_decomps(PhaseShift, custom_decomposition)
 

@@ -63,17 +63,13 @@ jobs:
         id: pytorch
         run: echo "version=${{ inputs.torch_version }}" >> $GITHUB_OUTPUT
       
-      - name: Nightly Catalyst Version
-        id: catalyst
-        run: echo "nightly=--extra-index-url https://test.pypi.org/simple/ --index-strategy unsafe-best-match --prerelease=allow --upgrade-package PennyLane-Catalyst PennyLane-Catalyst" >> $GITHUB_OUTPUT
-      
-      - name: PennyLane-Lightning Latest Version
-        id: pennylane-lightning
-        run: echo "latest=--extra-index-url https://test.pypi.org/simple/ --index-strategy unsafe-best-match --prerelease=allow --upgrade-package PennyLane-Lightning PennyLane-Lightning" >> $GITHUB_OUTPUT
+      - name: Ecosystem Dev Versions (Catalyst and Lightning)
+        id: ci-ecosystem
+        run: echo "args=--index-strategy unsafe-best-match --prerelease=allow --upgrade-package pennylane-catalyst --upgrade-package pennylane-lightning --extra-index-url https://test.pypi.org/simple/ --group ci-ecosystem" >> $GITHUB_OUTPUT
     
     outputs:
       catalyst-jax-version: jax==${{ steps.catalyst-jax.outputs.version }} jaxlib==${{ steps.catalyst-jax.outputs.version }}
       jax-version: jax==${{ steps.jax.outputs.version }} jaxlib==${{ steps.jax.outputs.version }}
       pytorch-version: --index-url https://download.pytorch.org/whl/cpu torch~=${{ steps.pytorch.outputs.version }}
-      catalyst-nightly: ${{ steps.catalyst.outputs.nightly }}
-      pennylane-lightning-latest: ${{ steps.pennylane-lightning.outputs.latest }}
+      catalyst-nightly: ${{ steps.ci-ecosystem.outputs.args }}
+      pennylane-lightning-latest: ${{ steps.ci-ecosystem.outputs.args }}

@@ -34,10 +34,10 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install tach==0.28.5
+        run: pip install tach==0.35.1
 
       - name: Run tach
         run: |
-          tach report pennylane/labs
-          tach report pennylane/ftqc
+          tach report pennylane2/labs
+          tach report pennylane2/ftqc
           tach check

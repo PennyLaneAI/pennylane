@@ -30,16 +30,16 @@ below.
 
 .. autosummary::
 
-    ~pennylane.subcircuit
-    ~pennylane.core.operator.Operator2
+    ~pennylane2.subcircuit
+    ~pennylane2.core.operator.Operator2
 
-The :func:`~pennylane.subcircuit` function and the
-:class:`~pennylane.core.operator.Operator2` class only differ syntactically; using
+The :func:`~pennylane2.subcircuit` function and the
+:class:`~pennylane2.core.operator.Operator2` class only differ syntactically; using
 either will result in a valid quantum operator that is agnostic to how it
 originated.
 
-For most cases, :func:`~pennylane.subcircuit` is recommended for its ease of
-use. However, the :class:`~pennylane.core.operator.Operator2` class is
+For most cases, :func:`~pennylane2.subcircuit` is recommended for its ease of
+use. However, the :class:`~pennylane2.core.operator.Operator2` class is
 recommended for the utmost customization, testing, and validation.
 
 Decomposition and resource estimation
@@ -56,18 +56,18 @@ modules.
 
 .. autosummary::
 
-    ~pennylane.register_resources
-    ~pennylane.add_decomps
+    ~pennylane2.register_resources
+    ~pennylane2.add_decomps
 
-Additionally, the :mod:`~pennylane.typing` module contains data types that can be used as placeholder 
+Additionally, the :mod:`~pennylane2.typing` module contains data types that can be used as placeholder 
 information when defining new decomposition rules, as will be shown in subsequent examples.
 
 The decomposition system in PennyLane2 works by counting the quantum resources
 required to compile a given circuit into a desired target gate set. The
-:func:`~pennylane.register_resources` function is the avenue to specifying
+:func:`~pennylane2.register_resources` function is the avenue to specifying
 an individual decomposition rule's quantum resources. An example will be
-provided further down this page that uses :func:`~pennylane.register_resources`,
-:func:`~pennylane.add_decomps`, and the :mod:`~pennylane.typing` module.
+provided further down this page that uses :func:`~pennylane2.register_resources`,
+:func:`~pennylane2.add_decomps`, and the :mod:`~pennylane2.typing` module.
 
 .. _operator_argument_types:
 
@@ -76,26 +76,26 @@ Operator argument types
 
 When creating a new quantum operator in PennyLane2, the input arguments to the
 operator must be accurately binned into the following categories for
-compatibility with the :func:`~pennylane.qjit` compiler.
+compatibility with the :func:`~pennylane2.qjit` compiler.
 
 .. autosummary::
 
-    ~pennylane.core.operator.Operator2.wire_argnames
-    ~pennylane.core.operator.Operator2.dynamic_argnames
-    ~pennylane.core.operator.Operator2.static_argnames
-    ~pennylane.core.operator.Operator2.compilable_argnames
-    ~pennylane.core.operator.Operator2.hybrid_argnames
+    ~pennylane2.core.operator.Operator2.wire_argnames
+    ~pennylane2.core.operator.Operator2.dynamic_argnames
+    ~pennylane2.core.operator.Operator2.static_argnames
+    ~pennylane2.core.operator.Operator2.compilable_argnames
+    ~pennylane2.core.operator.Operator2.hybrid_argnames
 
 An example
 ##########
 
-Creating a custom operator using both :func:`~pennylane.subcircuit` and
-:class:`~pennylane.core.operator.Operator2` will be shown in this section.
+Creating a custom operator using both :func:`~pennylane2.subcircuit` and
+:class:`~pennylane2.core.operator.Operator2` will be shown in this section.
 
 The following is an example for a fictitious two-wire gate called
 ``FlipAndRotate``. This operator flips a wire, measures another wire (a
 mid-circuit measurement) and conditionally applies a different
-:class:`~pennylane.PauliRot` gate given the mid-circuit measurement result.
+:class:`~pennylane2.PauliRot` gate given the mid-circuit measurement result.
 
 Its call signature will be ``FlipAndRotate(angle, rot_axes, wires)``, so the
 ``angle``, ``rot_axes``, and ``wires`` arguments need to be categorized into
@@ -115,10 +115,10 @@ Using the qp.subcircuit function
 --------------------------------
 
 We can define ``FlipAndRotate`` as a quantum function and turn it into a proper
-quantum operator by decorating with :func:`~pennylane.subcircuit`. Before
-decorating with :func:`~pennylane.subcircuit`, however, the quantum resources
+quantum operator by decorating with :func:`~pennylane2.subcircuit`. Before
+decorating with :func:`~pennylane2.subcircuit`, however, the quantum resources
 associated with the implementation of ``FlipAndRotate`` need to be declared
-with :func:`~pennylane.register_resources`.
+with :func:`~pennylane2.register_resources`.
 
 .. note::
 
@@ -129,14 +129,14 @@ with :func:`~pennylane.register_resources`.
       contained within every conditional branch, not just one branch.
 
     - Some operators have arguments that affect their resource usage, like the
-      ``pauli_word`` of :class:`~pennylane.PauliRot` and the number of wires
+      ``pauli_word`` of :class:`~pennylane2.PauliRot` and the number of wires
       that it acts on. Every unique instance of such an operator must be
       declared in the resources function, where abstract argument types from the
-      :mod:`~pennylane.typing` module can be used as placeholder values.
+      :mod:`~pennylane2.typing` module can be used as placeholder values.
 
 .. code-block:: python
 
-    import pennylane as qp
+    import pennylane2 as qp
 
     # The resource function must have the same signature as the operator
     def flip_rotate_resources(angle, rot_axes, wires):
@@ -168,13 +168,13 @@ with :func:`~pennylane.register_resources`.
 
 In defining ``FlipAndRotate`` this way, it is a valid ``Operator2`` subclass
 
->>> from pennylane.core.operator import Operator2
+>>> from pennylane2.core.operator import Operator2
 >>> op = FlipAndRotate(0.1, ("X", "Y"), wires=(0, 1))
 >>> isinstance(op, Operator2)
 True
 
 and the implementation provided in the quantum function body is registered as a
-decomposition rule that integrates as expected with :func:`~pennylane.decompose`
+decomposition rule that integrates as expected with :func:`~pennylane2.decompose`
 and resource estimation.
 
 .. code-block:: python
@@ -207,13 +207,13 @@ Subclassing Operator2
 ---------------------
 
 The exact same result as what is shown above with using
-:func:`~pennylane.subcircuit` can be achieved by creating a new class that
-inherits from :class:`~pennylane.core.operator.Operator2`. The benefits to
+:func:`~pennylane2.subcircuit` can be achieved by creating a new class that
+inherits from :class:`~pennylane2.core.operator.Operator2`. The benefits to
 doing so are for testing, validation, and utmost customization.
 
 .. code-block:: python
 
-    from pennylane.core.operator import Operator2
+    from pennylane2.core.operator import Operator2
 
     class FlipAndRotate(Operator2):
 
@@ -260,10 +260,10 @@ Adding your new operator to PennyLane
 
 If you want PennyLane to natively support your new operator, you have to make a
 `Pull Request <https://github.com/PennyLaneAI/pennylane/compare>`__ that adds it
-to the appropriate folder in ``pennylane/``. The tests
+to the appropriate folder in ``pennylane2/``. The tests
 are added to a file of a similar name and location in ``tests/``. Generally, the
 new operator should also be imported in the module's ``__init__.py`` file in
-order for users to import the operator directly from ``pennylane``.
+order for users to import the operator directly from ``pennylane2``.
 
 Ensure that the operator's decomposition rules are displayed at the end of
 its docstring with a ``decomposition-table`` directive inside an "Available
@@ -340,7 +340,7 @@ thumbnail image, to the ``subroutine-table`` in the correct section of
   .. subroutine-table::
       :nosignatures:
 
-      ~pennylane.MyNewSubroutine    /_static/subroutine_thumbnails/<name>.svg
+      ~pennylane2.MyNewSubroutine    /_static/subroutine_thumbnails/<name>.svg
 
 .. note::
 
@@ -366,12 +366,12 @@ Here are a few more tips for adding operators:
 Technical notes
 ###############
 
-The :class:`~pennylane.core.operator.Operator2` class serves as the main
+The :class:`~pennylane2.core.operator.Operator2` class serves as the main
 abstraction of such objects in PennyLane2, and is designed for compatibility
-with the :func:`~pennylane.qjit` compiler. Gates and subroutines must inherit
+with the :func:`~pennylane2.qjit` compiler. Gates and subroutines must inherit
 from it.
 
->>> from pennylane.core.operator import Operator2
+>>> from pennylane2.core.operator import Operator2
 >>> op = qp.Rot(0.1, 0.2, 0.3, wires=0)
 >>> isinstance(op, Operator2)
 True
