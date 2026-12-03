@@ -424,10 +424,13 @@ class TestResourceRule:
         )
         assert resources == Resources({})
 
+    @pytest.mark.parametrize(
+        "rule", [_controlled_trotter_cdf_standard, _controlled_trotter_cdf_parallel_decomp]
+    )
     @pytest.mark.parametrize("double_phase", [False, True])
     @pytest.mark.parametrize("work_wires", [(), (16, 19)])
     def test_controlled_zero_steps_empty_decomposition(
-        self, toy_hamiltonian_cdf_concrete, double_phase, work_wires
+        self, toy_hamiltonian_cdf_concrete, rule, double_phase, work_wires
     ):
         """Test that C(TrotterCDF) with zero steps emits no gates."""
         ham, num_orbitals = toy_hamiltonian_cdf_concrete
@@ -437,9 +440,8 @@ class TestResourceRule:
         )
         controlled = qp.ctrl(op, control=[99])
         assert controlled.decomposition() == []
-        assert _controlled_trotter_cdf_standard.compute_resources(
-            **controlled.arguments
-        ) == Resources({})
+        assert qp.testing.decomp_rule_to_tape(controlled, rule).operations == []
+        assert rule.compute_resources(**controlled.arguments) == Resources({})
 
     @pytest.mark.parametrize("num_steps", [1, 4])
     @pytest.mark.parametrize("num_fragments", [1, 3])
