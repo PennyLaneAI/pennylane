@@ -22,11 +22,7 @@ from pennylane2 import capture, compiler, math
 from pennylane2 import ops as qp_ops
 from pennylane2.capture import hint
 from pennylane2.control_flow import for_loop
-from pennylane2.decomposition import (
-    add_decomps,
-    register_condition,
-    register_resources,
-)
+from pennylane2.decomposition import add_decomps, register_condition, register_resources
 from pennylane2.math import ceil_log2
 from pennylane2.ops import CNOT, CZ, MultiControlledX, X, Z, cond, ctrl, pauli_measure
 from pennylane2.ops.mid_measure.pauli_measure import PauliMeasure

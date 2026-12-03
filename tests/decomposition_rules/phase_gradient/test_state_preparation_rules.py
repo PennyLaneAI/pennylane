@@ -22,14 +22,14 @@ import pytest
 import pennylane2 as qp
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition.decomposition_rule import _fix_decomp
-from pennylane2.exceptions import WireError
-from pennylane2.transforms.decompositions.phase_gradient_state_prep_decomp import (
+from pennylane2.decomposition_rules.phase_gradient.state_preparation import (
     _jones_num_rounds,
     _jones_register_sizes,
     _jones_seed,
     _jones_success_probabilities,
     make_phase_gradient_distillation_decomp,
 )
+from pennylane2.exceptions import WireError
 
 
 def _required_workspace(register_sizes):

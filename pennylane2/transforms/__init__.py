@@ -50,7 +50,6 @@ A set of transforms to perform basic circuit compilation tasks.
     ~transforms.transpile
     ~transforms.undo_swaps
     ~transforms.unitary_to_rot
-    ~transforms.rz_phase_gradient
 
 Compilation passes for Clifford+T decomposition and Pauli-based computation
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -64,7 +63,6 @@ These compilation passes decompose or manipulate quantum circuits in the
 
     ~clifford_t_decomposition
     ~gridsynth
-    ~transforms.decompositions.make_phase_gradient_distillation_decomp
     ~transforms.ppm_compilation
     ~transforms.to_ppr
     ~transforms.commute_ppr
@@ -75,16 +73,8 @@ These compilation passes decompose or manipulate quantum circuits in the
 
 Instead of a full transform, rotations can also be decomposed into Clifford+T-friendly
 arithmetic via a `phase gradient state <https://pennylane.ai/compilation/phase-gradient>`__,
-using the following decomposition rule factories with the graph-based decomposition system:
-
-.. autosummary::
-    :toctree: api
-
-    ~transforms.decompositions.make_rz_to_phase_gradient_decomp
-    ~transforms.decompositions.make_crz_to_phase_gradient_decomp
-    ~transforms.decompositions.make_selectpaulirot_to_phase_gradient_decomp
-    ~transforms.decompositions.make_rzlayer_to_phase_gradient_decomp
-    ~transforms.decompositions.phase_gradient_precision_stats
+using the phase-gradient decomposition rules in :mod:`pennylane2.decomposition_rules` with the
+graph-based decomposition system.
 
 Compilation passes using ZX calculus
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -490,7 +480,6 @@ from .intermediate_reps import (
     phase_polynomial,
     rowcol,
 )
-from .rz_phase_gradient import rz_phase_gradient
 from .decomp_inspector import decomp_inspector, DecompGraphInspector
 
 __all__, __getattr__, __dir__ = _setup_entry_points(__name__, "pennylane2.transforms")
