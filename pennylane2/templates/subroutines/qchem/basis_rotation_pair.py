@@ -17,7 +17,7 @@ import numpy as np
 
 from pennylane2 import math
 from pennylane2.control_flow import for_loop
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.decomposition import add_decomps, register_condition, register_resources
 from pennylane2.ops import GlobalPhase, PauliZ, PhaseShift, cond
 from pennylane2.typing import Float, TensorLike, Wire
@@ -34,7 +34,7 @@ from .basis_rotation import (
 from .givens_pair import GivensPair
 
 
-class BasisRotationPair(Operator2):
+class BasisRotationPair(Operator):
     r"""Applies the same :class:`~.BasisRotation` to the spin-up and to the spin-down wires.
 
     For an :math:`N\times N` unitary matrix :math:`u`, this is
