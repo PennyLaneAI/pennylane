@@ -15,11 +15,12 @@ r"""
 Contains the BasicEntanglerLayers template.
 """
 
-from pennylane2 import capture, math
-from pennylane2.control_flow import for_loop
-from pennylane2.core.operator import Operation, abstractify
-from pennylane2.decomposition import add_decomps, register_resources
-from pennylane2.ops import CNOT, RX, cond
+from pennylane2 import math
+from pennylane2.core.operator import Operation
+from pennylane2.ops import (
+    CNOT,
+    RX,
+)
 
 
 class BasicEntanglerLayers(Operation):
@@ -217,47 +218,3 @@ class BasicEntanglerLayers(Operation):
         """
 
         return n_layers, n_wires
-
-
-def _basic_entangler_standard_resources(repeat, num_wires, rotation):
-    resources = {abstractify(rotation): repeat * num_wires}
-
-    if num_wires == 2:
-        resources[CNOT] = repeat
-
-    elif num_wires > 2:
-        resources[CNOT] = repeat * num_wires
-
-    return resources
-
-
-@register_resources(_basic_entangler_standard_resources, name="rotations_cnot_ring")
-def _basic_entangler_standard(weights, wires, rotation):
-    repeat = math.shape(weights)[-2]
-
-    if capture.enabled():
-        weights, wires = math.array(weights, like="jax"), math.array(wires, like="jax")
-
-    @for_loop(repeat)
-    def repeat_loop(layer):
-
-        @for_loop(len(wires))
-        def wires_loop(i):
-            rotation(weights[..., layer, i], wires=wires[i])
-
-        wires_loop()  # pylint: disable=no-value-for-parameter
-
-        def elif_body():
-            for i in range(len(wires)):  # pylint: disable=consider-using-enumerate
-                j = (i + 1) % len(wires)
-                CNOT(wires=[wires[i], wires[j]])
-
-        def true_body():
-            CNOT(wires=wires)
-
-        cond(len(wires) == 2, true_body, false_fn=None, elifs=((len(wires) > 2, elif_body),))()
-
-    repeat_loop()  # pylint: disable=no-value-for-parameter
-
-
-add_decomps(BasicEntanglerLayers, _basic_entangler_standard)

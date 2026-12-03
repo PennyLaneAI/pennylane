@@ -20,7 +20,10 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.core.operator import abstractify
-from pennylane2.templates.subroutines.rz_layer import _rzlayer_hwp_synthesis, _rzlayer_individual
+from pennylane2.decomposition_rules.templates.subroutines.rz_layer import (
+    rzlayer_hwp_synthesis,
+    rzlayer_individual,
+)
 from pennylane2.testing import assert_valid_decomp_rule
 from pennylane2.transforms import _tape_decompose
 from pennylane2.typing import Float, Wire
@@ -128,10 +131,10 @@ class TestDecomposition:
             "work_wires": Wire[num_work_wires],
         }
 
-        resources = _rzlayer_individual.compute_resources(**abstract_args)
+        resources = rzlayer_individual.compute_resources(**abstract_args)
 
         assert resources.gate_counts == {abstractify(qp.RZ): num_wires}
-        assert _rzlayer_individual.get_work_wire_spec(**abstract_args).total == 0
+        assert rzlayer_individual.get_work_wire_spec(**abstract_args).total == 0
 
     @pytest.mark.catalyst
     @pytest.mark.parametrize("num_wires", [1, 5])
@@ -166,7 +169,7 @@ class TestDecomposition:
         """Test that the Hamming-weight phasing rule is valid, with enough work wires and with
         too few, in which case it allocates the missing ones."""
         op = _random_rz_layer(num_wires, num_work_wires, seed)
-        assert_valid_decomp_rule(op, _rzlayer_hwp_synthesis, check_matrix=False)
+        assert_valid_decomp_rule(op, rzlayer_hwp_synthesis, check_matrix=False)
 
     @pytest.mark.parametrize(
         "num_wires, num_work_wires", [(3, 1), (4, 1), (5, 3), (5, 4), (6, 4), (7, 4)]
@@ -183,7 +186,7 @@ class TestDecomposition:
         @qp.qnode(qp.device("default.qubit", wires=op.wires))
         def circuit():
             qp.StatePrep(state, wires=wires)
-            _rzlayer_hwp_synthesis(op.angle, wires, op.work_wires)
+            rzlayer_hwp_synthesis(op.angle, wires, op.work_wires)
             return qp.state()
 
         expected = np.kron(
@@ -202,7 +205,7 @@ class TestDecomposition:
         def circuit():
             for wire in wires:
                 qp.H(wire)
-            _rzlayer_hwp_synthesis(op.angle, wires, op.work_wires)
+            rzlayer_hwp_synthesis(op.angle, wires, op.work_wires)
             return [qp.expval(qp.X(w)) for w in wires] + [qp.expval(qp.Y(w)) for w in wires]
 
         expected = np.repeat([np.cos(op.angle), np.sin(op.angle)], num_wires)
@@ -218,7 +221,7 @@ class TestDecomposition:
         [tape], _ = _tape_decompose(
             qp.tape.QuantumScript([op]),
             gate_set=set(counts) | {"GlobalPhase"},
-            fixed_decomps={qp.RZLayer: _rzlayer_hwp_synthesis},
+            fixed_decomps={qp.RZLayer: rzlayer_hwp_synthesis},
         )
 
         assert Counter(gate.name for gate in tape.operations) == counts | {"GlobalPhase": 1}
@@ -235,7 +238,7 @@ class TestDecomposition:
         gate_set = {"H", "GlobalPhase", *HWP_COUNTS[num_wires]}
 
         @qp.qjit(capture=True)
-        @qp.decompose(gate_set=gate_set, fixed_decomps={qp.RZLayer: _rzlayer_hwp_synthesis})
+        @qp.decompose(gate_set=gate_set, fixed_decomps={qp.RZLayer: rzlayer_hwp_synthesis})
         @qp.qnode(qp.device("lightning.qubit", wires=len(op.wires)))
         def circuit(angle):
             for wire in wires:
@@ -255,7 +258,7 @@ class TestDecomposition:
         num_ands = HWP_COUNTS[num_wires]["TemporaryAND"]
         for num_work_wires in range(num_ands + 2):
             op = _random_rz_layer(num_wires, num_work_wires, seed)
-            spec = _rzlayer_hwp_synthesis.get_work_wire_spec(**op.arguments)
+            spec = rzlayer_hwp_synthesis.get_work_wire_spec(**op.arguments)
             assert spec.total == max(num_ands - num_work_wires, 0)
 
     @pytest.mark.parametrize("num_wires, num_work_wires", [(3, 0), (4, 1), (7, 4)])
@@ -268,7 +271,7 @@ class TestDecomposition:
             "wires": Wire[num_wires],
             "work_wires": Wire[num_work_wires],
         }
-        rule = _rzlayer_hwp_synthesis
+        rule = rzlayer_hwp_synthesis
 
         assert rule.is_applicable(**abstract_args)
         resources = rule.compute_resources(**abstract_args)
@@ -280,7 +283,7 @@ class TestDecomposition:
         """Test that the Hamming-weight phasing rule does not apply to fewer than three wires,
         which it would not make cheaper."""
         abstract_args = {"angle": Float, "wires": Wire[num_wires], "work_wires": Wire[2]}
-        assert not _rzlayer_hwp_synthesis.is_applicable(**abstract_args)
+        assert not rzlayer_hwp_synthesis.is_applicable(**abstract_args)
 
 
 def test_rule_names():

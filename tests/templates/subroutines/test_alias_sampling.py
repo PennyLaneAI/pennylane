@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2.templates.subroutines.alias_sampling import _build_alias_tables
+from pennylane2.decomposition_rules.templates.subroutines.alias_sampling import _build_alias_tables
 from pennylane2.testing import assert_decomposable, assert_valid
 from pennylane2.typing import AbstractWires
 

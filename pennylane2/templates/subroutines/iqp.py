@@ -15,14 +15,15 @@
 Contains the IQP template.
 """
 
-from collections import defaultdict
 from functools import reduce
 
 from pennylane2 import math
 from pennylane2.core.operator import Operator
-from pennylane2.decomposition import add_decomps, register_resources
 from pennylane2.math import expand_matrix
-from pennylane2.ops import PPR_4, Hadamard, MultiRZ, PauliX
+from pennylane2.ops import (
+    PPR_4,
+    PauliX,
+)
 from pennylane2.typing import Float, TensorLike, Wire
 from pennylane2.wires import Wires, WiresLike
 
@@ -149,40 +150,3 @@ class IQP(Operator):
                 layers.append(rx_mat)
 
         return reduce(math.matmul, layers[::-1])
-
-
-# pylint: disable-next=unused-argument
-def _instantaneous_quantum_polynomial_standard_resources(weights, wires, pattern, spin_sym):
-    num_wires = len(wires)
-    resources = defaultdict(int)
-    if spin_sym:
-        resources[PPR_4(1, pauli_word="Y" + "X" * (num_wires - 1), wires=Wire[num_wires])] = 1
-
-    resources[Hadamard] = 2 * num_wires
-
-    for gate in pattern:
-        for gen in gate:
-            resources[MultiRZ(Float, Wire[len(gen)])] += 1
-
-    return resources
-
-
-@register_resources(_instantaneous_quantum_polynomial_standard_resources, name="to_h_multirz")
-def _instantaneous_quantum_polynomial_standard(weights, wires, pattern, spin_sym):
-    num_wires = len(wires)
-
-    if spin_sym:
-        PPR_4(1, "Y" + "X" * (num_wires - 1), wires=wires)
-
-    for i in range(num_wires):
-        Hadamard(wires[i])
-
-    for par, gate in zip(weights, pattern, strict=True):
-        for gen in gate:
-            MultiRZ(2 * par, wires=[wires[g] for g in gen])
-
-    for i in range(num_wires):
-        Hadamard(wires[i])
-
-
-add_decomps(IQP, _instantaneous_quantum_polynomial_standard)

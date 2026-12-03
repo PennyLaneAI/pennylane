@@ -17,12 +17,8 @@ Contains the Grover Operation template.
 
 import numpy as np
 
-from pennylane2 import capture, math
-from pennylane2.control_flow import for_loop
 from pennylane2.core.operator import Operation
-from pennylane2.decomposition import add_decomps, register_resources
 from pennylane2.ops import GlobalPhase, Hadamard, MultiControlledX, PauliZ
-from pennylane2.typing import Wire
 from pennylane2.wires import Wires, WiresLike
 
 
@@ -153,7 +149,6 @@ class GroverOperator(Operation):
         .. math:: O = O_1 O_2 \dots O_n.
 
 
-
         .. seealso:: :meth:`~.GroverOperator.decomposition`.
 
         Args:
@@ -216,41 +211,3 @@ class GroverOperator(Operation):
         # Grover diffusion operator. Realize the all-ones entry via broadcasting when subtracting
         # the second term.
         return 2 / dim - np.eye(dim)
-
-
-def _grover_standard_resources(num_wires, num_work_wires):
-    return {
-        Hadamard: (num_wires - 1) * 2,
-        PauliZ: 2,
-        GlobalPhase: 1,
-        MultiControlledX(Wire[num_wires], work_wires=Wire[num_work_wires]): 1,
-    }
-
-
-@register_resources(_grover_standard_resources, name="to_h_mcx")
-def _grover_standard(wires, work_wires, n_wires):
-    ctrl_values = [0] * (n_wires - 1)
-
-    if capture.enabled():
-        wires = math.array(wires, like="jax")
-
-    @for_loop(len(wires) - 1)
-    def apply_hadamards(i):
-        Hadamard(wires[i])
-
-    apply_hadamards()  # pylint: disable=no-value-for-parameter
-
-    PauliZ(wires[-1])
-    MultiControlledX(
-        control_values=ctrl_values,
-        wires=wires,
-        work_wires=work_wires,
-    )
-    PauliZ(wires[-1])
-
-    apply_hadamards()  # pylint: disable=no-value-for-parameter
-
-    GlobalPhase(np.pi)
-
-
-add_decomps(GroverOperator, _grover_standard)

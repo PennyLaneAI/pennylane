@@ -18,9 +18,7 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.decomposition.gate_sets import ROTATIONS_PLUS_CNOT
-from pennylane2.templates.subroutines import SelectTHC, select_thc_wires
-from pennylane2.templates.subroutines.select_thc import (
-    _angle_batches,
+from pennylane2.decomposition_rules.templates.subroutines.select_thc import (
     _apply_loaded_rotation,
     _build_qrom_givens_data,
     _cascade_angles,
@@ -28,6 +26,8 @@ from pennylane2.templates.subroutines.select_thc import (
     _SelectTHCBasis,
     _THCIndexSwaps,
 )
+from pennylane2.templates.subroutines import SelectTHC, select_thc_wires
+from pennylane2.templates.subroutines.select_thc import _angle_batches
 from pennylane2.testing import assert_valid
 from pennylane2.typing import AbstractWires
 

@@ -201,7 +201,7 @@ class Operator(metaclass=OperatorMeta):  # pylint: disable=too-many-public-metho
         >>> op
         MyOp(pauli_string=XYZ, angle_array=[0.1 0.2 0.3], wires=[0, 1, 2], rot_wire=[3])
 
-        For optimal functionality, ``MyOp`` should define a decomposition using :func:`~pennylane2.add_decomps`,
+        For optimal functionality, ``MyOp`` should define a decomposition using :func:`~pennylane2.decomposition.add_decomps`,
         which is covered in the following section.
 
         **Decomposing Operators**
@@ -244,7 +244,7 @@ class Operator(metaclass=OperatorMeta):  # pylint: disable=too-many-public-metho
 
         Resource functions are "registered" to the decomposition rule by decorating with
         :func:`~pennylane2.register_resources`. Adding the decomposition rule to the operator officially is
-        done via :func:`~pennylane2.add_decomps`. To verify, we can inspect that the decomposition rule
+        done via :func:`~pennylane2.decomposition.add_decomps`. To verify, we can inspect that the decomposition rule
         created as been added to ``MyOp`` as follows.
 
         .. code-block:: python

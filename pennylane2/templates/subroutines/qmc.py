@@ -24,9 +24,7 @@ import numpy as np
 
 from pennylane2 import math
 from pennylane2.core.operator import Operation
-from pennylane2.decomposition import add_decomps, register_resources
 from pennylane2.ops import QubitUnitary
-from pennylane2.typing import Complex, Wire
 from pennylane2.wires import Wires
 
 from .qpe import QuantumPhaseEstimation
@@ -428,7 +426,6 @@ class QuantumMonteCarlo(Operation):
         .. math:: O = O_1 O_2 \dots O_n.
 
 
-
         .. seealso:: :meth:`~.QuantumMonteCarlo.decomposition`.
 
         Args:
@@ -459,30 +456,3 @@ def _quantum_monte_carlo_impl(probs, *wires, func, num_target_wires):
     target_wires = wires[:num_target_wires]
     estimation_wires = wires[num_target_wires:]
     return type.__call__(QuantumMonteCarlo, probs, func, target_wires, estimation_wires)
-
-
-def _quantum_monte_carlo_standard_resources(num_target_wires, num_estimation_wires, q_shape):
-    return {
-        QubitUnitary(
-            Complex[2 ** (num_target_wires - 1), 2 ** (num_target_wires - 1)],
-            wires=Wire[num_target_wires - 1],
-        ): 1,
-        QubitUnitary(
-            Complex[2**num_target_wires, 2**num_target_wires], wires=Wire[num_target_wires]
-        ): 1,
-        QuantumPhaseEstimation(
-            QubitUnitary(Complex[*q_shape], wires=Wire[num_target_wires]),
-            estimation_wires=Wire[num_estimation_wires],
-        ): 1,
-    }
-
-
-@register_resources(_quantum_monte_carlo_standard_resources, name="unitary_phase_estimation")
-# pylint: disable-next=unused-argument
-def _quantum_monte_carlo_standard(A, R, Q, wires, estimation_wires, target_wires):
-    QubitUnitary(A, wires=target_wires[:-1])
-    QubitUnitary(R, wires=target_wires)
-    QuantumPhaseEstimation(QubitUnitary(Q, wires=target_wires), estimation_wires=estimation_wires)
-
-
-add_decomps(QuantumMonteCarlo, _quantum_monte_carlo_standard)

@@ -21,13 +21,13 @@ import numpy as np
 import pytest
 
 from pennylane2 import Incrementer, ctrl, device, qnode
+from pennylane2.decomposition_rules.templates.subroutines.arithmetic.incrementer import (
+    _decompose_mcxs,
+    adjoint_incrementer_bit_flips,
+)
 from pennylane2.measurements import state
 from pennylane2.ops import CNOT, PauliX
 from pennylane2.templates import BasisEmbedding, TemporaryAND
-from pennylane2.templates.subroutines.arithmetic.incrementer import (
-    _adjoint_incrementer_bit_flips,
-    _decompose_mcxs,
-)
 from pennylane2.testing import assert_decomposable, assert_valid, plxpr_to_tape
 from pennylane2.transforms import _tape_decompose as decompose
 
@@ -120,7 +120,7 @@ def test_adjoint_decomposition_correct(wires, init_state, forward_output, work_w
     @qnode(dev)
     def decrement():
         BasisEmbedding(forward_output, wires)
-        _adjoint_incrementer_bit_flips(base)
+        adjoint_incrementer_bit_flips(base)
         return state()
 
     result = np.array(decrement())
