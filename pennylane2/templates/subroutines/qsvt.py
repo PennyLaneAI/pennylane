@@ -33,6 +33,8 @@ from pennylane2.core.operator import (
     Operator2,
 )
 from pennylane2.core.queuing import QueuingManager
+
+# tach-ignore
 from pennylane2.decomposition import CompressedResourceOp
 from pennylane2.typing import TensorLike
 from pennylane2.wires import Wires
