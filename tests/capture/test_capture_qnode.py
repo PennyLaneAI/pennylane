@@ -1367,6 +1367,8 @@ class TestStaticArgnums:
         @qp.transforms.cancel_inverses
         @qp.qnode(dev, static_argnums=1)
         def circuit(x, apply_rx):
+            assert isisntance(apply_rx, bool)
+            assert not qp.math.is_tracer(apply_rx)
             if apply_rx:
                 qp.RX(x, 0)
             return qp.expval(qp.Z(0))
