@@ -19,9 +19,7 @@ import numpy as np
 
 from pennylane2 import math, ops
 from pennylane2.core.operator import Operator
-from pennylane2.decomposition import (
-    register_resources,
-)
+from pennylane2.decomposition import register_resources
 from pennylane2.decomposition_rules.templates.subroutines.select_pauli_rot import (
     _SelectPauliRotYBasis,
 )
@@ -33,10 +31,7 @@ from pennylane2.templates import QROMLoad, SemiAdder
 from pennylane2.typing import Bool, Wire
 from pennylane2.wires import WireError, Wires
 
-from .common import (
-    _precision_dispatcher,
-    validate_phase_gradient_wires,
-)
+from .common import _precision_dispatcher, validate_phase_gradient_wires
 
 
 def _select_phase_gradient_compute_resources(

@@ -36,10 +36,7 @@ from pennylane2.templates.subroutines.time_evolution.trotter_cdf import TrotterC
 from pennylane2.typing import Float, Wire
 from pennylane2.wires import validate_no_wire_overlaps
 
-from ._trotter_utils import (
-    _emit_one_body_rz,
-    _run_trotter_steps,
-)
+from ._trotter_utils import _emit_one_body_rz, _run_trotter_steps
 
 
 def _apply_system_basis_rotation(U, wires):

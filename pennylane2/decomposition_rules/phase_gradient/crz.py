@@ -23,10 +23,7 @@ from pennylane2.ops.subcircuit import subcircuit
 from pennylane2.templates import MultiX, SemiAdder
 from pennylane2.typing import Bool, Wire
 
-from .common import (
-    _precision_dispatcher,
-    validate_phase_gradient_wires,
-)
+from .common import _precision_dispatcher, validate_phase_gradient_wires
 
 
 def _crz_phase_gradient_compute_resources(bitstrings, wires, angle_wires, phase_grad_wires):

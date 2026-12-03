@@ -26,10 +26,7 @@ from pennylane2.templates.subroutines.multix import MultiX
 from pennylane2.typing import Bool, Wire
 from pennylane2.wires import Wires, WiresLike
 
-from .out_multiplier import (
-    _c_add_sub,
-    _c_add_sub_resources,
-)
+from .out_multiplier import _c_add_sub, _c_add_sub_resources
 from .semi_adder import (
     _self_ctrl_one_sparse_add,
     _self_ctrl_one_sparse_add_resources,

@@ -22,11 +22,7 @@ from functools import lru_cache
 from pennylane2 import capture, control_flow
 from pennylane2 import math as pl_math
 from pennylane2 import ops
-from pennylane2.decomposition import (
-    add_decomps,
-    register_condition,
-    register_resources,
-)
+from pennylane2.decomposition import add_decomps, register_condition, register_resources
 from pennylane2.ops import (
     PPR_2,
     PPR_4,

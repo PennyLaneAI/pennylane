@@ -37,10 +37,7 @@ from pennylane2.templates.subroutines.qrom_load import QROMLoad
 from pennylane2.typing import Wire
 from pennylane2.wires import Wires
 
-from .alias_sampling import (
-    _apply_hadamards,
-    _build_alias_tables,
-)
+from .alias_sampling import _apply_hadamards, _build_alias_tables
 
 
 def _lcu_signs(M, entries, weights):

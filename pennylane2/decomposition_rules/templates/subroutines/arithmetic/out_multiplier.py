@@ -36,10 +36,7 @@ from pennylane2.templates.subroutines.qft import QFT
 from pennylane2.typing import Bool, Int, Wire
 from pennylane2.wires import WiresLike, concatenate_wires
 
-from .semi_adder import (
-    _semi_adder_standard_resources,
-    semi_adder_standard,
-)
+from .semi_adder import _semi_adder_standard_resources, semi_adder_standard
 
 
 @subcircuit

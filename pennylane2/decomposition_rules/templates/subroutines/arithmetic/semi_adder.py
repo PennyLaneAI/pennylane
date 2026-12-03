@@ -29,9 +29,7 @@ from pennylane2.templates.subroutines.arithmetic.temporary_and import TemporaryA
 from pennylane2.typing import Float, Wire
 from pennylane2.wires import Wires
 
-from .temporary_and import (
-    temporary_and_to_ppr,
-)
+from .temporary_and import temporary_and_to_ppr
 
 
 def _left_block(wires: list):

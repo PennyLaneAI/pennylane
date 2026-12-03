@@ -29,10 +29,7 @@ from pennylane2.templates.subroutines.qchem.basis_rotation import BasisRotation
 from pennylane2.templates.subroutines.time_evolution.trotter_cgf import TrotterCGF
 from pennylane2.typing import Float, Wire
 
-from ._trotter_utils import (
-    _emit_one_body_rz,
-    _run_trotter_steps,
-)
+from ._trotter_utils import _emit_one_body_rz, _run_trotter_steps
 
 
 def _apply_system_basis_rotation(U, wires):

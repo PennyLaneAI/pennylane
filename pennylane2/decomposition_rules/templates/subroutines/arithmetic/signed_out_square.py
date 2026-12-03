@@ -26,10 +26,7 @@ from pennylane2.templates.subroutines.multix import MultiX
 from pennylane2.typing import Bool, Wire
 from pennylane2.wires import WiresLike
 
-from .semi_adder import (
-    _controlled_semi_adder_standard_resources,
-    controlled_semi_adder_standard,
-)
+from .semi_adder import _controlled_semi_adder_standard_resources, controlled_semi_adder_standard
 
 
 def _c_subtract_then_add_one_resources(n, m, num_work_wires, output_wires_zeroed):

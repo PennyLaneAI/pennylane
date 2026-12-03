@@ -24,9 +24,7 @@ from pennylane2.ops.op_math import ChangeOpBasis2, change_op_basis
 from pennylane2.templates.subroutines.rz_layer import RZLayer
 from pennylane2.typing import Float, Wire
 
-from .arithmetic.hamming_weight import (
-    _HammingWeight,
-)
+from .arithmetic.hamming_weight import _HammingWeight
 
 
 @register_resources(lambda wires, **_: {RZ: len(wires)}, name="to_rz")
