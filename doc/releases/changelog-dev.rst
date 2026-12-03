@@ -1022,6 +1022,10 @@ New features since last release
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* :func:`~.from_qasm3` will now map wires to integers in the order they occur by default when
+  no manual ``wire_map`` is provided. This prepares for the removal of support for string wires.
+  `(#10628) <https://github.com/PennyLaneAI/pennylane/pull/10628>`__
+
 * Generic decomposition rules for controlled operators are now registered under ``"ControlledOp"``.
   Rules added to ``"ControlledOp"`` via :func:`~.decomposition.add_decomps` apply to every controlled operator.
   `(#10627) <https://github.com/PennyLaneAI/pennylane/pull/10627>`__
