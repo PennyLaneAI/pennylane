@@ -2736,6 +2736,7 @@ Documentation 📝
   `(#10571) <https://github.com/PennyLaneAI/pennylane/pull/10571>`__
   `(#10475) <https://github.com/PennyLaneAI/pennylane/pull/10475>`__
   `(#10477) <https://github.com/PennyLaneAI/pennylane/pull/10477>`__
+  `(#10468) <https://github.com/PennyLaneAI/pennylane/pull/10468>`__
 
 * Removed ``qp.estimator`` from the public API documentation toctree.
   `(#10644) <https://github.com/PennyLaneAI/pennylane/pull/10644>`__
