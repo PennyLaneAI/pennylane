@@ -2734,6 +2734,9 @@ Internal changes ⚙️
 Documentation 📝
 ~~~~~~~~~~~~~~~~
 
+* Removed ``qp.estimator`` from the public API documentation toctree.
+  `(#10644) <https://github.com/PennyLaneAI/pennylane/pull/10644>`__
+
 * The documentation of :attr:`~.Node.init_args` now describes ``peer=``, the ``config`` key with
   which an RDMA :class:`~.Coprocessor` names the kind of controller it answers, and the
   ``backend`` argument of :class:`~.Controller` lists the default and FPGA backends.
