@@ -21,13 +21,13 @@ circuit.
 .. subroutine-table::
     :nosignatures:
 
-    ~pennylane.MPSPrep                        /_static/subroutine_thumbnails/mps_prep.svg
-    ~pennylane.MultiplexerStatePreparation    /_static/subroutine_thumbnails/multiplexer_state_prep.svg
-    ~pennylane.SumOfSlatersPrep               /_static/subroutine_thumbnails/sum_of_slaters_prep.svg
-    ~pennylane.PartialUnaryStatePreparation   /_static/subroutine_thumbnails/partial_unary_state_prep.svg
-    ~pennylane.UniformPrep                    /_static/subroutine_thumbnails/uniform_prep.svg
-    ~pennylane.AliasSampling                  /_static/subroutine_thumbnails/alias_sampling.svg
-    ~pennylane.PhaseGradientStatePrep         /_static/subroutine_thumbnails/phase_gradient_prep.svg
+    ~pennylane2.MPSPrep                        /_static/subroutine_thumbnails/mps_prep.svg
+    ~pennylane2.MultiplexerStatePreparation    /_static/subroutine_thumbnails/multiplexer_state_prep.svg
+    ~pennylane2.SumOfSlatersPrep               /_static/subroutine_thumbnails/sum_of_slaters_prep.svg
+    ~pennylane2.PartialUnaryStatePreparation   /_static/subroutine_thumbnails/partial_unary_state_prep.svg
+    ~pennylane2.UniformPrep                    /_static/subroutine_thumbnails/uniform_prep.svg
+    ~pennylane2.AliasSampling                  /_static/subroutine_thumbnails/alias_sampling.svg
+    ~pennylane2.PhaseGradientStatePrep         /_static/subroutine_thumbnails/phase_gradient_prep.svg
 
 .. _intro_ref_temp_subroutines:
 
@@ -40,14 +40,14 @@ addition an multiplication, as well as comparators.
 .. subroutine-table::
     :nosignatures:
 
-    ~pennylane.SemiAdder                 /_static/subroutine_thumbnails/semi_adder.svg
-    ~pennylane.Incrementer               /_static/subroutine_thumbnails/incrementer.svg
-    ~pennylane.OutMultiplier             /_static/subroutine_thumbnails/out_multiplier.svg
-    ~pennylane.SignedOutMultiplier       /_static/subroutine_thumbnails/signed_out_multiplier.svg
-    ~pennylane.OutSquare                 /_static/subroutine_thumbnails/out_square.svg
-    ~pennylane.SignedOutSquare           /_static/subroutine_thumbnails/signed_out_square.svg
-    ~pennylane.LeftClassicalComparator   /_static/subroutine_thumbnails/left_classical_comparator.svg
-    ~pennylane.LeftQuantumComparator     /_static/subroutine_thumbnails/left_quantum_comparator.svg
+    ~pennylane2.SemiAdder                 /_static/subroutine_thumbnails/semi_adder.svg
+    ~pennylane2.Incrementer               /_static/subroutine_thumbnails/incrementer.svg
+    ~pennylane2.OutMultiplier             /_static/subroutine_thumbnails/out_multiplier.svg
+    ~pennylane2.SignedOutMultiplier       /_static/subroutine_thumbnails/signed_out_multiplier.svg
+    ~pennylane2.OutSquare                 /_static/subroutine_thumbnails/out_square.svg
+    ~pennylane2.SignedOutSquare           /_static/subroutine_thumbnails/signed_out_square.svg
+    ~pennylane2.LeftClassicalComparator   /_static/subroutine_thumbnails/left_classical_comparator.svg
+    ~pennylane2.LeftQuantumComparator     /_static/subroutine_thumbnails/left_quantum_comparator.svg
 
 .. _intro_ref_temp_qchem:
 
@@ -57,24 +57,24 @@ Other subroutines
 .. subroutine-table::
     :nosignatures:
 
-    ~pennylane.IQP                      /_static/subroutine_thumbnails/iqp.svg
-    ~pennylane.IQPEmbedding             /_static/subroutine_thumbnails/iqp_embedding.svg
-    ~pennylane.TrotterCDF               /_static/subroutine_thumbnails/trotter_product.svg
-    ~pennylane.TrotterCGF               /_static/subroutine_thumbnails/trotter_product.svg
-    ~pennylane.TrotterVibronic          /_static/subroutine_thumbnails/trotter_product.svg
-    ~pennylane.QuantumPhaseEstimation   /_static/subroutine_thumbnails/qpe.svg
-    ~pennylane.iterative_qpe            /_static/subroutine_thumbnails/iterative_qpe.svg
-    ~pennylane.QFT                      /_static/subroutine_thumbnails/qft.svg
-    ~pennylane.AQFT                     /_static/subroutine_thumbnails/aqft.svg
-    ~pennylane.FlipSign                 /_static/subroutine_thumbnails/flip_sign.svg
-    ~pennylane.QSVT                     /_static/subroutine_thumbnails/qsvt.svg
-    ~pennylane.GQSP                     /_static/subroutine_thumbnails/gqsp.svg
-    ~pennylane.Select                   /_static/subroutine_thumbnails/select.svg
-    ~pennylane.OneBodyBlockEncoding     /_static/subroutine_thumbnails/one_body_block_encoding.svg
-    ~pennylane.QROM                     /_static/subroutine_thumbnails/qrom.svg
-    ~pennylane.SelectPauliRot           /_static/subroutine_thumbnails/select_pauli_rot.svg
-    ~pennylane.TemporaryAND             /_static/subroutine_thumbnails/temporary_and.svg
-    ~pennylane.BasisRotation            /_static/subroutine_thumbnails/basis_rotation.svg
+    ~pennylane2.IQP                      /_static/subroutine_thumbnails/iqp.svg
+    ~pennylane2.IQPEmbedding             /_static/subroutine_thumbnails/iqp_embedding.svg
+    ~pennylane2.TrotterCDF               /_static/subroutine_thumbnails/trotter_product.svg
+    ~pennylane2.TrotterCGF               /_static/subroutine_thumbnails/trotter_product.svg
+    ~pennylane2.TrotterVibronic          /_static/subroutine_thumbnails/trotter_product.svg
+    ~pennylane2.QuantumPhaseEstimation   /_static/subroutine_thumbnails/qpe.svg
+    ~pennylane2.iterative_qpe            /_static/subroutine_thumbnails/iterative_qpe.svg
+    ~pennylane2.QFT                      /_static/subroutine_thumbnails/qft.svg
+    ~pennylane2.AQFT                     /_static/subroutine_thumbnails/aqft.svg
+    ~pennylane2.FlipSign                 /_static/subroutine_thumbnails/flip_sign.svg
+    ~pennylane2.QSVT                     /_static/subroutine_thumbnails/qsvt.svg
+    ~pennylane2.GQSP                     /_static/subroutine_thumbnails/gqsp.svg
+    ~pennylane2.Select                   /_static/subroutine_thumbnails/select.svg
+    ~pennylane2.OneBodyBlockEncoding     /_static/subroutine_thumbnails/one_body_block_encoding.svg
+    ~pennylane2.QROM                     /_static/subroutine_thumbnails/qrom.svg
+    ~pennylane2.SelectPauliRot           /_static/subroutine_thumbnails/select_pauli_rot.svg
+    ~pennylane2.TemporaryAND             /_static/subroutine_thumbnails/temporary_and.svg
+    ~pennylane2.BasisRotation            /_static/subroutine_thumbnails/basis_rotation.svg
 
 Unsupported subroutines
 -----------------------

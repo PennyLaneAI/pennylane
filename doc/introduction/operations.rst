@@ -6,7 +6,7 @@
 Elementary quantum operations
 =============================
 
-.. currentmodule:: pennylane.ops
+.. currentmodule:: pennylane2.ops
 
 PennyLane2 supports a wide variety of quantum operations.
 
@@ -23,32 +23,32 @@ Non-parametrized gates and operations
 .. autosummary::
     :nosignatures:
 
-    ~pennylane.Identity
-    ~pennylane.Hadamard
-    ~pennylane.S
-    ~pennylane.CNOT
-    ~pennylane.T
-    ~pennylane.Toffoli
-    ~pennylane.PauliX
-    ~pennylane.PauliY
-    ~pennylane.PauliZ
-    ~pennylane.measure
-    ~pennylane.PPR_2
-    ~pennylane.PPR_4
-    ~pennylane.PPR_8
-    ~pennylane.pauli_measure
-    ~pennylane.SX
-    ~pennylane.CY
-    ~pennylane.CZ
-    ~pennylane.CH
-    ~pennylane.CCZ
-    ~pennylane.SWAP
-    ~pennylane.ISWAP
-    ~pennylane.CSWAP
-    ~pennylane.SISWAP
-    ~pennylane.SQISW
-    ~pennylane.ECR
-    ~pennylane.MultiControlledX
+    ~pennylane2.Identity
+    ~pennylane2.Hadamard
+    ~pennylane2.S
+    ~pennylane2.CNOT
+    ~pennylane2.T
+    ~pennylane2.Toffoli
+    ~pennylane2.PauliX
+    ~pennylane2.PauliY
+    ~pennylane2.PauliZ
+    ~pennylane2.measure
+    ~pennylane2.PPR_2
+    ~pennylane2.PPR_4
+    ~pennylane2.PPR_8
+    ~pennylane2.pauli_measure
+    ~pennylane2.SX
+    ~pennylane2.CY
+    ~pennylane2.CZ
+    ~pennylane2.CH
+    ~pennylane2.CCZ
+    ~pennylane2.SWAP
+    ~pennylane2.ISWAP
+    ~pennylane2.CSWAP
+    ~pennylane2.SISWAP
+    ~pennylane2.SQISW
+    ~pennylane2.ECR
+    ~pennylane2.MultiControlledX
 
 :html:`</div>`
 
@@ -62,28 +62,28 @@ Parametrized gates
 .. autosummary::
     :nosignatures:
 
-    ~pennylane.Rot
-    ~pennylane.RX
-    ~pennylane.RY
-    ~pennylane.RZ
-    ~pennylane.MultiRZ
-    ~pennylane.PauliRot
-    ~pennylane.PhaseShift
-    ~pennylane.ControlledPhaseShift
-    ~pennylane.CPhase
-    ~pennylane.PCPhase
-    ~pennylane.CRX
-    ~pennylane.CRY
-    ~pennylane.CRZ
-    ~pennylane.CRot
-    ~pennylane.U1
-    ~pennylane.U2
-    ~pennylane.U3
-    ~pennylane.IsingXX
-    ~pennylane.IsingXY
-    ~pennylane.IsingYY
-    ~pennylane.IsingZZ
-    ~pennylane.GlobalPhase
+    ~pennylane2.Rot
+    ~pennylane2.RX
+    ~pennylane2.RY
+    ~pennylane2.RZ
+    ~pennylane2.MultiRZ
+    ~pennylane2.PauliRot
+    ~pennylane2.PhaseShift
+    ~pennylane2.ControlledPhaseShift
+    ~pennylane2.CPhase
+    ~pennylane2.PCPhase
+    ~pennylane2.CRX
+    ~pennylane2.CRY
+    ~pennylane2.CRZ
+    ~pennylane2.CRot
+    ~pennylane2.U1
+    ~pennylane2.U2
+    ~pennylane2.U3
+    ~pennylane2.IsingXX
+    ~pennylane2.IsingXY
+    ~pennylane2.IsingYY
+    ~pennylane2.IsingZZ
+    ~pennylane2.GlobalPhase
 
 :html:`</div>`
 
@@ -97,13 +97,13 @@ Other gates
 .. autosummary::
     :nosignatures:
 
-    ~pennylane.SingleExcitation
-    ~pennylane.QubitUnitary
-    ~pennylane.ControlledQubitUnitary
-    ~pennylane.DiagonalQubitUnitary
-    ~pennylane.BlockEncode
-    ~pennylane.BasisState
-    ~pennylane.ops.ChangeOpBasis2
+    ~pennylane2.SingleExcitation
+    ~pennylane2.QubitUnitary
+    ~pennylane2.ControlledQubitUnitary
+    ~pennylane2.DiagonalQubitUnitary
+    ~pennylane2.BlockEncode
+    ~pennylane2.BasisState
+    ~pennylane2.ops.ChangeOpBasis2
 
 :html:`</div>`
 
@@ -119,12 +119,12 @@ The following operations can be the argument of certain
 .. autosummary::
     :nosignatures:
 
-    ~pennylane.Identity
-    ~pennylane.Hadamard
-    ~pennylane.PauliX
-    ~pennylane.PauliY
-    ~pennylane.PauliZ
-    ~pennylane.ops.LinearCombination
+    ~pennylane2.Identity
+    ~pennylane2.Hadamard
+    ~pennylane2.PauliX
+    ~pennylane2.PauliY
+    ~pennylane2.PauliZ
+    ~pennylane2.ops.LinearCombination
 
 :html:`</div>`
 
@@ -150,19 +150,19 @@ These functions create valid quantum circuit operations from other operators.
 
 .. autosummary::
 
-    ~pennylane.adjoint
-    ~pennylane.ctrl
-    ~pennylane.cond
-    ~pennylane.exp
-    ~pennylane.pow
-    ~pennylane.prod
-    ~pennylane.evolve
+    ~pennylane2.adjoint
+    ~pennylane2.ctrl
+    ~pennylane2.cond
+    ~pennylane2.exp
+    ~pennylane2.pow
+    ~pennylane2.prod
+    ~pennylane2.evolve
 
 For example,
 
 .. code-block:: python
 
-    import pennylane as qp
+    import pennylane2 as qp
 
     @qp.qjit
     @qp.qnode(qp.device("lightning.qubit", wires=2))
@@ -198,18 +198,18 @@ and more.
 
 .. autosummary::
 
-    ~pennylane.generator
-    ~pennylane.simplify
-    ~pennylane.dot
-    ~pennylane.map_wires
-    ~pennylane.s_prod
-    ~pennylane.sum
-    ~pennylane.matrix
-    ~pennylane.eigvals
-    ~pennylane.is_commuting
-    ~pennylane.is_hermitian
-    ~pennylane.is_unitary
-    ~pennylane.pauli_decompose
+    ~pennylane2.generator
+    ~pennylane2.simplify
+    ~pennylane2.dot
+    ~pennylane2.map_wires
+    ~pennylane2.s_prod
+    ~pennylane2.sum
+    ~pennylane2.matrix
+    ~pennylane2.eigvals
+    ~pennylane2.is_commuting
+    ~pennylane2.is_hermitian
+    ~pennylane2.is_unitary
+    ~pennylane2.pauli_decompose
 
 For example,
 

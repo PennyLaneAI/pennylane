@@ -89,7 +89,7 @@ include:
 
           dev = qp.device("oqc.cloud", backend="lucy", wires=2)
 
-      To specify ``shots``, please use the :func:`pennylane.set_shots` function.
+      To specify ``shots``, please use the :func:`pennylane2.set_shots` function.
       See the `Catalyst configuration file <https://github.com/PennyLaneAI/catalyst/blob/main/frontend/catalyst/third_party/oqc/src/oqc.toml>`__
       for natively supported instructions.
 
