@@ -17,14 +17,10 @@ Contains the CommutingEvolution template.
 
 import copy
 
-from pennylane2 import capture, math, ops
-from pennylane2.core.apply import apply
-from pennylane2.core.operator import Operation, Operator1
+from pennylane2 import math
+from pennylane2.core.operator import Operation
 from pennylane2.core.queuing import QueuingManager
-from pennylane2.decomposition import add_decomps, register_resources, resource_rep
-from pennylane2.ops.op_math.linear_combination import Hamiltonian
-from pennylane2.pauli import PauliWord
-from pennylane2.wires import Wires, WiresLike
+from pennylane2.wires import Wires
 
 from .approx_time_evolution import ApproxTimeEvolution
 
@@ -206,42 +202,3 @@ class CommutingEvolution(Operation):
         shifts = self.hyperparameters["shifts"]
 
         return CommutingEvolution(hamiltonian, -time, frequencies, shifts)
-
-
-def _commuting_evolution_standard_resources(words: tuple[PauliWord]):
-    return {resource_rep(ApproxTimeEvolution, words=words, n=1): 1}
-
-
-@register_resources(_commuting_evolution_standard_resources, name="to_approx_time_evolution")
-def _commuting_evolution_standard(  # pylint: disable=unused-argument
-    time: list,
-    *_,
-    wires: WiresLike,
-    hamiltonian: Hamiltonian,
-    **__,
-):
-    if capture.enabled() and isinstance(hamiltonian, Operator1):
-        # Reconstruct the closed-over Hamiltonian as a captured value. It is consumed by
-        # ``ApproxTimeEvolution`` below, so it is not collected as a separate circuit operation.
-        hamiltonian = apply(hamiltonian)
-    ApproxTimeEvolution(hamiltonian, time, 1)
-
-
-add_decomps(CommutingEvolution, _commuting_evolution_standard)
-
-
-@register_resources(
-    lambda base_params, **_: {resource_rep(CommutingEvolution, **base_params): 1},
-    name="negate_time",
-)
-def _adjoint_commuting_evolution_standard(time, *params, base, **__):
-    hamiltonian = ops.functions.bind_new_parameters(base.hyperparameters["hamiltonian"], params)
-    CommutingEvolution(
-        hamiltonian,
-        -time,
-        frequencies=base.hyperparameters["frequencies"],
-        shifts=base.hyperparameters["shifts"],
-    )
-
-
-add_decomps("Adjoint(CommutingEvolution)", _adjoint_commuting_evolution_standard)
