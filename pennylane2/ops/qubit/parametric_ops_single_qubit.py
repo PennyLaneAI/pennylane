@@ -20,15 +20,13 @@ core parametrized gates.
 
 
 import functools
-from typing import Literal, override
-from warnings import warn
+from typing import override
 
 import numpy as np
 import scipy as sp
 
 import pennylane2 as qp
 from pennylane2.core.operator import Operator2
-from pennylane2.exceptions import PennyLaneDeprecationWarning
 from pennylane2.ops.identity import I
 from pennylane2.typing import Float, TensorLike, Wire
 from pennylane2.wires import WiresLike

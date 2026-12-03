@@ -19,13 +19,11 @@ import abc
 import copy
 from collections.abc import Callable
 from functools import wraps
-from warnings import warn
 
 import pennylane2 as qp
 from pennylane2 import math
 from pennylane2.core.operator import Operator, Operator2
 from pennylane2.core.operator.base import _UNSET_BATCH_SIZE  # tach-ignore
-from pennylane2.exceptions import PennyLaneDeprecationWarning
 from pennylane2.pytrees import flatten, unflatten
 from pennylane2.wires import Wires
 

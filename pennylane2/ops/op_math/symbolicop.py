@@ -17,7 +17,6 @@ This submodule defines a base class for symbolic operations representing operato
 
 from abc import abstractmethod
 from copy import copy
-from warnings import warn
 
 import numpy as np
 
@@ -26,7 +25,6 @@ from pennylane2 import math as pl_math
 from pennylane2.core.operator import Operator, Operator2
 from pennylane2.core.operator.base import _UNSET_BATCH_SIZE  # tach-ignore
 from pennylane2.core.queuing import QueuingManager
-from pennylane2.exceptions import PennyLaneDeprecationWarning
 from pennylane2.pytrees import flatten, unflatten
 
 from .composite import handle_recursion_error

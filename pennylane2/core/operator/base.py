@@ -19,7 +19,6 @@ import copy
 import warnings
 from collections.abc import Hashable, Iterable, Set
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Union
-from warnings import warn
 
 import jax
 import numpy as np

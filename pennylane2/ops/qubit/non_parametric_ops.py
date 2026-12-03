@@ -22,8 +22,7 @@ not depend on any parameters.
 import cmath
 from copy import copy
 from functools import lru_cache
-from typing import Literal, override
-from warnings import warn
+from typing import override
 
 import numpy as np
 from scipy import sparse
@@ -31,7 +30,6 @@ from scipy import sparse
 import pennylane2 as qp
 from pennylane2.core.operator import Operator2
 from pennylane2.core.pauli import PauliSentence, PauliWord
-from pennylane2.exceptions import PennyLaneDeprecationWarning
 from pennylane2.typing import TensorLike, Wire
 from pennylane2.wires import Wires, WiresLike
 

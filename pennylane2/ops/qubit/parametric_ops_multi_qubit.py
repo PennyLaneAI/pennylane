@@ -19,15 +19,12 @@ core parametrized gates.
 
 import functools
 from operator import matmul
-from typing import Literal
-from warnings import warn
 
 import numpy as np
 
 import pennylane2 as qp
 from pennylane2 import math
 from pennylane2.core.operator import Operation, Operator, Operator2
-from pennylane2.exceptions import PennyLaneDeprecationWarning
 from pennylane2.ops.qubit.non_parametric_ops import PauliX, PauliY, PauliZ
 from pennylane2.ops.qubit.parametric_ops_single_qubit import PhaseShift, _can_replace, stack_last
 from pennylane2.typing import Float, TensorLike, Wire
