@@ -28,14 +28,9 @@ from jax import jacobian, jit, vmap
 from numpy.polynomial import Polynomial, chebyshev
 
 from pennylane2 import math, ops
-from pennylane2.core.operator import (
-    Operator,
-    Operator2,
-)
+from pennylane2.core.operator import Operator, Operator2
 from pennylane2.core.queuing import QueuingManager
-
-# tach-ignore
-from pennylane2.decomposition import CompressedResourceOp
+from pennylane2.decomposition import CompressedResourceOp  # tach-ignore
 from pennylane2.typing import TensorLike
 from pennylane2.wires import Wires
 
@@ -51,7 +46,9 @@ else:
     optax = None
 
 
-def _pauli_rep_process(A, poly, encoding_wires, block_encoding, angle_solver="root-finding"):
+def _pauli_rep_process(
+    A, poly, encoding_wires, block_encoding, angle_solver="root-finding"
+):
     if block_encoding not in ["prepselprep", "qubitization", None]:
         raise ValueError(
             f"block_encoding = {block_encoding} not supported for A of type {type(A)}. "
@@ -81,7 +78,9 @@ def _pauli_rep_process(A, poly, encoding_wires, block_encoding, angle_solver="ro
     return encoding, projectors
 
 
-def _tensorlike_process(A, poly, encoding_wires, block_encoding, angle_solver="root-finding"):
+def _tensorlike_process(
+    A, poly, encoding_wires, block_encoding, angle_solver="root-finding"
+):
     if block_encoding not in ["embedding", "fable", None]:
         raise ValueError(
             f"block_encoding = {block_encoding} not supported for A of type {type(A)}."
@@ -108,7 +107,9 @@ def _tensorlike_process(A, poly, encoding_wires, block_encoding, angle_solver="r
         fable_norm = math.ceil_log2(max_dimension)
         encoding = FABLE(2**fable_norm * A, wires=encoding_wires)
 
-        projectors = [ops.PCPhase(angle, dim=len(A), wires=encoding_wires) for angle in angles]
+        projectors = [
+            ops.PCPhase(angle, dim=len(A), wires=encoding_wires) for angle in angles
+        ]
 
     else:
         c, r = math.shape(A)
@@ -127,7 +128,9 @@ def qsvt(
     A: Operator | TensorLike,
     poly: TensorLike,
     encoding_wires: Sequence,
-    block_encoding: Literal[None, "prepselprep", "qubitization", "embedding", "fable"] = None,
+    block_encoding: Literal[
+        None, "prepselprep", "qubitization", "embedding", "fable"
+    ] = None,
     angle_solver="root-finding",
 ):
     r"""
@@ -511,7 +514,9 @@ class QSVT(Operator2):
         # The constructor takes `UA` before `projectors`, but the canonical wire
         # order is projector wires followed by UA wires. Here we re-calculate the
         # wires to maintain the same wire order as before.
-        all_wire_args = tuple(op.wires for op in (*projectors, UA) if isinstance(op, Operator))
+        all_wire_args = tuple(
+            op.wires for op in (*projectors, UA) if isinstance(op, Operator)
+        )
         self._wires = Wires.all_wires(all_wire_args)
 
     @property
@@ -522,7 +527,9 @@ class QSVT(Operator2):
         ``QSVT`` operation can be inferred with respect to the types of the
         ``QSVT`` block encoding and projector-controlled phase shift data.
         """
-        return tuple(d for op in (self.UA, *self.projectors) for d in getattr(op, "data", ()))
+        return tuple(
+            d for op in (self.UA, *self.projectors) for d in getattr(op, "data", ())
+        )
 
     @property
     def num_params(self) -> int:
@@ -672,7 +679,9 @@ def _z_rotation(phi):
     Returns:
         tensor_like: Z rotation matrix
     """
-    return jax.numpy.array([[jax.numpy.exp(1j * phi), 0.0], [0.0, jax.numpy.exp(-1j * phi)]])
+    return jax.numpy.array(
+        [[jax.numpy.exp(1j * phi), 0.0], [0.0, jax.numpy.exp(-1j * phi)]]
+    )
 
 
 @jax.jit
@@ -742,12 +751,17 @@ def _qsp_optimization_scipy(degree, coeffs_target_func):
     initial_guess = [np.pi / 4] + [0.0] * (degree - 1) + [np.pi / 4]
     initial_guess = jax.numpy.array(initial_guess)
 
-    targets = [_poly_func_scipy(coeffs=coeffs_target_func, x=x, parity=parity) for x in grid_points]
+    targets = [
+        _poly_func_scipy(coeffs=coeffs_target_func, x=x, parity=parity)
+        for x in grid_points
+    ]
     targets = jax.numpy.array(targets)
 
     def obj_function(phi):
         # Equation (23) in https://arxiv.org/pdf/2002.11649
-        obj_func = vmap(_qsp_iterate_broadcast, in_axes=(None, 0))(phi, grid_points) - targets
+        obj_func = (
+            vmap(_qsp_iterate_broadcast, in_axes=(None, 0))(phi, grid_points) - targets
+        )
         obj_func = jax.numpy.dot(obj_func, obj_func)
         return 1 / len(grid_points) * obj_func
 
@@ -785,7 +799,9 @@ def _compute_qsp_angles_iteratively_scipy(poly):
     else:
         coeffs_target_func = math.array(coeffs_odd)
 
-    angles, *_ = _qsp_optimization_scipy(degree=degree, coeffs_target_func=coeffs_target_func)
+    angles, *_ = _qsp_optimization_scipy(
+        degree=degree, coeffs_target_func=coeffs_target_func
+    )
 
     return angles
 
@@ -809,7 +825,9 @@ def _grid_pts(degree):
         tensor_like: optimization grid points
     """
     d = (degree + 1) // 2 + (degree + 1) % 2
-    return jax.numpy.array([math.cos((2 * j - 1) * np.pi / (4 * d)) for j in range(1, d + 1)])
+    return jax.numpy.array(
+        [math.cos((2 * j - 1) * np.pi / (4 * d)) for j in range(1, d + 1)]
+    )
 
 
 @jax.jit
@@ -867,7 +885,9 @@ def _qsp_optimization_optax(degree: int, coeffs_target_func, maxiter=100, tol=1e
     initial_guess = [np.pi / 4] + [0.0] * (degree - 1) + [np.pi / 4]
 
     initial_guess = jax.numpy.array(initial_guess)
-    targets = jax.vmap(_poly_func_optax, in_axes=(None, 0))(coeffs_target_func, grid_points)
+    targets = jax.vmap(_poly_func_optax, in_axes=(None, 0))(
+        coeffs_target_func, grid_points
+    )
 
     opt_params = _optax_lbfgs_opt(initial_guess, grid_points, targets, maxiter, tol)
     cost_fun = _obj_function_optax(opt_params, grid_points, targets)
@@ -922,7 +942,9 @@ def _compute_qsp_angles_iteratively_optax(poly):
         degree_odd = degree + (degree % 2 - 1)
         degree = degree_odd
 
-    angles, *_ = _qsp_optimization_optax(degree=degree, coeffs_target_func=coeffs_target_func)
+    angles, *_ = _qsp_optimization_optax(
+        degree=degree, coeffs_target_func=coeffs_target_func
+    )
     return angles
 
 
@@ -982,9 +1004,12 @@ def _compute_gqsp_angles(poly_coeffs):
             angles_lambda[0] = math.angle(component_b)
         else:
             updated_matrix = (
-                _gqsp_u3_gate(angles_theta[idx], angles_phi[idx], 0).conj().T @ input_data
+                _gqsp_u3_gate(angles_theta[idx], angles_phi[idx], 0).conj().T
+                @ input_data
             )
-            input_data = math.array([updated_matrix[0][1 : idx + 1], updated_matrix[1][0:idx]])
+            input_data = math.array(
+                [updated_matrix[0][1 : idx + 1], updated_matrix[1][0:idx]]
+            )
 
     return angles_theta, angles_phi, angles_lambda
 
@@ -1169,7 +1194,9 @@ def poly_to_angles(poly, routine, angle_solver="root-finding", **kwargs):
     for x in [-1, 0, 1]:
         if math.abs(sum(coeff * x**i for i, coeff in enumerate(poly))) > 1:
             # Check that |P(x)| ≤ 1. Only points -1, 0, 1 will be checked.
-            raise AssertionError("The polynomial must satisfy that |P(x)| ≤ 1 for all x in [-1, 1]")
+            raise AssertionError(
+                "The polynomial must satisfy that |P(x)| ≤ 1 for all x in [-1, 1]"
+            )
 
     if routine in ["QSVT", "QSP"]:
         if not (
@@ -1179,17 +1206,21 @@ def poly_to_angles(poly, routine, angle_solver="root-finding", **kwargs):
             raise AssertionError(
                 "The polynomial has no definite parity. All odd or even entries in the array must take a value of zero."
             )
-        assert np.allclose(
-            np.array(poly, dtype=np.complex128).imag, 0
-        ), "Array must not have an imaginary part"
+        assert np.allclose(np.array(poly, dtype=np.complex128).imag, 0), (
+            "Array must not have an imaginary part"
+        )
 
     if routine == "QSVT":
         if angle_solver == "root-finding":
             return transform_angles(_compute_qsp_angle(poly), "QSP", "QSVT")
         if angle_solver == "iterative":
-            return transform_angles(_compute_qsp_angles_iteratively_scipy(poly), "QSP", "QSVT")
+            return transform_angles(
+                _compute_qsp_angles_iteratively_scipy(poly), "QSP", "QSVT"
+            )
         if angle_solver == "iterative-optax":
-            return transform_angles(_compute_qsp_angles_iteratively_optax(poly), "QSP", "QSVT")
+            return transform_angles(
+                _compute_qsp_angles_iteratively_optax(poly), "QSP", "QSVT"
+            )
 
         raise ValueError(
             f"Invalid angle solver method: '{angle_solver}'. "
