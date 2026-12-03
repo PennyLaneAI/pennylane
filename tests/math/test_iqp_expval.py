@@ -19,10 +19,10 @@ import numpy as np
 import pytest
 from scipy.sparse import csr_matrix
 
-from pennylane import IQP, device, qnode
-from pennylane.math import arange, iqp_expval
-from pennylane.measurements import expval
-from pennylane.ops import PauliZ
+from pennylane2 import IQP, device, qnode
+from pennylane2.math import arange, iqp_expval
+from pennylane2.measurements import expval
+from pennylane2.ops import PauliZ
 
 jax = pytest.importorskip("jax")
 jnp = pytest.importorskip("jax.numpy")
@@ -110,7 +110,7 @@ def local_gates(n_qubits: int, max_weight=2):
         ([[1, 0], [1, 0]], "multi_gens", [0.2], [0, 1], True, True, 10_000, None, None, True),
     ],
 )
-def test_expval(
+def test_expval(  # pylint: disable=too-many-arguments
     ops,
     gates_fn,
     params,
@@ -122,7 +122,7 @@ def test_expval(
     max_batch_ops,
     indep_estimates,
     seed,
-):  # pylint: disable=too-many-arguments
+):
     gates = local_gates(len(wires), 1)
     if gates_fn == "multi_gens":
         gates = [[gates[0][0], gates[1][0]]] + gates[2:]

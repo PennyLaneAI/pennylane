@@ -17,12 +17,13 @@ This file provides a device that calculates derivatives via parameter shift.
 
 import dataclasses
 
-import pennylane as qp
+import pennylane2 as qp
 
 
-# pylint: disable=unused-argument
 class ParamShiftDerivativesDevice(qp.devices.DefaultQubit):
     """This device provides derivatives via parameter shift."""
+
+    # pylint: disable=unused-argument
 
     name = "param_shift.qubit"
 

@@ -17,11 +17,9 @@ Tests for qchem resource operators.
 
 import pytest
 
-import pennylane.estimator as qre
-from pennylane.estimator import GateCount, resource_rep
-from pennylane.estimator.resource_config import ResourceConfig
-
-# pylint: disable=no-self-use,too-many-arguments
+import pennylane2.estimator as qre
+from pennylane2.estimator import GateCount, resource_rep
+from pennylane2.estimator.resource_config import ResourceConfig
 
 
 class TestResourceQubitUnitary:

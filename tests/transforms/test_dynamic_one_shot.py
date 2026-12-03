@@ -19,25 +19,23 @@ import numpy as np
 import pytest
 from default_qubit_legacy import DefaultQubitLegacy
 
-import pennylane as qp
-from pennylane.exceptions import QuantumFunctionError, TransformError
-from pennylane.measurements import (
+import pennylane2 as qp
+from pennylane2.exceptions import QuantumFunctionError, TransformError
+from pennylane2.measurements import (
     CountsMP,
     ExpectationMP,
     ProbabilityMP,
     SampleMP,
 )
-from pennylane.ops import MeasurementValue, MidMeasure
-from pennylane.transforms import dynamic_one_shot
-from pennylane.transforms.dynamic_one_shot import (
+from pennylane2.ops import MeasurementValue, MidMeasure
+from pennylane2.transforms import dynamic_one_shot
+from pennylane2.transforms.dynamic_one_shot import (
     _supports_one_shot,
     fill_in_value,
     gather_non_mcm,
     get_legacy_capabilities,
     parse_native_mid_circuit_measurements,
 )
-
-# pylint: disable=too-few-public-methods, too-many-arguments
 
 
 def test_pass_name():
@@ -64,10 +62,7 @@ def test_get_legacy_capability():
     assert not "supports_mid_measure" in caps
     assert not _supports_one_shot(dev)
 
-    with pytest.warns(
-        qp.exceptions.PennyLaneDeprecationWarning, match="shots on device is deprecated"
-    ):
-        dev2 = qp.devices.DefaultMixed(wires=[0], shots=1)
+    dev2 = qp.devices.NullQubit(wires=[0])
     assert not _supports_one_shot(dev2)
 
 
@@ -123,7 +118,7 @@ def test_postselect_mode():
 def test_hw_like_with_jax(use_jit, diff_method, seed):
     """Test that invalid shots are replaced with INTEGER_MIN_VAL if
     postselect_mode="hw-like" with JAX"""
-    import jax  # pylint: disable=import-outside-toplevel
+    import jax
 
     shots = 10
     dev = qp.device("default.qubit", seed=jax.random.PRNGKey(seed))
@@ -309,19 +304,26 @@ def generate_dummy_raw_results(measure_f, n_mcms, shots, postselect, interface):
     return (raw_results,)
 
 
-# pylint: disable=too-many-arguments, import-outside-toplevel
 @pytest.mark.all_interfaces
 @pytest.mark.parametrize("interface", ["autograd", "jax", "torch", "numpy", None])
 @pytest.mark.parametrize("use_interface_for_results", [True, False])
 class TestInterfaces:
     """Unit tests for ML interfaces with dynamic_one_shot"""
 
+    # pylint: disable=too-many-arguments
+
     @pytest.mark.parametrize("measure_f", (qp.expval, qp.probs, qp.sample, qp.var))
     @pytest.mark.parametrize("shots", [1, 20, [20, 21]])
     @pytest.mark.parametrize("n_mcms", [1, 3])
-    def test_interface_tape_results(
-        self, shots, n_mcms, measure_f, interface, use_interface_for_results, seed
-    ):  # pylint: disable=unused-argument
+    def test_interface_tape_results(  # pylint: disable=unused-argument
+        self,
+        shots,
+        n_mcms,
+        measure_f,
+        interface,
+        use_interface_for_results,
+        seed,
+    ):
         """Test that the simulation results of a tape are correct with interface parameters"""
         if interface == "jax":
             from jax.random import PRNGKey

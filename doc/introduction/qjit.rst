@@ -9,7 +9,7 @@ Quantum just-in-time compilation
 The PennyLane2 framework is powered by the
 `Catalyst compiler <https://docs.pennylane.ai/projects/catalyst/en/stable/index.html>`_,
 which enables just-in-time compilation of quantum-classical hybrid programs via
-the :func:`~pennylane.qjit` decorator.
+the :func:`~pennylane2.qjit` decorator.
 
 The :doc:`compiling_circuits` page provides an overview of quantum circuit
 transformations. Here, "compilation" means *just-in-time compilation* of the
@@ -26,7 +26,7 @@ are attainable in that framework, but poorer runtime performance and suboptimal
 programs being sent to the device executing the program plague industrial-scale
 utility.
 
-With :func:`~pennylane.qjit`, you get software that enables seamless inspiration
+With :func:`~pennylane2.qjit`, you get software that enables seamless inspiration
 to implementation, is fast where it matters, scalable where it counts, and
 hardware-ready.
 
@@ -47,11 +47,12 @@ In practice, this means PennyLane2 enables many key features, including:
 Using qjit in practice
 ----------------------
 
-It's as simple as using :func:`~pennylane.qjit` in-line or as a decorator to
+It's as simple as using :func:`~pennylane2.qjit` in-line or as a decorator to
 compile your hybrid workflows:
 
 .. code-block:: python
 
+    import pennylane2 as qp
     from jax import numpy as jnp
 
     dev = qp.device("lightning.qubit", wires=2)
@@ -89,13 +90,13 @@ functions that include both quantum and classical processing.
 >>> hybrid_function(params, x)
 Array([0.11068767, 0.47929955], dtype=float32)
 
-Performance when compiling with :func:`~pennylane.qjit` is especially enhanced
+Performance when compiling with :func:`~pennylane2.qjit` is especially enhanced
 with repeated executions of the same function, which is a common usage pattern
 in quantum machine learning workflows.
 
 .. note::
 
-    Optimization of :func:`~pennylane.qjit`'d workflows is supported with the
+    Optimization of :func:`~pennylane2.qjit`'d workflows is supported with the
     ``optax`` package, which does not come with PennyLane2 and must be installed
     separately. See the
     `optax installation instructions <https://optax.readthedocs.io/en/latest/#installation>`_
@@ -130,7 +131,7 @@ Array([1.73811307, 3.91381022], dtype=float64)
 Static and dynamic arguments
 ----------------------------
 
-By default, the arguments of a :func:`~pennylane.qjit`'d function are
+By default, the arguments of a :func:`~pennylane2.qjit`'d function are
 *dynamic*: the function is traced with placeholder values that only carry a
 shape and type, compiled once, and the compiled program is reused for any new
 argument values. Since Python code like ``print`` only runs during tracing, it
