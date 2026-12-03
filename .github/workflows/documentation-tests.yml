@@ -24,8 +24,7 @@ jobs:
     name: Determine runner type to use
     uses: ./.github/workflows/determine-workflow-runner.yml
     with:
-      # Temporary: use Blacksmith while downloading the Catalyst PR wheel.
-      default_runner: blacksmith-4vcpu-ubuntu-2404
+      default_runner: ubuntu-latest
       force_large_runner: ${{ github.event_name == 'merge_group' }}
 
   documentation-tests:
@@ -47,24 +46,22 @@ jobs:
       - name: Install pip and setuptools
         run: |
           python -m pip install --upgrade pip
-          pip install --upgrade setuptools uv==0.9.12
-
-      - name: Prepare companion dependencies
-        uses: ./.github/actions/prepare-companion-dependencies
-        with:
-          catalyst: 'true'
-          github-token: ${{ github.token }}
-
-      - name: Install Catalyst and Lightning companions
-        run: uv pip install pennylane-catalyst pennylane-lightning
+          pip install --upgrade setuptools
 
       - name: Install PyTorch (CPU-only)
         run: |
-          uv pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Install Catalyst and Lightning (dev)
+        run: |
+          pip install --upgrade --pre --extra-index-url https://test.pypi.org/simple/ --group ci-ecosystem
 
       - name: Install PennyLane (editable)
         run: |
-          uv pip install --group doctest -e .
+          pip install --group doctest -e .
+          pip install --upgrade --pre --extra-index-url https://test.pypi.org/simple/ --group ci-ecosystem
+          # Keep the selected ecosystem versions while restoring the PennyLane checkout under test.
+          pip install --no-deps -e .
 
       - name: Print Dependencies
         run: |

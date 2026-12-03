@@ -16,9 +16,11 @@ dependencies = [
     "rustworkx>=0.14.0",
     "autograd<1.9",
     "appdirs",
-    "autoray==0.8.10",
+    "autoray>=0.8.4,<=0.8.10",
     "cachetools",
-    "pennylane-lightning>=0.45",
+    "pennylane-lightning>=0.46.0.dev0",
+    # Catalyst only publishes wheels for Linux x86_64/aarch64 and macOS arm64.
+    "pennylane-catalyst>=0.16.0.dev0; (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')) or (sys_platform == 'darwin' and platform_machine == 'arm64')",
     "requests",
     "typing_extensions",
     "packaging",
@@ -44,6 +46,11 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Physics",
 ]
 [dependency-groups]
+ci-ecosystem = [
+    # Pin these to wheels built from the intended RC branches for release testing.
+    "pennylane-catalyst>=0.16.0.dev0; (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')) or (sys_platform == 'darwin' and platform_machine == 'arm64')",
+    "pennylane-lightning>=0.46.0.dev0",
+]
 ci = [
     "matplotlib",
     "rich",
@@ -166,6 +173,16 @@ pl2-device-test = "pennylane2.devices.tests:cli"
 
 [project.entry-points."console_scripts"]
 "pl2-device-test" = "pennylane2.devices.tests:cli"
+
+# Restrict TestPyPI to the development packages used by ci-ecosystem.
+[tool.uv.sources]
+pennylane-catalyst = { index = "testpypi" }
+pennylane-lightning = { index = "testpypi" }
+
+[[tool.uv.index]]
+name = "testpypi"
+url = "https://test.pypi.org/simple/"
+explicit = true
 
 [tool.setuptools]
 include-package-data = true

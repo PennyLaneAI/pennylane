@@ -61,8 +61,7 @@ jobs:
     name: Determine runner type to use
     uses: ./.github/workflows/determine-workflow-runner.yml
     with:
-      # Temporary: use Blacksmith while downloading the Catalyst PR wheel.
-      default_runner: blacksmith-4vcpu-ubuntu-2404
+      default_runner: ubuntu-24.04
       force_large_runner: ${{ github.event_name == 'merge_group' }}
 
   sphinx:
@@ -74,19 +73,16 @@ jobs:
       DOCUTILSCONFIG: "doc/docutils.conf"
     steps:
       - uses: actions/checkout@v6
-      - name: Prepare companion dependencies
-        uses: ./.github/actions/prepare-companion-dependencies
-        with:
-          catalyst: 'true'
-          github-token: ${{ github.token }}
       - uses: PennyLaneAI/sphinx-action@master
         with:
           docs-folder: "doc/"
-          # Lightning is built from its PR branch, so the container needs Git and a compiler.
           pre-build-command: >
-            apt install -y graphviz git build-essential
-            && python -m pip install --upgrade pip uv==0.9.12
-            && uv pip install . pennylane-catalyst
-            && uv pip install torch~=$TORCH_VERSION --index-url https://download.pytorch.org/whl/cpu
-            && uv pip install --group docs
+            apt install -y graphviz
+            && python -m pip install --upgrade pip
+            && pip3 install torch~=$TORCH_VERSION --index-url https://download.pytorch.org/whl/cpu
+            && pip3 install --upgrade --pre --extra-index-url https://test.pypi.org/simple/ --group ci-ecosystem
+            && pip3 install --group docs .
+            && pip3 install --upgrade --pre --extra-index-url https://test.pypi.org/simple/ --group ci-ecosystem
+            && pip3 install --no-deps .
+            && pip3 show pennylane2 pennylane-catalyst pennylane-lightning
           build-command: "sphinx-build -b html . _build -W --keep-going"
