@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Unit tests for the :mod:`pennylane` :class:`QubitDevice` class.
+Unit tests for the :mod:`pennylane2` :class:`QubitDevice` class.
 """
 
 # pylint: disable=protected-access,redefined-outer-name,too-few-public-methods
@@ -24,21 +24,21 @@ import numpy as np
 import pytest
 from default_qubit_legacy import DefaultQubitLegacy
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.core.measurements import MeasurementProcess
-from pennylane.core.qscript import QuantumScript
-from pennylane.devices import QubitDevice
-from pennylane.exceptions import DeviceError, QuantumFunctionError
-from pennylane.measurements import (
+import pennylane2 as qp
+from pennylane2 import numpy as pnp
+from pennylane2.core.measurements import MeasurementProcess
+from pennylane2.core.qscript import QuantumScript
+from pennylane2.devices import QubitDevice
+from pennylane2.exceptions import DeviceError, QuantumFunctionError
+from pennylane2.measurements import (
     ExpectationMP,
     ProbabilityMP,
     SampleMP,
     StateMP,
     VarianceMP,
 )
-from pennylane.resource import SpecsResources
-from pennylane.wires import Wires
+from pennylane2.resource import SpecsResources
+from pennylane2.wires import Wires
 
 mock_qubit_device_paulis = ["PauliX", "PauliY", "PauliZ"]
 mock_qubit_device_rotations = ["RX", "RY", "RZ"]
@@ -264,10 +264,10 @@ class TestOperations:
         with monkeypatch.context() as m:
             m.setattr(QubitDevice, "apply", lambda self, x, **kwargs: call_history.update(kwargs))
             dev = mock_qubit_device_with_paulis_rotations_and_methods()
-            dev.execute(tape, hash=tape.graph.hash)
+            dev.execute(tape, hash=tape.hash)
 
         assert len(call_history.items()) == 2
-        assert call_history["hash"] == tape.graph.hash
+        assert call_history["hash"] == tape.hash
         assert call_history["rotations"] == []
 
 
