@@ -23,10 +23,12 @@ from pennylane2.allocation import allocate
 from pennylane2.decomposition import register_resources
 from pennylane2.decomposition_rules.phase_gradient.common import validate_phase_gradient_wires
 from pennylane2.decomposition_rules.phase_gradient.rz import make_rz_to_phase_gradient_decomp
+from pennylane2.decomposition_rules.templates.subroutines.arithmetic.hamming_weight import (
+    _HammingWeight,
+)
 from pennylane2.ops import GlobalPhase
 from pennylane2.ops.op_math import ChangeOpBasis2
 from pennylane2.templates import MultiX, QROMLoad, SemiAdder
-from pennylane2.templates.subroutines.arithmetic.hamming_weight import _HammingWeight
 from pennylane2.typing import Bool, Float, Wire
 
 

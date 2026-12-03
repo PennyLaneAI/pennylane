@@ -18,8 +18,7 @@ Private helper for computing the Hamming weight of a register in place, with
 
 from pennylane2.decomposition import register_resources
 from pennylane2.ops import CNOT, subcircuit
-
-from .temporary_and import TemporaryAND
+from pennylane2.templates import TemporaryAND
 
 
 def _left_block(wires: list):
