@@ -31,13 +31,13 @@ Differences at a glance
     * - Running a circuit
       - Call a QNode directly.
       - Decorate the QNode, or a function that calls QNodes and other classical
-        processing within it, with :func:`@qp.qjit <pennylane.qjit>`.
+        processing within it, with :func:`@qp.qjit <pennylane2.qjit>`.
     * - Inspecting circuits
       - Drawing with ``draw/draw_mpl``, resource analysis with ``specs``, and
         resource estimation in ``labs.estimator_beta``.
-      - Resource estimates with :func:`~pennylane.estimate`, analysis with
-        :func:`~pennylane.analyze`, and runtime tracking with
-        :func:`~pennylane.track`. Drawing with ``draw/draw_mpl`` and resource
+      - Resource estimates with :func:`~pennylane2.estimate`, analysis with
+        :func:`~pennylane2.analyze`, and runtime tracking with
+        :func:`~pennylane2.track`. Drawing with ``draw/draw_mpl`` and resource
         estimation with ``labs.estimator_beta`` is not supported.
     * - Numerical arrays
       - ``pennylane.numpy`` (Autograd), PyTorch, and JAX (``jax.numpy``).
@@ -53,14 +53,14 @@ Differences at a glance
         integrating with the ``decompose`` transform. The ``decompose``
         transform also supports stopping conditions.
       - Each operator can define many decomposition rules, integrating with a
-        :func:`graph-based decomposition framework <pennylane.transforms.decompose>`
+        :func:`graph-based decomposition framework <pennylane2.transforms.decompose>`
         that solves for the most resource efficient decomposition pathway. No
         support for stopping conditions.
     * - Custom operators
-      - Subclass :class:`~pennylane.core.operator.Operation`, define a matrix and/or
+      - Subclass :class:`~pennylane2.core.operator.Operation`, define a matrix and/or
         ``compute_decomposition``.
-      - Use :func:`~pennylane.subcircuit`, or subclass
-        :class:`~pennylane.core.operator.Operator2`, define many decomposition
+      - Use :func:`~pennylane2.subcircuit`, or subclass
+        :class:`~pennylane2.core.operator.Operator2`, define many decomposition
         rules via :func:`~.add_decomps`.
     * - Supported devices
       - Python devices such as ``default.qubit``, plugins such as
@@ -72,14 +72,14 @@ Differences at a glance
         :doc:`/development/plugins`.
     * - Control flow
       - Python ``for``, ``while`` and ``if/elif/else``.
-      - :func:`~pennylane.for_loop`, :func:`~pennylane.while_loop` and
-        :func:`~pennylane.cond`, or Python control flow with
+      - :func:`~pennylane2.for_loop`, :func:`~pennylane2.while_loop` and
+        :func:`~pennylane2.cond`, or Python control flow with
         ``@qp.qjit(autograph=True)``. Note that in both of those cases, program
         structure is preserved.
     * - Gradients
       - Gradient methods and optimizers that interface with JAX and PyTorch.
-      - Differentiation with :func:`~pennylane.grad` and
-        :func:`~pennylane.jacobian` must happen inside :func:`~.qjit`,
+      - Differentiation with :func:`~pennylane2.grad` and
+        :func:`~pennylane2.jacobian` must happen inside :func:`~.qjit`,
         parameter-shift, finite-difference, and adjoint gradient methods are
         supported on the quantum parts of the program, and optimization *must*
         occur via JAX-compatible optimizers (e.g., 
@@ -118,7 +118,7 @@ And here is the same workflow in PennyLane2:
 
 .. code-block:: python
 
-    import pennylane as qp
+    import pennylane2 as qp
     from jax import numpy as jnp
 
     dev = qp.device("lightning.qubit", wires=2)
@@ -141,7 +141,7 @@ And here is the same workflow in PennyLane2:
 
 The changes are:
 
-#. Decorate the QNode with :func:`pennylane.qjit`.
+#. Decorate the QNode with :func:`pennylane2.qjit`.
 
 #. Add ``autograph=True`` so that Python control flow can be written (``for``,
    ``while``, ``if/elif/else``) and program structure is still preserved (loops
@@ -183,7 +183,7 @@ In PennyLane2, calls to PennyLane2 differentiation methods must happen *within*
 
 .. code-block:: python
 
-  import pennylane as qp
+  import pennylane2 as qp
   import jax.numpy as jnp
 
   @qp.qnode(qp.device("lightning.qubit", wires=2))
@@ -250,7 +250,7 @@ performant if the entire optimization loop is placed *within* ``qjit``.
 
 .. code-block:: python
 
-  import pennylane as qp
+  import pennylane2 as qp
   import jax.numpy as jnp
   import jax
   import optax
@@ -410,7 +410,7 @@ The following modules of PennyLane Classic are not supported in PennyLane2.
       - What to use instead
     * - ``qp.qnn`` module, including ``TorchLayer``
       - ``qp.qnn.iqp_expval`` is now :func:`qp.math.iqp_expval
-        <pennylane.math.iqp_expval>`
+        <pennylane2.math.iqp_expval>`
     * - TensorFlow or PyTorch interface
       - JAX
     * - ``qp.io`` module, including conversions to Qiskit, OpenQASM, Qualtran,
@@ -419,7 +419,7 @@ The following modules of PennyLane Classic are not supported in PennyLane2.
     * - ``qp.qaoa`` module: mixer and cost Hamiltonians, ``cost_layer``,
         ``mixer_layer`` and the ``cycle`` helpers
       - Build the Hamiltonians and layers yourself
-        :class:`~pennylane.QAOAEmbedding` is unaffected.
+        :class:`~pennylane2.QAOAEmbedding` is unaffected.
     * - ``qp.pulse`` module, including ``ParametrizedHamiltonian``,
         ``ParametrizedEvolution``, ``stoch_pulse_grad`` and ``pulse_odegen``
       - None
@@ -435,8 +435,8 @@ The following modules of PennyLane Classic are not supported in PennyLane2.
       - None
     * - ``qp.resource.Resources``, ``ResourceOperator``, ``ErrorOperator`` and
         the ``qp.resource.error`` module
-      - :func:`~pennylane.estimate`, :func:`~pennylane.analyze` and
-        :func:`~pennylane.track`. See :doc:`resource_profiling`
+      - :func:`~pennylane2.estimate`, :func:`~pennylane2.analyze` and
+        :func:`~pennylane2.track`. See :doc:`resource_profiling`
 
 .. _unsupported_classic_subroutines:
 
