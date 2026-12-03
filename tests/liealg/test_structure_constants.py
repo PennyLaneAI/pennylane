@@ -11,14 +11,14 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Tests for pennylane/pauli/dla/structure_constants.py functionality"""
+"""Tests for pennylane2/pauli/dla/structure_constants.py functionality"""
 
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import structure_constants
-from pennylane.pauli import PauliSentence, PauliWord
+import pennylane2 as qp
+from pennylane2 import structure_constants
+from pennylane2.pauli import PauliSentence, PauliWord
 
 ## Construct some example DLAs
 # TFIM
@@ -122,7 +122,7 @@ class TestAdjointRepr:
         """Test that operators can be passed and lead to the same result"""
         ad_rep_true = structure_constants(dla, pauli=True, matrix=matrix)
 
-        ops = [op.operation() for op in dla]
+        ops = [qp.pauli.to_operator(op) for op in dla]
         ad_rep = structure_constants(ops, pauli=False, matrix=matrix)
         assert qp.math.allclose(ad_rep, ad_rep_true)
 

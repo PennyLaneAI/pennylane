@@ -20,10 +20,10 @@ import numpy as np
 import pytest
 from scipy import sparse
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.exceptions import PennyLaneDeprecationWarning
-from pennylane.fermi.fermionic import (
+import pennylane2 as qp
+from pennylane2 import numpy as pnp
+from pennylane2.exceptions import PennyLaneDeprecationWarning
+from pennylane2.fermi.fermionic import (
     FermiA,
     FermiC,
     FermiSentence,
@@ -31,8 +31,6 @@ from pennylane.fermi.fermionic import (
     _to_string,
     from_string,
 )
-
-# pylint: disable=too-many-public-methods
 
 fw1 = FermiWord({(0, 0): "+", (1, 1): "-"})
 fw1_dag = FermiWord({(0, 1): "+", (1, 0): "-"})
@@ -279,7 +277,7 @@ class TestFermiWord:
         assert fw.adjoint() == fw_dag
 
 
-class TestFermiWordArithmetic:
+class TestFermiWordArithmetic:  # pylint: disable=too-many-public-methods
     WORDS_MUL = (
         (
             fw1,
@@ -345,8 +343,8 @@ class TestFermiWordArithmetic:
         (fw2, 3.7, FermiSentence({fw2: 3.7})),  # float
         (fw2, 2j, FermiSentence({fw2: 2j})),  # complex
         (fw2, np.array([2]), FermiSentence({fw2: 2})),  # numpy array
-        (fw1, pnp.array([2]), FermiSentence({fw1: 2})),  # pennylane numpy array
-        (fw1, pnp.array([2, 2])[0], FermiSentence({fw1: 2})),  # pennylane tensor with no length
+        (fw1, pnp.array([2]), FermiSentence({fw1: 2})),  # pennylane2 numpy array
+        (fw1, pnp.array([2, 2])[0], FermiSentence({fw1: 2})),  # pennylane2 tensor with no length
     )
 
     @pytest.mark.parametrize("fw, number, result", WORDS_AND_NUMBERS_MUL)
@@ -433,12 +431,12 @@ class TestFermiWordArithmetic:
         (fw2, 2.8, FermiSentence({fw2: 1, fw4: 2.8})),  # float
         (fw3, (1 + 3j), FermiSentence({fw3: 1, fw4: (1 + 3j)})),  # complex
         (fw1, np.array([5]), FermiSentence({fw1: 1, fw4: 5})),  # numpy array
-        (fw2, pnp.array([2.8]), FermiSentence({fw2: 1, fw4: 2.8})),  # pennylane numpy array
+        (fw2, pnp.array([2.8]), FermiSentence({fw2: 1, fw4: 2.8})),  # pennylane2 numpy array
         (
             fw1,
             pnp.array([2, 2])[0],
             FermiSentence({fw1: 1, fw4: 2}),
-        ),  # pennylane tensor with no length
+        ),  # pennylane2 tensor with no length
         (fw4, 2, FermiSentence({fw4: 3})),  # FermiWord is Identity
     ]
 
@@ -501,12 +499,12 @@ class TestFermiWordArithmetic:
         (fw2, 2.8, FermiSentence({fw2: 1, fw4: -2.8})),  # float
         (fw3, (1 + 3j), FermiSentence({fw3: 1, fw4: -(1 + 3j)})),  # complex
         (fw1, np.array([5]), FermiSentence({fw1: 1, fw4: -5})),  # numpy array
-        (fw2, pnp.array([2.8]), FermiSentence({fw2: 1, fw4: -2.8})),  # pennylane numpy array
+        (fw2, pnp.array([2.8]), FermiSentence({fw2: 1, fw4: -2.8})),  # pennylane2 numpy array
         (
             fw1,
             pnp.array([2, 2])[0],
             FermiSentence({fw1: 1, fw4: -2}),
-        ),  # pennylane tensor with no length
+        ),  # pennylane2 tensor with no length
         (fw4, 2, FermiSentence({fw4: -1})),  # FermiWord is Identity
     ]
 
@@ -527,12 +525,12 @@ class TestFermiWordArithmetic:
         (fw2, 2.8, FermiSentence({fw2: -1, fw4: 2.8})),  # float
         (fw3, (1 + 3j), FermiSentence({fw3: -1, fw4: (1 + 3j)})),  # complex
         (fw1, np.array([5]), FermiSentence({fw1: -1, fw4: 5})),  # numpy array
-        (fw2, pnp.array([2.8]), FermiSentence({fw2: -1, fw4: 2.8})),  # pennylane numpy array
+        (fw2, pnp.array([2.8]), FermiSentence({fw2: -1, fw4: 2.8})),  # pennylane2 numpy array
         (
             fw1,
             pnp.array([2, 2])[0],
             FermiSentence({fw1: -1, fw4: 2}),
-        ),  # pennylane tensor with no length
+        ),  # pennylane2 tensor with no length
         (fw4, 2, FermiSentence({fw4: 1})),  # FermiWord is Identity
     ]
 
@@ -845,7 +843,7 @@ class TestFermiSentence:
         assert fs.adjoint() == fs_dag
 
 
-class TestFermiSentenceArithmetic:
+class TestFermiSentenceArithmetic:  # pylint: disable=too-many-public-methods
     tup_fs_mult = (  # computed by hand
         (
             fs1,
@@ -925,12 +923,12 @@ class TestFermiSentenceArithmetic:
             fs1,
             pnp.array([2]),
             FermiSentence({fw1: 1.23 * 2, fw2: 4j * 2, fw3: -0.5 * 2}),
-        ),  # pennylane numpy array
+        ),  # pennylane2 numpy array
         (
             fs1,
             pnp.array([2, 2])[0],
             FermiSentence({fw1: 1.23 * 2, fw2: 4j * 2, fw3: -0.5 * 2}),
-        ),  # pennylane tensor with no length
+        ),  # pennylane2 tensor with no length
     )
 
     @pytest.mark.parametrize("fs, number, result", SENTENCES_AND_NUMBERS_MUL)
@@ -1001,12 +999,12 @@ class TestFermiSentenceArithmetic:
             FermiSentence({fw1: 1.2, fw3: 3j}),
             pnp.array([3]),
             FermiSentence({fw1: 1.2, fw3: 3j, fw4: 3}),
-        ),  # pennylane numpy array
+        ),  # pennylane2 numpy array
         (
             FermiSentence({fw1: 1.2, fw3: 3j}),
             pnp.array([3, 0])[0],
             FermiSentence({fw1: 1.2, fw3: 3j, fw4: 3}),
-        ),  # pennylane tensor with no length
+        ),  # pennylane2 tensor with no length
     ]
 
     @pytest.mark.parametrize("s, c, res", SENTENCES_AND_CONSTANTS_ADD)
@@ -1073,12 +1071,12 @@ class TestFermiSentenceArithmetic:
             FermiSentence({fw1: 1.2, fw3: 3j}),
             pnp.array([3]),
             FermiSentence({fw1: 1.2, fw3: 3j, fw4: -3}),
-        ),  # pennylane numpy array
+        ),  # pennylane2 numpy array
         (
             FermiSentence({fw1: 1.2, fw3: 3j}),
             pnp.array([3, 2])[0],
             FermiSentence({fw1: 1.2, fw3: 3j, fw4: -3}),
-        ),  # pennylane tensor with no len
+        ),  # pennylane2 tensor with no len
     )
 
     @pytest.mark.parametrize("fs, c, result", SENTENCE_MINUS_CONSTANT)
@@ -1109,12 +1107,12 @@ class TestFermiSentenceArithmetic:
             FermiSentence({fw1: 1.2, fw3: 3j}),
             pnp.array([3]),
             FermiSentence({fw1: -1.2, fw3: -3j, fw4: 3}),
-        ),  # pennylane numpy array
+        ),  # pennylane2 numpy array
         (
             FermiSentence({fw1: 1.2, fw3: 3j}),
             pnp.array([3, 3])[0],
             FermiSentence({fw1: -1.2, fw3: -3j, fw4: 3}),
-        ),  # pennylane tensor with to len
+        ),  # pennylane2 tensor with to len
     )
 
     @pytest.mark.parametrize("fs, c, result", CONSTANT_MINUS_SENTENCE)
@@ -1247,7 +1245,7 @@ class TestFermiSentenceArithmetic:
     @pytest.mark.parametrize("string", tup_fw_string_error)
     def test_from_string_error(self, string):
         with pytest.raises(ValueError, match="Invalid character encountered in string "):
-            from_string(string)  # pylint: disable=pointless-statement
+            from_string(string)
 
     fw_string = (
         (fw1, "0+ 1-"),

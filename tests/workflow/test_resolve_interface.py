@@ -16,11 +16,11 @@
 
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.core.qscript import QuantumScript
-from pennylane.math import Interface
-from pennylane.workflow import _resolve_interface
+import pennylane2 as qp
+from pennylane2 import numpy as pnp
+from pennylane2.core.qscript import QuantumScript
+from pennylane2.math import Interface
+from pennylane2.workflow import _resolve_interface
 
 
 def test_auto_with_numpy():
@@ -48,7 +48,6 @@ def test_auto_with_autograd():
 def test_auto_with_jax():
     """Test that 'auto' interface resolves to 'jax' correctly.."""
     try:
-        # pylint: disable=import-outside-toplevel
         import jax.numpy as jnp
     except ImportError:
         pytest.skip("JAX not installed.")
@@ -62,11 +61,9 @@ def test_auto_with_jax():
 
 def test_auto_with_unsupported_interface():
     """Test that 'auto' interface resolves to None correctly."""
-    # pylint: disable=import-outside-toplevel
     import networkx as nx
 
-    # pylint: disable=too-few-public-methods
-    class DummyCustomGraphOp(qp.operation.Operation):
+    class DummyCustomGraphOp(qp.operation.Operation):  # pylint: disable=too-few-public-methods
         """Dummy custom operation for testing purposes."""
 
         def __init__(self, graph: nx.Graph):
@@ -85,7 +82,6 @@ def test_auto_with_unsupported_interface():
 def test_jax():
     """Test that non-abstract JAX parameters in tapes resolve to 'jax'."""
     try:
-        # pylint: disable=import-outside-toplevel
         import jax.numpy as jnp
     except ImportError:
         pytest.skip("JAX not installed.")
@@ -104,7 +100,6 @@ def test_jax():
 def test_jax_jit():
     """Test that abstract JAX parameters in tapes resolve to 'jax-jit'."""
     try:
-        # pylint: disable=import-outside-toplevel
         import jax
         import jax.numpy as jnp
     except ImportError:

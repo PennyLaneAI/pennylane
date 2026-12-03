@@ -16,10 +16,12 @@ Unit tests for functions needed for resource estimation with the double factoriz
 """
 
 # pylint: disable=too-many-arguments
+
+
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
+import pennylane2 as qp
+from pennylane2 import numpy as np
 
 one_h2 = np.array([[-1.25330961e00, 3.46833673e-13], [3.46944695e-13, -4.75069041e-01]])
 
@@ -190,7 +192,7 @@ def test_estimation_cost_error(norm, error):
 )
 def test_qrom_cost(constants, cost_ref, k_ref):
     r"""Test that _qrom_cost returns the correct values."""
-    # pylint: disable=protected-access
+    # pylint: disable-next=protected-access
     cost, k = qp.estimator.DoubleFactorization._qrom_cost(constants)
 
     assert cost == cost_ref

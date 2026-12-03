@@ -16,16 +16,18 @@ Tests the `single_tape_support` device modifier.
 
 """
 
-# pylint: disable=unused-argument, too-few-public-methods, missing-class-docstring
-import pennylane as qp
-from pennylane.devices.modifiers import single_tape_support
+# pylint: disable=unused-argument
+
+
+import pennylane2 as qp
+from pennylane2.devices.modifiers import single_tape_support
 
 
 def test_wraps_execute():
     """Test that execute now accepts a single circuit."""
 
     @single_tape_support
-    class DummyDev(qp.devices.Device):
+    class DummyDev(qp.devices.Device):  # pylint: disable=too-few-public-methods
 
         def execute(self, circuits, execution_config: qp.devices.ExecutionConfig | None = None):
             return tuple(0.0 for _ in circuits)

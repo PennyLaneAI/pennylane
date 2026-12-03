@@ -11,13 +11,12 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-# pylint: disable=no-name-in-module, no-self-use, protected-access
 """Unit tests for the lattice module"""
 
 import networkx as nx
 import pytest
 
-from pennylane.ftqc import Lattice, generate_lattice
+from pennylane2.ftqc import Lattice, generate_lattice
 
 
 class TestLattice:

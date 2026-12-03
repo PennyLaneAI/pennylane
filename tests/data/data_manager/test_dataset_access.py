@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Unit tests for the :class:`pennylane.data.data_manager` functions.
+Unit tests for the :class:`pennylane2.data.data_manager` functions.
 """
 
 import os
@@ -24,11 +24,11 @@ from unittest.mock import MagicMock, call, patch
 import pytest
 import requests
 
-import pennylane as qp
-import pennylane.data.data_manager
-from pennylane.data import Dataset
-from pennylane.data.data_manager import _validate_attributes
-from pennylane.data.data_manager.graphql import GRAPHQL_URL
+import pennylane2 as qp
+import pennylane2.data.data_manager
+from pennylane2.data import Dataset
+from pennylane2.data.data_manager import _validate_attributes
+from pennylane2.data.data_manager.graphql import GRAPHQL_URL
 
 from .support import (
     _dataclass_ids,
@@ -44,13 +44,11 @@ from .support import (
 
 has_rich = False
 try:
-    import rich  # pylint:disable=unused-import
+    import rich  # pylint: disable=unused-import
 
     has_rich = True
 except ImportError:
     pass
-
-# pylint:disable=protected-access,redefined-outer-name
 
 
 pytestmark = pytest.mark.data
@@ -91,8 +89,7 @@ _data_struct = {
 }
 
 
-# pylint:disable=unused-argument
-def get_mock(url, timeout=1.0):
+def get_mock(url, timeout=1.0):  # pylint: disable=unused-argument
     """Return the foldermap or data_struct according to URL"""
     resp = MagicMock(ok=True)
     resp.json.return_value = _folder_map if "foldermap" in url else _data_struct
@@ -100,7 +97,7 @@ def get_mock(url, timeout=1.0):
 
 
 @pytest.fixture(autouse=True)
-def mock_requests_get(request, monkeypatch, mock_get_args):
+def mock_requests_get(request, monkeypatch, mock_get_args):  # pylint: disable=redefined-outer-name
     """Patches `requests.get()` in the data_manager module so that
     it returns mock JSON data for the foldermap and data struct."""
 
@@ -139,8 +136,7 @@ def httpserver_listen_address():
     return ("localhost", 8888)
 
 
-# pylint:disable=unused-argument
-# pylint:disable=dangerous-default-value
+# pylint: disable-next=unused-argument,dangerous-default-value
 def post_mock(url, json, timeout=1.0, headers={"content-type": "application/json"}):
     """Return mocked get response depending on json content."""
     resp = MagicMock(ok=True)
@@ -151,8 +147,7 @@ def post_mock(url, json, timeout=1.0, headers={"content-type": "application/json
     return resp
 
 
-# pylint:disable=unused-argument
-def graphql_mock(url, query, variables=None):
+def graphql_mock(url, query, variables=None):  # pylint: disable=unused-argument
     """Return the JSON according to the query."""
     if "ListAttributes" in query:
         if variables["datasetClassId"] == "mqt-bench":
@@ -174,8 +169,7 @@ def graphql_mock(url, query, variables=None):
     return json_data
 
 
-# pylint:disable=unused-argument
-def graphql_mock_qchem(url, query, variables=None):
+def graphql_mock_qchem(url, query, variables=None):  # pylint: disable=unused-argument
     """Return the JSON according to the query."""
     if "ListAttributes" in query:
         json_data = _list_attrs_resp
@@ -188,12 +182,12 @@ def graphql_mock_qchem(url, query, variables=None):
     return json_data
 
 
-def get_dataset_urls_mock(class_id, parameters):
+def get_dataset_urls_mock(class_id, parameters):  # pylint: disable=unused-argument
     """Returns an empty response for the ``get_dataset_urls`` function."""
     return []
 
 
-def head_mock(url, timeout=None):
+def head_mock(url, timeout=None):  # pylint: disable=unused-argument
     """Return a fake header stating content-length is 1."""
     return NamedTuple("Head", headers=dict)(headers={"Content-Length": 10000})
 
@@ -211,11 +205,11 @@ def submit_download_mock(_self, _fetch_and_save, filename, dest_folder):
     content = os.path.splitext(os.path.basename(filename))[0]
     if content.split("_")[-1] == "full":
         content = {"molecule": content}
+    # pylint: disable-next=protected-access
     qp.data.Dataset._write_file(content, os.path.join(dest_folder, filename))
 
 
-# pylint:disable=unused-argument
-def wait_mock_fixture(_futures, return_when=None):
+def wait_mock_fixture(_futures, return_when=None):  # pylint: disable=unused-argument
     """Patch to avoid raising exceptions after collecting threads."""
     return MagicMock(done=[])
 
@@ -228,8 +222,8 @@ def mock_load(monkeypatch):
     return mock
 
 
-@patch.object(pennylane.data.data_manager, "head", head_mock)
-@patch("pennylane.data.data_manager.sleep")
+@patch.object(pennylane2.data.data_manager, "head", head_mock)
+@patch("pennylane2.data.data_manager.sleep")
 @patch("builtins.input")
 class TestLoadInteractive:
     """
@@ -237,7 +231,9 @@ class TestLoadInteractive:
     [data name, *params, attributes, Force, Folder, continue]
     """
 
-    @patch.object(pennylane.data.data_manager.graphql, "get_graphql", graphql_mock)
+    # pylint: disable=unused-argument,redefined-outer-name
+
+    @patch.object(pennylane2.data.data_manager.graphql, "get_graphql", graphql_mock)
     @pytest.mark.parametrize(
         ("side_effect"),
         [
@@ -269,21 +265,13 @@ class TestLoadInteractive:
             ),
         ],
     )
-    def test_load_interactive_success(
-        self,
-        mock_input,
-        mock_sleep,
-        mock_load,
-        side_effect,
-    ):  # pylint:disable=too-many-arguments, redefined-outer-name
+    def test_load_interactive_success(self, mock_input, mock_sleep, mock_load, side_effect):
         """Test that load_interactive succeeds."""
         mock_input.side_effect = side_effect
         assert isinstance(qp.data.load_interactive(), qp.data.Dataset)
 
-    @patch.object(pennylane.data.data_manager.graphql, "get_graphql", graphql_mock)
-    def test_load_interactive_without_confirm(
-        self, mock_input, _mock_sleep, mock_load
-    ):  # pylint:disable=redefined-outer-name
+    @patch.object(pennylane2.data.data_manager.graphql, "get_graphql", graphql_mock)
+    def test_load_interactive_without_confirm(self, mock_input, _mock_sleep, mock_load):
         """Test that load_interactive returns None if the user doesn't confirm."""
         mock_input.side_effect = [
             "qspin",
@@ -299,7 +287,7 @@ class TestLoadInteractive:
         assert qp.data.load_interactive() is None
         mock_load.assert_not_called()
 
-    @patch.object(pennylane.data.data_manager.graphql, "get_graphql", graphql_mock)
+    @patch.object(pennylane2.data.data_manager.graphql, "get_graphql", graphql_mock)
     @pytest.mark.parametrize(
         ("side_effect", "error_message"),
         [
@@ -317,14 +305,19 @@ class TestLoadInteractive:
         ],
     )
     def test_load_interactive_invalid_inputs(
-        self, mock_input, _mock_sleep, mock_load, side_effect, error_message
-    ):  # pylint: disable=redefined-outer-name
+        self,
+        mock_input,
+        _mock_sleep,
+        mock_load,
+        side_effect,
+        error_message,
+    ):
         """Test that load_interactive raises errors as expected."""
         mock_input.side_effect = side_effect
         with pytest.raises(ValueError, match=error_message):
             qp.data.load_interactive()
 
-    @patch.object(pennylane.data.data_manager.graphql, "get_graphql", graphql_mock_qchem)
+    @patch.object(pennylane2.data.data_manager.graphql, "get_graphql", graphql_mock_qchem)
     @pytest.mark.parametrize(
         ("side_effect"),
         [
@@ -357,20 +350,20 @@ class TestLoadInteractive:
 class TestMiscHelpers:
     """Test miscellaneous helper functions in data_manager."""
 
-    @patch.object(pennylane.data.data_manager.graphql, "get_graphql", graphql_mock)
+    @patch.object(pennylane2.data.data_manager.graphql, "get_graphql", graphql_mock)
     def test_list_data_names(self):
         """Test list_data_names."""
         assert qp.data.list_data_names() == ["other", "qchem", "qspin"]
 
     @patch.object(requests, "get", get_mock)
-    def test_list_datasets(self, tmp_path):
+    def test_list_datasets(self, tmp_path):  # pylint: disable=unused-argument
         """Test that list_datasets returns either the S3 foldermap, or the local tree."""
         assert qp.data.list_datasets() == {
             "qspin": {"Heisenberg": {"closed": {"chain": ["1x4"]}}},
             "qchem": {"H2": {"6-31G": ["0.46", "1.0", "1.16"]}},
         }
 
-    @patch.object(pennylane.data.data_manager.graphql, "get_graphql", graphql_mock)
+    @patch.object(pennylane2.data.data_manager.graphql, "get_graphql", graphql_mock)
     def test_list_attributes(self):
         """Test list_attributes."""
         assert qp.data.list_attributes("qchem") == [
@@ -405,7 +398,7 @@ class TestMiscHelpers:
 
 @pytest.fixture
 def mock_download_dataset(monkeypatch):
-    # pylint:disable=too-many-arguments
+    # pylint: disable-next=unused-argument,too-many-arguments
     def mock(data_path, dest, attributes, force, block_size, pbar_task):
         dset = Dataset.open(Path(dest), "w")
         if attributes:
@@ -413,14 +406,13 @@ def mock_download_dataset(monkeypatch):
                 setattr(dset, attr_name, "")
         dset.close()
 
-    monkeypatch.setattr(pennylane.data.data_manager, "_download_dataset", mock)
+    monkeypatch.setattr(pennylane2.data.data_manager, "_download_dataset", mock)
 
     return mock
 
 
-# pylint: disable=too-many-arguments
-@patch.object(pennylane.data.data_manager, "head", head_mock)
-@patch.object(pennylane.data.data_manager.graphql, "get_graphql", graphql_mock)
+@patch.object(pennylane2.data.data_manager, "head", head_mock)
+@patch.object(pennylane2.data.data_manager.graphql, "get_graphql", graphql_mock)
 @pytest.mark.usefixtures("mock_download_dataset")
 @pytest.mark.parametrize(
     "data_name, params, expect_paths",
@@ -435,12 +427,13 @@ def mock_download_dataset(monkeypatch):
 )
 @pytest.mark.parametrize("progress_bar", [True, False])
 @pytest.mark.parametrize("attributes", [None, ["molecule"]])
+# pylint: disable-next=too-many-arguments
 def test_load(tmp_path, data_name, params, expect_paths, progress_bar, attributes):
     """Test that load fetches the correct datasets at the
     expected paths."""
 
     folder_path = tmp_path
-    dsets = pennylane.data.data_manager.load(
+    dsets = pennylane2.data.data_manager.load(
         data_name=data_name,
         folder_path=folder_path,
         block_size=1,
@@ -453,9 +446,8 @@ def test_load(tmp_path, data_name, params, expect_paths, progress_bar, attribute
     }
 
 
-# pylint: disable=too-many-arguments
-@patch.object(pennylane.data.data_manager, "head", head_mock)
-@patch.object(pennylane.data.data_manager.graphql, "get_graphql", graphql_mock)
+@patch.object(pennylane2.data.data_manager, "head", head_mock)
+@patch.object(pennylane2.data.data_manager.graphql, "get_graphql", graphql_mock)
 @pytest.mark.usefixtures("mock_download_dataset")
 @pytest.mark.parametrize(
     "data_name, params, attributes",
@@ -475,7 +467,7 @@ def test_load(tmp_path, data_name, params, expect_paths, progress_bar, attribute
 def test_load_other_attributes(tmp_path, data_name, params, attributes):
     """Test that load fetches attributes of 'other' datasets."""
     folder_path = tmp_path
-    dsets = pennylane.data.data_manager.load(
+    dsets = pennylane2.data.data_manager.load(
         data_name=data_name,
         folder_path=folder_path,
         block_size=1,
@@ -485,39 +477,39 @@ def test_load_other_attributes(tmp_path, data_name, params, attributes):
     assert all(sorted(dset.list_attributes()) == sorted(attributes) for dset in dsets)
 
 
-@patch.object(pennylane.data.data_manager, "get_dataset_urls", get_dataset_urls_mock)
+@patch.object(pennylane2.data.data_manager, "get_dataset_urls", get_dataset_urls_mock)
 def test_load_bad_config():
     msg = re.escape(
         """No datasets exist for the provided configuration.\nPlease check the available datasets by using the ``qp.data.list_datasets()`` function."""
     )
     with pytest.raises(ValueError, match=msg):
-        pennylane.data.data_manager.load(data_name="qchem", molname="bad_name")
+        pennylane2.data.data_manager.load(data_name="qchem", molname="bad_name")
 
 
-@patch.object(pennylane.data.data_manager.graphql, "get_graphql", graphql_mock)
-@patch.object(pennylane.data.data_manager, "head", head_mock)
+@patch.object(pennylane2.data.data_manager.graphql, "get_graphql", graphql_mock)
+@patch.object(pennylane2.data.data_manager, "head", head_mock)
 def test_load_except(monkeypatch, tmp_path):
     """Test that an exception raised by _download_dataset is propagated."""
     monkeypatch.setattr(
-        pennylane.data.data_manager, "_download_dataset", MagicMock(side_effect=ValueError("exc"))
+        pennylane2.data.data_manager, "_download_dataset", MagicMock(side_effect=ValueError("exc"))
     )
 
     with pytest.raises(ValueError, match="exc"):
-        pennylane.data.data_manager.load(
+        pennylane2.data.data_manager.load(
             "qchem", molname="H2", basis="6-31G", bondlength="0.46", folder_path=tmp_path
         )
 
 
-@patch("pennylane.data.data_manager._download_partial")
-@patch("pennylane.data.data_manager._download_full")
+@patch("pennylane2.data.data_manager._download_partial")
+@patch("pennylane2.data.data_manager._download_full")
 @pytest.mark.parametrize("force", (True, False))
 @pytest.mark.parametrize(
     "attributes, dest_exists, called_partial",
     [(["x"], True, True), (["x"], False, True), (None, True, True), (None, False, False)],
 )
-def test_download_dataset_full_or_partial(
+def test_download_dataset_full_or_partial(  # pylint: disable=too-many-arguments
     download_full, download_partial, attributes, dest_exists, force, called_partial
-):  # pylint: disable=too-many-arguments
+):
     """Test that _download_dataset calls ``_download_partial()`` if ``attributes`` is not None,
     or the dataset already exists at ``dest``, and that it only calls ``_download_full()`` if
     the dataset does not exist at ``dest`` and ``attributes`` is None.
@@ -526,7 +518,7 @@ def test_download_dataset_full_or_partial(
     dest = MagicMock()
     dest.exists.return_value = dest_exists
 
-    pennylane.data.data_manager._download_dataset(
+    pennylane2.data.data_manager._download_dataset(  # pylint: disable=protected-access
         "dataset/path", attributes=attributes, dest=dest, force=force, block_size=1, pbar_task=None
     )
 
@@ -534,9 +526,9 @@ def test_download_dataset_full_or_partial(
     assert download_full.called is not called_partial
 
 
-@patch.object(pennylane.data.data_manager.graphql, "get_graphql", graphql_mock)
+@patch.object(pennylane2.data.data_manager.graphql, "get_graphql", graphql_mock)
 @pytest.mark.parametrize("force", (True, False))
-@patch("pennylane.data.data_manager._download_full")
+@patch("pennylane2.data.data_manager._download_full")
 def test_download_dataset_full_call(download_full, force):
     """Test that ``_download_dataset()`` passes the correct parameters
     to ``_download_full()``
@@ -545,7 +537,7 @@ def test_download_dataset_full_call(download_full, force):
     dest.exists.return_value = False
     pbar_task = MagicMock()
 
-    pennylane.data.data_manager._download_dataset(
+    pennylane2.data.data_manager._download_dataset(  # pylint: disable=protected-access
         f"{GRAPHQL_URL}/dataset/path",
         attributes=None,
         dest=dest,
@@ -559,10 +551,10 @@ def test_download_dataset_full_call(download_full, force):
     )
 
 
-@patch.object(pennylane.data.data_manager.graphql, "get_graphql", graphql_mock)
+@patch.object(pennylane2.data.data_manager.graphql, "get_graphql", graphql_mock)
 @pytest.mark.parametrize("attributes", [None, ["x"]])
 @pytest.mark.parametrize("force", (True, False))
-@patch("pennylane.data.data_manager._download_partial")
+@patch("pennylane2.data.data_manager._download_partial")
 def test_download_dataset_partial_call(download_partial, attributes, force):
     """Test that ``_download_dataset()`` passes the correct parameters
     to ``_download_partial()``
@@ -571,7 +563,7 @@ def test_download_dataset_partial_call(download_partial, attributes, force):
     dest.exists.return_value = True
     pbar_task = MagicMock()
 
-    pennylane.data.data_manager._download_dataset(
+    pennylane2.data.data_manager._download_dataset(  # pylint: disable=protected-access
         f"{GRAPHQL_URL}/dataset/path",
         attributes=attributes,
         dest=dest,
@@ -595,7 +587,7 @@ def test_download_dataset_partial_call(download_partial, attributes, force):
 def test_download_full(tmp_path):
     """Tests that _download_dataset will fetch the dataset file
     at ``s3_url`` into ``dest``."""
-    pennylane.data.data_manager._download_full(
+    pennylane2.data.data_manager._download_full(  # pylint: disable=protected-access
         f"{GRAPHQL_URL}/dataset/path", tmp_path / "dataset", block_size=1, pbar_task=None
     )
 
@@ -610,7 +602,7 @@ def test_download_full_with_progress(tmp_path):
     at ``s3_url`` into ``dest`` and call the ``update`` method
     of the progress bar task."""
     pbar_task = MagicMock()
-    pennylane.data.data_manager._download_full(
+    pennylane2.data.data_manager._download_full(  # pylint: disable=protected-access
         "dataset/path", tmp_path / "dataset", block_size=4, pbar_task=pbar_task
     )
 
@@ -635,10 +627,10 @@ def test_download_partial_dest_not_exists(
     remote_dataset.y = 2
 
     monkeypatch.setattr(
-        pennylane.data.data_manager, "open_hdf5_s3", MagicMock(return_value=remote_dataset.bind)
+        pennylane2.data.data_manager, "open_hdf5_s3", MagicMock(return_value=remote_dataset.bind)
     )
 
-    pennylane.data.data_manager._download_partial(
+    pennylane2.data.data_manager._download_partial(  # pylint: disable=protected-access
         "dataset/path",
         dest=tmp_path / "dataset",
         attributes=attributes,
@@ -674,14 +666,14 @@ def test_download_partial_dest_exists(tmp_path, monkeypatch, attributes, overwri
     remote_dataset.z = 3
 
     monkeypatch.setattr(
-        pennylane.data.data_manager, "open_hdf5_s3", MagicMock(return_value=remote_dataset.bind)
+        pennylane2.data.data_manager, "open_hdf5_s3", MagicMock(return_value=remote_dataset.bind)
     )
 
     local_dataset = Dataset.open(tmp_path / "dataset", "w")
     local_dataset.x = "local_value"
     local_dataset.close()
 
-    pennylane.data.data_manager._download_partial(
+    pennylane2.data.data_manager._download_partial(  # pylint: disable=protected-access
         "dataset/path",
         dest=tmp_path / "dataset",
         attributes=attributes,
@@ -695,7 +687,7 @@ def test_download_partial_dest_exists(tmp_path, monkeypatch, attributes, overwri
     assert local.attrs == expect_attrs
 
 
-@patch("pennylane.data.data_manager.open_hdf5_s3")
+@patch("pennylane2.data.data_manager.open_hdf5_s3")
 def test_download_partial_no_check_remote(open_hdf5_s3, tmp_path):
     """Test that `_download_partial()` will not open the remote dataset if all requested attributes
     are present in the local dataset, and ``overwrite`` is ``False``."""
@@ -705,7 +697,7 @@ def test_download_partial_no_check_remote(open_hdf5_s3, tmp_path):
 
     local_dataset.close()
 
-    pennylane.data.data_manager._download_partial(
+    pennylane2.data.data_manager._download_partial(  # pylint: disable=protected-access
         "dataset_url",
         tmp_path / "dataset",
         ["x", "y"],
@@ -717,7 +709,7 @@ def test_download_partial_no_check_remote(open_hdf5_s3, tmp_path):
     open_hdf5_s3.assert_not_called()
 
 
-@patch.object(pennylane.data.data_manager.graphql, "get_graphql", graphql_mock)
+@patch.object(pennylane2.data.data_manager.graphql, "get_graphql", graphql_mock)
 @pytest.mark.parametrize(
     "attributes,msg",
     [
@@ -755,17 +747,17 @@ class TestGetGraphql:
     )
     inputs = {"input": {"datasetClassId": "qspin"}}
 
-    @patch.object(pennylane.data.data_manager.graphql, "post", post_mock)
+    @patch.object(pennylane2.data.data_manager.graphql, "post", post_mock)
     def test_return_json(self):
         """Tests that an expected json response is returned for a valid query and url."""
-        response = pennylane.data.data_manager.graphql.get_graphql(
+        response = pennylane2.data.data_manager.graphql.get_graphql(
             GRAPHQL_URL,
             self.query,
             self.inputs,
         )
         assert response == _list_attrs_resp
 
-    @patch.object(pennylane.data.data_manager.graphql, "post", post_mock)
+    @patch.object(pennylane2.data.data_manager.graphql, "post", post_mock)
     def test_error_response(self):
         """Tests that GraphQLError is raised with error messages when
         the returned json contains an error message.
@@ -779,10 +771,10 @@ class TestGetGraphql:
             """
 
         with pytest.raises(
-            pennylane.data.data_manager.graphql.GraphQLError,
+            pennylane2.data.data_manager.graphql.GraphQLError,
             match="Errors in request: Mock error message.",
         ):
-            pennylane.data.data_manager.graphql.get_graphql(
+            pennylane2.data.data_manager.graphql.get_graphql(
                 GRAPHQL_URL,
                 error_query,
             )
