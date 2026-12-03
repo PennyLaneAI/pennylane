@@ -16,12 +16,9 @@ Contains the FermionicSingleExcitation template.
 """
 
 import numpy as np
-from jax import numpy as jnp
 
-from pennylane2 import capture, math
-from pennylane2.control_flow import for_loop
+from pennylane2 import math
 from pennylane2.core.operator import Operation
-from pennylane2.decomposition import add_decomps, register_resources
 from pennylane2.ops import CNOT, RX, RZ, Hadamard
 from pennylane2.wires import Wires, WiresLike
 
@@ -148,7 +145,6 @@ class FermionicSingleExcitation(Operation):
         .. math:: O = O_1 O_2 \dots O_n.
 
 
-
         .. seealso:: :meth:`~.FermionicSingleExcitation.decomposition`.
 
         Args:
@@ -212,70 +208,3 @@ class FermionicSingleExcitation(Operation):
         op_list.append(RX(np.pi / 2, wires=p))
 
         return op_list
-
-
-def _fermionic_single_excitation_standard_resources(num_wires):
-    return {RX: 4, Hadamard: 4, CNOT: 4 * (num_wires - 1), RZ: 2}
-
-
-@register_resources(_fermionic_single_excitation_standard_resources, name="jordan_wigner_rotations")
-def _fermionic_single_excitation_standard(weight, wires, **_):
-    # pylint: disable=no-value-for-parameter
-    # Interpret first and last wire as r and p
-    r = wires[0]
-    p = wires[-1]
-
-    # Sequence of the wires entering the CNOTs between wires 'r' and 'p'
-    set_cnot_wires = [list(wires.labels[l : l + 2]) for l in range(len(wires) - 1)]
-
-    if capture.enabled():
-        set_cnot_wires = jnp.array(set_cnot_wires)
-
-    # ------------------------------------------------------------------
-    # Apply the first layer
-
-    # U_1, U_2 acting on wires 'r' and 'p'
-    RX(-np.pi / 2, wires=r)
-    Hadamard(wires=p)
-
-    # Applying CNOTs
-    @for_loop(len(set_cnot_wires))
-    def apply_cnots(i):
-        CNOT(wires=set_cnot_wires[i])
-
-    apply_cnots()
-
-    # Z rotation acting on wire 'p'
-    RZ(weight / 2, wires=p)
-
-    # Applying CNOTs in reverse order
-    @for_loop(len(set_cnot_wires) - 1, -1, -1)
-    def apply_cnots_reversed(i):
-        CNOT(wires=set_cnot_wires[i])
-
-    apply_cnots_reversed()
-
-    # U_1^+, U_2^+ acting on wires 'r' and 'p'
-    RX(np.pi / 2, wires=r)
-    Hadamard(wires=p)
-
-    # ------------------------------------------------------------------
-    # Apply the second layer
-
-    # U_1, U_2 acting on wires 'r' and 'p'
-    Hadamard(wires=r)
-    RX(-np.pi / 2, wires=p)
-
-    apply_cnots()
-
-    # Z rotation acting on wire 'p'
-    RZ(-weight / 2, wires=p)
-
-    apply_cnots_reversed()
-
-    # U_1^+, U_2^+ acting on wires 'r' and 'p'
-    Hadamard(wires=r)
-    RX(np.pi / 2, wires=p)
-
-
-add_decomps(FermionicSingleExcitation, _fermionic_single_excitation_standard)

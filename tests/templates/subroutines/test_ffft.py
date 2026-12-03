@@ -19,9 +19,13 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2 import FermionicSWAP, PauliZ, device, qnode
+from pennylane2.decomposition_rules.templates.subroutines.ffft import _permute_and_apply_parallel
 from pennylane2.measurements import state
 from pennylane2.templates import BasisEmbedding
-from pennylane2.templates.subroutines.ffft import FFFT, TwoWireFFT, _permute_and_apply_parallel
+from pennylane2.templates.subroutines.ffft import (
+    FFFT,
+    TwoWireFFT,
+)
 from pennylane2.testing import assert_decomposable
 from pennylane2.wires import Wires
 

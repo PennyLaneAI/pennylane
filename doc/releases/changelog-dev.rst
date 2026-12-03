@@ -1754,6 +1754,7 @@ Breaking changes 💔
   ``pennylane2.decomposition_rules``.
   `(#10596) <https://github.com/PennyLaneAI/pennylane/pull/10596>`__
   `(#10610) <https://github.com/PennyLaneAI/pennylane/pull/10610>`__
+  `(#10627) <https://github.com/PennyLaneAI/pennylane/pull/10627>`__
 
 * :func:`~.sign_expand` now requires `controls` wires instead of defaulting to ``("Hadamard", "Target")``
   as string wires will no longer be supported.
@@ -2732,6 +2733,9 @@ Internal changes ⚙️
 
 Documentation 📝
 ~~~~~~~~~~~~~~~~
+
+* Removed ``qp.estimator`` from the public API documentation toctree.
+  `(#10644) <https://github.com/PennyLaneAI/pennylane/pull/10644>`__
 
 * The documentation of :attr:`~.Node.init_args` now describes ``peer=``, the ``config`` key with
   which an RDMA :class:`~.Coprocessor` names the kind of controller it answers, and the
