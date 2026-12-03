@@ -17,10 +17,10 @@ Unit tests for the `pennylane2.draw_text` function.
 
 from copy import copy
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2.core.qscript import QuantumScript
 from pennylane2.drawer import tape_text
 from pennylane2.drawer._add_obj import (
@@ -730,7 +730,7 @@ single_op_tests_data = [
         qp.DoubleExcitationPlus(1.23, wires=(0, 1, 2, 3)),
         "0: ─╭G²₊(1.23)─┤\n1: ─├G²₊(1.23)─┤\n2: ─├G²₊(1.23)─┤\n3: ─╰G²₊(1.23)─┤",
     ),
-    (qp.QubitUnitary(qp.numpy.eye(4), wires=(0, 1)), "0: ─╭U(M0)─┤\n1: ─╰U(M0)─┤"),
+    (qp.QubitUnitary(np.eye(4), wires=(0, 1)), "0: ─╭U(M0)─┤\n1: ─╰U(M0)─┤"),
     (qp.QubitSum(wires=(0, 1, 2)), "0: ─╭Σ─┤\n1: ─├Σ─┤\n2: ─╰Σ─┤"),
     (qp.AmplitudeDamping(0.98, wires=0), "0: ──AmplitudeDamping(0.98)─┤"),
     (

@@ -773,8 +773,8 @@ def symmetry_shift(core, one_electron, two_electron, n_elec, method="L-BFGS-B", 
     **Example**
 
     >>> symbols  = ['H', 'H']
-    >>> geometry = qp.numpy.array([[0.0, 0.0, 0.0],
-    ...                             [1.398397361, 0.0, 0.0]])
+    >>> geometry = np.array([[0.0, 0.0, 0.0],
+    ...                      [1.398397361, 0.0, 0.0]])
     >>> mol = qp.qchem.Molecule(symbols, geometry, basis_name="STO-3G")
     >>> core, one, two = qp.qchem.molecular_integrals(mol)
     >>> ctwo = np.swapaxes(two, 1, 3)

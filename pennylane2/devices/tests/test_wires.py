@@ -13,10 +13,10 @@
 # limitations under the License.
 """Tests that a device has the right attributes, arguments and methods."""
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 
 # ===== Factories for circuits using integer wire labels
 

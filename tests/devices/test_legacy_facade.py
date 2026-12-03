@@ -75,18 +75,19 @@ def test_error_if_not_legacy_device():
         LegacyDeviceFacade(target)
 
 
-@pytest.mark.parametrize("requires_grad", [True, False])
-def test_legacy_parameters_still_reject_automatic_interface(requires_grad):
-    """The capability probe does not restore automatic Autograd execution."""
+@pytest.mark.parametrize("interface", ["numpy", None])
+def test_numpy_forward_with_legacy_parameters(interface):
+    """Legacy capability probing permits explicit NumPy forward execution."""
     dev = LegacyDeviceFacade(DefaultQubitLegacy(wires=1))
 
-    @qp.qnode(dev)
+    @qp.qnode(dev, interface=interface)
     def circuit(angle):
         qp.RX(angle, 0)
         return qp.expval(qp.Z(0))
 
-    with pytest.raises(ValueError, match="'autograd' is not a valid Interface"):
-        circuit(qp.numpy.array(0.4, requires_grad=requires_grad))
+    angle = np.array(0.4)
+    assert circuit.diff_method == "best"
+    assert qp.math.allclose(circuit(angle), np.cos(0.4))
 
 
 def test_copy():
@@ -445,12 +446,10 @@ class TestGradientSupport:
         }
         assert processed_config.grad_on_execution is True
 
-        tape = qp.tape.QuantumScript(
-            [qp.Rot(qp.numpy.array(1.2), 2.3, 3.4, 0)], [qp.expval(qp.Z(0))]
-        )
+        tape = qp.tape.QuantumScript([qp.Rot(np.array(1.2), 2.3, 3.4, 0)], [qp.expval(qp.Z(0))])
         (new_tape,), _ = program((tape,))
         expected = qp.tape.QuantumScript(
-            [qp.RZ(qp.numpy.array(1.2), 0), qp.RY(2.3, 0), qp.RZ(3.4, 0)],
+            [qp.RZ(np.array(1.2), 0), qp.RY(2.3, 0), qp.RZ(3.4, 0)],
             [qp.expval(qp.Z(0))],
         )
         qp.assert_equal(new_tape, expected)

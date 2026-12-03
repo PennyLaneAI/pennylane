@@ -90,7 +90,6 @@ def broadcast_expand(tape: QuantumScript) -> tuple[QuantumScriptBatch, Postproce
     We may use ``broadcast_expand`` on a ``QNode`` to separate it
     into multiple calculations.
 
-    >>> from pennylane2 import numpy as pnp
     >>> dev = qp.device("default.qubit", wires=1)
     >>> @qp.qnode(dev)
     ... def circuit(x):

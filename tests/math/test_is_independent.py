@@ -19,7 +19,6 @@ import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as pnp
 from pennylane2.math import is_independent
 from pennylane2.math.is_independent import _get_random_args
 
@@ -102,118 +101,6 @@ def dependent_circuit(x, y, z):  # pylint: disable=unused-argument
     qp.RY(y / 2, wires=0)
     qp.RZ(qp.math.sin(z), wires=0)
     return qp.expval(qp.PauliX(0))
-
-
-class TestIsIndependentAutograd:
-    """Tests for is_independent, which tests a function to be
-    independent of its inputs, using Autograd."""
-
-    interface = "autograd"
-
-    @pytest.mark.parametrize("num", [0, 1, 2])
-    @pytest.mark.parametrize(
-        "args",
-        [
-            (0.2,),
-            (1.1, 3.2, 0.2),
-            (np.array([[0, 9.2], [-1.2, 3.2]]),),
-            (0.3, [1, 4, 2], np.array([0.3, 9.1])),
-        ],
-    )
-    @pytest.mark.parametrize("bounds", [(-1, 1), (0.1, 1.0211)])
-    def test_get_random_args(self, args, num, bounds):
-        """Tests the utility ``_get_random_args`` using a fixed seed."""
-        seed = 921
-        rnd_args = _get_random_args(args, self.interface, num, seed, bounds)
-        assert len(rnd_args) == num
-        rng = np.random.default_rng(seed)
-        for _rnd_args in rnd_args:
-            expected = tuple(
-                rng.random(np.shape(arg)) * (bounds[1] - bounds[0]) + bounds[0] for arg in args
-            )
-            assert all(np.allclose(_exp, _rnd) for _exp, _rnd in zip(expected, _rnd_args))
-
-    dev = qp.device("default.qubit", wires=1)
-
-    constant_functions = [
-        lambda x: np.arange(20).reshape((2, 5, 2)),
-        lambda x: (np.ones(3), -0.1),
-        qp.jacobian(lambda x, y: 4 * x - 2.1 * y, argnums=[0, 1]),
-    ]
-
-    args_constant = [
-        (1.2,),
-        (np.ones((2, 3)),),
-        (np.ones((3, 8)) * 0.1, -0.2 * np.ones((3, 8))),
-    ]
-
-    dependent_functions = [
-        np.array,
-        lambda x: np.array(x * 0.0),
-        lambda x: (1 + qp.math.tanh(100 * x)) / 2,
-        *dependent_lambdas,
-    ]
-
-    args_dependent = [
-        (-4.1,),
-        (-4.1,),
-        (np.ones((3, 8)) * 1.1,),
-        *args_dependent_lambdas,
-    ]
-
-    @pytest.mark.parametrize("func, args", list(zip(constant_functions, args_constant)))
-    def test_independent(self, func, args):
-        """Tests that an independent function is correctly detected as such."""
-        assert is_independent(func, self.interface, args)
-
-    @pytest.mark.parametrize("func, args", list(zip(dependent_functions, args_dependent)))
-    def test_dependent(self, func, args):
-        """Tests that a dependent function is correctly detected as such."""
-        assert not is_independent(func, self.interface, args)
-
-    @pytest.mark.xfail
-    @pytest.mark.parametrize("func, args", list(zip(overlooked_lambdas, args_overlooked_lambdas)))
-    def test_overlooked_dependence(self, func, args):
-        """Test that particular functions that are dependent on the input
-        are overlooked."""
-        assert not is_independent(func, self.interface, args)
-
-    def test_kwargs_are_considered(self):
-        """Tests that kwargs are taken into account when checking
-        independence of outputs."""
-        f = lambda x, kw=False: 0.1 * x if kw else 0.2
-        jac = qp.jacobian(f, argnums=0)
-        args = (0.2,)
-        assert is_independent(f, self.interface, args)
-        assert not is_independent(f, self.interface, args, {"kw": True})
-        assert is_independent(jac, self.interface, args, {"kw": True})
-
-    def test_no_trainable_params_deprecation_grad(self, recwarn):
-        """Tests that no deprecation warning arises when using qp.grad with
-        qp.math.is_independent.
-        """
-
-        def lin(x):
-            return pnp.sum(x)
-
-        x = pnp.array([0.2, 9.1, -3.2], requires_grad=True)
-        jac = qp.grad(lin)
-        assert qp.math.is_independent(jac, "autograd", (x,), {})
-
-        assert len(recwarn) == 0
-
-    def test_no_trainable_params_deprecation_jac(self, recwarn):
-        """Tests that no deprecation arises when using qp.jacobian with
-        qp.math.is_independent."""
-
-        def lin(x, weights=None):
-            return np.dot(x, weights)
-
-        x = pnp.array([0.2, 9.1, -3.2], requires_grad=True)
-        weights = pnp.array([1.1, -0.7, 1.8], requires_grad=True)
-        jac = qp.jacobian(lin)
-        assert qp.math.is_independent(jac, "autograd", (x,), {"weights": weights})
-        assert len(recwarn) == 0
 
 
 class TestIsIndependentJax:
@@ -404,7 +291,8 @@ class TestIsIndependentTorch:
 class TestOther:  # pylint: disable=too-few-public-methods
     """Other tests for is_independent."""
 
-    def test_unknown_interface(self):
+    @pytest.mark.parametrize("interface", ["hello", "autograd"])
+    def test_unknown_interface(self, interface):
         """Test that an error is raised if an unknown interface is requested."""
-        with pytest.raises(ValueError, match="Unknown interface: hello"):
-            is_independent(lambda x: x, "hello", (0.1,))
+        with pytest.raises(ValueError, match=f"Unknown interface: {interface}"):
+            is_independent(lambda x: x, interface, (0.1,))

@@ -846,7 +846,9 @@ class TestOperator2AssertValid:
                 super().__init__(x, wires)
 
         op = NoAAOp(0.5, 0)
-        with pytest.raises(AttributeError, match="'AbstractArray' object has no attribute 'numpy'"):
+        with pytest.raises(
+            TypeError, match="An AbstractArray cannot be converted to a concrete array"
+        ):
             assert_valid(op)
 
     def test_improperly_abstractified(self):

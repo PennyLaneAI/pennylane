@@ -24,7 +24,6 @@ from scipy.sparse import coo_matrix, csc_matrix, csr_matrix, lil_matrix
 from scipy.stats import unitary_group
 
 import pennylane2 as qp
-from pennylane2 import numpy as pnp
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition_rules.qubit.matrix_ops import _compute_udv
 from pennylane2.exceptions import DecompositionUndefinedError
@@ -309,13 +308,13 @@ class TestQubitUnitary:
 
         assert qp.math.allclose(mat_to_pow, new_mat)
 
-    @pytest.mark.autograd
+    @pytest.mark.core
     @pytest.mark.parametrize(
         "U,num_wires", [(H, 1), (np.kron(H, H), 2), (np.tensordot([1j, -1, 1], H, axes=0), 1)]
     )
-    def test_qubit_unitary_autograd(self, U, num_wires):
+    def test_qubit_unitary_numpy(self, U, num_wires):
         """Test that the unitary operator produces the correct output and
-        catches incorrect input with autograd."""
+        catches incorrect input with NumPy."""
 
         out = qp.QubitUnitary(U, wires=range(num_wires)).matrix()
 
@@ -1244,12 +1243,12 @@ class TestBlockEncode:
             ([1], 1, {"norm": 1, "subspace": (1, 1, 2)}),
             ([[1]], 1, {"norm": 1, "subspace": (1, 1, 2)}),
             ([1, 0], [0, 1], {"norm": 1, "subspace": (1, 2, 4)}),
-            (pnp.array(1), [1], {"norm": 1, "subspace": (1, 1, 2)}),
-            (pnp.array([1]), 1, {"norm": 1, "subspace": (1, 1, 2)}),
-            (pnp.array([[1]]), 1, {"norm": 1, "subspace": (1, 1, 2)}),
+            (np.array(1), [1], {"norm": 1, "subspace": (1, 1, 2)}),
+            (np.array([1]), 1, {"norm": 1, "subspace": (1, 1, 2)}),
+            (np.array([[1]]), 1, {"norm": 1, "subspace": (1, 1, 2)}),
             ([[1, 0], [0, 1]], [0, 1], {"norm": 1.0, "subspace": (2, 2, 4)}),
-            (pnp.array([[1, 0], [0, 1]]), range(2), {"norm": 1.0, "subspace": (2, 2, 4)}),
-            (pnp.identity(3), [10, 11, 13], {"norm": 1.0, "subspace": (3, 3, 8)}),
+            (np.array([[1, 0], [0, 1]]), range(2), {"norm": 1.0, "subspace": (2, 2, 4)}),
+            (np.identity(3), [10, 11, 13], {"norm": 1.0, "subspace": (3, 3, 8)}),
         ],
     )
     def test_accepts_various_types(self, input_matrix, wires, expected_hyperparameters):
@@ -1427,8 +1426,8 @@ class TestBlockEncode:
             "expected_result",
         ),  # expected_results calculated manually
         [
-            (range(1), pnp.array(0.3), 4 * 0.3),
-            (range(2), pnp.diag([0.2, 0.3]), 4 * pnp.diag([0.2, 0])),
+            (range(1), np.array(0.3), 4 * 0.3),
+            (range(2), np.diag([0.2, 0.3]), 4 * np.diag([0.2, 0])),
         ],
     )
     @pytest.mark.jax
@@ -1454,8 +1453,8 @@ class TestBlockEncode:
             "expected_result",
         ),  # expected_results calculated manually
         [
-            (range(1), pnp.array(0.3), 4 * 0.3),
-            (range(2), pnp.diag([0.2, 0.3]), 4 * pnp.diag([0.2, 0])),
+            (range(1), np.array(0.3), 4 * 0.3),
+            (range(2), np.diag([0.2, 0.3]), 4 * np.diag([0.2, 0])),
         ],
     )
     def test_blockencode_grad_jax(self, wires, input_matrix, expected_result):

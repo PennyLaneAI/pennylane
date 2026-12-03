@@ -24,7 +24,6 @@ import pytest
 from gate_data import CNOT, I, Toffoli, X
 
 import pennylane2 as qp
-from pennylane2 import numpy as pnp
 from pennylane2.core.operator import Operation, Operator, Operator1, Operator2, StatePrepBase
 from pennylane2.exceptions import PennyLaneDeprecationWarning
 from pennylane2.gradients import parameter_frequencies
@@ -40,7 +39,7 @@ from pennylane2.wires import Wires, WiresLike
 
 Toffoli_broadcasted = np.tensordot([0.1, -4.2j], Toffoli, axes=0)
 CNOT_broadcasted = np.tensordot([1.4], CNOT, axes=0)
-I_broadcasted = I[pnp.newaxis]
+I_broadcasted = I[np.newaxis]
 
 
 def test_basis_deprecation():
@@ -490,23 +489,6 @@ class TestBroadcasting:
         assert op.ndim_params == (0, 2)
         assert op.batch_size == exp_batch_size
 
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("params, exp_batch_size", broadcasted_params_test_data)
-    def test_broadcasted_params_autograd(self, params, exp_batch_size):
-        r"""Test that initialization of an operator with broadcasted parameters
-        works and sets the ``batch_size`` correctly with Autograd parameters."""
-
-        class DummyOp(qp.operation.Operator):
-            r"""Dummy custom operator that declares ndim_params as a class property"""
-
-            ndim_params = (0, 2)
-            num_wires = 1
-
-        params = tuple(pnp.array(p, requires_grad=True) for p in params)
-        op = DummyOp(*params, wires=0)
-        assert op.ndim_params == (0, 2)
-        assert op.batch_size == exp_batch_size
-
     @pytest.mark.jax
     @pytest.mark.parametrize("params, exp_batch_size", broadcasted_params_test_data)
     def test_broadcasted_params_jax(self, params, exp_batch_size):
@@ -583,7 +565,7 @@ class TestHasReprProperties:
         """Test has_matrix with a concrete operation (StronglyEntanglingLayers)
         that does not have a matrix defined."""
 
-        rng = qp.numpy.random.default_rng(seed=seed)
+        rng = np.random.default_rng(seed=seed)
         shape = qp.StronglyEntanglingLayers.shape(n_layers=2, n_wires=2)
         params = rng.random(shape)
         op = qp.StronglyEntanglingLayers(params, wires=range(2))
@@ -1114,7 +1096,7 @@ class TestOperatorIntegration:  # pylint: disable=too-many-public-methods
 
     def test_sum_scalar_tensor(self):
         """Test the __sum__ dunder method with a scalar tensor."""
-        scalar = pnp.array(5)
+        scalar = np.array(5)
         sum_op = qp.RX(1.23, 0) + scalar
         assert sum_op[1].scalar is scalar
 
@@ -1174,7 +1156,7 @@ class TestOperatorIntegration:  # pylint: disable=too-many-public-methods
 
     def test_mul_scalar_tensor(self):
         """Test the __mul__ dunder method with a scalar tensor."""
-        scalar = pnp.array(5)
+        scalar = np.array(5)
         prod_op = qp.RX(1.23, 0) * scalar
         assert isinstance(prod_op, SProd)
         assert prod_op.scalar is scalar
@@ -1209,7 +1191,7 @@ class TestOperatorIntegration:  # pylint: disable=too-many-public-methods
 
     def test_divide_with_scalar_tensor(self):
         """Test the __truediv__ dunder method with a scalar tensor."""
-        scalar = pnp.array(5)
+        scalar = np.array(5)
         prod_op = qp.RX(1.23, 0) / scalar
         assert isinstance(prod_op, SProd)
         assert prod_op.scalar == 1 / scalar
@@ -1764,11 +1746,11 @@ class TestNewOpMath:
                 (1, qp.PauliX(0)),
                 (1.1, qp.PauliX(0)),
                 (1 + 2j, qp.PauliX(0)),
-                (qp.numpy.array([3, 4j]), qp.PauliX(0)),
+                (np.array([3, 4j]), qp.PauliX(0)),
                 (1, X2(0)),
                 (1.1, X2(0)),
                 (1 + 2j, X2(0)),
-                (qp.numpy.array([3, 4j]), X2(0)),
+                (np.array([3, 4j]), X2(0)),
             ],
         )
         def test_div(self, scalar, base):

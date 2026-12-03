@@ -53,14 +53,6 @@ class TestIsRealObjOrClose:
         x = np.array(data, dtype=dtype)
         assert qp.math.is_real_obj_or_close(x) is exp_output
 
-    @pytest.mark.autograd
-    def test_autograd(self, data, dtype, exp_output):
-        """Test with Autograd."""
-        from pennylane2 import numpy as pnp
-
-        x = pnp.array(data, dtype=dtype)
-        assert qp.math.is_real_obj_or_close(x) is exp_output
-
     @pytest.mark.torch
     def test_torch(self, data, dtype, exp_output):
         """Test with Torch."""

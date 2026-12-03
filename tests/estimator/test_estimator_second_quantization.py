@@ -18,10 +18,10 @@ Unit tests for functions needed for resource estimation with the double factoriz
 # pylint: disable=too-many-arguments
 
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 
 one_h2 = np.array([[-1.25330961e00, 3.46833673e-13], [3.46944695e-13, -4.75069041e-01]])
 
@@ -338,7 +338,7 @@ def test_qubit_cost_error(n, norm, error, rank_r, rank_m, rank_max, br, alpha, b
             one_h2,
             # two-electron integral is arranged in chemist notation
             two_h2,
-            np.tensor(
+            np.array(
                 [[-0.10489852, 0.10672343], [-0.42568824, 0.42568824], [-0.82864211, -0.81447282]]
             ),
             1.6570518796336895,  # lambda value obtained from openfermion

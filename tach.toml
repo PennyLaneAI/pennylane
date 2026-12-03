@@ -150,18 +150,12 @@ from = ["pennylane2.core.transforms"]
 
 [[modules]]
 path = "pennylane2.math"
-depends_on = ["pennylane2._grad", "pennylane2.numpy", "pennylane2.typing"]
+depends_on = ["pennylane2.typing"]
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 layer = "core"
 
 [[modules]]
 path = "pennylane2.pytrees"
-depends_on = []
-cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
-layer = "core"
-
-[[modules]]
-path = "pennylane2.numpy"
 depends_on = []
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 layer = "core"

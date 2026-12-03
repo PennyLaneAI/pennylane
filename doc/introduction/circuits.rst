@@ -140,9 +140,9 @@ Allowed wire labels can be of any type that is hashable, which allows two wires 
 
 .. warning::
 
-    In order to support wire labels of any hashable type, integers and 0-d arrays are considered different.
-    For example, running ``qp.RX(1.1, qp.numpy.array(0))`` on a device initialized with ``wires=[0]``
-    will fail because ``qp.numpy.array(0)`` does not exist in the device's wire map.
+    In order to support wire labels of any hashable type, integers and 0-d tensors are considered different.
+    For example, running ``qp.RX(1.1, torch.tensor(0))`` on a device initialized with ``wires=[0]``
+    will fail because ``torch.tensor(0)`` does not exist in the device's wire map.
 
 
 .. _intro_vcirc_qnode:
@@ -165,7 +165,7 @@ The QNode can be used to compute the result of a quantum circuit as if it was a 
 function. It takes the same arguments as the original quantum function:
 
 >>> circuit(np.pi/4, 0.7)
-tensor(0.764, requires_grad=True)
+np.float64(0.764...)
 
 To view the quantum circuit given specific parameter values, we can use the :func:`~.pennylane2.draw`
 transform,
@@ -305,7 +305,7 @@ Depending on the quantum operations used, a :class:`~.pennylane2.QNode` may supp
 >>> x = np.array([0.543, 1.234])
 >>> result = circuit(x)
 >>> result
-tensor([0.85616242, 0.33046511], requires_grad=True)
+array([0.85616242, 0.33046511])
 
 Note that we are passing in a 1-dimensional array of parameters to the `circuit()`
 QNode defined above, which takes a single parameter and returns a single expectation

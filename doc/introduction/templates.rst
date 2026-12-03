@@ -504,7 +504,7 @@ statement:
 
 .. code-block:: python
 
-    from pennylane2 import numpy as np
+    import numpy as np
 
     def MyTemplate(a, b, wires):
         c = np.sin(a) + b

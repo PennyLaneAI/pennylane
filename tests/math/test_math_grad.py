@@ -31,7 +31,7 @@ def test_no_interface_error_numpy(grad_fn):
         grad_fn(lambda x: x**2)(np.array(2.0))
 
 
-@pytest.mark.parametrize("interface", ("autograd", "jax", "torch"))
+@pytest.mark.parametrize("interface", ("jax", "torch"))
 class TestGrad:
     """Tests for qp.math.grad"""
 
@@ -45,8 +45,7 @@ class TestGrad:
         y = math.asarray(3.0, like=interface, requires_grad=True)
 
         g = math.grad(f)(x, y)
-        if interface != "autograd":
-            assert math.get_interface(g) == interface
+        assert math.get_interface(g) == interface
         assert math.allclose(g, 3.0)
 
     def test_multiple_argnums(self, interface):
@@ -59,9 +58,8 @@ class TestGrad:
         y = math.asarray(2.5, like=interface, requires_grad=True)
 
         g1, g2 = math.grad(g, argnums=(0, 1))(x, y)
-        if interface != "autograd":
-            assert math.get_interface(g1) == interface
-            assert math.get_interface(g2) == interface
+        assert math.get_interface(g1) == interface
+        assert math.get_interface(g2) == interface
 
         assert math.allclose(g1, 2.0)
         assert math.allclose(g2, 3.0)
@@ -78,7 +76,7 @@ class TestGrad:
         assert math.allclose(g, 2.0)
 
 
-@pytest.mark.parametrize("interface", ("autograd", "jax", "torch"))
+@pytest.mark.parametrize("interface", ("jax", "torch"))
 class TestJacobian:
     """Tests for the math.jacobian function."""
 
@@ -93,8 +91,7 @@ class TestJacobian:
 
         g = math.jacobian(f)(x, y)
         print(g)
-        if interface != "autograd":
-            assert math.get_interface(g) == interface
+        assert math.get_interface(g) == interface
         expected = math.asarray([[3.0, 0.0], [0.0, 3.0]])
         assert math.allclose(g, expected)
 
@@ -108,9 +105,8 @@ class TestJacobian:
         y = math.asarray([2.5, 4.8], like=interface, requires_grad=True)
 
         g1, g2 = math.jacobian(g, argnums=(0, 1))(x, y)
-        if interface != "autograd":
-            assert math.get_interface(g1) == interface
-            assert math.get_interface(g2) == interface
+        assert math.get_interface(g1) == interface
+        assert math.get_interface(g2) == interface
 
         assert math.allclose(g1, 2 * math.eye(2))
         assert math.allclose(g2, 3 * math.eye(2))
@@ -129,17 +125,6 @@ class TestJacobian:
 
 class TestJacobianPytreeOutput:
     """Test jacobians of non-array outputs."""
-
-    def test_jacobian_autograd_error(self):
-        """Test that an informative error if the output of a function isnt an array."""
-
-        def f(x):
-            return (x,)
-
-        with pytest.raises(
-            ValueError, match="autograd can only differentiate with respect to arrays,"
-        ):
-            math.jacobian(f)(math.asarray(2.0, like="autograd", requires_grad=True))
 
     @pytest.mark.parametrize("interface", ("torch", "jax"))
     def test_tuple_output_scalar_argnum(self, interface):

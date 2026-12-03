@@ -141,8 +141,8 @@ def equal(
         >>> qp.equal(op1, op2, check_interface=False, check_trainability=False)
         True
 
-        >>> op3 = qp.RX(pnp.array(1.2, requires_grad=True), wires=0)
-        >>> op4 = qp.RX(pnp.array(1.2, requires_grad=False), wires=0)
+        >>> op3 = qp.RX(torch.tensor(1.2, requires_grad=True), wires=0)
+        >>> op4 = qp.RX(torch.tensor(1.2, requires_grad=False), wires=0)
         >>> qp.equal(op3, op4)
         False
 

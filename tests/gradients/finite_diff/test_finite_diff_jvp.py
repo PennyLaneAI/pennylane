@@ -24,7 +24,7 @@ pytestmark = pytest.mark.all_interfaces
 
 
 @pytest.mark.all_interfaces
-@pytest.mark.parametrize("interface", ("numpy", "torch", "jax", "autograd"))
+@pytest.mark.parametrize("interface", ("numpy", "torch", "jax"))
 def test_float32_warning(interface):
     """Test that a warning is raised with float32 parameters."""
 
@@ -64,7 +64,7 @@ def test_effect_of_h():
     "kwargs",
     ({"approx_order": 2}, {"strategy": "backward"}, {"approx_order": 2, "strategy": "center"}),
 )
-@pytest.mark.parametrize("interface", ("numpy", "torch", "jax", "autograd"))
+@pytest.mark.parametrize("interface", ("numpy", "torch", "jax"))
 def test_scalar_in_scalar_out(interface, kwargs):
     """Test using finite_diff_jvp with scalars in and scalars out."""
 
@@ -81,7 +81,7 @@ def test_scalar_in_scalar_out(interface, kwargs):
     assert qp.math.allclose(dres, expected_dres)
 
 
-@pytest.mark.parametrize("interface", ("numpy", "torch", "jax", "autograd"))
+@pytest.mark.parametrize("interface", ("numpy", "torch", "jax"))
 def test_mutliple_args(interface):
     """Test using finite_diff_jvp with muliple arguments."""
 
@@ -110,7 +110,7 @@ def test_mutliple_args(interface):
     assert qp.math.allclose(dres, dres_expected)
 
 
-@pytest.mark.parametrize("interface", ("numpy", "torch", "jax", "autograd"))
+@pytest.mark.parametrize("interface", ("numpy", "torch", "jax"))
 def test_array_input(interface):
     """Test that the function can accept multi-dimensional arrays."""
 
@@ -134,7 +134,7 @@ def test_array_input(interface):
     assert qp.math.allclose(dres[0], qp.math.cos(x))
 
 
-@pytest.mark.parametrize("interface", ("numpy", "torch", "jax", "autograd"))
+@pytest.mark.parametrize("interface", ("numpy", "torch", "jax"))
 def test_multiple_outputs(interface):
     """Test that finite_diff_jvp can handle multiple outputs."""
 

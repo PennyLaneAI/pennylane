@@ -162,25 +162,6 @@ class TestBasicCircuit:
         assert np.allclose(result[0], -np.sin(phi))
         assert np.allclose(result[1], np.cos(phi))
 
-    @pytest.mark.autograd
-    def test_autograd_results_and_backprop(self):
-        """Tests execution and gradients with autograd"""
-        phi = qp.numpy.array(-0.52)
-
-        def f(x):
-            qs = qp.tape.QuantumScript(
-                [qp.RX(x, wires=0)], [qp.expval(qp.PauliY(0)), qp.expval(qp.PauliZ(0))]
-            )
-            return qp.numpy.array(simulate(qs))
-
-        result = f(phi)
-        expected = np.array([-np.sin(phi), np.cos(phi)])
-        assert qp.math.allclose(result, expected)
-
-        g = qp.jacobian(f)(phi)
-        expected = np.array([-np.cos(phi), -np.sin(phi)])
-        assert qp.math.allclose(g, expected)
-
     @pytest.mark.jax
     @pytest.mark.parametrize("use_jit", (True, False))
     def test_jax_results_and_backprop(self, use_jit):
@@ -491,27 +472,6 @@ class TestDebugger:
         assert list(debugger.snapshots.keys()) == [0, "final_state"]
         assert np.allclose(debugger.snapshots[0], [1, 0])
         assert np.allclose(
-            debugger.snapshots["final_state"], [np.cos(phi / 2), -np.sin(phi / 2) * 1j]
-        )
-
-    @pytest.mark.autograd
-    def test_debugger_autograd(self):
-        """Tests debugger with autograd"""
-        phi = qp.numpy.array(-0.52)
-        debugger = Debugger()
-
-        def f(x):
-            ops = [qp.Snapshot(), qp.RX(x, wires=0), qp.Snapshot("final_state")]
-            qs = qp.tape.QuantumScript(ops, [qp.expval(qp.PauliY(0)), qp.expval(qp.PauliZ(0))])
-            return qp.numpy.array(simulate(qs, debugger=debugger))
-
-        result = f(phi)
-        expected = np.array([-np.sin(phi), np.cos(phi)])
-        assert qp.math.allclose(result, expected)
-
-        assert list(debugger.snapshots.keys()) == [0, "final_state"]
-        assert qp.math.allclose(debugger.snapshots[0], [1, 0])
-        assert qp.math.allclose(
             debugger.snapshots["final_state"], [np.cos(phi / 2), -np.sin(phi / 2) * 1j]
         )
 
@@ -830,43 +790,6 @@ class TestQInfoMeasurements:
         results = simulate(qs)
         for val1, val2 in zip(results, self.expected_results(phi)):
             assert qp.math.allclose(val1, val2)
-
-    @pytest.mark.autograd
-    def test_qinfo_autograd_execute(self):
-        """Tests autograd execution with qinfo measurements."""
-        phi = qp.numpy.array(6.920)
-
-        def f(x):
-            qs = qp.tape.QuantumScript([qp.IsingXX(x, wires=(0, 1))], self.measurements)
-            return simulate(qs)
-
-        results = f(phi)
-        expected = self.expected_results(phi)
-        for val1, val2 in zip(results, expected):
-            assert qp.math.allclose(val1, val2)
-
-    @pytest.mark.autograd
-    def test_qinfo_autograd_backprop(self):
-        """Tests autograd derivatives with qinfo measurements.
-        Only simulates one measurement at a time due to autograd differentiation limitations."""
-
-        phi = qp.numpy.array(0.263)
-
-        def f(x, m_ind, real=True):
-            qs = qp.tape.QuantumScript([qp.IsingXX(x, wires=(0, 1))], [self.measurements[m_ind]])
-            out = simulate(qs)
-            return qp.math.real(out) if real else qp.math.imag(out)
-
-        expected_grads = self.expected_grad(phi)
-
-        for i in (0, 1, 3, 4, 5):  # skip density matrix on both wires
-            g = qp.jacobian(f)(phi, i, real=True)
-            assert qp.math.allclose(expected_grads[i], g)
-
-        # density matrix on both wires case
-        g_real = qp.jacobian(f)(phi, 2, True)
-        g_imag = qp.jacobian(f)(phi, 2, False)
-        assert qp.math.allclose(g_real + 1j * g_imag, expected_grads[2])
 
     @pytest.mark.jax
     @pytest.mark.parametrize("use_jit", (True, False))

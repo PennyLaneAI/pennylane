@@ -15,10 +15,10 @@
 Tests for the PhaseAdder template.
 """
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2.core.operator import Operator2, abstractify
 from pennylane2.decomposition_rules.templates.subroutines.arithmetic.phase_adder import (
     _add_k_fourier,

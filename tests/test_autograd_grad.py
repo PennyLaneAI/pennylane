@@ -15,6 +15,7 @@
 Unit tests for qp.grad and qp.jacobian
 """
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
@@ -27,4 +28,4 @@ def test_informative_error_on_bad_shape():
         return (2 * x,)
 
     with pytest.raises(ValueError, match="autograd can only differentiate with"):
-        qp.jacobian(f)(qp.numpy.array(2.0))
+        qp.jacobian(f, argnums=0)(np.array(2.0))

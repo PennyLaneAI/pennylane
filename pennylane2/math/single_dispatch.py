@@ -198,123 +198,13 @@ ar.register_function("numpy", "gamma", lambda x: _i("scipy").special.gamma(x))
 
 ar.register_function("builtins", "gamma", lambda x: _i("scipy").special.gamma(x))
 
-# -------------------------------- Autograd --------------------------------- #
+# ------------------------------ PennyLane ------------------------------ #
 
 
-# When autoray inspects PennyLane NumPy tensors, they will be associated with
-# the 'pennylane2' module, and not autograd. Set an alias so it understands this is
-# simply autograd.
-ar.autoray._BACKEND_ALIASES["pennylane2"] = "autograd"
-
-# When dispatching to autograd, ensure that autoray will instead call
-# qp.numpy rather than autograd.numpy, to take into account our autograd modification.
-ar.autoray._MODULE_ALIASES["autograd"] = "pennylane2.numpy"
-
-ar.register_function("autograd", "ndim", lambda x: _i("autograd").numpy.ndim(x))
-ar.register_function("autograd", "shape", lambda x: _i("autograd").numpy.shape(x))
-ar.register_function("autograd", "flatten", lambda x: x.flatten())
-ar.register_function("autograd", "coerce", lambda x: x)
-ar.register_function("autograd", "gather", lambda x, indices: x[np.array(indices)])
-ar.register_function("autograd", "unstack", list)
-
-
-def autograd_get_dtype_name(x):
-    """A autograd version of get_dtype_name that can handle array boxes."""
-    # abstract array comes from PL so is treated as a autograd array
-    if x.__class__.__name__ == "AbstractArray":
-        # will always be a numpy dtype
-        return x.dtype.name
-    # this function seems to only get called with x is an arraybox.
-    return ar.get_dtype_name(x._value)
-
-
-ar.register_function("autograd", "get_dtype_name", autograd_get_dtype_name)
-
-
-def _block_diag_autograd(tensors):
-    """Autograd implementation of scipy.linalg.block_diag"""
-    _np = _i("qp").numpy
-    tensors = [t.reshape((1, len(t))) if len(t.shape) == 1 else t for t in tensors]
-    rsizes, csizes = _np.array([t.shape for t in tensors]).T
-    all_zeros = [[_np.zeros((rsize, csize)) for csize in csizes] for rsize in rsizes]
-
-    res = _np.hstack([tensors[0], *all_zeros[0][1:]])
-    for i, t in enumerate(tensors[1:], start=1):
-        row = _np.hstack([*all_zeros[i][:i], t, *all_zeros[i][i + 1 :]])
-        res = _np.vstack([res, row])
-
-    return res
-
-
-ar.register_function("autograd", "block_diag", _block_diag_autograd)
-
-
-def _unwrap_arraybox(arraybox, max_depth=None, _n=0):
-    if max_depth is not None and _n == max_depth:
-        return arraybox
-
-    val = getattr(arraybox, "_value", arraybox)
-
-    if hasattr(val, "_value"):
-        return _unwrap_arraybox(val, max_depth=max_depth, _n=_n + 1)
-
-    return val
-
-
-def _to_numpy_autograd(x, max_depth=None, _n=0):
-    if hasattr(x, "_value"):
-        # Catches the edge case where the data is an Autograd arraybox,
-        # which only occurs during backpropagation.
-        return _unwrap_arraybox(x, max_depth=max_depth, _n=_n)
-
-    return x.numpy()
-
-
-ar.register_function("autograd", "to_numpy", _to_numpy_autograd)
-
-
-def _scatter_element_add_autograd(tensor, index, value, **_):
-    """In-place addition of a multidimensional value over various
-    indices of a tensor. Since Autograd doesn't support indexing
-    assignment, we have to be clever and use ravel_multi_index."""
-    pnp = _i("qp").numpy
-    size = tensor.size
-    flat_index = pnp.ravel_multi_index(index, tensor.shape)
-    if pnp.isscalar(flat_index):
-        flat_index = [flat_index]
-    if pnp.isscalar(value) or len(pnp.shape(value)) == 0:
-        value = [value]
-    t = [0] * size
-    for _id, val in zip(flat_index, value, strict=True):
-        t[_id] = val
-    return tensor + pnp.array(t).reshape(tensor.shape)
-
-
-ar.register_function("autograd", "scatter_element_add", _scatter_element_add_autograd)
-
-
-def _take_autograd(tensor, indices, axis=None):
-    indices = _i("qp").numpy.asarray(indices)
-
-    if axis is None:
-        return tensor.flatten()[indices]
-
-    fancy_indices = [slice(None)] * axis + [indices]
-    return tensor[tuple(fancy_indices)]
-
-
-ar.register_function("autograd", "take", _take_autograd)
-ar.register_function("autograd", "eigvalsh", lambda x: _i("autograd").numpy.linalg.eigh(x)[0])
-ar.register_function(
-    "autograd",
-    "entr",
-    lambda x: -_i("autograd").numpy.sum(x * _i("autograd").numpy.log(x), axis=-1),
-)
-
-ar.register_function("autograd", "diagonal", lambda x, *args: _i("qp").numpy.diag(x))
-ar.register_function("autograd", "cond", _cond)
-
-ar.register_function("autograd", "gamma", lambda x: _i("autograd.scipy").special.gamma(x))
+# autoray infers the backend "pennylane2" for PennyLane objects such as ``AbstractArray``
+# and ``MeasurementValue``. These used to be aliased to "autograd"; treat them as NumPy so
+# that ``get_interface`` reports "numpy" rather than the unknown interface "pennylane2".
+ar.autoray._BACKEND_ALIASES["pennylane2"] = "numpy"
 
 
 # -------------------------------- Torch --------------------------------- #

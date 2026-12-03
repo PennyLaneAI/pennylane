@@ -11,8 +11,7 @@ Quantum scripts are a datastructure that can represent quantum circuits and meas
 
 In addition to being created internally by QNodes, quantum scripts can also be created  and executed manually.
 
-Finally, quantum tapes are fully compatible with autodifferentiating via Autograd, JAX, 
-and PyTorch.
+Finally, quantum tapes are fully compatible with autodifferentiating via JAX and PyTorch.
 
 .. warning::
 

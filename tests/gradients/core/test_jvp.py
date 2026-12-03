@@ -13,10 +13,10 @@
 # limitations under the License.
 """Tests for the gradients.jvp module."""
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2.core.shots import Shots
 from pennylane2.gradients import param_shift
 
@@ -621,24 +621,16 @@ class TestJVP:
         assert func([]).dtype == dtype
 
 
-def expected_probs(params):
-    """Expected result of the below circuit ansatz."""
-    x, y = params[..., 0], params[..., 1]
-    c_x, s_x = np.cos(x / 2), np.sin(x / 2)
-    c_y, s_y = np.cos(y / 2), np.sin(y / 2)
-    # Transpose to put potential broadcasting axis first
-    return np.array([c_x * c_y, c_x * s_y, s_x * s_y, s_x * c_y]).T ** 2
-
-
 def expected_jvp(params, tangent):
-    """Expected result of the JVP of the below circuit ansatz."""
-    j = qp.jacobian(expected_probs)(params)
-    if qp.math.ndim(params) > 1:
-        # If there is broadcasting, take the diagonal over
-        # the two axes corresponding to broadcasting
-        j = np.stack([j[i, :, i, :] for i in range(len(j))])
-
-    return np.tensordot(j, tangent, axes=1)
+    """Expected result of the JVP of the below circuit ansatz, computed from the
+    analytic Jacobian of its probabilities."""
+    x, y = params[..., 0], params[..., 1]
+    c_x, s_x = qp.math.cos(x / 2), qp.math.sin(x / 2)
+    c_y, s_y = qp.math.cos(y / 2), qp.math.sin(y / 2)
+    d_x = qp.math.sin(x) / 2 * qp.math.stack([-(c_y**2), -(s_y**2), s_y**2, c_y**2])
+    d_y = qp.math.sin(y) / 2 * qp.math.stack([-(c_x**2), c_x**2, s_x**2, -(s_x**2)])
+    # Transpose to put potential broadcasting axis first
+    return qp.math.transpose(d_x * tangent[0] + d_y * tangent[1])
 
 
 def ansatz(x, y):
@@ -653,35 +645,6 @@ class TestJVPGradients:
     """Gradient tests for the jvp function"""
 
     # Include batch_dim!=None cases once #4462 is resolved
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("batch_dim", [None])  # , 1, 3])
-    def test_autograd(self, tol, batch_dim):
-        """Tests that the output of the JVP transform
-        can be differentiated using autograd."""
-        dev = qp.device("default.qubit", wires=2)
-        params = np.array([0.543, -0.654], requires_grad=True)
-        if batch_dim is not None:
-            params = np.outer(np.arange(1, 1 + batch_dim), params, requires_grad=True)
-        tangent = np.array([1.0, 0.3], requires_grad=False)
-
-        def cost_fn(params, tangent):
-            with qp.queuing.AnnotatedQueue() as q:
-                ansatz(params[..., 0], params[..., 1])
-
-            tape = qp.tape.QuantumScript.from_queue(q)
-            tape.trainable_params = {0, 1}
-            tapes, fn = qp.gradients.jvp(tape, tangent, param_shift)
-            return fn(dev.execute(tapes))
-
-        res = cost_fn(params, tangent)
-        exp = expected_jvp(params, tangent)
-        assert np.allclose(res, exp, atol=tol, rtol=0)
-
-        res = qp.jacobian(cost_fn)(params, tangent)
-        exp = qp.jacobian(expected_jvp)(params, tangent)
-        assert np.allclose(res, exp, atol=tol, rtol=0)
-
-    # Include batch_dim!=None cases once #4462 is resolved
     @pytest.mark.torch
     @pytest.mark.parametrize("batch_dim", [None])  # , 1, 3])
     def test_torch(self, tol, batch_dim):
@@ -691,10 +654,10 @@ class TestJVPGradients:
 
         dev = qp.device("default.qubit", wires=2)
 
-        params_np = np.array([0.543, -0.654], requires_grad=True)
+        params_np = np.array([0.543, -0.654])
         if batch_dim is not None:
-            params_np = np.outer(np.arange(1, 1 + batch_dim), params_np, requires_grad=True)
-        tangent_np = np.array([1.2, -0.3], requires_grad=False)
+            params_np = np.outer(np.arange(1, 1 + batch_dim), params_np)
+        tangent_np = np.array([1.2, -0.3])
         params = torch.tensor(params_np, requires_grad=True, dtype=torch.float64)
         tangent = torch.tensor(tangent_np, requires_grad=False, dtype=torch.float64)
 
@@ -712,7 +675,7 @@ class TestJVPGradients:
         assert np.allclose(res.detach(), exp, atol=tol, rtol=0)
 
         res = torch.autograd.functional.jacobian(cost_fn, (params, tangent))[0]
-        exp = qp.jacobian(expected_jvp)(params_np, tangent_np)
+        exp = torch.autograd.functional.jacobian(expected_jvp, (params, tangent))[0]
         assert np.allclose(res, exp, atol=tol, rtol=0)
 
     # Include batch_dim!=None cases once #4462 is resolved
@@ -725,10 +688,10 @@ class TestJVPGradients:
         from jax import numpy as jnp
 
         dev = qp.device("default.qubit")
-        params_np = np.array([0.543, -0.654], requires_grad=True)
+        params_np = np.array([0.543, -0.654])
         if batch_dim is not None:
-            params_np = np.outer(np.arange(1, 1 + batch_dim), params_np, requires_grad=True)
-        tangent_np = np.array([1.2, -0.3], requires_grad=False)
+            params_np = np.outer(np.arange(1, 1 + batch_dim), params_np)
+        tangent_np = np.array([1.2, -0.3])
         params = jnp.array(params_np)
         tangent = jnp.array(tangent_np)
 
@@ -746,7 +709,7 @@ class TestJVPGradients:
         assert np.allclose(res, exp, atol=tol, rtol=0)
 
         res = jax.jacobian(cost_fn)(params, tangent)
-        exp = qp.jacobian(expected_jvp)(params_np, tangent_np)
+        exp = jax.jacobian(expected_jvp)(params, tangent)
         assert np.allclose(res, exp, atol=tol, rtol=0)
 
 

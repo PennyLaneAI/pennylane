@@ -14,10 +14,10 @@
 
 """Unit tests for the `run` helper function in the `qp.workflow` module."""
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as pnp
 from pennylane2.core.qscript import QuantumScript
 from pennylane2.core.transforms import BoundTransform, CompilePipeline
 from pennylane2.devices import ExecutionConfig
@@ -33,9 +33,7 @@ class TestNoInterfaceRequired:
         inner_tp = CompilePipeline(container)
         device = qp.device("default.qubit", seed=seed)
         tapes = [
-            QuantumScript(
-                [qp.RX(pnp.pi, wires=0), qp.RX(pnp.pi, wires=0)], [qp.expval(qp.PauliZ(0))]
-            )
+            QuantumScript([qp.RX(np.pi, wires=0), qp.RX(np.pi, wires=0)], [qp.expval(qp.PauliZ(0))])
         ]
         config = ExecutionConfig(interface="numpy", gradient_method=qp.gradients.param_shift)
         results = run(tapes, device, config, inner_tp)
@@ -54,9 +52,7 @@ class TestNoInterfaceRequired:
         inner_tp = CompilePipeline(container)
         device = qp.device("default.qubit", seed=seed)
         tapes = [
-            QuantumScript(
-                [qp.RX(pnp.pi, wires=0), qp.RX(pnp.pi, wires=0)], [qp.expval(qp.PauliZ(0))]
-            )
+            QuantumScript([qp.RX(np.pi, wires=0), qp.RX(np.pi, wires=0)], [qp.expval(qp.PauliZ(0))])
         ]
         config = ExecutionConfig(interface=interface, gradient_method=gradient_method)
         results = run(tapes, device, config, inner_tp)
@@ -72,7 +68,7 @@ def test_grad_on_execution_error(interface):
     inner_tp = CompilePipeline()
     device = qp.device("default.qubit")
     tapes = [
-        QuantumScript([qp.RX(pnp.pi, wires=0), qp.RX(pnp.pi, wires=0)], [qp.expval(qp.PauliZ(0))])
+        QuantumScript([qp.RX(np.pi, wires=0), qp.RX(np.pi, wires=0)], [qp.expval(qp.PauliZ(0))])
     ]
     config = ExecutionConfig(
         interface=interface,

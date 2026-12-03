@@ -20,10 +20,10 @@ page in the developement guide.
 
 from functools import partial
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as pnp
 
 mpl = pytest.importorskip("matplotlib")
 plt = pytest.importorskip("matplotlib.pyplot")
@@ -191,7 +191,7 @@ class TestLevelExpansionStrategy:
         """Test that at level one the first transform has been applied, cancelling inverses."""
 
         order = [2, 1, 0]
-        weights = pnp.array([[1.0, 20]])
+        weights = np.array([[1.0, 20]])
 
         _, ax = qp.draw_mpl(transforms_circuit, level=1)(weights, order)
 

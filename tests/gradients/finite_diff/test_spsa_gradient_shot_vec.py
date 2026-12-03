@@ -22,7 +22,6 @@ import pytest
 from default_qubit_legacy import DefaultQubitLegacy
 
 import pennylane2 as qp
-from pennylane2 import numpy as pnp
 from pennylane2.core.operator import Operator
 from pennylane2.core.shots import Shots
 from pennylane2.exceptions import QuantumFunctionError
@@ -52,7 +51,7 @@ class TestSpsaGradient:
     def test_non_differentiable_error(self):
         """Test error raised if attempting to differentiate with
         respect to a non-differentiable argument"""
-        psi = pnp.array([1, 0, 1, 0], requires_grad=False) / np.sqrt(2)
+        psi = np.array([1, 0, 1, 0]) / np.sqrt(2)
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.StatePrep(psi, wires=[0, 1])

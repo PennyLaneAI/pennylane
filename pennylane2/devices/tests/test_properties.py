@@ -14,10 +14,10 @@
 """Tests that a device has the right attributes, arguments and methods."""
 
 import jax
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-import pennylane2.numpy as pnp
 from pennylane2.exceptions import QuantumFunctionError
 
 from .conftest import get_legacy_capabilities
@@ -101,6 +101,8 @@ class TestCapabilities:
 
         interface = cap["passthru_interface"]
         assert interface in ["autograd", "jax", "torch"]  # for new interface, add test case
+        if interface == "autograd":
+            pytest.skip("The Autograd interface is no longer supported.")
 
         def qfunc(x):
             qp.RX(x, wires=0)
@@ -110,11 +112,6 @@ class TestCapabilities:
 
         # assert that we can do a simple gradient computation in the passthru interface
         # without raising an error
-
-        if interface == "autograd":
-            x = pnp.array(0.1, requires_grad=True)
-            g = qp.grad(qnode)
-            g(x)
 
         if interface == "jax":
             x = jax.numpy.array(0.1)
@@ -232,20 +229,20 @@ class TestCapabilities:
         spy = mocker.spy(qp.transforms, "broadcast_expand")
         circuit(0.5)
         if cap.get("returns_state"):
-            orig_shape = pnp.array(dev.access_state()).shape
+            orig_shape = np.array(dev.access_state()).shape
         spy.assert_not_called()
-        x = pnp.array([0.5, 2.1, -0.6], requires_grad=True)
+        x = np.array([0.5, 2.1, -0.6])
 
         if cap["supports_broadcasting"]:
             res = circuit(x)
             spy.assert_not_called()
             if cap.get("returns_state"):
-                assert pnp.array(dev.access_state()).shape != orig_shape
+                assert np.array(dev.access_state()).shape != orig_shape
         else:
             res = circuit(x)
             spy.assert_called()
             if cap.get("returns_state"):
-                assert pnp.array(dev.access_state()).shape == orig_shape
+                assert np.array(dev.access_state()).shape == orig_shape
 
-        assert pnp.ndim(res) == 2
+        assert np.ndim(res) == 2
         assert res.shape[0] == 3

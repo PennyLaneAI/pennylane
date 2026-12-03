@@ -451,7 +451,7 @@ class TestDecomposition:  # pylint: disable=too-many-public-methods
         empty_matrix = sps.coo_matrix((0, 0))
         result = _generalized_pauli_decompose_sparse(empty_matrix, padding=True, pauli=True)
 
-        assert isinstance(result[0], qp.numpy.ndarray)
+        assert isinstance(result[0], np.ndarray)
         assert len(result[0]) == 0
         assert len(result[1]) == 0
 
@@ -464,7 +464,7 @@ class TestDecomposition:  # pylint: disable=too-many-public-methods
 
         result = _generalized_pauli_decompose_sparse(sparse_mat, padding=True, pauli=True)
 
-        assert isinstance(result[0], qp.numpy.ndarray)
+        assert isinstance(result[0], np.ndarray)
         assert isinstance(result[1], list)
         assert len(result[0]) > 0
 
@@ -479,7 +479,7 @@ class TestDecomposition:  # pylint: disable=too-many-public-methods
 
         result = _generalized_pauli_decompose_sparse(sparse_mat, pauli=True)
 
-        assert isinstance(result[0], qp.numpy.ndarray)
+        assert isinstance(result[0], np.ndarray)
         assert len(result[0]) > 0
 
     def test_sparse_zero_value_skipped(self):

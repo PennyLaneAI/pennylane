@@ -26,7 +26,6 @@ import numpy as np
 import pytest
 
 import pennylane2 as qp
-import pennylane2.numpy as qnp
 from pennylane2 import math
 from pennylane2.core.operator import Operator, abstractify
 from pennylane2.exceptions import DeviceError, MatrixUndefinedError
@@ -255,7 +254,7 @@ class TestInitialization:  # pylint: disable=too-many-public-methods
 
     def test_batch_size(self):
         """Test that batch size returns the batch size of a base operation if it is batched."""
-        x = qp.numpy.array([1.0, 2.0, 3.0])
+        x = np.array([1.0, 2.0, 3.0])
         prod_op = prod(qp.PauliX(0), qp.RX(x, wires=0))
         assert prod_op.batch_size == 3
 
@@ -681,28 +680,28 @@ class TestMatrix:  # pylint: disable=too-many-public-methods
         """Test that observable objects can also be composed with correct matrix representation."""
         wires = [0, 1]
         prod_op = Prod(
-            qp.Hermitian(qnp.array([[0.0, 1.0], [1.0, 0.0]]), wires=2),
-            qp.Projector(state=qnp.array([0, 1]), wires=wires),
+            qp.Hermitian(np.array([[0.0, 1.0], [1.0, 0.0]]), wires=2),
+            qp.Projector(state=np.array([0, 1]), wires=wires),
         )
         mat = prod_op.matrix()
 
-        hermitian_mat = qnp.array([[0.0, 1.0], [1.0, 0.0]])
-        proj_mat = qnp.array(
+        hermitian_mat = np.array([[0.0, 1.0], [1.0, 0.0]])
+        proj_mat = np.array(
             [[0.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0]]
         )
 
-        true_mat = qnp.kron(hermitian_mat, proj_mat)
+        true_mat = np.kron(hermitian_mat, proj_mat)
         assert np.allclose(mat, true_mat)
 
     def test_prod_qubit_unitary(self):
         """Test that an arbitrary QubitUnitary can be composed with correct matrix representation."""
-        U = 1 / qnp.sqrt(2) * qnp.array([[1, 1], [1, -1]])  # Hadamard
+        U = 1 / np.sqrt(2) * np.array([[1, 1], [1, -1]])  # Hadamard
         U_op = qp.QubitUnitary(U, wires=0)
 
         prod_op = Prod(U_op, qp.Identity(wires=1))
         mat = prod_op.matrix()
 
-        true_mat = qnp.kron(U, qnp.eye(2)) @ qnp.eye(4)
+        true_mat = np.kron(U, np.eye(2)) @ np.eye(4)
         assert np.allclose(mat, true_mat)
 
     def test_prod_hamiltonian(self):
@@ -723,8 +722,8 @@ class TestMatrix:  # pylint: disable=too-many-public-methods
     @pytest.mark.parametrize("prod_fn", [Prod, prod])
     def test_matrix_all_batched(self, prod_fn):
         """Test that Prod matrix has batching support when all operands are batched."""
-        x = qp.numpy.array([0.1, 0.2, 0.3])
-        y = qp.numpy.array([0.4, 0.5, 0.6])
+        x = np.array([0.1, 0.2, 0.3])
+        y = np.array([0.4, 0.5, 0.6])
         op = prod_fn(qp.RX(x, wires=0), qp.RY(y, wires=2), qp.PauliZ(1))
         mat = op.matrix()
         sum_list = [
@@ -737,9 +736,9 @@ class TestMatrix:  # pylint: disable=too-many-public-methods
     @pytest.mark.parametrize("prod_fn", [Prod, prod])
     def test_matrix_not_all_batched(self, prod_fn):
         """Test that Prod matrix has batching support when all operands are not batched."""
-        x = qp.numpy.array([0.1, 0.2, 0.3])
+        x = np.array([0.1, 0.2, 0.3])
         y = 0.5
-        z = qp.numpy.array([0.4, 0.5, 0.6])
+        z = np.array([0.4, 0.5, 0.6])
         op = prod_fn(
             qp.RX(x, wires=0),
             qp.RY(y, wires=2),
@@ -778,9 +777,9 @@ class TestMatrix:  # pylint: disable=too-many-public-methods
         mat = prod_op.matrix()
 
         true_mat = (
-            jnp.kron(gd.Rot3(rot_params[0], rot_params[1], rot_params[2]), qnp.eye(2))
-            @ jnp.kron(qnp.eye(2), gd.Rotx(theta))
-            @ qnp.eye(4)
+            jnp.kron(gd.Rot3(rot_params[0], rot_params[1], rot_params[2]), np.eye(2))
+            @ jnp.kron(np.eye(2), gd.Rotx(theta))
+            @ np.eye(4)
         )
         true_mat = jnp.array(true_mat)
 
@@ -802,9 +801,9 @@ class TestMatrix:  # pylint: disable=too-many-public-methods
         mat = prod_op.matrix()
 
         true_mat = (
-            qnp.kron(gd.Rot3(rot_params[0], rot_params[1], rot_params[2]), qnp.eye(2))
-            @ qnp.kron(qnp.eye(2), gd.Rotx(theta))
-            @ qnp.eye(4)
+            np.kron(gd.Rot3(rot_params[0], rot_params[1], rot_params[2]), np.eye(2))
+            @ np.kron(np.eye(2), gd.Rotx(theta))
+            @ np.eye(4)
         )
         true_mat = torch.tensor(true_mat, dtype=torch.complex64)
 
@@ -933,7 +932,7 @@ class TestProperties:
         eig_vecs = eig_decomp["eigvec"]
         eig_vals = eig_decomp["eigval"]
 
-        true_eigvecs = qnp.tensor(
+        true_eigvecs = np.array(
             [
                 [0.0, 0.0, 1.0, 0.0],
                 [1.0, 0.0, 0.0, 0.0],
@@ -942,7 +941,7 @@ class TestProperties:
             ]
         )
 
-        true_eigvals = qnp.tensor([-1.0, -1.0, 1.0, 1.0])
+        true_eigvals = np.array([-1.0, -1.0, 1.0, 1.0])
 
         assert np.allclose(eig_vals, true_eigvals)
         assert np.allclose(eig_vecs, true_eigvecs)
@@ -1327,8 +1326,8 @@ class TestIntegration:
             return qp.expval(prod_op)
 
         exp_val = my_circ()
-        true_exp_val = qnp.array(-1 / qnp.sqrt(2))
-        assert qnp.allclose(exp_val, true_exp_val)
+        true_exp_val = np.array(-1 / np.sqrt(2))
+        assert np.allclose(exp_val, true_exp_val)
 
     def test_measurement_process_var(self):
         """Test Prod class instance in var measurement process."""
@@ -1341,8 +1340,8 @@ class TestIntegration:
             return qp.var(prod_op)
 
         var = my_circ()
-        true_var = qnp.array(1 / 2)
-        assert qnp.allclose(var, true_var)
+        true_var = np.array(1 / 2)
+        assert np.allclose(var, true_var)
 
     def test_measurement_process_probs(self):
         """Test Prod class instance in probs measurement process raises error."""
@@ -1407,8 +1406,8 @@ class TestIntegration:
         weights = jnp.array([0.1])
         grad = qp.grad(circuit)(weights)
 
-        true_grad = -qnp.sqrt(2) * qnp.cos(weights[0] / 2) * qnp.sin(weights[0] / 2)
-        assert qnp.allclose(grad, true_grad)
+        true_grad = -np.sqrt(2) * np.cos(weights[0] / 2) * np.sin(weights[0] / 2)
+        assert np.allclose(grad, true_grad)
 
     def test_non_supported_obs_not_supported(self):
         """Test that non-supported ops in a measurement process will raise an error."""
@@ -1447,7 +1446,7 @@ class TestIntegration:
             qp.Hadamard(wires=0)
             return qp.state()
 
-        assert qnp.allclose(prod_state_circ(), true_state_circ())
+        assert np.allclose(prod_state_circ(), true_state_circ())
 
     def test_batched_operation(self):
         """Test that prod with batching gives expected results."""
@@ -1471,6 +1470,7 @@ class TestIntegration:
         res2 = batched_no_prod(x, y)
         assert qp.math.allclose(res1, res2)
 
+    @pytest.mark.torch
     def test_params_can_be_considered_trainable(self):
         """Tests that the parameters of a Prod are considered trainable."""
         dev = qp.device("default.qubit", wires=2)
@@ -1480,8 +1480,10 @@ class TestIntegration:
             qp.RX(x, 0)
             return qp.expval(qp.prod(qp.Hermitian(U, 0), qp.PauliX(1)))
 
-        x = qnp.array(0.1, requires_grad=False)
-        U = qnp.array([[1.0, 0.0], [0.0, -1.0]], requires_grad=True)
+        import torch
+
+        x = torch.tensor(0.1, requires_grad=False)
+        U = torch.tensor([[1.0, 0.0], [0.0, -1.0]], requires_grad=True)
 
         tape = qp.workflow.construct_tape(circuit)(x, U)
         assert tape.trainable_params == [1]

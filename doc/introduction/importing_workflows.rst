@@ -94,7 +94,7 @@ This quantum function can then be called from inside a QNode to generate a Penny
 The resulting PennyLane circuit can be executed directly:
 
 >>> pl_circuit_from_qk()
-[tensor(0., requires_grad=True), tensor(1., requires_grad=True)]
+[np.float64(0.0), np.float64(1.0)]
 
 It can also be visualized using PennyLane's :func:`~pennylane2.draw` utility:
 

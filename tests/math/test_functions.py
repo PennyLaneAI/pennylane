@@ -17,14 +17,12 @@ import itertools
 from functools import partial
 from unittest.mock import patch
 
-import numpy as onp
+import numpy as np
 import pytest
 import scipy as sp
-from autograd.numpy.numpy_boxes import ArrayBox
 
 import pennylane2 as qp
 from pennylane2 import math as fn
-from pennylane2 import numpy as np
 from pennylane2.math.single_dispatch import _sparse_matrix_power_bruteforce
 
 pytestmark = pytest.mark.all_interfaces
@@ -38,48 +36,30 @@ sci = pytest.importorskip("scipy")
 class TestGetMultiTensorbox:
     """Tests for the get_interface utility function"""
 
-    def test_warning_torch_and_autograd(self):
-        """Test that a warning is raised if the sequence of tensors contains
-        both torch and autograd tensors."""
+    def test_error_torch_and_jax(self):
+        """Test that an error is raised if the sequence of tensors contains
+        both torch and jax tensors."""
         x = torch.tensor([1.0, 2.0, 3.0])
-        y = np.array([0.5, 0.1])
+        y = jnp.array([0.5, 0.1])
 
-        with pytest.warns(UserWarning, match="Consider replacing Autograd with vanilla NumPy"):
+        with pytest.raises(ValueError, match="Tensors contain mixed types"):
             fn.get_interface(x, y)
 
-    def test_warning_jax_and_autograd(self):
-        """Test that a warning is raised if the sequence of tensors contains
-        both jax and autograd tensors."""
-        x = jnp.array([1.0, 2.0, 3.0])
-        y = np.array([0.5, 0.1])
-
-        with pytest.warns(UserWarning, match="Consider replacing Autograd with vanilla NumPy"):
-            fn.get_interface(x, y)
-
-    @pytest.mark.filterwarnings("error:Contains tensors of types {.+}; dispatch will prioritize")
-    def test_no_warning_scipy_and_autograd(self):
-        """Test that no warning is raised if the sequence of tensors contains
-        SciPy sparse matrices and autograd tensors."""
+    def test_return_scipy_with_numpy(self):
+        """Test that SciPy is identified as the dispatching library if the sequence of
+        tensors contains SciPy sparse matrices and NumPy arrays."""
         x = sci.sparse.eye(3)
         y = np.array([0.5, 0.1])
 
-        fn.get_interface(x, y)
+        assert fn.get_interface(x, y) == "scipy"
 
     def test_return_torch_box(self):
         """Test that Torch is correctly identified as the dispatching library."""
         x = torch.tensor([1.0, 2.0, 3.0])
-        y = onp.array([0.5, 0.1])
+        y = np.array([0.5, 0.1])
 
         res = fn.get_interface(y, x)
         assert res == "torch"
-
-    def test_return_autograd_box(self):
-        """Test that autograd is correctly identified as the dispatching library."""
-        x = np.array([1.0, 2.0, 3.0])
-        y = [0.5, 0.1]
-
-        res = fn.get_interface(y, x)
-        assert res == "autograd"
 
     def test_return_jax_box(self):
         """Test that jax is correctly identified as the dispatching library."""
@@ -91,7 +71,7 @@ class TestGetMultiTensorbox:
 
     def test_return_numpy_box(self):
         """Test that NumPy is correctly identified as the dispatching library."""
-        x = onp.array([1.0, 2.0, 3.0])
+        x = np.array([1.0, 2.0, 3.0])
         y = [0.5, 0.1]
 
         res = fn.get_interface(y, x)
@@ -102,13 +82,12 @@ class TestGetMultiTensorbox:
         assert fn.get_deep_interface([()]) == "numpy"
         assert fn.get_deep_interface(([1, 2], [3, 4])) == "numpy"
         assert fn.get_deep_interface([[jnp.array(1.1)]]) == "jax"
-        assert fn.get_deep_interface([[np.array(1.3, requires_grad=False)]]) == "autograd"
+        assert fn.get_deep_interface([[torch.tensor(1.3)]]) == "torch"
 
 
 test_abs_data = [
     (1, -2, 3 + 4j),
     [1, -2, 3 + 4j],
-    onp.array([1, -2, 3 + 4j]),
     np.array([1, -2, 3 + 4j]),
     torch.tensor([1, -2, 3 + 4j], dtype=torch.complex128),
 ]
@@ -125,7 +104,6 @@ def test_abs(t):
 test_data = [
     (1, 2, 3),
     [1, 2, 3],
-    onp.array([1, 2, 3]),
     np.array([1, 2, 3]),
     torch.tensor([1, 2, 3]),
 ]
@@ -133,7 +111,7 @@ test_data = [
 unequal_test_data = [
     (2, 2, 3),
     [1, 21, 3],
-    onp.array([1, 2, 39]),
+    np.array([1, 2, 39]),
     np.array([1, 2, 4]),
     torch.tensor([1, 20, 3]),
 ]
@@ -155,7 +133,7 @@ test_all_vectors = [
 ]
 
 
-@pytest.mark.parametrize("array_fn", [tuple, list, onp.array, np.array, torch.tensor])
+@pytest.mark.parametrize("array_fn", [tuple, list, np.array, torch.tensor])
 @pytest.mark.parametrize("t1, expected", test_all_vectors)
 def test_all(array_fn, t1, expected):
     """Test that the all function works for a variety of inputs."""
@@ -171,7 +149,7 @@ test_any_vectors = [
 ]
 
 
-@pytest.mark.parametrize("array_fn", [tuple, list, onp.array, np.array, torch.tensor])
+@pytest.mark.parametrize("array_fn", [tuple, list, np.array, torch.tensor])
 @pytest.mark.parametrize("t1, expected", test_any_vectors)
 def test_any(array_fn, t1, expected):
     """Test that the any function works for a variety of inputs."""
@@ -295,7 +273,6 @@ class TestAllCloseSparse:
 test_angle_data = [
     [1.0, 1.0j, 1 + 1j],
     [1.0, 1.0j, 1 + 1j],
-    onp.array([1.0, 1.0j, 1 + 1j]),
     np.array([1.0, 1.0j, 1 + 1j]),
     torch.tensor([1.0, 1.0j, 1 + 1j], dtype=torch.complex128),
 ]
@@ -312,7 +289,6 @@ def test_angle(t):
 test_arcsin_data = [
     (1, 0.2, -0.5),
     [1, 0.2, -0.5],
-    onp.array([1, 0.2, -0.5]),
     np.array([1, 0.2, -0.5]),
     torch.tensor([1, 0.2, -0.5], dtype=torch.float64),
 ]
@@ -328,7 +304,6 @@ def test_arcsin(t):
 
 test_conj_data = [
     [1.0, 1.0j, 1 + 1j],
-    onp.array([1.0, 1.0j, 1 + 1j]),
     np.array([1.0, 1.0j, 1 + 1j]),
     jnp.array([1.0, 1.0j, 1 + 1j]),
     torch.tensor([1.0, 1.0j, 1 + 1j], dtype=torch.complex128),
@@ -349,7 +324,7 @@ class TestCast:
     def test_cast_numpy(self, t):
         """Test that specifying a NumPy dtype results in proper casting
         behaviour"""
-        res = fn.cast(t, onp.float64)
+        res = fn.cast(t, np.float64)
         assert fn.get_interface(res) == fn.get_interface(t)
 
         if hasattr(res, "numpy"):
@@ -357,14 +332,14 @@ class TestCast:
             res = res.numpy()
             t = t.numpy()
 
-        assert onp.issubdtype(onp.asarray(t).dtype, onp.integer)
-        assert res.dtype.type is onp.float64
+        assert np.issubdtype(np.asarray(t).dtype, np.integer)
+        assert res.dtype.type is np.float64
 
     @pytest.mark.parametrize("t", test_data)
     def test_cast_numpy_dtype(self, t):
         """Test that specifying a NumPy dtype object results in proper casting
         behaviour"""
-        res = fn.cast(t, onp.dtype("float64"))
+        res = fn.cast(t, np.dtype("float64"))
         assert fn.get_interface(res) == fn.get_interface(t)
 
         if hasattr(res, "numpy"):
@@ -372,8 +347,8 @@ class TestCast:
             res = res.numpy()
             t = t.numpy()
 
-        assert onp.issubdtype(onp.asarray(t).dtype, onp.integer)
-        assert res.dtype.type is onp.float64
+        assert np.issubdtype(np.asarray(t).dtype, np.integer)
+        assert res.dtype.type is np.float64
 
     @pytest.mark.parametrize("t", test_data)
     def test_cast_numpy_string(self, t):
@@ -387,8 +362,8 @@ class TestCast:
             res = res.numpy()
             t = t.numpy()
 
-        assert onp.issubdtype(onp.asarray(t).dtype, onp.integer)
-        assert res.dtype.type is onp.float64
+        assert np.issubdtype(np.asarray(t).dtype, np.integer)
+        assert res.dtype.type is np.float64
 
     def test_cast_torch_dtype(self):
         """If the tensor is a Torch tensor, casting using a Torch dtype
@@ -402,12 +377,10 @@ class TestCast:
 cast_like_test_data = [
     (1, 2, 3),
     [1, 2, 3],
-    onp.array([1, 2, 3], dtype=onp.int64),
     np.array([1, 2, 3], dtype=np.int64),
     torch.tensor([1, 2, 3], dtype=torch.int64),
     (1.0, 2.0, 3.0),
     [1.0, 2.0, 3.0],
-    onp.array([1, 2, 3], dtype=onp.float64),
     np.array([1, 2, 3], dtype=np.float64),
     torch.tensor([1, 2, 3], dtype=torch.float64),
 ]
@@ -426,7 +399,7 @@ def test_cast_like(t1, t2):
         t2 = t2.numpy()
 
     assert fn.allequal(res, t1)
-    assert onp.asarray(res).dtype.type is onp.asarray(t2).dtype.type
+    assert np.asarray(res).dtype.type is np.asarray(t2).dtype.type
 
 
 class TestConcatenate:
@@ -437,7 +410,7 @@ class TestConcatenate:
         concatenates across the 0th dimension"""
         t1 = [0.6, 0.1, 0.6]
         t2 = np.array([0.1, 0.2, 0.3])
-        t3 = onp.array([5.0, 8.0, 101.0])
+        t3 = np.array([5.0, 8.0, 101.0])
 
         res = fn.concatenate([t1, t2, t3])
         assert isinstance(res, np.ndarray)
@@ -456,7 +429,7 @@ class TestConcatenate:
     def test_concatenate_torch(self):
         """Test that concatenate, called without the axis arguments,
         concatenates across the 0th dimension"""
-        t1 = onp.array([5.0, 8.0, 101.0], dtype=np.float64)
+        t1 = np.array([5.0, 8.0, 101.0], dtype=np.float64)
         t2 = torch.tensor([0.6, 0.1, 0.6], dtype=torch.float64)
         t3 = torch.tensor([0.1, 0.2, 0.3], dtype=torch.float64)
 
@@ -464,11 +437,11 @@ class TestConcatenate:
         assert isinstance(res, torch.Tensor)
         assert np.all(res.numpy() == np.concatenate([t1, t2.numpy(), t3.numpy()]))
 
-    @pytest.mark.parametrize("t1", [onp.array([[1], [2]]), torch.tensor([[1], [2]])])
+    @pytest.mark.parametrize("t1", [np.array([[1], [2]]), torch.tensor([[1], [2]])])
     def test_concatenate_axis(self, t1):
         """Test that passing the axis argument allows for concatenating along
         a different axis"""
-        t2 = onp.array([[3], [4]])
+        t2 = np.array([[3], [4]])
         res = fn.concatenate([t1, t2], axis=1)
 
         # if pytorch, extract view of underlying data
@@ -478,10 +451,10 @@ class TestConcatenate:
         assert fn.allclose(res, np.array([[1, 3], [2, 4]]))
         assert list(res.shape) == [2, 2]
 
-    @pytest.mark.parametrize("t1", [onp.array([[1], [2]]), torch.tensor([[1], [2]])])
+    @pytest.mark.parametrize("t1", [np.array([[1], [2]]), torch.tensor([[1], [2]])])
     def test_concatenate_flattened_arrays(self, t1):
         """Concatenating arrays with axis=None will result in all arrays being pre-flattened"""
-        t2 = onp.array([5])
+        t2 = np.array([5])
         res = fn.concatenate([t1, t2], axis=None)
 
         # if pytorch, extract view of underlying data
@@ -534,7 +507,7 @@ class TestDot:
     scalar_product_data = [
         [2, 6],
         [np.array(2), np.array(6)],
-        [torch.tensor(2), onp.array(6)],
+        [torch.tensor(2), np.array(6)],
         [torch.tensor(2), torch.tensor(6)],
         [jnp.array(2), jnp.array(6)],
     ]
@@ -548,7 +521,7 @@ class TestDot:
     vector_product_data = [
         [[1, 2, 3], [1, 2, 3]],
         [np.array([1, 2, 3]), np.array([1, 2, 3])],
-        [torch.tensor([1, 2, 3]), onp.array([1, 2, 3])],
+        [torch.tensor([1, 2, 3]), np.array([1, 2, 3])],
         [torch.tensor([1, 2, 3]), torch.tensor([1, 2, 3])],
         [jnp.array([1, 2, 3]), jnp.array([1, 2, 3])],
     ]
@@ -562,10 +535,10 @@ class TestDot:
     matrix_vector_product_data = [
         [[[1, 2], [3, 4]], [6, 7]],
         [np.array([[1, 2], [3, 4]]), np.array([6, 7])],
-        [torch.tensor([[1, 2], [3, 4]]), onp.array([6, 7])],
+        [torch.tensor([[1, 2], [3, 4]]), np.array([6, 7])],
         [torch.tensor([[1, 2], [3, 4]]), torch.tensor([6, 7])],
         [jnp.array([[1, 2], [3, 4]]), jnp.array([6, 7])],
-        [onp.array([[1, 2], [3, 4]]), jnp.array([6, 7])],
+        [np.array([[1, 2], [3, 4]]), jnp.array([6, 7])],
     ]
 
     @pytest.mark.parametrize("t1, t2", matrix_vector_product_data)
@@ -595,7 +568,7 @@ class TestDot:
         ],
         [
             torch.tensor([[[1, 2], [3, 4], [-1, 1]], [[5, 6], [0, -1], [2, 1]]]),
-            onp.array([[[1, 1], [3, 3]], [[3, 1], [3, 2]]]),
+            np.array([[[1, 1], [3, 3]], [[3, 1], [3, 2]]]),
         ],
         [
             torch.tensor([[[1, 2], [3, 4], [-1, 1]], [[5, 6], [0, -1], [2, 1]]]),
@@ -860,21 +833,6 @@ class TestTensordotDifferentiability:
     for i in range(len(v2)):
         exp_jacs[1][:, i, i] = v0
 
-    def test_autograd(self):
-        """Tests differentiability of tensordot with Autograd."""
-        v0 = np.array(self.v0, requires_grad=True)
-        v1 = np.array(self.v1, requires_grad=True)
-        v2 = np.array(self.v2, requires_grad=True)
-
-        # Test inner product
-        jac = qp.jacobian(partial(fn.tensordot, axes=[0, 0]), argnums=(0, 1))(v0, v1)
-        assert all(fn.allclose(jac[i], _v) for i, _v in enumerate([v1, v0]))
-
-        # Test outer product
-        jac = qp.jacobian(partial(fn.tensordot, axes=0), argnums=(0, 1))(v0, v2)
-        assert all(fn.shape(jac[i]) == self.exp_shapes[i] for i in [0, 1])
-        assert all(fn.allclose(jac[i], self.exp_jacs[i]) for i in [0, 1])
-
     def test_torch(self):
         """Tests differentiability of tensordot with Torch."""
         jac_fn = torch.autograd.functional.jacobian
@@ -956,8 +914,7 @@ class TestExpandDims:
 interface_test_data = [
     [(1, 2, 3), "numpy"],
     [[1, 2, 3], "numpy"],
-    [onp.array([1, 2, 3]), "numpy"],
-    [np.array([1, 2, 3]), "autograd"],
+    [np.array([1, 2, 3]), "numpy"],
     [torch.tensor([1, 2, 3]), "torch"],
     [jnp.array([1, 2, 3]), "jax"],
 ]
@@ -1106,7 +1063,7 @@ def test_toarray(t):
     tensor into a NumPy array."""
     res = fn.toarray(t)
     assert fn.allequal(res, t)
-    assert isinstance(res, onp.ndarray)
+    assert isinstance(res, np.ndarray)
 
 
 @pytest.mark.parametrize("t", test_data)
@@ -1115,18 +1072,7 @@ def test_numpy(t):
     tensor into a NumPy array."""
     res = fn.to_numpy(t)
     assert fn.allequal(res, t)
-    assert isinstance(res, onp.ndarray)
-
-
-@pytest.mark.parametrize("t", test_data)
-def test_numpy_arraybox(t):
-    """Test that the to_numpy method correctly converts the input
-    ArrayBox into a NumPy array."""
-    val = np.array(5.0)
-    t = ArrayBox(val, None, None)
-    res = fn.to_numpy(t)
-    assert res == val
-    assert isinstance(res, type(val))
+    assert isinstance(res, np.ndarray)
 
 
 def test_numpy_jax_jit():
@@ -1159,7 +1105,7 @@ class TestOnesLike:
         res = fn.ones_like(t)
 
         if isinstance(t, (list, tuple)):
-            t = onp.asarray(t)
+            t = np.asarray(t)
 
         assert res.shape == t.shape
         assert fn.get_interface(res) == fn.get_interface(t)
@@ -1170,7 +1116,7 @@ class TestOnesLike:
             res = res.numpy()
             t = t.numpy()
 
-        assert onp.asarray(res).dtype.type is onp.asarray(t).dtype.type
+        assert np.asarray(res).dtype.type is np.asarray(t).dtype.type
 
     @pytest.mark.parametrize("t", cast_like_test_data)
     def test_ones_like_explicit_dtype(self, t):
@@ -1179,7 +1125,7 @@ class TestOnesLike:
         res = fn.ones_like(t, dtype=np.float16)
 
         if isinstance(t, (list, tuple)):
-            t = onp.asarray(t)
+            t = np.asarray(t)
 
         assert res.shape == t.shape
         assert fn.get_interface(res) == fn.get_interface(t)
@@ -1190,13 +1136,13 @@ class TestOnesLike:
             res = res.numpy()
             t = t.numpy()
 
-        assert onp.asarray(res).dtype.type is np.float16
+        assert np.asarray(res).dtype.type is np.float16
 
 
 class TestRequiresGrad:
     """Tests for the requires_grad function"""
 
-    @pytest.mark.parametrize("t", [(1, 2, 3), [1, 2, 3], onp.array([1, 2, 3])])
+    @pytest.mark.parametrize("t", [(1, 2, 3), [1, 2, 3], np.array([1, 2, 3])])
     def test_numpy(self, t):
         """Vanilla NumPy arrays, sequences, and lists will always return False"""
         assert not fn.requires_grad(t)
@@ -1246,44 +1192,6 @@ class TestRequiresGrad:
         jax.jit(jax.grad(cost_fn, argnums=[0, 1]))(t, s)
         assert res == [True, True]
 
-    def test_autograd(self):
-        """Autograd arrays will simply return their requires_grad attribute"""
-        t = np.array([1.0, 2.0], requires_grad=True)
-        assert fn.requires_grad(t)
-
-        t = np.array([1.0, 2.0], requires_grad=False)
-        assert not fn.requires_grad(t)
-
-    def test_autograd_backwards(self):
-        """Autograd trainability corresponds to the requires_grad attribute during the backwards pass."""
-        res = None
-
-        def cost_fn(t, s):
-            nonlocal res
-            res = [fn.requires_grad(t), fn.requires_grad(s)]
-            return np.sum(t * s)
-
-        t = np.array([1.0, 2.0, 3.0])
-        s = np.array([-2.0, -3.0, -4.0])
-
-        qp.grad(cost_fn)(t, s)
-        assert res == [True, True]
-
-        t.requires_grad = False
-        qp.grad(cost_fn)(t, s)
-        assert res == [False, True]
-
-        t.requires_grad = True
-        s.requires_grad = False
-        qp.grad(cost_fn)(t, s)
-        assert res == [True, False]
-
-        t.requires_grad = False
-        s.requires_grad = False
-        with pytest.warns(UserWarning, match="Attempted to differentiate a function with no"):
-            qp.grad(cost_fn)(t, s)
-        assert res == [False, False]
-
     def test_torch(self):
         """Torch tensors will simply return their requires_grad attribute"""
         t = torch.tensor([1.0, 2.0], requires_grad=True)
@@ -1323,37 +1231,6 @@ class TestInBackprop:
         jax.grad(cost_fn, argnums=[0, 1])(t, s)
         assert res == [True, True]
 
-    def test_autograd_backwards(self):
-        """The value of in_backprop for Autograd tensors corresponds to the requires_grad attribute during the backwards pass."""
-        res = None
-
-        def cost_fn(t, s):
-            nonlocal res
-            res = [fn.in_backprop(t), fn.in_backprop(s)]
-            return np.sum(t * s)
-
-        t = np.array([1.0, 2.0, 3.0], requires_grad=True)
-        s = np.array([-2.0, -3.0, -4.0], requires_grad=True)
-
-        qp.grad(cost_fn)(t, s)
-        assert res == [True, True]
-
-        t.requires_grad = False
-        s.requires_grad = True
-        qp.grad(cost_fn)(t, s)
-        assert res == [False, True]
-
-        t.requires_grad = True
-        s.requires_grad = False
-        qp.grad(cost_fn)(t, s)
-        assert res == [True, False]
-
-        t.requires_grad = False
-        s.requires_grad = False
-        with pytest.warns(UserWarning, match="Attempted to differentiate a function with no"):
-            qp.grad(cost_fn)(t, s)
-        assert res == [False, False]
-
     @pytest.mark.torch
     def test_unknown_interface_in_backprop(self):
         """Test that an error is raised if the interface is unknown"""
@@ -1378,7 +1255,7 @@ shape_test_data = [
     "interface,create_array",
     [
         ("sequence", lambda shape: np.empty(shape).tolist()),
-        ("autograd", np.empty),
+        ("numpy", np.empty),
         ("torch", torch.empty),
         ("jax", jnp.ones),
     ],
@@ -1393,7 +1270,7 @@ def test_shape(shape, interface, create_array):
     assert fn.shape(t) == shape
 
 
-@pytest.mark.parametrize("interface", ["numpy", "autograd", "jax", "torch"])
+@pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
 def test_shape_and_ndim_deep(interface):
     val = [[fn.asarray(1, like=interface)]]
     assert fn.shape(val) == (1, 1)
@@ -1405,10 +1282,8 @@ def test_shape_and_ndim_deep(interface):
     (
         (1.0, "float64"),
         (1, "int64"),
-        (onp.array(0.5), "float64"),
-        (onp.array(1.0, dtype="float32"), "float32"),
-        (ArrayBox(1, "a", "b"), "int64"),
         (np.array(0.5), "float64"),
+        (np.array(1.0, dtype="float32"), "float32"),
         (np.array(0.5, dtype="complex64"), "complex64"),
         # skip jax as output is dependent on global configuration
         (torch.tensor(0.1, dtype=torch.float32), "float32"),
@@ -1427,8 +1302,8 @@ def test_get_dtype_name(x, expected):
         (1.0, False),
         (1.0j, True),
         (True, False),
-        (onp.array([1], dtype=onp.int64), False),
-        (onp.array([1], dtype=onp.complex64), True),
+        (np.array([1], dtype=np.int64), False),
+        (np.array([1], dtype=np.complex64), True),
         (np.array([1.0]), False),
         (np.array([1.0j]), True),
         (jnp.array([1.0]), False),
@@ -1464,7 +1339,7 @@ class TestStack:
         """Test that stack, called without the axis arguments, stacks vertically"""
         t1 = [0.6, 0.1, 0.6]
         t2 = np.array([0.1, 0.2, 0.3])
-        t3 = onp.array([5.0, 8.0, 101.0])
+        t3 = np.array([5.0, 8.0, 101.0])
 
         res = fn.stack([t1, t2, t3])
         assert isinstance(res, np.ndarray)
@@ -1472,7 +1347,7 @@ class TestStack:
 
     def test_stack_array_jax(self):
         """Test that stack, called without the axis arguments, stacks vertically"""
-        t1 = onp.array([0.6, 0.1, 0.6])
+        t1 = np.array([0.6, 0.1, 0.6])
         t2 = jnp.array([0.1, 0.2, 0.3])
         t3 = jnp.array([5.0, 8.0, 101.0])
 
@@ -1481,7 +1356,7 @@ class TestStack:
 
     def test_stack_torch(self):
         """Test that stack, called without the axis arguments, stacks vertically"""
-        t1 = onp.array([5.0, 8.0, 101.0], dtype=np.float64)
+        t1 = np.array([5.0, 8.0, 101.0], dtype=np.float64)
         t2 = torch.tensor([0.6, 0.1, 0.6], dtype=torch.float64)
         t3 = torch.tensor([0.1, 0.2, 0.3], dtype=torch.float64)
 
@@ -1489,11 +1364,11 @@ class TestStack:
         assert isinstance(res, torch.Tensor)
         assert np.all(res.numpy() == np.stack([t1, t2.numpy(), t3.numpy()]))
 
-    @pytest.mark.parametrize("t1", [onp.array([1, 2]), torch.tensor([1, 2])])
+    @pytest.mark.parametrize("t1", [np.array([1, 2]), torch.tensor([1, 2])])
     def test_stack_axis(self, t1):
         """Test that passing the axis argument allows for stacking along
         a different axis"""
-        t2 = onp.array([3, 4])
+        t2 = np.array([3, 4])
         res = fn.stack([t1, t2], axis=1)
 
         # if pytorch, extract view of underlying data
@@ -1511,7 +1386,7 @@ class TestSum:
         """Test that sum, called without the axis arguments, returns a scalar"""
         t = np.array([[0.1, 0.2, 0.3], [0.4, 0.5, 0.6]])
         res = fn.sum(t)
-        assert isinstance(res, np.ndarray)
+        assert isinstance(res, np.float64)
         assert fn.allclose(res, 2.1)
 
     def test_torch(self):
@@ -1574,7 +1449,7 @@ def test_T(t):
     res = fn.T(t)
 
     if isinstance(t, (list, tuple)):
-        t = onp.asarray(t)
+        t = np.asarray(t)
 
     assert fn.get_interface(res) == fn.get_interface(t)
 
@@ -1592,7 +1467,6 @@ class TestTake:
     take_data = [
         np.array([[[1, 2], [3, 4], [-1, 1]], [[5, 6], [0, -1], [2, 1]]]),
         torch.tensor([[[1, 2], [3, 4], [-1, 1]], [[5, 6], [0, -1], [2, 1]]]),
-        onp.array([[[1, 2], [3, 4], [-1, 1]], [[5, 6], [0, -1], [2, 1]]]),
         jnp.asarray([[[1, 2], [3, 4], [-1, 1]], [[5, 6], [0, -1], [2, 1]]]),
     ]
 
@@ -1612,16 +1486,16 @@ class TestTake:
         res = fn.take(t, indices, mode="wrap")
         assert fn.allclose(res, [1, 3, 4, 5, 2])
 
-    def test_array_indexing_autograd(self):
+    def test_array_indexing_jax(self):
         """Test that indexing with a sequence properly extracts
         the elements from the flattened tensor"""
-        t = np.array([[[1, 2], [3, 4], [-1, 1]], [[5, 6], [0, -1], [2, 1]]], dtype=np.float64)
+        t = jnp.array([[[1, 2], [3, 4], [-1, 1]], [[5, 6], [0, -1], [2, 1]]], dtype=jnp.float32)
         indices = [0, 2, 3, 6, -2]
 
         def cost_fn(t):
-            return np.sum(fn.take(t, indices))
+            return jnp.sum(fn.take(t, indices))
 
-        grad = qp.grad(cost_fn)(t)
+        grad = jax.grad(cost_fn)(t)
         expected = np.array([[[1, 0], [1, 1], [0, 0]], [[1, 0], [0, 0], [1, 0]]])
         assert fn.allclose(grad, expected)
 
@@ -1655,10 +1529,10 @@ class TestTake:
         )
         assert fn.allclose(res, expected)
 
-    def test_multidimensional_indexing_along_axis_autograd(self):
+    def test_multidimensional_indexing_along_axis_jax(self):
         """Test that indexing with a sequence properly extracts
         the elements from the specified tensor axis"""
-        t = np.array([[[1, 2], [3, 4], [-1, 1]], [[5, 6], [0, -1], [2, 1]]], dtype=np.float64)
+        t = jnp.array([[[1, 2], [3, 4], [-1, 1]], [[5, 6], [0, -1], [2, 1]]], dtype=jnp.float32)
         indices = np.array([[0, 0], [1, 0]])
 
         def cost_fn(t):
@@ -1670,7 +1544,7 @@ class TestTake:
         )
         assert fn.allclose(res, expected)
 
-        grad = qp.grad(cost_fn)(t)
+        grad = jax.grad(cost_fn)(t)
         expected = np.array([[[3, 3], [1, 1], [0, 0]], [[3, 3], [1, 1], [0, 0]]])
         assert fn.allclose(grad, expected)
 
@@ -1686,15 +1560,14 @@ class TestDelete:  # pylint: disable=too-few-public-methods
 
     def test_numpy_accepts_assume_unique_indices(self):
         """Test that NumPy accepts the JAX-only assume_unique_indices keyword."""
-        array = onp.arange(5)
+        array = np.arange(5)
         result = fn.delete(array, [1, 3], assume_unique_indices=True)
-        assert onp.array_equal(result, onp.array([0, 2, 4]))
+        assert np.array_equal(result, np.array([0, 2, 4]))
 
 
 where_data = [
     np.array([[[1, 2], [3, 4], [-1, 1]], [[5, 6], [0, -1], [2, 1]]]),
     torch.tensor([[[1, 2], [3, 4], [-1, 1]], [[5, 6], [0, -1], [2, 1]]]),
-    onp.array([[[1, 2], [3, 4], [-1, 1]], [[5, 6], [0, -1], [2, 1]]]),
     jnp.array([[[1, 2], [3, 4], [-1, 1]], [[5, 6], [0, -1], [2, 1]]]),
 ]
 
@@ -1721,7 +1594,6 @@ squeeze_data = [
     np.ones((1, 2, 3, 1, 5, 1)),
     torch.ones((1, 2, 3, 1, 5, 1)),
     jnp.ones((1, 2, 3, 1, 5, 1)),
-    onp.ones((1, 2, 3, 1, 5, 1)),
 ]
 
 
@@ -1735,68 +1607,37 @@ def test_squeeze(t):
 class TestScatterElementAdd:
     """Tests for the scatter_element_add function"""
 
-    x = onp.ones((2, 3), dtype=np.float64)
-    y = onp.array(0.56)
+    x = np.ones((2, 3), dtype=np.float64)
+    y = np.array(0.56)
     index = [1, 2]
-    expected_val = onp.array([[1.0, 1.0, 1.0], [1.0, 1.0, 1.3136]])
-    expected_grad_x = onp.array([[0, 0, 0], [0, 0, 1.0]])
+    expected_val = np.array([[1.0, 1.0, 1.0], [1.0, 1.0, 1.3136]])
+    expected_grad_x = np.array([[0, 0, 0], [0, 0, 1.0]])
     expected_grad_y = 2 * y
-    expected_jac_x = onp.eye(6).reshape((2, 3, 2, 3))
-    expected_jac_y = onp.array([[0, 0, 0], [0, 0, 2 * y]])
+    expected_jac_x = np.eye(6).reshape((2, 3, 2, 3))
+    expected_jac_y = np.array([[0, 0, 0], [0, 0, 2 * y]])
 
     def test_array(self):
-        """Test that a NumPy array is differentiable when using scatter addition"""
-        x = np.array(self.x, requires_grad=True)
-        y = np.array(self.y, requires_grad=True)
-
-        def cost(*weights):
-            return fn.scatter_element_add(weights[0], self.index, weights[1] ** 2)
-
-        res = cost(x, y)
+        """Test scatter addition with a NumPy array"""
+        res = fn.scatter_element_add(self.x, self.index, self.y**2)
         assert isinstance(res, np.ndarray)
         assert fn.allclose(res, self.expected_val)
 
-        def grab_cost_entry(*weights):
-            """Return a single entry of the cost"""
-            return cost(*weights)[self.index[0], self.index[1]]
-
-        grad = qp.grad(grab_cost_entry)(x, y)
-        assert fn.allclose(grad[0], self.expected_grad_x)
-        assert fn.allclose(grad[1], self.expected_grad_y)
-
-    def test_array_multi(self):
-        """Test that a NumPy array and the addend are differentiable when using
+    def test_jax_batch(self):
+        """Test that a JAX array and the addend are differentiable when using
         scatter addition (multi dispatch)."""
-        x = np.array(self.x, requires_grad=True)
-        y = np.array(self.y, requires_grad=True)
-
-        def cost_multi(weight_0, weight_1):
-            return fn.scatter_element_add(weight_0, self.index, weight_1**2)
-
-        res = cost_multi(x, y)
-        assert isinstance(res, np.ndarray)
-        assert fn.allclose(res, self.expected_val)
-
-        jac = qp.jacobian(cost_multi)(x, y)
-        assert fn.allclose(jac[0], self.expected_jac_x)
-        assert fn.allclose(jac[1], self.expected_jac_y)
-
-    def test_array_batch(self):
-        """Test that a NumPy array and the addend are differentiable when using
-        scatter addition (multi dispatch)."""
-        x = np.ones((2, 3), requires_grad=True)
-        y = np.array([0.56, 0.3], requires_grad=True)
+        x = jnp.ones((2, 3))
+        y = jnp.array([0.56, 0.3])
 
         def cost_multi(weight_0, weight_1):
             return fn.scatter_element_add(weight_0, [(0, 1), (1, 2)], weight_1**2)
 
         res = cost_multi(x, y)
-        assert isinstance(res, np.ndarray)
-        assert fn.allclose(res, onp.array([[1.0, 1.3136, 1.0], [1.0, 1.0, 1.09]]))
+        assert isinstance(res, jax.Array)
+        assert fn.allclose(res, np.array([[1.0, 1.3136, 1.0], [1.0, 1.0, 1.09]]))
 
-        jac = qp.jacobian(cost_multi)(x, y)
+        jac = jax.jacobian(cost_multi, argnums=[0, 1])(x, y)
         assert fn.allclose(jac[0], self.expected_jac_x)
-        exp_jac_y = onp.zeros((2, 3, 2))
+        exp_jac_y = np.zeros((2, 3, 2))
         exp_jac_y[0, 1, 0] = 2 * y[0]
         exp_jac_y[1, 2, 1] = 2 * y[1]
         assert fn.allclose(jac[1], exp_jac_y)
@@ -1858,39 +1699,18 @@ class TestScatterElementAddMultiValue:
     """Tests for the scatter_element_add function when adding
     multiple values at multiple positions."""
 
-    x = onp.ones((2, 3), dtype=np.float64)
-    y = onp.array(0.56)
+    x = np.ones((2, 3), dtype=np.float64)
+    y = np.array(0.56)
     indices = [[1, 0], [2, 1]]
-    expected_val = onp.array([[1.0, 1.3136, 1.0], [1.0, 1.0, 1.27636]])
-    expected_grad_x = onp.array([[0, 1.0, 0], [0, 0, 1.0]])
-    expected_grad_y = 2 * y + onp.cos(y / 2) / 2
+    expected_val = np.array([[1.0, 1.3136, 1.0], [1.0, 1.0, 1.27636]])
+    expected_grad_x = np.array([[0, 1.0, 0], [0, 0, 1.0]])
+    expected_grad_y = 2 * y + np.cos(y / 2) / 2
 
     def test_array(self):
-        """Test that a NumPy array is differentiable when using scatter addition
-        with multiple values."""
-        x = np.array(self.x, requires_grad=True)
-        y = np.array(self.y, requires_grad=True)
-
-        def cost(*weights):
-            return fn.scatter_element_add(
-                weights[0], self.indices, [fn.sin(weights[1] / 2), weights[1] ** 2]
-            )
-
-        res = cost(x, y)
+        """Test scatter addition with a NumPy array and multiple values."""
+        res = fn.scatter_element_add(self.x, self.indices, [fn.sin(self.y / 2), self.y**2])
         assert isinstance(res, np.ndarray)
         assert fn.allclose(res, self.expected_val)
-
-        def add_cost_entries(*weights):
-            """Add two entries of the cost."""
-            c = cost(*weights)
-            return (
-                c[self.indices[0][0], self.indices[1][0]]
-                + c[self.indices[0][1], self.indices[1][1]]
-            )
-
-        grad = qp.grad(add_cost_entries)(x, y)
-        assert fn.allclose(grad[0], self.expected_grad_x)
-        assert fn.allclose(grad[1], self.expected_grad_y)
 
     def test_torch(self):
         """Test that a torch tensor is differentiable when using scatter addition
@@ -1948,7 +1768,7 @@ class TestDiag:
     @pytest.mark.parametrize(
         "a, interface",
         [
-            [np.array(0.5), "autograd"],
+            [np.array(0.5), "numpy"],
             [torch.tensor(0.5), "torch"],
         ],
     )
@@ -1958,7 +1778,7 @@ class TestDiag:
         t = [0.1, 0.2, a]
         res = fn.diag(t)
         assert fn.get_interface(res) == interface
-        assert fn.allclose(res, onp.diag([0.1, 0.2, 0.5]))
+        assert fn.allclose(res, np.diag([0.1, 0.2, 0.5]))
 
     def test_array(self):
         """Test that a NumPy array is automatically converted into
@@ -1966,10 +1786,10 @@ class TestDiag:
         t = np.array([0.1, 0.2, 0.3])
         res = fn.diag(t)
         assert isinstance(res, np.ndarray)
-        assert fn.allclose(res, onp.diag([0.1, 0.2, 0.3]))
+        assert fn.allclose(res, np.diag([0.1, 0.2, 0.3]))
 
         res = fn.diag(t, k=1)
-        assert fn.allclose(res, onp.diag([0.1, 0.2, 0.3], k=1))
+        assert fn.allclose(res, np.diag([0.1, 0.2, 0.3], k=1))
 
     def test_torch(self):
         """Test that a torch tensor is automatically converted into
@@ -1977,20 +1797,20 @@ class TestDiag:
         t = torch.tensor([0.1, 0.2, 0.3])
         res = fn.diag(t)
         assert isinstance(res, torch.Tensor)
-        assert fn.allclose(res, onp.diag([0.1, 0.2, 0.3]))
+        assert fn.allclose(res, np.diag([0.1, 0.2, 0.3]))
 
         res = fn.diag(t, k=1)
-        assert fn.allclose(res, onp.diag([0.1, 0.2, 0.3], k=1))
+        assert fn.allclose(res, np.diag([0.1, 0.2, 0.3], k=1))
 
     def test_jax(self):
         """Test that a jax array is automatically converted into
         a diagonal tensor"""
         t = jnp.array([0.1, 0.2, 0.3])
         res = fn.diag(t)
-        assert fn.allclose(res, onp.diag([0.1, 0.2, 0.3]))
+        assert fn.allclose(res, np.diag([0.1, 0.2, 0.3]))
 
         res = fn.diag(t, k=1)
-        assert fn.allclose(res, onp.diag([0.1, 0.2, 0.3], k=1))
+        assert fn.allclose(res, np.diag([0.1, 0.2, 0.3], k=1))
 
 
 class TestCovMatrix:
@@ -2099,7 +1919,7 @@ class TestCovMatrix:
 
 
 block_diag_data = [
-    [onp.array([[1, 2], [3, 4]]), torch.tensor([[1, 2], [-1, -6]]), torch.tensor([[5]])],
+    [np.array([[1, 2], [3, 4]]), torch.tensor([[1, 2], [-1, -6]]), torch.tensor([[5]])],
     [np.array([[1, 2], [3, 4]]), np.array([[1, 2], [-1, -6]]), np.array([[5]])],
     [jnp.array([[1, 2], [3, 4]]), jnp.array([[1, 2], [-1, -6]]), jnp.array([[5]])],
 ]
@@ -2133,23 +1953,6 @@ class TestBlockDiagDiffability:
                 [0, -1 / 3, x / y**2],
             ],
         )
-
-    def test_autograd(self):
-        """Tests for differentiating the block diagonal function with autograd."""
-
-        def f(x, y):
-            return fn.block_diag(
-                [
-                    np.array([[fn.cos(x * y)]]),
-                    np.array([[x, 1.2 * y], [x**2 - y / 3, -x / y]]),
-                ]
-            )
-
-        x, y = np.array([0.2, 1.5], requires_grad=True)
-        res = qp.jacobian(f)(x, y)
-        exp = self.expected(x, y)
-        assert fn.allclose(res[0], exp[0])
-        assert fn.allclose(res[1], exp[1])
 
     def test_jax(self):
         """Tests for differentiating the block diagonal function with JAX."""
@@ -2203,16 +2006,15 @@ def test_gather(tensor):
 class TestCoercion:
     """Test that qp.math.coerce works for all supported interfaces."""
 
-    @pytest.mark.parametrize("coercion_interface", ["jax", "autograd", "scipy"])
+    @pytest.mark.parametrize("coercion_interface", ["jax", "numpy", "scipy"])
     def test_trivial_coercions(self, coercion_interface):
-        """Test coercion is trivial for JAX, Autograd, and Scipy."""
+        """Test coercion is trivial for JAX, NumPy, and Scipy."""
         tensors = [
             jnp.array([0.2]),
-            onp.array([1, 2, 3]),
-            torch.tensor(1 + 3j, dtype=torch.complex64),
             np.array([1, 2, 3]),
+            torch.tensor(1 + 3j, dtype=torch.complex64),
         ]
-        expected_interfaces = ["jax", "numpy", "torch", "autograd"]
+        expected_interfaces = ["jax", "numpy", "torch"]
         res = qp.math.coerce(tensors, like=coercion_interface)
         for tensor, interface in zip(res, expected_interfaces, strict=True):
             assert fn.get_interface(tensor) == interface
@@ -2235,7 +2037,7 @@ class TestUnwrap:
     def test_torch_unwrapping(self):
         """Test that a sequence of Torch values is properly unwrapped"""
         values = [
-            onp.array([0.1, 0.2]),
+            np.array([0.1, 0.2]),
             torch.tensor(0.1, dtype=torch.float64),
             torch.tensor([0.5, 0.2]),
         ]
@@ -2243,71 +2045,8 @@ class TestUnwrap:
         expected = [np.array([0.1, 0.2]), 0.1, np.array([0.5, 0.2])]
         assert all(np.allclose(a, b) for a, b in zip(res, expected))
 
-    def test_autograd_unwrapping_forward(self):
-        """Test that a sequence of Autograd values is properly unwrapped
-        during the forward pass"""
-        unwrapped_params = None
-
-        def cost_fn(params):
-            nonlocal unwrapped_params
-            unwrapped_params = qp.math.unwrap(params)
-            return np.sum(np.sin(params[0] * params[2])) + params[1]
-
-        values = [onp.array([0.1, 0.2]), np.tensor(0.1, dtype=np.float64), np.tensor([0.5, 0.2])]
-        cost_fn(values)
-
-        expected = [np.array([0.1, 0.2]), 0.1, np.array([0.5, 0.2])]
-        assert all(np.allclose(a, b) for a, b in zip(unwrapped_params, expected))
-        # pylint: disable-next=not-an-iterable
-        assert all(not isinstance(a, np.tensor) for a in unwrapped_params)
-
-    def test_autograd_unwrapping_backward(self):
-        """Test that a sequence of Autograd values is properly unwrapped
-        during the backward pass"""
-        unwrapped_params = None
-
-        def cost_fn(*params):
-            nonlocal unwrapped_params
-            unwrapped_params = qp.math.unwrap(params)
-            return np.sum(np.sin(params[0] * params[2])) + params[1]
-
-        values = [
-            onp.array([0.1, 0.2]),
-            np.tensor(0.1, dtype=np.float64, requires_grad=True),
-            np.tensor([0.5, 0.2], requires_grad=True),
-        ]
-        _ = qp.grad(cost_fn, argnums=[1, 2])(*values)
-
-        expected = [np.array([0.1, 0.2]), 0.1, np.array([0.5, 0.2])]
-        assert all(np.allclose(a, b) for a, b in zip(unwrapped_params, expected))
-        # pylint: disable-next=not-an-iterable
-        assert not any(isinstance(a, ArrayBox) for a in unwrapped_params)
-
-    def test_autograd_unwrapping_backward_nested(self):
-        """Test that a sequence of Autograd values is properly unwrapped
-        during multiple backward passes"""
-        unwrapped_params = None
-
-        def cost_fn(p, max_depth=None):
-            nonlocal unwrapped_params
-            unwrapped_params = qp.math.unwrap(p, max_depth)
-            return np.sum(np.sin(np.prod(p)))
-
-        values = np.tensor([0.1, 0.2, 0.3])
-        _ = qp.jacobian(qp.grad(cost_fn))(values)
-
-        expected = np.array([0.1, 0.2, 0.3])
-        assert np.allclose(unwrapped_params, expected)
-        assert not isinstance(unwrapped_params, ArrayBox)
-
-        # Specifying max_depth=1 will result in the second backward
-        # pass not being unwrapped
-        _ = qp.jacobian(qp.grad(cost_fn))(values, max_depth=1)
-        # pylint: disable-next=not-an-iterable
-        assert all(isinstance(a, ArrayBox) for a in unwrapped_params)
-
     def test_jax_unwrapping(self):
-        """Test that a sequence of Autograd values is properly unwrapped
+        """Test that a sequence of JAX values is properly unwrapped
         during the forward pass"""
         unwrapped_params = None
 
@@ -2316,67 +2055,32 @@ class TestUnwrap:
             unwrapped_params = qp.math.unwrap(params)
             return np.sum(np.sin(params[0])) + params[2]
 
-        values = [jnp.array([0.1, 0.2]), onp.array(0.1, dtype=np.float64), jnp.array([0.5, 0.2])]
+        values = [jnp.array([0.1, 0.2]), np.array(0.1, dtype=np.float64), jnp.array([0.5, 0.2])]
         cost_fn(values)
 
         expected = [np.array([0.1, 0.2]), 0.1, np.array([0.5, 0.2])]
         assert all(np.allclose(a, b) for a, b in zip(unwrapped_params, expected))
         # pylint: disable-next=not-an-iterable
-        assert all(not isinstance(a, np.tensor) for a in unwrapped_params)
+        assert all(not isinstance(a, jax.Array) for a in unwrapped_params)
 
 
-class TestGetTrainable:
+class TestGetTrainable:  # pylint: disable=too-few-public-methods
     """Tests for getting trainable indices"""
 
     def test_torch(self):
         """Test that the trainability indices of a sequence of Torch values
         is correctly extracted"""
         values = [
-            onp.array([0.1, 0.2]),
+            np.array([0.1, 0.2]),
             torch.tensor(0.1, requires_grad=True),
             torch.tensor([0.5, 0.2]),
         ]
         res = qp.math.get_trainable_indices(values)
         assert res == {1}
 
-    def test_autograd(self):
-        """Test that the trainability indices of a sequence of Autograd arrays
-        is correctly extracted"""
-        res = None
-
-        def cost_fn(params):
-            nonlocal res
-            res = qp.math.get_trainable_indices(params)
-            return np.sum(np.sin(params[0] * params[2])) + params[1]
-
-        values = [[0.1, 0.2], np.tensor(0.1, requires_grad=True), np.tensor([0.5, 0.2])]
-        cost_fn(values)
-
-        assert res == {1, 2}
-
-    def test_autograd_unwrapping_backward(self):
-        """Test that the trainability indices of a sequence of Autograd arrays
-        is correctly extracted on the backward pass"""
-        res = None
-
-        def cost_fn(*params):
-            nonlocal res
-            res = qp.math.get_trainable_indices(params)
-            return np.sum(np.sin(params[0] * params[2])) + params[1]
-
-        values = [
-            np.array([0.1, 0.2]),
-            np.tensor(0.1, requires_grad=True),
-            np.tensor([0.5, 0.2], requires_grad=False),
-        ]
-        _ = qp.grad(cost_fn)(*values)
-
-        assert res == {0, 1}
-
 
 test_sort_data = [
     ([1, 3, 4, 2], [1, 2, 3, 4]),
-    (onp.array([1, 3, 4, 2]), onp.array([1, 2, 3, 4])),
     (np.array([1, 3, 4, 2]), np.array([1, 2, 3, 4])),
     (jnp.array([1, 3, 4, 2]), jnp.array([1, 2, 3, 4])),
     (torch.tensor([1, 3, 4, 2]), torch.tensor([1, 2, 3, 4])),
@@ -2413,7 +2117,7 @@ class TestExpm:
 
         return self._compare_mat
 
-    @pytest.mark.parametrize("phi", [qp.numpy.array(0.3), torch.tensor(0.3), jnp.array(0.3)])
+    @pytest.mark.parametrize("phi", [np.array(0.3), torch.tensor(0.3), jnp.array(0.3)])
     def test_expm(self, phi):
         """Test expm function for all interfaces against taylor expansion approximation."""
         orig_mat = qp.RX.compute_matrix(phi)
@@ -2447,13 +2151,13 @@ class TestFft:
     """Test qp.math.fft functions and their differentiability."""
 
     arg = {
-        "fft": onp.sin(onp.linspace(0, np.pi, 5)) - onp.cos(onp.linspace(0, np.pi, 5)) / 2,
-        "ifft": onp.linspace(0, np.pi, 5),
-        "fft2": onp.outer(
-            0.4 * onp.sin(onp.linspace(0, onp.pi, 3)), np.cos(onp.linspace(onp.pi, 0, 2)) / 2
+        "fft": np.sin(np.linspace(0, np.pi, 5)) - np.cos(np.linspace(0, np.pi, 5)) / 2,
+        "ifft": np.linspace(0, np.pi, 5),
+        "fft2": np.outer(
+            0.4 * np.sin(np.linspace(0, np.pi, 3)), np.cos(np.linspace(np.pi, 0, 2)) / 2
         ),
-        "ifft2": onp.outer(
-            0.4 * onp.sin(onp.linspace(0, onp.pi, 3)), np.cos(onp.linspace(onp.pi, 0, 2)) / 2
+        "ifft2": np.outer(
+            0.4 * np.sin(np.linspace(0, np.pi, 3)), np.cos(np.linspace(np.pi, 0, 2)) / 2
         ),
     }
 
@@ -2586,17 +2290,6 @@ class TestFft:
         out = func(self.arg[name])
         assert qp.math.allclose(out, self.exp_fft[name])
 
-    @pytest.mark.autograd
-    def test_autograd(self, name):
-        """Test that the functions are available in Autograd."""
-        func = getattr(qp.math.fft, name)
-        arg = np.array(self.arg[name], requires_grad=True)
-        out = func(arg)
-        assert qp.math.allclose(out, self.exp_fft[name])
-        jac_real = qp.jacobian(self.fft_real)(arg, func=func)
-        jac_imag = qp.jacobian(self.fft_imag)(arg, func=func)
-        assert qp.math.allclose(jac_real + 1j * jac_imag, self.exp_jac_fft[name])
-
     @pytest.mark.jax
     def test_jax(self, name):
         """Test that the functions are available in JAX."""
@@ -2632,9 +2325,7 @@ def test_jax_ndim():
 class TestSetIndex:
     """Test the set_index method."""
 
-    @pytest.mark.parametrize(
-        "array", [qp.numpy.zeros((2, 2)), torch.zeros((2, 2)), jnp.zeros((2, 2))]
-    )
+    @pytest.mark.parametrize("array", [np.zeros((2, 2)), torch.zeros((2, 2)), jnp.zeros((2, 2))])
     def test_set_index_jax_2d_array(self, array):
         """Test that an array can be created that is a copy of the
         original array, with the value at the specified index updated"""
@@ -2644,7 +2335,7 @@ class TestSetIndex:
         # since idx and val have no interface, we expect the returned array type to match initial type
         assert isinstance(array2, type(array))
 
-    @pytest.mark.parametrize("array", [qp.numpy.zeros(4), torch.zeros(4), jnp.zeros(4)])
+    @pytest.mark.parametrize("array", [np.zeros(4), torch.zeros(4), jnp.zeros(4)])
     def test_set_index_jax_1d_array(self, array):
         """Test that an array can be created that is a copy of the
         original array, with the value at the specified index updated"""
@@ -2656,7 +2347,7 @@ class TestSetIndex:
 
     @pytest.mark.parametrize(
         "array",
-        [jnp.array([[1, 2], [3, 4]]), onp.array([[1, 2], [3, 4]]), np.array([[1, 2], [3, 4]])],
+        [jnp.array([[1, 2], [3, 4]]), np.array([[1, 2], [3, 4]])],
     )
     def test_set_index_with_val_tracer(self, array):
         """Test that for both jax and numpy arrays, if the val to set is a tracer,
@@ -2676,7 +2367,7 @@ class TestSetIndex:
 
     @pytest.mark.parametrize(
         "array",
-        [jnp.array([[1, 2], [3, 4]]), onp.array([[1, 2], [3, 4]]), np.array([[1, 2], [3, 4]])],
+        [jnp.array([[1, 2], [3, 4]]), np.array([[1, 2], [3, 4]])],
     )
     def test_set_index_with_idx_tracer_2D_array(self, array):
         """Test that for both jax and numpy 2d arrays, if the idx to set is a tracer,
@@ -2694,9 +2385,7 @@ class TestSetIndex:
         assert qp.math.allclose(array2, jnp.array([[1, 2], [7, 4]]))
         assert isinstance(array2, jnp.ndarray)
 
-    @pytest.mark.parametrize(
-        "array", [jnp.array([1, 2, 3, 4]), onp.array([1, 2, 3, 4]), np.array([1, 2, 3, 4])]
-    )
+    @pytest.mark.parametrize("array", [jnp.array([1, 2, 3, 4]), np.array([1, 2, 3, 4])])
     def test_set_index_with_idx_tracer_1D_array(self, array):
         """Test that for both jax and numpy 1d arrays, if the idx to set is a tracer,
         the set_index function succeeds and returns an updated jax array"""

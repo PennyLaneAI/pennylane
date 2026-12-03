@@ -408,7 +408,6 @@ class TestPreprocessing:
                 False,
             ),
             (qp.pow(qp.RX(1.1, 0), 3), True),
-            (qp.pow(qp.RX(qp.numpy.array(1.1), 0), 3), False),
             (qp.QubitUnitary(sp.sparse.csr_matrix(np.eye(8)), wires=range(3)), True),
             (qp.QubitUnitary(sp.sparse.eye(2), wires=0), True),
             (qp.adjoint(qp.QubitUnitary(sp.sparse.eye(2), wires=0)), True),
@@ -420,8 +419,18 @@ class TestPreprocessing:
         res = stopping_condition(op)
         assert res == expected
 
+    @pytest.mark.torch
+    def test_trainable_pow_not_accepted(self):
+        """Test that a Pow operator with trainable data is not accepted."""
+        import torch
+
+        op = qp.pow(qp.RX(torch.tensor(1.1, requires_grad=True), 0), 3)
+        assert not stopping_condition(op)
+
+    @pytest.mark.torch
     def test_adjoint_only_one_wire(self):
         """Tests adjoint accepts operators with no parameters or a single parameter and a generator."""
+        import torch
 
         program = qp.device("default.qubit").preprocess_transforms(
             ExecutionConfig(gradient_method="adjoint")
@@ -431,11 +440,19 @@ class TestPreprocessing:
         batch, _ = program((tape1,))
         assert batch[0].circuit == tape1.circuit
 
-        tape2 = qp.tape.QuantumScript([MatOp(qp.numpy.array(1.2), wires=0)])
+        tape2 = qp.tape.QuantumScript([MatOp(torch.tensor(1.2, requires_grad=True), wires=0)])
         batch, _ = program((tape2,))
         assert batch[0].circuit != tape2.circuit
 
-        tape3 = qp.tape.QuantumScript([MatOp(qp.numpy.array(1.2), qp.numpy.array(2.3), wires=0)])
+        tape3 = qp.tape.QuantumScript(
+            [
+                MatOp(
+                    torch.tensor(1.2, requires_grad=True),
+                    torch.tensor(2.3, requires_grad=True),
+                    wires=0,
+                )
+            ]
+        )
         batch, _ = program((tape2,))
         assert batch[0].circuit != tape3.circuit
 
@@ -454,7 +471,9 @@ class TestPreprocessing:
             qp.RX(data, wires)
 
         qp.add_decomps(CustomOpWithGenerator, custom_decomp)
-        tape4 = qp.tape.QuantumScript([CustomOpWithGenerator(qp.numpy.array(1.2), wires=0)])
+        tape4 = qp.tape.QuantumScript(
+            [CustomOpWithGenerator(torch.tensor(1.2, requires_grad=True), wires=0)]
+        )
         batch, _ = program((tape4,))
 
         assert batch[0].circuit == tape4.circuit
@@ -763,11 +782,15 @@ class TestPreprocessingIntegration:
         with pytest.raises(DeviceError, match=message):
             program([qs])
 
+    @pytest.mark.torch
     def test_preprocess_tape_for_adjoint(self):
         """Test that a tape is expanded correctly if adjoint differentiation is requested"""
+        import torch
+
+        x, y, z = (torch.tensor(v, requires_grad=True) for v in (0.1, 0.2, 0.3))
         qs = qp.tape.QuantumScript(
             [
-                qp.Rot(qp.numpy.array(0.1), qp.numpy.array(0.2), qp.numpy.array(0.3), wires=0),
+                qp.Rot(x, y, z, wires=0),
                 qp.CNOT([0, 1]),
             ],
             [qp.expval(qp.PauliZ(1))],
@@ -782,9 +805,9 @@ class TestPreprocessingIntegration:
 
         expected_qs = qp.tape.QuantumScript(
             [
-                qp.RZ(qp.numpy.array(0.1), wires=0),
-                qp.RY(qp.numpy.array(0.2), wires=0),
-                qp.RZ(qp.numpy.array(0.3), wires=0),
+                qp.RZ(x, wires=0),
+                qp.RY(y, wires=0),
+                qp.RZ(z, wires=0),
                 qp.CNOT([0, 1]),
             ],
             [qp.expval(qp.PauliZ(1))],
@@ -945,12 +968,16 @@ class TestAdjointDiffTapeValidation:
         ):
             program((qs,))
 
+    @pytest.mark.torch
     def test_unsupported_op_decomposed(self):
         """Test that an operation supported on the forward pass but
         not adjoint is decomposed when adjoint is requested."""
+        import torch
 
+        phi = torch.tensor(0.1, requires_grad=True, dtype=torch.float64)
+        delta = torch.tensor(0.2, requires_grad=True, dtype=torch.float64)
         qs = qp.tape.QuantumScript(
-            [qp.U2(qp.numpy.array(0.1), qp.numpy.array(0.2), wires=[0])],
+            [qp.U2(phi, delta, wires=[0])],
             [qp.expval(qp.PauliZ(2))],
         )
         batch = (qs,)
@@ -960,19 +987,23 @@ class TestAdjointDiffTapeValidation:
         res, _ = program(batch)
         res = res[0]
         assert isinstance(res, qp.tape.QuantumScript)
-        qp.assert_equal(res[0], qp.RZ(qp.numpy.array(0.2), wires=0))
-        qp.assert_equal(res[1], qp.RY(qp.numpy.array(np.pi / 2), wires=0))
-        qp.assert_equal(res[2], qp.RZ(qp.numpy.array(-0.2), wires=0))
-        qp.assert_equal(res[3], qp.PhaseShift(qp.numpy.array(0.2), wires=0))
-        qp.assert_equal(res[4], qp.PhaseShift(qp.numpy.array(0.1), wires=0))
+        qp.assert_equal(res[0], qp.RZ(delta, wires=0))
+        qp.assert_equal(res[1], qp.RY(torch.tensor(np.pi / 2, dtype=torch.float64), wires=0))
+        qp.assert_equal(res[2], qp.RZ(-delta, wires=0))
+        qp.assert_equal(res[3], qp.PhaseShift(delta, wires=0))
+        qp.assert_equal(res[4], qp.PhaseShift(phi, wires=0))
 
+    @pytest.mark.torch
     def test_trainable_params_decomposed(self):
         """Test that the trainable parameters of a tape are updated when it is expanded"""
+        import torch
 
+        mat = torch.tensor([[0, 1], [1, 0]], dtype=torch.complex128, requires_grad=True)
+        x, y, z = (torch.tensor(v, requires_grad=True) for v in (0.1, 0.2, 0.3))
         ops = [
-            qp.QubitUnitary(qp.numpy.array([[0, 1], [1, 0]]), wires=0),
+            qp.QubitUnitary(mat, wires=0),
             qp.CNOT([0, 1]),
-            qp.Rot(qp.numpy.array(0.1), qp.numpy.array(0.2), qp.numpy.array(0.3), wires=0),
+            qp.Rot(x, y, z, wires=0),
         ]
         qs = qp.tape.QuantumScript(ops, [qp.expval(qp.PauliZ(0))])
 
@@ -985,14 +1016,20 @@ class TestAdjointDiffTapeValidation:
 
         assert isinstance(res, qp.tape.QuantumScript)
         assert len(res.operations) == 8
-        qp.assert_equal(res[0], qp.RZ(qp.numpy.array(np.pi / 2), 0))
-        qp.assert_equal(res[1], qp.RY(qp.numpy.array(np.pi), 0))
-        qp.assert_equal(res[2], qp.RZ(qp.numpy.array(7 * np.pi / 2), 0))
-        qp.assert_equal(res[3], qp.GlobalPhase(-np.pi / 2))
+        for op, expected in zip(
+            res[:4],
+            [
+                qp.RZ(np.pi / 2, 0),
+                qp.RY(np.pi, 0),
+                qp.RZ(7 * np.pi / 2, 0),
+                qp.GlobalPhase(-np.pi / 2),
+            ],
+        ):
+            qp.assert_equal(op, expected, check_interface=False, check_trainability=False)
         qp.assert_equal(res[4], qp.CNOT([0, 1]))
-        qp.assert_equal(res[5], qp.RZ(qp.numpy.array(0.1), 0))
-        qp.assert_equal(res[6], qp.RY(qp.numpy.array(0.2), 0))
-        qp.assert_equal(res[7], qp.RZ(qp.numpy.array(0.3), 0))
+        qp.assert_equal(res[5], qp.RZ(x, 0))
+        qp.assert_equal(res[6], qp.RY(y, 0))
+        qp.assert_equal(res[7], qp.RZ(z, 0))
         assert res.trainable_params == [0, 1, 2, 3, 4, 5, 6]
 
         qs.trainable_params = [2, 3]
@@ -1000,21 +1037,31 @@ class TestAdjointDiffTapeValidation:
         res = res[0]
         assert isinstance(res, qp.tape.QuantumScript)
         assert len(res.operations) == 8
-        qp.assert_equal(res[0], qp.RZ(qp.numpy.array(np.pi / 2), 0))
-        qp.assert_equal(res[1], qp.RY(qp.numpy.array(np.pi), 0))
-        qp.assert_equal(res[2], qp.RZ(qp.numpy.array(7 * np.pi / 2), 0))
-        qp.assert_equal(res[3], qp.GlobalPhase(-np.pi / 2))
+        for op, expected in zip(
+            res[:4],
+            [
+                qp.RZ(np.pi / 2, 0),
+                qp.RY(np.pi, 0),
+                qp.RZ(7 * np.pi / 2, 0),
+                qp.GlobalPhase(-np.pi / 2),
+            ],
+        ):
+            qp.assert_equal(op, expected, check_interface=False, check_trainability=False)
         qp.assert_equal(res[4], qp.CNOT([0, 1]))
-        qp.assert_equal(res[5], qp.RZ(qp.numpy.array(0.1), 0))
-        qp.assert_equal(res[6], qp.RY(qp.numpy.array(0.2), 0))
-        qp.assert_equal(res[7], qp.RZ(qp.numpy.array(0.3), 0))
+        qp.assert_equal(res[5], qp.RZ(x, 0))
+        qp.assert_equal(res[6], qp.RY(y, 0))
+        qp.assert_equal(res[7], qp.RZ(z, 0))
         assert res.trainable_params == [0, 1, 2, 3, 4, 5, 6]
 
+    @pytest.mark.torch
     def test_u3_non_trainable_params(self):
         """Test that a warning is raised and all parameters are trainable in the expanded
         tape when not all parameters in U3 are trainable"""
+        import torch
+
+        params = (torch.tensor(v, requires_grad=True) for v in (0.2, 0.4, 0.6))
         qs = qp.tape.QuantumScript(
-            [qp.U3(qp.numpy.array(0.2), qp.numpy.array(0.4), qp.numpy.array(0.6), wires=0)],
+            [qp.U3(*params, wires=0)],
             [qp.expval(qp.PauliZ(0))],
         )
         qs.trainable_params = [0, 2]
@@ -1030,12 +1077,14 @@ class TestAdjointDiffTapeValidation:
         assert len(res.operations) == 5
         assert res.trainable_params == [0, 1, 2, 3, 4]
 
+    @pytest.mark.torch
     def test_trainable_hermitian_warns(self):
         """Test attempting to compute the gradient of a tape that obtains the
         expectation value of a Hermitian operator emits a warning if the
         parameters to Hermitian are trainable."""
+        import torch
 
-        mx = qp.numpy.array(qp.matrix(qp.PauliX(0) @ qp.PauliY(2)))
+        mx = torch.tensor(qp.matrix(qp.PauliX(0) @ qp.PauliY(2)), requires_grad=True)
         qs = qp.tape.QuantumScript([], [qp.expval(qp.Hermitian(mx, wires=[0, 2]))])
 
         qs.trainable_params = {0}
@@ -1052,9 +1101,7 @@ class TestAdjointDiffTapeValidation:
     @pytest.mark.parametrize("G", [qp.RX, qp.RY, qp.RZ])
     def test_valid_tape_no_expand(self, G):
         """Test that a tape that is valid doesn't raise errors and is not expanded"""
-        prep_op = qp.StatePrep(
-            qp.numpy.array([1.0, -1.0], requires_grad=False) / np.sqrt(2), wires=0
-        )
+        prep_op = qp.StatePrep(np.array([1.0, -1.0]) / np.sqrt(2), wires=0)
         qs = qp.tape.QuantumScript(
             ops=[prep_op, G(np.pi, wires=[0])],
             measurements=[qp.expval(qp.PauliZ(0))],
@@ -1073,16 +1120,18 @@ class TestAdjointDiffTapeValidation:
             qp.assert_equal(o1, o2)
         assert qs_valid.trainable_params == [1]  # same as input tape since no decomposition
 
+    @pytest.mark.torch
     def test_valid_tape_with_expansion(self):
         """Test that a tape that is valid with operations that need to be expanded doesn't raise errors
         and is expanded"""
-        prep_op = qp.StatePrep(
-            qp.numpy.array([1.0, -1.0], requires_grad=False) / np.sqrt(2), wires=0
-        )
+        import torch
+
+        x, y, z = (torch.tensor(v, requires_grad=True) for v in (0.1, 0.2, 0.3))
+        prep_op = qp.StatePrep(np.array([1.0, -1.0]) / np.sqrt(2), wires=0)
         qs = qp.tape.QuantumScript(
             ops=[
                 prep_op,
-                qp.Rot(qp.numpy.array(0.1), qp.numpy.array(0.2), qp.numpy.array(0.3), wires=[0]),
+                qp.Rot(x, y, z, wires=[0]),
             ],
             measurements=[qp.expval(qp.PauliZ(0))],
         )
@@ -1097,9 +1146,9 @@ class TestAdjointDiffTapeValidation:
 
         expected_ops = [
             prep_op,
-            qp.RZ(qp.numpy.array(0.1), wires=[0]),
-            qp.RY(qp.numpy.array(0.2), wires=[0]),
-            qp.RZ(qp.numpy.array(0.3), wires=[0]),
+            qp.RZ(x, wires=[0]),
+            qp.RY(y, wires=[0]),
+            qp.RZ(z, wires=[0]),
         ]
 
         for o1, o2 in zip(qs_valid.operations, expected_ops):

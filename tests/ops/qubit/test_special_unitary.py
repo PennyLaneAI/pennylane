@@ -191,13 +191,6 @@ class TestGetOneParameterGenerators:
             assert all(qp.math.allclose(qp.math.conj(qp.math.T(O)), -O, atol=3e-8) for O in Omegas)
             assert qp.math.allclose(Omegas[i], 1j * pauli_mat)
 
-    def test_raises_autograd(self):
-        """Test that computing generators raises an
-        error when attempting to use Autograd."""
-        op = qp.SpecialUnitary(qp.numpy.ones(3), [0])
-        with pytest.raises(NotImplementedError, match="expm is not differentiable in Autograd"):
-            op.get_one_parameter_generators("autograd")
-
     def test_raises_unknown_interface(self):
         """Test that computing generators raises an error when attempting
         to use an unknown interface."""
@@ -258,12 +251,6 @@ class TestGetOneParameterGeneratorsDiffability:
         dOmegas = torch.autograd.functional.jacobian(fn, theta)
         assert dOmegas.shape == (d, 2**n, 2**n, d)
 
-    def test_raises_autograd(self):
-        """Test that computing generator derivatives raises an error
-        when attempting to use Autograd."""
-        with pytest.raises(NotImplementedError, match="expm is not differentiable in Autograd"):
-            qp.jacobian(self.get_one_parameter_generators)(qp.numpy.ones(3), 1, "autograd")
-
 
 class TestGetOneParameterCoeffs:
     """Tests for the coefficients of effective generators computing function
@@ -308,13 +295,6 @@ class TestGetOneParameterCoeffs:
         Omegas = op.get_one_parameter_generators("torch")
         assert qp.math.allclose(reconstructed_Omegas, Omegas)
 
-    def test_raises_autograd(self):
-        """Test that computing coefficient derivatives raises an
-        error when attempting to use Autograd."""
-        op = qp.SpecialUnitary(qp.numpy.ones(3), [0])
-        with pytest.raises(NotImplementedError, match="expm is not differentiable in Autograd"):
-            op.get_one_parameter_coeffs("autograd")
-
 
 theta_1 = np.array([0.4, 0.1, 0.1])
 theta_2 = np.array([0.4, 0.1, 0.1, 0.6, 0.2, 0.3, 0.1, 0.2, 0, 0.2, 0.2, 0.2, 0.1, 0.5, 0.2])
@@ -322,7 +302,6 @@ n_and_theta = [(1, theta_1), (2, theta_2)]
 
 interfaces = [
     None,
-    pytest.param("autograd", marks=pytest.mark.autograd),
     pytest.param("jax", marks=pytest.mark.jax),
     pytest.param("torch", marks=pytest.mark.torch),
 ]
@@ -336,8 +315,6 @@ class TestSpecialUnitary:
         """Create a trainable array of x in the specified interface."""
         if interface is None:
             return x
-        if interface == "autograd":
-            return qp.numpy.array(x)
         if interface == "jax":
             import jax
 
@@ -803,14 +780,6 @@ class TestTmpPauliRot:
         op = TmpPauliRot(0.0, word, wires=wires)
         assert op.decomposition() == []
         assert TmpPauliRot.compute_decomposition(0.0, wires, word) == []
-
-    @pytest.mark.autograd
-    def test_decomposition_at_zero_autograd(self):
-        """Test that the decomposition is a PauliRot if the theta value is trainable."""
-        x = qp.numpy.array(0.0, requires_grad=True)
-        with qp.queuing.AnnotatedQueue() as q:
-            qp.grad(self.get_decomposition)(x)
-        assert q.queue[0] == qp.PauliRot(x, "X", [0])
 
     @pytest.mark.jax
     def test_decomposition_at_zero_jax(self):

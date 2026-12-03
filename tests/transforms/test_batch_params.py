@@ -15,11 +15,10 @@
 Unit tests for the batch params transform.
 """
 
-import numpy as onp
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 
 
 @pytest.mark.torch
@@ -37,9 +36,9 @@ def test_simple_circuit(mocker):
         return qp.probs(wires=[0, 2])
 
     batch_size = 5
-    data = onp.random.random((batch_size, 8))
-    x = onp.linspace(0.1, 0.5, batch_size)
-    weights = onp.ones((batch_size, 10, 3, 3))
+    data = np.random.random((batch_size, 8))
+    x = np.linspace(0.1, 0.5, batch_size)
+    weights = np.ones((batch_size, 10, 3, 3))
 
     data = qp.math.asarray(data, like="torch", dtype="float64", requires_grad=True)
     x = qp.math.asarray(x, like="torch", dtype="float64", requires_grad=True)
@@ -66,9 +65,9 @@ def test_simple_circuit_one_batch(mocker):
         return qp.probs(wires=[0, 2])
 
     batch_size = 1
-    data = onp.random.random((batch_size, 8))
-    x = onp.linspace(0.1, 0.5, batch_size)
-    weights = onp.ones((batch_size, 10, 3, 3))
+    data = np.random.random((batch_size, 8))
+    x = np.linspace(0.1, 0.5, batch_size)
+    weights = np.ones((batch_size, 10, 3, 3))
 
     data = qp.math.asarray(data, like="torch", dtype="float64", requires_grad=True)
     x = qp.math.asarray(x, like="torch", dtype="float64", requires_grad=True)
@@ -85,7 +84,7 @@ def test_simple_circuit_with_prep(mocker):
     """Test that batching works for a simple circuit with a state preparation"""
     dev = qp.device("default.qubit", wires=3)
 
-    init_state = onp.array([0, 0, 0, 0, 1, 0, 0, 0])
+    init_state = np.array([0, 0, 0, 0, 1, 0, 0, 0])
 
     @qp.batch_params
     @qp.qnode(dev, interface="torch")
@@ -98,9 +97,9 @@ def test_simple_circuit_with_prep(mocker):
         return qp.probs(wires=[0, 2])
 
     batch_size = 5
-    data = onp.random.random((batch_size,))
-    x = onp.linspace(0.1, 0.5, batch_size)
-    weights = onp.ones((batch_size, 10, 3, 3))
+    data = np.random.random((batch_size,))
+    x = np.linspace(0.1, 0.5, batch_size)
+    weights = np.ones((batch_size, 10, 3, 3))
 
     data = qp.math.asarray(data, like="torch", dtype="float64", requires_grad=True)
     x = qp.math.asarray(x, like="torch", dtype="float64", requires_grad=True)
@@ -125,7 +124,7 @@ def test_basic_entangler_layers(mocker):
         return qp.probs(wires=[0, 1])
 
     batch_size = 5
-    weights = onp.random.random((batch_size, 2, 2))
+    weights = np.random.random((batch_size, 2, 2))
 
     weights = qp.math.asarray(weights, like="torch", dtype="float64", requires_grad=True)
 
@@ -148,7 +147,7 @@ def test_angle_embedding(mocker):
         return qp.probs(wires=[0, 2])
 
     batch_size = 5
-    data = onp.random.random((batch_size, 3))
+    data = np.random.random((batch_size, 3))
 
     data = qp.math.asarray(data, like="torch", dtype="float64", requires_grad=True)
 
@@ -173,9 +172,9 @@ def test_mottonenstate_preparation(mocker):
     batch_size = 3
 
     # create a batched input statevector
-    data = onp.random.random((batch_size, 2**3))
-    data /= onp.linalg.norm(data, axis=1).reshape(-1, 1)  # normalize
-    weights = onp.random.random((batch_size, 10, 3, 3))
+    data = np.random.random((batch_size, 2**3))
+    data /= np.linalg.norm(data, axis=1).reshape(-1, 1)  # normalize
+    weights = np.random.random((batch_size, 10, 3, 3))
 
     data = qp.math.asarray(data, like="torch", dtype="float64", requires_grad=True)
     weights = qp.math.asarray(weights, like="torch", dtype="float64", requires_grad=True)
@@ -195,7 +194,7 @@ def test_mottonenstate_preparation(mocker):
     indiv_res = []
     for state, weight in zip(data, weights):
         indiv_res.append(circuit2(state, weight))
-    assert onp.allclose(qp.math.unwrap(res), qp.math.unwrap(indiv_res))
+    assert np.allclose(qp.math.unwrap(res), qp.math.unwrap(indiv_res))
 
 
 @pytest.mark.torch
@@ -213,9 +212,9 @@ def test_qubit_state_prep(mocker):
     batch_size = 3
 
     # create a batched input statevector
-    data = onp.random.random((batch_size, 2**3))
-    data /= onp.linalg.norm(data, axis=1).reshape(-1, 1)  # normalize
-    weights = onp.random.random((batch_size, 10, 3, 3))
+    data = np.random.random((batch_size, 2**3))
+    data /= np.linalg.norm(data, axis=1).reshape(-1, 1)  # normalize
+    weights = np.random.random((batch_size, 10, 3, 3))
 
     data = qp.math.asarray(data, like="torch", dtype="float64", requires_grad=True)
     weights = qp.math.asarray(weights, like="torch", dtype="float64", requires_grad=True)
@@ -235,7 +234,7 @@ def test_qubit_state_prep(mocker):
     indiv_res = []
     for state, weight in zip(data, weights):
         indiv_res.append(circuit2(state, weight))
-    assert onp.allclose(qp.math.unwrap(res), qp.math.unwrap(indiv_res))
+    assert np.allclose(qp.math.unwrap(res), qp.math.unwrap(indiv_res))
 
 
 @pytest.mark.torch
@@ -253,9 +252,9 @@ def test_multi_returns():
         return qp.expval(qp.PauliZ(0)), qp.probs(wires=[0, 2])
 
     batch_size = 6
-    data = onp.random.random((batch_size, 8))
-    x = onp.linspace(0.1, 0.5, batch_size)
-    weights = onp.ones((batch_size, 10, 3, 3))
+    data = np.random.random((batch_size, 8))
+    x = np.linspace(0.1, 0.5, batch_size)
+    weights = np.ones((batch_size, 10, 3, 3))
 
     data = qp.math.asarray(data, like="torch", dtype="float64", requires_grad=True)
     x = qp.math.asarray(x, like="torch", dtype="float64", requires_grad=True)
@@ -286,9 +285,9 @@ def test_shot_vector():
         return qp.probs(wires=[0, 2])
 
     batch_size = 6
-    data = onp.random.random((batch_size, 3))
-    x = onp.linspace(0.1, 0.5, batch_size)
-    weights = onp.ones((batch_size, 10, 3, 3))
+    data = np.random.random((batch_size, 3))
+    x = np.linspace(0.1, 0.5, batch_size)
+    weights = np.ones((batch_size, 10, 3, 3))
 
     data = qp.math.asarray(data, like="torch", dtype="float64", requires_grad=True)
     x = qp.math.asarray(x, like="torch", dtype="float64", requires_grad=True)
@@ -318,9 +317,9 @@ def test_multi_returns_shot_vector():
         return qp.expval(qp.PauliZ(0)), qp.probs(wires=[0, 2])
 
     batch_size = 6
-    data = onp.random.random((batch_size, 3))
-    x = onp.linspace(0.1, 0.5, batch_size)
-    weights = onp.ones((batch_size, 10, 3, 3))
+    data = np.random.random((batch_size, 3))
+    x = np.linspace(0.1, 0.5, batch_size)
+    weights = np.ones((batch_size, 10, 3, 3))
 
     data = qp.math.asarray(data, like="torch", dtype="float64", requires_grad=True)
     x = qp.math.asarray(x, like="torch", dtype="float64", requires_grad=True)
@@ -617,7 +616,7 @@ def test_unbatched_parameter():
 
     dev = qp.device("default.qubit", wires=1)
 
-    @qp.batch_params
+    @qp.batch_params(all_operations=True)
     @qp.qnode(dev)
     def circuit(x, y):
         qp.RY(x, wires=[0])
@@ -637,7 +636,7 @@ def test_initial_unbatched_parameter():
 
     dev = qp.device("default.qubit", wires=1)
 
-    @qp.batch_params
+    @qp.batch_params(all_operations=True)
     @qp.qnode(dev)
     def circuit(x, y):
         qp.RY(x, wires=[0])
@@ -671,8 +670,8 @@ def test_unbatched_not_copied():
 
     batch_size = 5
     data = np.random.random((batch_size, 8))
-    weights = np.ones((batch_size, 10, 3, 3), requires_grad=True)
-    x = np.array(0.4, requires_grad=False)
+    weights = np.ones((batch_size, 10, 3, 3))
+    x = np.array(0.4)
 
     ops = [
         qp.templates.AmplitudeEmbedding(data, wires=[0, 1, 2], normalize=True),

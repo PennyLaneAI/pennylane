@@ -21,7 +21,6 @@ import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as pnp
 from pennylane2.shadows import ClassicalShadow, median_of_means, pauli_expval
 
 wires = range(3)
@@ -413,8 +412,8 @@ def convert_to_interface(arr, interface):  # pylint: disable=inconsistent-return
     import jax.numpy as jnp
     import torch
 
-    if interface == "autograd":
-        return pnp.asarray(arr)
+    if interface == "numpy":
+        return np.asarray(arr)
 
     if interface == "jax":
         return jnp.array(arr)
@@ -440,7 +439,7 @@ class TestMedianOfMeans:
             (np.array([0.2, 0.1, 0.4]), 3, 0.2),
         ],
     )
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_output(self, arr, num_batches, expected, interface):
         """Test that the output is correct"""
         arr = convert_to_interface(arr, interface)
@@ -455,7 +454,7 @@ class TestPauliExpval:
     """Test the Pauli expectation value function"""
 
     @pytest.mark.parametrize("word", [[0, 0, 1], [0, 2, -1], [-1, -1, 1]])
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_word_not_present(self, word, interface):
         """Test that the output is 0 if the Pauli word is not present in the recipes"""
         bits = convert_to_interface(np.array([[0, 0, 0]]), interface)
@@ -471,7 +470,7 @@ class TestPauliExpval:
     @pytest.mark.parametrize(
         "word, expected", [([0, 1, 2], 27), ([0, 1, -1], -9), ([-1, -1, 2], -3), ([-1, -1, -1], 1)]
     )
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_single_word_present(self, word, expected, interface):
         """Test that the output is correct if the Pauli word appears once in the recipes"""
         bits = convert_to_interface(self.single_bits, interface)
@@ -493,7 +492,7 @@ class TestPauliExpval:
             ([-1, -1, -1], [1, 1, 1]),
         ],
     )
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_multi_word_present(self, word, expected, interface):
         """Test that the output is correct if the Pauli word appears multiple
         times in the recipes"""

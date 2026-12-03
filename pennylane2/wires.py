@@ -44,8 +44,6 @@ def _process(wires):
     Any type can be a wire label, as long as it is hashable. We need this to establish
     the uniqueness of two labels. For example, `0` and `0.` are interpreted as
     the same wire label because `hash(0.) == hash(0)` evaluates to true.
-
-    Note that opposed to numpy arrays, `pennylane2.numpy` 0-dim array are hashable.
     """
 
     if isinstance(wires, str):
@@ -57,7 +55,7 @@ def _process(wires):
     if math.get_interface(wires) == "jax" and not math.is_tracer(wires):
         wires = tuple(wires.tolist() if wires.ndim > 0 else (wires.item(),))
 
-    if math.get_interface(wires) == "numpy" and hasattr(wires, "tolist") and wires.ndim == 0:
+    if math.get_interface(wires) == "numpy" and getattr(wires, "ndim", None) == 0:
         wires = wires.tolist()
 
     try:
@@ -115,9 +113,9 @@ class Wires(Sequence):
 
     .. warning::
 
-        In order to support wire labels of any hashable type, integers and 0-d arrays are considered different.
-        For example, running ``qp.RX(1.1, qp.numpy.array(0))`` on a device initialized with ``wires=[0]``
-        will fail because ``qp.numpy.array(0)`` does not exist in the device's wire map.
+        In order to support wire labels of any hashable type, integers and 0-d tensors are considered different.
+        For example, running ``qp.RX(1.1, torch.tensor(0))`` on a device initialized with ``wires=[0]``
+        will fail because ``torch.tensor(0)`` does not exist in the device's wire map.
 
     Args:
          wires (Any): the wire label(s)

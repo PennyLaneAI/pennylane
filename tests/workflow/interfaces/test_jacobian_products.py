@@ -833,27 +833,6 @@ class TestTransformsDifferentiability:
         tangent_grad = jax.grad(f, argnums=1)(x, tangents)
         assert qp.math.allclose(tangent_grad[0][0], -np.sin(x))
 
-    @pytest.mark.autograd
-    def test_vjp_autograd(self, seed):
-        """Test that the derivative of compute_vjp can be taken with autograd."""
-
-        jpc = param_shift_jpc(seed)
-
-        def f(x, dy):
-            tape = qp.tape.QuantumScript([qp.RX(x, 0)], [qp.expval(qp.PauliZ(0))])
-            vjp = jpc.compute_vjp((tape,), (dy,))
-            return vjp[0]
-
-        x = qp.numpy.array(0.1)
-        dy = qp.numpy.array(2.0)
-
-        res = f(x, dy)
-        assert qp.math.allclose(res, -dy * np.sin(x))
-
-        dx, ddy = qp.grad(f)(x, dy)
-        assert qp.math.allclose(dx, -dy * np.cos(x))
-        assert qp.math.allclose(ddy, -np.sin(x))
-
     @pytest.mark.torch
     def test_vjp_torch(self, seed):
         """Test that the derivative of compute_vjp can be taken with torch."""

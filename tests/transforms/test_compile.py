@@ -17,11 +17,11 @@ Unit tests for the ``compile`` transform.
 
 from functools import partial
 
+import numpy as np
 import pytest
 from test_optimization.utils import compare_operation_lists
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2.transforms import (
     cancel_inverses,
     combine_global_phases,

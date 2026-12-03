@@ -54,8 +54,9 @@ For example:
 We can now use the :func:`~pennylane2.specs` transform to generate a function that returns
 details and resource information:
 
->>> x = qp.numpy.array([0.05, 0.1, 0.2, 0.3], requires_grad=True)
->>> y = qp.numpy.array(0.4, requires_grad=False)
+>>> import numpy as np
+>>> x = np.array([0.05, 0.1, 0.2, 0.3])
+>>> y = np.array(0.4)
 >>> specs_func = qp.specs(circuit)
 >>> specs_func(x, y)
 Device: lightning.qubit

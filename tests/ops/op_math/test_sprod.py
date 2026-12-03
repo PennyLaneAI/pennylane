@@ -22,7 +22,6 @@ import pytest
 from scipy.sparse import csr_matrix
 
 import pennylane2 as qp
-import pennylane2.numpy as qnp
 from pennylane2 import math
 from pennylane2.exceptions import DecompositionUndefinedError, MatrixUndefinedError
 from pennylane2.ops.op_math import Prod, SProd, Sum, s_prod
@@ -463,13 +462,13 @@ class TestMatrix:
     def test_sprod_observables(self):
         """Test that observable objects can also be scaled with correct matrix representation."""
         wires = [0, 1]
-        sprod_op1 = SProd(1.23, qp.Projector(state=qnp.array([0, 1]), wires=wires))
-        sprod_op2 = SProd(3.45, qp.Hermitian(qnp.array([[0.0, 1.0], [1.0, 0.0]]), wires=0))
+        sprod_op1 = SProd(1.23, qp.Projector(state=np.array([0, 1]), wires=wires))
+        sprod_op2 = SProd(3.45, qp.Hermitian(np.array([[0.0, 1.0], [1.0, 0.0]]), wires=0))
         mat1 = sprod_op1.matrix()
         mat2 = sprod_op2.matrix()
 
-        her_mat = 3.45 * qnp.array([[0.0, 1.0], [1.0, 0.0]])
-        proj_mat = 1.23 * qnp.array(
+        her_mat = 3.45 * np.array([[0.0, 1.0], [1.0, 0.0]])
+        proj_mat = 1.23 * np.array(
             [[0.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0]]
         )
 
@@ -478,7 +477,7 @@ class TestMatrix:
 
     def test_sprod_qubit_unitary(self):
         """Test that an arbitrary QubitUnitary can be scaled with correct matrix representation."""
-        U = 1 / qnp.sqrt(2) * qnp.array([[1, 1], [1, -1]])  # Hadamard
+        U = 1 / np.sqrt(2) * np.array([[1, 1], [1, -1]])  # Hadamard
         U_op = qp.QubitUnitary(U, wires=0)
 
         sprod_op = SProd(42, U_op)
@@ -892,8 +891,8 @@ class TestIntegration:
             return qp.expval(sprod_op)
 
         exp_val = my_circ()
-        true_exp_val = qnp.array(1.23 / qnp.sqrt(2))
-        assert qnp.allclose(exp_val, true_exp_val)
+        true_exp_val = np.array(1.23 / np.sqrt(2))
+        assert np.allclose(exp_val, true_exp_val)
 
     def test_measurement_process_var(self):
         """Test SProd class instance in var measurement process."""
@@ -906,8 +905,8 @@ class TestIntegration:
             return qp.var(sprod_op)
 
         var = my_circ()
-        true_var = qnp.array(1.23**2 / 2)
-        assert qnp.allclose(var, true_var)
+        true_var = np.array(1.23**2 / 2)
+        assert np.allclose(var, true_var)
 
     def test_measurement_process_probs(self):
         """Test SProd class instance in probs measurement process raises error."""  # currently can't support due to bug
@@ -969,8 +968,8 @@ class TestIntegration:
         scalar = jnp.array(1.23)
         grad = qp.grad(circuit)(scalar)
 
-        true_grad = -1 / qnp.sqrt(2)
-        assert qnp.allclose(grad, true_grad)
+        true_grad = -1 / np.sqrt(2)
+        assert np.allclose(grad, true_grad)
 
     @pytest.mark.jax
     def test_differentiable_measurement_process(self):
@@ -986,8 +985,8 @@ class TestIntegration:
         weights = jnp.array([0.1])
         grad = qp.grad(circuit)(weights)
 
-        true_grad = 100 * -qnp.sqrt(2) * qnp.cos(weights[0] / 2) * qnp.sin(weights[0] / 2)
-        assert qnp.allclose(grad, true_grad)
+        true_grad = 100 * -np.sqrt(2) * np.cos(weights[0] / 2) * np.sin(weights[0] / 2)
+        assert np.allclose(grad, true_grad)
 
     @pytest.mark.torch
     @pytest.mark.parametrize("diff_method", ("parameter-shift", "backprop"))

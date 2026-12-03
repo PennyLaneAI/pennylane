@@ -18,11 +18,11 @@ Unit tests for the metric tensor transform.
 import importlib
 
 import jax.numpy as jnp
+import numpy as np
 import pytest
 from scipy.linalg import block_diag
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2.exceptions import QuantumFunctionError
 from pennylane2.gradients.metric_tensor import (
     _get_aux_wire,
@@ -162,9 +162,12 @@ class TestMetricTensor:
         assert isinstance(ops[1], qp.S)
         assert isinstance(ops[2], qp.Hadamard)
 
+    @pytest.mark.torch
     def test_rot_decomposition(self):
         """Test that the rotation gate is correctly decomposed"""
-        params = np.array([1.0, 2.0, 3.0], requires_grad=True)
+        import torch
+
+        params = torch.tensor([1.0, 2.0, 3.0], requires_grad=True)
 
         with qp.queuing.AnnotatedQueue() as q_circuit:
             qp.Rot(params[0], params[1], params[2], wires=0)
@@ -212,10 +215,10 @@ class TestMetricTensor:
     def test_construct_subcircuit(self):
         """Test correct subcircuits constructed"""
         with qp.queuing.AnnotatedQueue() as q:
-            qp.RX(np.array(1.0, requires_grad=True), wires=0)
-            qp.RY(np.array(1.0, requires_grad=True), wires=0)
+            qp.RX(np.array(1.0), wires=0)
+            qp.RY(np.array(1.0), wires=0)
             qp.CNOT(wires=[0, 1])
-            qp.PhaseShift(np.array(1.0, requires_grad=True), wires=1)
+            qp.PhaseShift(np.array(1.0), wires=1)
             qp.expval(qp.PauliX(0))
             qp.expval(qp.PauliX(1))
 
@@ -757,7 +760,7 @@ class TestMetricTensor:
             qp.RZ(weights[2], wires=1)
             qp.RZ(weights[3], wires=0)
 
-        weights = np.array([0.1, 0.2, 0.3, 0.5], requires_grad=True)
+        weights = np.array([0.1, 0.2, 0.3, 0.5])
 
         with qp.core.queuing.AnnotatedQueue() as tape_queue:
             circuit(weights)
@@ -998,21 +1001,20 @@ B = np.array(
             [0.25, 0.40, 0.16],
         ],
     ],
-    requires_grad=True,
 )
 fubini_params = [
-    (np.array([0.3434, -0.7245345], requires_grad=True),),
+    (np.array([0.3434, -0.7245345]),),
     (B,),
-    (np.array([-0.1111, -0.2222], requires_grad=True),),
-    (np.array([-0.1111, -0.2222, 0.4554], requires_grad=True),),
+    (np.array([-0.1111, -0.2222]),),
+    (np.array([-0.1111, -0.2222, 0.4554]),),
     (
-        np.array(-0.1735, requires_grad=True),
-        np.array([-0.1735, -0.2846, -0.2846], requires_grad=True),
+        np.array(-0.1735),
+        np.array([-0.1735, -0.2846, -0.2846]),
     ),
-    (np.array([-0.1735, -0.2846], requires_grad=True),),
-    (np.array([-0.1735, -0.2846], requires_grad=True),),
-    (np.array(-0.1735, requires_grad=True),),
-    (np.array([-0.1111, 0.3333], requires_grad=True),),
+    (np.array([-0.1735, -0.2846]),),
+    (np.array([-0.1735, -0.2846]),),
+    (np.array(-0.1735),),
+    (np.array([-0.1111, 0.3333]),),
 ]
 
 
@@ -1237,7 +1239,7 @@ def expected_diag_jac_2(weights):
     )
 
 
-weights_diff = np.array([0.432, 0.12, -0.292], requires_grad=True)
+weights_diff = np.array([0.432, 0.12, -0.292])
 
 
 @pytest.mark.parametrize("diff_method", ["backprop", "parameter-shift"])
@@ -1398,7 +1400,7 @@ class TestDifferentiability:
 def test_invalid_value_for_approx(approx):
     """Test exception is raised if ``approx`` is invalid."""
     with qp.queuing.AnnotatedQueue() as q:
-        qp.RX(np.array(0.5, requires_grad=True), wires=0)
+        qp.RX(np.array(0.5), wires=0)
         qp.expval(qp.PauliX(0))
 
     tape = qp.tape.QuantumScript.from_queue(q)
@@ -1413,7 +1415,7 @@ def test_generator_no_expval(monkeypatch):
         m.setattr("pennylane2.RX.generator", lambda self: qp.RX(0.1, wires=0))
 
         with qp.queuing.AnnotatedQueue() as q:
-            qp.RX(np.array(0.5, requires_grad=True), wires=0)
+            qp.RX(np.array(0.5), wires=0)
             qp.expval(qp.PauliX(0))
 
         tape = qp.tape.QuantumScript.from_queue(q)
@@ -1519,7 +1521,7 @@ def test_expand_metric_tensor():
             qp.metric_tensor(circuit, approx=None, argnums=(0, 1), allow_nonunitary=allow)(x, z)
         )
 
-    assert qp.numpy.allclose(res[0], res[1])
+    assert np.allclose(res[0], res[1])
 
 
 @pytest.mark.jax
@@ -1593,7 +1595,7 @@ def aux_wire_ansatz_1(x, y):
 @pytest.mark.parametrize("ansatz", [aux_wire_ansatz_0, aux_wire_ansatz_1])
 def test_get_aux_wire(aux_wire, ansatz):
     """Test ``_get_aux_wire`` without device_wires."""
-    x, y = np.array([0.2, 0.1], requires_grad=True)
+    x, y = np.array([0.2, 0.1])
     with qp.queuing.AnnotatedQueue() as q:
         ansatz(x, y)
     tape = qp.tape.QuantumScript.from_queue(q)
@@ -1607,7 +1609,7 @@ def test_get_aux_wire(aux_wire, ansatz):
 
 def test_get_aux_wire_with_device_wires():
     """Test ``_get_aux_wire`` with device_wires."""
-    x, y = np.array([0.2, 0.1], requires_grad=True)
+    x, y = np.array([0.2, 0.1])
     with qp.queuing.AnnotatedQueue() as q:
         qp.RX(x, wires=0)
         qp.RX(y, wires=17)
@@ -1626,7 +1628,7 @@ def test_get_aux_wire_with_device_wires():
 
 def test_get_aux_wire_with_unavailable_aux():
     """Test ``_get_aux_wire`` with device_wires and a requested ``aux_wire`` that is missing."""
-    x, y = np.array([0.2, 0.1], requires_grad=True)
+    x, y = np.array([0.2, 0.1])
     with qp.queuing.AnnotatedQueue() as q:
         qp.RX(x, wires=0)
         qp.RX(y, wires=17)

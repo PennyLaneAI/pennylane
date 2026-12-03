@@ -17,10 +17,10 @@ Unit tests for utilities for optimization transforms.
 
 from itertools import product
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2.transforms.optimization.optimization_utils import find_next_gate, fuse_rot_angles
 
 sample_op_list = [
@@ -117,15 +117,6 @@ class TestRotGateFusion:
         reshaped_angles_1 = np.reshape(angles_1, (-1, 3) if np.ndim(angles_1) > 1 else (3,))
         reshaped_angles_2 = np.reshape(angles_2, (-1, 3) if np.ndim(angles_2) > 1 else (3,))
         self.run_interface_test(reshaped_angles_1, reshaped_angles_2)
-
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("angles_1, angles_2", generic_test_angles)
-    def test_full_rot_fusion_autograd(self, angles_1, angles_2):
-        """Test that the fusion of two Rot gates has the same effect as
-        applying the Rots sequentially, in Autograd."""
-
-        angles_1, angles_2 = qp.numpy.array(angles_1), qp.numpy.array(angles_2)
-        self.run_interface_test(angles_1, angles_2)
 
     @pytest.mark.torch
     @pytest.mark.parametrize("angles_1, angles_2", generic_test_angles)
@@ -267,28 +258,3 @@ class TestRotGateFusion:
 
         array_fn = lambda x: x.detach().numpy()
         self.run_jacobian_test(all_angles, jacobian, is_batched=False, array_fn=array_fn)
-
-    @pytest.mark.slow
-    @pytest.mark.autograd
-    def test_jacobian_autograd(self):
-        """Test the Jacobian of the rotation angle fusion with Autograd.
-        For known sources of singularities, the Jacobian is checked to indeed return NaN.
-        These sources are related to the absolute value of the upper left entry of the matrix
-        product:
-         - If it is 1, the derivative of arccos becomes infinite (evaluated at 1), and
-         - if its square is 0, the derivative of sqrt becomes infinite (evaluated at 0).
-        """
-        special_points = np.array([1, 0, -1]) * np.pi
-        special_angles = np.array(list(product(special_points, repeat=6))).reshape((-1, 2, 3))
-        random_angles = np.random.random((100, 2, 3))
-        # Need holomorphic derivatives and complex inputs because the output matrices are complex
-        all_angles = qp.numpy.concatenate([special_angles, random_angles], requires_grad=True)
-
-        def jacobian(fn):
-            real_fn = lambda *args: qp.math.real(fn(*args))
-            imag_fn = lambda *args: qp.math.imag(fn(*args))
-            real_jac_fn = qp.jacobian(real_fn)
-            imag_jac_fn = qp.jacobian(imag_fn)
-            return lambda *args: real_jac_fn(*args) + 1j * imag_jac_fn(*args)
-
-        self.run_jacobian_test(all_angles, jacobian, is_batched=False)

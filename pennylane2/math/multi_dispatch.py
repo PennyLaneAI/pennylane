@@ -23,7 +23,6 @@ from operator import attrgetter
 import jax
 import jax.numpy as jnp
 import numpy as onp
-from autograd.numpy.numpy_boxes import ArrayBox
 from autoray import numpy as np
 from jax.numpy.linalg import norm as jax_norm
 from jax.numpy.linalg import svd as jax_svd
@@ -336,7 +335,7 @@ def matmul(tensor1, tensor2, like=None):
 
 
 @multi_dispatch(argnum=[0, 1])
-def dot(tensor1, tensor2, like=None):  # pylint: disable=too-many-return-statements
+def dot(tensor1, tensor2, like=None):
     """Returns the matrix or dot product of two tensors.
 
     * If either tensor is 0-dimensional, elementwise multiplication
@@ -369,22 +368,6 @@ def dot(tensor1, tensor2, like=None):  # pylint: disable=too-many-return-stateme
             return x * y
 
         if x.ndim <= 2 and y.ndim <= 2:
-            return x @ y
-
-        return np.tensordot(x, y, axes=[[-1], [-2]], like=like)
-
-    if like == "autograd":
-
-        ndim_y = len(np.shape(y))
-        ndim_x = len(np.shape(x))
-
-        if ndim_x == 0 or ndim_y == 0:
-            return x * y
-
-        if ndim_y == 1:
-            return np.tensordot(x, y, axes=[[-1], [0]], like=like)
-
-        if ndim_x == 2 and ndim_y == 2:
             return x @ y
 
         return np.tensordot(x, y, axes=[[-1], [-2]], like=like)
@@ -445,15 +428,9 @@ def get_trainable_indices(values, like=None):
 
     **Example**
 
-    >>> from pennylane2 import numpy as np
-    >>> def cost_fn(params):
-    ...     print("Trainable:", qp.math.get_trainable_indices(params))
-    ...     return np.sum(np.sin(params[0] * params[1]))
-    >>> values = [np.array([0.1, 0.2], requires_grad=True),
-    ... np.array([0.5, 0.2], requires_grad=False)]
-    >>> cost_fn(values)
-    Trainable: {0}
-    tensor(0.0899685, requires_grad=True)
+    >>> values = [torch.tensor([0.1, 0.2], requires_grad=True), torch.tensor([0.5, 0.2])]
+    >>> qp.math.get_trainable_indices(values)
+    {0}
     """
     trainable_params = set()
 
@@ -761,7 +738,7 @@ def scatter_element_add(  # pylint: disable=too-many-arguments
     )
 
 
-def unwrap(values, max_depth=None):
+def unwrap(values):
     """Unwrap a sequence of objects to NumPy arrays.
 
     Note that tensors on GPUs will automatically be copied
@@ -769,44 +746,23 @@ def unwrap(values, max_depth=None):
 
     Args:
         values (Sequence[tensor_like]): sequence of tensor-like objects to unwrap
-        max_depth (int): Positive integer indicating the depth of unwrapping to perform
-            for nested tensor-objects. This argument only applies when unwrapping
-            Autograd ``ArrayBox`` objects.
 
     **Example**
 
     >>> values = [np.array([0.1, 0.2]), torch.tensor(0.1, dtype=torch.float64), torch.tensor([0.5, 0.2])]
     >>> math.unwrap(values)
     [array([0.1, 0.2]), 0.1, array([0.5, 0.2], dtype=float32)]
-
-    This function will continue to work during backpropagation:
-
-    >>> def cost_fn(params):
-    ...     unwrapped_params = math.unwrap(params)
-    ...     print("Unwrapped:", [(i, type(i)) for i in unwrapped_params])
-    ...     return np.sum(np.sin(params))
-    >>> params = np.array([0.1, 0.2, 0.3])
-    >>> grad = autograd.grad(cost_fn)(params)
-    Unwrapped: [(0.1, <class 'numpy.float64'>), (0.2, <class 'numpy.float64'>), (0.3, <class 'numpy.float64'>)]
-    >>> print(grad)
-    [0.99500417 0.98006658 0.95533649]
     """
 
     def convert(val):
         if isinstance(val, (tuple, list)):
             return unwrap(val)
-        new_val = (
-            np.to_numpy(val, max_depth=max_depth) if isinstance(val, ArrayBox) else np.to_numpy(val)
-        )
+        new_val = np.to_numpy(val)
         return new_val.tolist() if isinstance(new_val, ndarray) and not new_val.shape else new_val
 
     if isinstance(values, (tuple, list)):
         return type(values)(convert(val) for val in values)
-    return (
-        np.to_numpy(values, max_depth=max_depth)
-        if isinstance(values, ArrayBox)
-        else np.to_numpy(values)
-    )
+    return np.to_numpy(values)
 
 
 @multi_dispatch(argnum=[0, 1])
@@ -876,11 +832,6 @@ def norm(tensor, like=None, **kwargs):
             axis_val = kwargs.pop("axis")
             kwargs["dim"] = axis_val
 
-    elif (
-        like == "autograd" and kwargs.get("ord", None) is None and kwargs.get("axis", None) is None
-    ):
-        norm = _flat_autograd_norm
-
     elif like == "scipy":
         from scipy.sparse.linalg import norm
 
@@ -931,14 +882,6 @@ def svd(tensor, like=None, **kwargs):
     return svd(tensor, **kwargs)
 
 
-def _flat_autograd_norm(tensor, **kwargs):  # pylint: disable=unused-argument
-    """Helper function for computing the norm of an autograd tensor when the order or axes are not
-    specified. This is used for differentiability."""
-    x = np.ravel(tensor)
-    sq_norm = np.dot(x, np.conj(x))
-    return np.real(np.sqrt(sq_norm))
-
-
 @multi_dispatch(argnum=[1])
 def gammainc(m, t, like=None):
     r"""Return the lower incomplete Gamma function.
@@ -960,11 +903,6 @@ def gammainc(m, t, like=None):
     """
     if like == "jax":
         return jax_gammainc(m, t)
-
-    if like == "autograd":
-        from autograd.scipy.special import gammainc  # pylint: disable=redefined-outer-name
-
-        return gammainc(m, t)
 
     import scipy
 
@@ -988,9 +926,6 @@ def detach(tensor, like=None):
 
     if like == "torch":
         return tensor.detach()
-
-    if like == "autograd":
-        return np.to_numpy(tensor)
 
     return tensor
 

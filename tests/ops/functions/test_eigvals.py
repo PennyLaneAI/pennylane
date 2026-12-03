@@ -20,12 +20,12 @@ Unit tests for the eigvals transform
 
 from functools import reduce
 
+import numpy as np
 import pytest
 import scipy
 from gate_data import CNOT, H, I, S, X, Y, Z
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2.transforms import TransformError
 
 one_qubit_no_parameter = [
@@ -478,28 +478,3 @@ class TestDifferentiation:
         assert isinstance(l, torch.Tensor)
         assert np.allclose(l.detach(), 2 * np.cos(v / 2))
         assert np.allclose(dl.detach(), -np.sin(v / 2))
-
-    @pytest.mark.autograd
-    @pytest.mark.xfail(reason="np.linalg.eigvals not differentiable using Autograd")
-    @pytest.mark.parametrize("v", np.linspace(0.2, 1.6, 8))
-    def test_autograd(self, v):
-        """Test that differentiation works correctly when using Autograd"""
-
-        def circuit(theta):
-            qp.RX(theta, wires=0)
-            qp.PauliZ(wires=0)
-            qp.CNOT(wires=[0, 1])
-
-        def loss(theta):
-            U = qp.eigvals(circuit)(theta)
-            return qp.math.sum(qp.math.real(U))
-
-        x = np.array(v, requires_grad=True)
-
-        with pytest.warns(UserWarning, match="the eigenvalues will be computed numerically"):
-            l = loss(x)
-            dl = qp.grad(loss)(x)
-
-        assert isinstance(l, qp.numpy.tensor)
-        assert np.allclose(l, 2 * np.cos(v / 2))
-        assert np.allclose(dl, -np.sin(v / 2))

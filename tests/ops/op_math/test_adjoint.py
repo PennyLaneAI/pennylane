@@ -22,7 +22,6 @@ import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2.core.operator.base import Operator
 from pennylane2.gradients import parameter_frequencies
 from pennylane2.ops.functions import single_qubit_zyz_angles
@@ -527,7 +526,7 @@ class TestMatrix:
 
     def test_batching_support(self):
         """Test that adjoint matrix has batching support."""
-        x = qp.numpy.array([0.1, 0.2, 0.3])
+        x = np.array([0.1, 0.2, 0.3])
         base = qp.RX(x, wires=0)
         op = Adjoint(base)
         mat = op.matrix()
@@ -546,11 +545,6 @@ class TestMatrix:
 
         assert qp.math.allclose(expected, mat)
         assert qp.math.get_interface(mat) == interface
-
-    @pytest.mark.autograd
-    def test_matrix_autograd(self):
-        """Test the matrix of an Adjoint operator with an autograd parameter."""
-        self.check_matrix(np.array(1.2345), "autograd")
 
     @pytest.mark.jax
     def test_matrix_jax(self):
@@ -597,7 +591,7 @@ def test_sparse_matrix():
     op = Adjoint(base)
 
     base_sparse_mat = base.sparse_matrix()
-    base_conj_T = qp.numpy.conj(qp.numpy.transpose(base_sparse_mat))
+    base_conj_T = np.conj(np.transpose(base_sparse_mat))
     op_sparse_mat = op.sparse_matrix()
 
     assert isinstance(op_sparse_mat, csr_matrix)

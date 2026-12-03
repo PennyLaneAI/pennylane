@@ -15,10 +15,10 @@
 Tests for the Adder template.
 """
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2.decomposition_rules.templates.subroutines.arithmetic.adder import adder_arithmetic
 from pennylane2.testing import assert_valid_decomp_rule
 
