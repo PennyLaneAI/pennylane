@@ -69,7 +69,7 @@ Differences at a glance
         ``compute_decomposition``.
       - Use :func:`~pennylane.subcircuit`, or subclass
         :class:`~pennylane.core.operator.Operator2`, define many decomposition
-        rules via :func:`~.add_decomps`.
+        rules via :func:`~pennylane.add_decomps`.
     * - Supported devices
       - Python devices such as ``default.qubit``, plugins such as
         PennyLane-Qiskit, and more.

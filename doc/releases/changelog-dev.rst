@@ -280,8 +280,8 @@ and resource profiling with :func:`~.qjit`.
 
   Many legacy operators from PennyLane Classic (v0.45.1 and lower) have been migrated
   to PennyLane2's new operator infrastructure. A complete list of all supported
-  operators in PennyLane2 can be found in the :doc:`introduction/operations` and
-  :doc:`introduction/subroutines` pages.
+  operators in PennyLane2 can be found in the :doc:`/introduction/operations` and
+  :doc:`/introduction/subroutines` pages.
 
   Here's a look at operators PennyLane2 supports:
 
@@ -417,7 +417,7 @@ and resource profiling with :func:`~.qjit`.
 
     To prepare the state with distillation instead, create the rule with
     :func:`~.transforms.decompositions.make_phase_gradient_distillation_decomp` from the auxiliary and work
-    registers, and register it with :func:`~.add_decomps`.
+    registers, and register it with :func:`~pennylane.add_decomps`.
 
     .. code-block:: python
 
@@ -704,11 +704,11 @@ and resource profiling with :func:`~.qjit`.
     one :class:`~.RZLayer`.
     `(#10578) <https://github.com/PennyLaneAI/pennylane/pull/10578>`__
 
-  - :class:`pennylane2.CDFHamiltonian` (based on
+  - :class:`pennylane2.CDFHamiltonian <pennylane.CDFHamiltonian>` (based on
     `arXiv:2506.15784, Sec. III A <https://arxiv.org/abs/2506.15784>`__),
-    :class:`pennylane2.CGFHamiltonian` (based on
+    :class:`pennylane2.CGFHamiltonian <pennylane.CGFHamiltonian>` (based on
     `arXiv:2508.11865, Sec. III C <https://arxiv.org/abs/2508.11865>`__), and
-    :class:`pennylane2.VibronicHamiltonian` (based on
+    :class:`pennylane2.VibronicHamiltonian <pennylane.VibronicHamiltonian>` (based on
     `arXiv:2411.13669 <https://arxiv.org/abs/2411.13669>`__) define compressed
     double-factorized (CDF), Christiansen greedy-fragmentation (CGF), and vibronic
     Hamiltonians, respectively. These Hamiltonians can be defined with both concrete numeric data or
@@ -788,8 +788,8 @@ and resource profiling with :func:`~.qjit`.
         0.25
 
   - :class:`~.TrotterCDF`, :class:`~.TrotterCGF`, and :class:`~.TrotterVibronic` encode
-    fragmentation-based Trotterization procedures of :class:`pennylane2.CDFHamiltonian`,
-    :class:`pennylane2.CGFHamiltonian`, and :class:`pennylane2.VibronicHamiltonian` Hamiltonians,
+    fragmentation-based Trotterization procedures of :class:`pennylane2.CDFHamiltonian <pennylane.CDFHamiltonian>`,
+    :class:`pennylane2.CGFHamiltonian <pennylane.CGFHamiltonian>`, and :class:`pennylane2.VibronicHamiltonian <pennylane.VibronicHamiltonian>` Hamiltonians,
     respectively.
     `(#9459) <https://github.com/PennyLaneAI/pennylane/pull/9459>`__
     `(#9789) <https://github.com/PennyLaneAI/pennylane/pull/9789>`__
@@ -844,8 +844,8 @@ and resource profiling with :func:`~.qjit`.
 
   **Pauli-based computation**
 
-  - The operators :class:`pennylane2.PPR_2`, :class:`pennylane2.PPR_4` and
-    :class:`pennylane2.PPR_8` represent the Pauli product rotations
+  - The operators :class:`pennylane2.PPR_2 <pennylane.PPR_2>`, :class:`pennylane2.PPR_4 <pennylane.PPR_4>` and
+    :class:`pennylane2.PPR_8 <pennylane.PPR_8>` represent the Pauli product rotations
     :math:`\exp(-i s \tfrac{\pi}{k} P)` with :math:`k=2, 4, 8` and the sign :math:`s=\pm 1`,
     covering exactly the :math:`\pm\pi/2`, :math:`\pm\pi/4` and :math:`\pm\pi/8` Pauli product
     rotations of Clifford+T circuits. Each of them can be decomposed exactly into the Clifford+T
@@ -960,7 +960,7 @@ and resource profiling with :func:`~.qjit`.
     terminal measurements are supported in PennyLane2.
     `(#9753) <https://github.com/PennyLaneAI/pennylane/pull/9753>`__
 
-  - The :func:`~.apply` function queues an operator in a quantum function or QNode.
+  - The :func:`~pennylane.apply` function queues an operator in a quantum function or QNode.
     `(#9738) <https://github.com/PennyLaneAI/pennylane/pull/9738>`__
     `(#9831) <https://github.com/PennyLaneAI/pennylane/pull/9831>`__
     `(#9876) <https://github.com/PennyLaneAI/pennylane/pull/9876>`__
@@ -968,7 +968,7 @@ and resource profiling with :func:`~.qjit`.
     `(#10156) <https://github.com/PennyLaneAI/pennylane/pull/10156>`__
 
 * Operators in PennyLane2 can accept abstract inputs in place of concrete values to enable fast,
-  low-fidelity resource estimation. The :mod:`~pennylane2.typing` module provides the ``Int``,
+  low-fidelity resource estimation. The :doc:`typing </code/qp_typing>` module provides the ``Int``,
   ``Float``, ``Complex``, ``Bool`` and ``Wire`` types, which describe only the shape and type of
   operator data. Use them to declare the resources of decomposition rules, and to
   build operators when only the size of a problem is known.
@@ -1041,7 +1041,7 @@ while preserving control flow structure.
 Three functions profile the resources of ``qjit``-compiled workflows, from a quick projection to
 an exact count of an executed program:
 
-* The :func:`~.estimate` function projects the resources of a circuit onto a ``target``, without
+* The :func:`~pennylane.estimate` function projects the resources of a circuit onto a ``target``, without
   executing it or fully compiling it. The ``target`` is a gate set, or a level of the compile
   pipeline, such as ``"user"`` (the default) or ``"device"``. The decomposition pathways from the
   operations of the circuit to the gates of the ``target`` are analyzed, and the resulting gates are
@@ -1052,7 +1052,7 @@ an exact count of an executed program:
   `(#10572) <https://github.com/PennyLaneAI/pennylane/pull/10572>`__
 
   Crucially, when low-fidelity resources estimates are all that is needed, circuits
-  being profiled can be expressed with *abstract* input data from the :mod:`~pennylane2.typing` module.
+  being profiled can be expressed with *abstract* input data from the :doc:`typing </code/qp_typing>` module.
 
   Consider the following example that includes state preparation and Toffoli gates.
 
@@ -1083,14 +1083,14 @@ an exact count of an executed program:
       >>> resources
       {'Adjoint(S)': 10, 'Adjoint(T)': 30, 'CNOT': 1082, 'Hadamard': 40, 'RZ': 1023, 'S': 10, 'T': 40}
 
-  where the :func:`~.estimate` projects the circuit onto a provided ``target`` gate set.
+  where the :func:`~pennylane.estimate` projects the circuit onto a provided ``target`` gate set.
 
-* The :func:`~.analyze` function is a step up from :func:`~.estimate` in that it compiles a circuit up to a
+* The :func:`~.analyze` function is a step up from :func:`~pennylane.estimate` in that it compiles a circuit up to a
   given ``level`` and *then* counts the resources of the resulting program, still without executing the circuit.
   Passing a sequence of levels shows how each compilation pass changes the resources.
   In Jupyter notebooks, the resources returned by :func:`~.analyze` are displayed as a Markdown table.
   Plugins can add their own compiler resource extensions to these reports with
-  :func:`~pennylane2.resource.register_resource_extension`.
+  :func:`~pennylane.resource.register_resource_extension`.
   `(#9574) <https://github.com/PennyLaneAI/pennylane/pull/9574>`__
   `(#9585) <https://github.com/PennyLaneAI/pennylane/pull/9585>`__
   `(#9679) <https://github.com/PennyLaneAI/pennylane/pull/9679>`__
@@ -1107,7 +1107,7 @@ an exact count of an executed program:
   `(#10493) <https://github.com/PennyLaneAI/pennylane/pull/10493>`__
   `(#10598) <https://github.com/PennyLaneAI/pennylane/pull/10598>`__
 
-  Once concrete data is available, the circuit from the :func:`~.estimate` example above can be
+  Once concrete data is available, the circuit from the :func:`~pennylane.estimate` example above can be
   written with a real statevector and concrete wires, and then compiled.
 
   .. code-block:: python
@@ -1137,7 +1137,7 @@ an exact count of an executed program:
           return qp.expval(qp.Z(0))
 
   The compile pipeline decomposes the circuit to the Clifford+T+RZ gate set, approximates the
-  ``RZ`` rotations with :func:`~.transforms.gridsynth` in the Pauli product rotation (PPR) basis, converts
+  ``RZ`` rotations with :func:`~pennylane.gridsynth` in the Pauli product rotation (PPR) basis, converts
   the circuit to Pauli product rotations (PPRs) with :func:`~.transforms.to_ppr`, and finally to
   Pauli product measurements (PPMs) with :func:`~.transforms.ppr_to_ppm`. Passing ``level=(1, 5)``
   shows how the resources change with the application of the corresponding passes in the pipeline.
@@ -1325,9 +1325,9 @@ to find the cheapest set of decompositions.
 
 * Decomposition rules describe how an operator is implemented in terms of more elementary operators.
   Operators in PennyLane2 can store *many* decomposition rules by defining the implementation itself
-  as a quantum function, declaring the required resources with :func:`~.register_resources`, and
-  attaching the rule to the operator with :func:`~.add_decomps`. When decomposing a circuit with
-  :func:`~.decompose`, the most resource-efficient combination of available decomposition rules is chosen.
+  as a quantum function, declaring the required resources with :func:`~pennylane.register_resources`, and
+  attaching the rule to the operator with :func:`~pennylane.add_decomps`. When decomposing a circuit with
+  :func:`~pennylane.decompose`, the most resource-efficient combination of available decomposition rules is chosen.
   A decomposition rule keeps the signature and docstring of the quantum function it wraps.
   `(#9406) <https://github.com/PennyLaneAI/pennylane/pull/9406>`__
   `(#9460) <https://github.com/PennyLaneAI/pennylane/pull/9460>`__
@@ -1420,7 +1420,7 @@ to find the cheapest set of decompositions.
 
   Rules for symbolic operators are registered under names such as ``"Adjoint(Hadamard)"``,
   ``"C(Hadamard)"`` and ``"Pow(Hadamard)"``. The following rule implements a Hadamard gate with a
-  single control wire using one :class:`~.CZ` gate. :func:`~.register_condition` restricts it to
+  single control wire using one :class:`~.CZ` gate. :func:`~pennylane.register_condition` restricts it to
   the cases it covers:
 
   .. code-block:: python
@@ -1625,9 +1625,9 @@ simulator, and are experimental.
           qp.RX(x, wires=0)
           return qp.expval(qp.Z(0))
 
-* :func:`~pennylane2.backline.onnx_decoder` runs an
+* :func:`~pennylane.backline.onnx_decoder` runs an
   ONNX model on a Backline :class:`~.Coprocessor`, on the GPU the installed onnxruntime supports or
-  on the CPU. See :func:`~pennylane2.backline.onnx_decoder` for the supported providers and usage
+  on the CPU. See :func:`~pennylane.backline.onnx_decoder` for the supported providers and usage
   details.
   `(#10225) <https://github.com/PennyLaneAI/pennylane/pull/10225>`__
 
@@ -1639,10 +1639,10 @@ simulator, and are experimental.
       ...     controller=qp.Controller(), coprocessors=[coproc], transport="memcpy"
       ... )
 
-* :func:`~pennylane2.backline.triton_decoder` and
-  :func:`~pennylane2.backline.css_bp_decoder` compile Triton-based coprocessor decoders.
-  :func:`~pennylane2.backline.triton_decoder` wraps user-provided Triton decoder tuples, while
-  :func:`~pennylane2.backline.css_bp_decoder` builds a CSS belief-propagation decoder from X- and Z-type parity-check
+* :func:`~pennylane.backline.triton_decoder` and
+  :func:`~pennylane.backline.css_bp_decoder` compile Triton-based coprocessor decoders.
+  :func:`~pennylane.backline.triton_decoder` wraps user-provided Triton decoder tuples, while
+  :func:`~pennylane.backline.css_bp_decoder` builds a CSS belief-propagation decoder from X- and Z-type parity-check
   matrices. In both cases, syndromes and corrections are packed into ``u64`` bitmasks.
 
   .. code-block:: py
@@ -1799,13 +1799,13 @@ Improvements 🛠
 
   The result matches applying :class:`~.T` directly to :math:`|+\rangle`.
 
-* :func:`pennylane2.decomposition.register_signature` records the possible signatures of
-  an operator, and a :func:`pennylane2.decomposition.signature_registry` function for retrieving the recorded
+* :func:`pennylane2.decomposition.register_signature <pennylane.decomposition.register_signature>` records the possible signatures of
+  an operator, and a :func:`pennylane2.decomposition.signature_registry <pennylane.decomposition.signature_registry>` function for retrieving the recorded
   signatures. The resulting registry is used to identify decomposition rules that can be precompiled, improving
   the performance of decomposition passes in :func:`~.qjit`-compiled workflows.
   `(#9921) <https://github.com/PennyLaneAI/pennylane/pull/9921>`__
 
-* A :func:`pennylane2.decomposition.all_decomps` function is available for finding all decompositions that might be hit by
+* A :func:`pennylane2.decomposition.all_decomps <pennylane.decomposition.all_decomps>` function is available for finding all decompositions that might be hit by
   decomposing a gate to any gateset.
   `(#10187) <https://github.com/PennyLaneAI/pennylane/pull/10187>`__
 
@@ -1818,7 +1818,7 @@ Improvements 🛠
   automatically registered when they are defined.
   `(#10430) <https://github.com/PennyLaneAI/pennylane/pull/10430>`__
 
-* :func:`qp.core.abstractify <pennylane2.core.abstractify>` converts an object, such as an
+* :func:`qp.core.abstractify <pennylane.core.operator.abstractify>` converts an object, such as an
   operator, into its abstract form, which keeps only the shape and type of its data. Together
   with abstract inputs, this gives the resources of a decomposition at the scale of real
   algorithms, without any data. For example, the following second-order Trotter evolution of a
@@ -1847,7 +1847,7 @@ Improvements 🛠
 * :func:`~.workflow.get_compile_pipeline` supports ``level="device"``, ``"all-user"``,
   ``"all"``, and a ``Sequence`` of levels for :func:`~.qjit`'d QNodes. The
   ``level`` argument of :func:`~.analyze` accepts the same values, including ``slice``, and
-  those of :func:`~pennylane2.estimate` and :func:`~.track` are interpreted in the same way. The
+  those of :func:`~pennylane.estimate` and :func:`~.track` are interpreted in the same way. The
   levels are documented in a single place in :func:`~.workflow.get_compile_pipeline`.
   `(#10452) <https://github.com/PennyLaneAI/pennylane/pull/10452>`__
 
@@ -1882,7 +1882,7 @@ Improvements 🛠
 * Implemented the ``__str__`` of ``Wires`` to display the wire labels as a list.
   `(#9860) <https://github.com/PennyLaneAI/pennylane/pull/9860>`__
 
-* :func:`~pennylane2.pauli_decompose` is significantly faster for SciPy sparse inputs. Nonzero entries are
+* :func:`~pennylane.pauli_decompose` is significantly faster for SciPy sparse inputs. Nonzero entries are
   grouped by their ``row ^ col`` XOR-difference and each group is resolved with a single fast
   Walsh-Hadamard transform, following `Georges et al. <https://doi.org/10.1088/1367-2630/adb44d>`__,
   giving order-of-magnitude speedups for sparse and structured operators.
@@ -1891,17 +1891,17 @@ Improvements 🛠
 * ``Wires.all_wires`` can handle a list with mixed ``Wires`` and ``AbstractWires`` instances.
   `(#10223) <https://github.com/PennyLaneAI/pennylane/pull/10223>`__
 
-* The :mod:`pennylane2.testing` module collects utilities for testing code built with PennyLane.
+* The :mod:`pennylane2.testing <pennylane.testing>` module collects utilities for testing code built with PennyLane.
 
-  - :func:`qp.testing.assert_valid <pennylane2.testing.assert_valid>` replaces ``qp.ops.functions.assert_valid``.
-  - :func:`qp.testing.assert_valid_decomp_rule <pennylane2.testing.assert_valid_decomp_rule>` replaces the private ``_test_decomposition_rule``.
-  - :func:`qp.testing.assert_decomposable <pennylane2.testing.assert_decomposable>` checks that an operator can be decomposed.
-  - :func:`qp.testing.decomp_rule_to_tape <pennylane2.testing.decomp_rule_to_tape>` records the
+  - :func:`qp.testing.assert_valid <pennylane.testing.assert_valid>` replaces ``qp.ops.functions.assert_valid``.
+  - :func:`qp.testing.assert_valid_decomp_rule <pennylane.testing.assert_valid_decomp_rule>` replaces the private ``_test_decomposition_rule``.
+  - :func:`qp.testing.assert_decomposable <pennylane.testing.assert_decomposable>` checks that an operator can be decomposed.
+  - :func:`qp.testing.decomp_rule_to_tape <pennylane.testing.decomp_rule_to_tape>` records the
     operations produced by a decomposition rule as a tape.
-  - :func:`qp.testing.plxpr_to_tape <pennylane2.testing.plxpr_to_tape>` replaces ``qp.tape.plxpr_to_tape``.
-  - :func:`qp.testing.assert_eqn_matches_op <pennylane2.testing.assert_eqn_matches_op>`,
-    :func:`qp.testing.extract_all_primitives <pennylane2.testing.extract_all_primitives>`, and
-    :func:`qp.testing.find_eqns <pennylane2.testing.find_eqns>` help inspect captured programs.
+  - :func:`qp.testing.plxpr_to_tape <pennylane.testing.plxpr_to_tape>` replaces ``qp.tape.plxpr_to_tape``.
+  - :func:`qp.testing.assert_eqn_matches_op <pennylane.testing.assert_eqn_matches_op>`,
+    :func:`qp.testing.extract_all_primitives <pennylane.testing.extract_all_primitives>`, and
+    :func:`qp.testing.find_eqns <pennylane.testing.find_eqns>` help inspect captured programs.
 
   `(#10293) <https://github.com/PennyLaneAI/pennylane/pull/10293>`__
   `(#10306) <https://github.com/PennyLaneAI/pennylane/pull/10306>`__
@@ -2025,10 +2025,10 @@ Labs
         'X': 7.036E+6,
         'Hadamard': 1.055E+7
 
-* The :mod:`pennylane2.labs.profiler` module profiles the quantum resources required for
+* The :mod:`pennylane2.labs.profiler <pennylane.labs.profiler>` module profiles the quantum resources required for
   quantum workflows. It contains core functions and classes such as
-  :class:`~.pennylane2.labs.profiler.ProfileNode`, :func:`~.pennylane2.labs.profiler.profile`, and
-  :func:`~.pennylane2.labs.profiler.export_flame_graph_data`.
+  :class:`~pennylane.labs.profiler.ProfileNode`, :func:`~pennylane.labs.profiler.profile`, and
+  :func:`~pennylane.labs.profiler.export_flame_graph_data`.
   `(#9546) <https://github.com/PennyLaneAI/pennylane/pull/9546>`__
 
   .. code-block:: pycon
@@ -2072,8 +2072,8 @@ Labs
 * The vibronic Hamiltonian Trotter error workflow supports an additional fragmentation scheme.
   `(#9813) <https://github.com/PennyLaneAI/pennylane/pull/9813>`__
 
-* The class :class:`~.pennylane2.labs.estimator_beta.ResourceQfunc` and the function
-  :func:`~.pennylane2.labs.estimator_beta.mark_subroutine` allow users to easily define their own
+* The class :class:`~pennylane.labs.estimator_beta.ResourceQfunc` and the function
+  :func:`~pennylane.labs.estimator_beta.mark_subroutine` allow users to easily define their own
   resource operators from their quantum functions.
   `(#9764) <https://github.com/PennyLaneAI/pennylane/pull/9764>`__
 
@@ -2132,7 +2132,7 @@ in the process of creating PennyLane2, including the following:
   restored as ``bytes``.
   `(#9687) <https://github.com/PennyLaneAI/pennylane/pull/9687>`__
 
-* Fixed a bug with :func:`~pennylane2.equal` where comparing a base operator to
+* Fixed a bug with :func:`~pennylane.equal` where comparing a base operator to
   one of its subclasses returned ``True`` if they shared the same data and wires.
   `(#9749) <https://github.com/PennyLaneAI/pennylane/pull/9749>`__
 
@@ -2193,7 +2193,7 @@ Internal changes ⚙️
   `(#10596) <https://github.com/PennyLaneAI/pennylane/pull/10596>`__
 
 * The helper that inserts the resource analysis passes for :func:`~.analyze` and
-  :func:`~pennylane2.estimate` now inserts the requested analysis pass at every level, instead of
+  :func:`~pennylane.estimate` now inserts the requested analysis pass at every level, instead of
   ``resource-analysis`` at every level other than 0.
   `(#10541) <https://github.com/PennyLaneAI/pennylane/pull/10541>`__
 
@@ -2238,7 +2238,7 @@ Internal changes ⚙️
 * Update ``tach`` to ``0.35.1``.
   `(#10147 ) <https://github.com/PennyLaneAI/pennylane/pull/10147>`__
 
-* Updated :mod:`pennylane2.pytrees` to consider ``None`` a Pytree. This makes PennyLane Pytrees more consistent with JAX Pytrees.
+* Updated :mod:`pennylane2.pytrees <pennylane.pytrees>` to consider ``None`` a Pytree. This makes PennyLane Pytrees more consistent with JAX Pytrees.
   `(#10045) <https://github.com/PennyLaneAI/pennylane/pull/10045>`__
 
 * Adds an ``AGENTS.md`` file providing guidelines and repository conventions for AI coding agents.
@@ -2346,7 +2346,7 @@ Internal changes ⚙️
   ``pennylane/gradients``, ``pennylane/pauli``, ``pennylane/qchem``, ``pennylane/liealg``,
   ``pennylane/fourier``, and ``pennylane/templates`` are now module-level constants with
   ``#:`` doc-comments explaining their purpose and origin. Unused constant ``eps`` in
-  :mod:`pennylane2.math` is removed.
+  :mod:`pennylane2.math <pennylane.math>` is removed.
   `(#9374) <https://github.com/PennyLaneAI/pennylane/pull/9374>`__
 
 * Added usage of the ``strict`` keyword argument for ``zip`` throughout the codebase.
@@ -2376,8 +2376,8 @@ Internal changes ⚙️
   `(#10285) <https://github.com/PennyLaneAI/pennylane/pull/10285>`__
   `(#10336) <https://github.com/PennyLaneAI/pennylane/pull/10336>`__
 
-* :func:`~pennylane2.estimate` now creates its graph-decomposition transform through the same machinery as
-  :func:`~pennylane2.decompose`.
+* :func:`~pennylane.estimate` now creates its graph-decomposition transform through the same machinery as
+  :func:`~pennylane.decompose`.
   `(#10323) <https://github.com/PennyLaneAI/pennylane/pull/10323>`__
 
 * Added the ``pl2_todo`` pytest marker to flag tests that need PennyLane2 changes.
@@ -2386,7 +2386,7 @@ Internal changes ⚙️
 * Reduced shot counts in ``default.clifford`` measurement tests to improve CI runtime.
   `(#10127) <https://github.com/PennyLaneAI/pennylane/pull/10127>`__
 
-* Enabled documentation testing for the :mod:`pennylane2.shadows` module by updating its executable examples and
+* Enabled documentation testing for the :mod:`pennylane2.shadows <pennylane.shadows>` module by updating its executable examples and
   removing the module from the documentation-test skip list.
   `(#9566) <https://github.com/PennyLaneAI/pennylane/pull/9566>`__
 
