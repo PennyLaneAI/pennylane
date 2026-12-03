@@ -14,7 +14,7 @@ New features since last release
   wires. The shared angle allows for more efficient decomposition rules than individual rotations,
   such as Hamming-weight phasing, which applies :math:`\lfloor \log_2 m \rfloor + 1` rotations
   instead of :math:`m` to :math:`m \geq 3` wires. Phase gradient rules created with
-  :func:`~.transforms.decompositions.make_rzlayer_to_phase_gradient_decomp` need a single adder
+  :func:`~.decomposition_rules.make_rzlayer_to_phase_gradient_decomp` need a single adder
   for :math:`m \geq 2` wires.
   `(#10508) <https://github.com/PennyLaneAI/pennylane/pull/10508>`__
   `(#10519) <https://github.com/PennyLaneAI/pennylane/pull/10519>`__
@@ -276,7 +276,7 @@ New features since last release
   prepares the phase gradient state
   :math:`|\nabla_b\rangle = \frac{1}{\sqrt{B}} \sum_{k=0}^{B-1} e^{-2\pi i \frac{k}{B}} |k\rangle`.
   It is a catalytic state for (generalized) rotation gates.
-  :func:`~.transforms.decompositions.make_phase_gradient_distillation_decomp` can be used to
+  :func:`~.decomposition_rules.make_phase_gradient_distillation_decomp` can be used to
   create a decomposition rule based on Jones' repeat-until-success construction, which uses only
   Clifford gates, adders, and mid-circuit measurements and supports any number of wires.
   See the `compilation hub <https://pennylane.ai/compilation/phase-gradient/>`__ for more details on the state and how to use it in rotations.
@@ -468,6 +468,7 @@ New features since last release
   `(#10008) <https://github.com/PennyLaneAI/pennylane/pull/10008>`__
   `(#10053) <https://github.com/PennyLaneAI/pennylane/pull/10053>`__
   `(#10414) <https://github.com/PennyLaneAI/pennylane/pull/10414>`__
+  `(#10623) <https://github.com/PennyLaneAI/pennylane/pull/10623>`__
 
   Given the ``amplitudes`` and the computational basis state ``indices`` of the sparse state we
   want to prepare, the template is simple to call. Consider the following example:
@@ -1022,6 +1023,10 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* :func:`~.from_qasm3` will now map wires to integers in the order they occur by default when
+  no manual ``wire_map`` is provided. This prepares for the removal of support for string wires.
+  `(#10628) <https://github.com/PennyLaneAI/pennylane/pull/10628>`__
+
 * Generic decomposition rules for controlled operators are now registered under ``"ControlledOp"``.
   Rules added to ``"ControlledOp"`` via :func:`~.decomposition.add_decomps` apply to every controlled operator.
   `(#10627) <https://github.com/PennyLaneAI/pennylane/pull/10627>`__
@@ -1111,7 +1116,10 @@ Improvements 🛠
   work wires are supplied to :func:`~.ctrl` with ``work_wire_type="zeroed"``.
   The reduction in rotations comes at the cost of additional ``TemporaryAND`` and CNOT gates.
   The original decomposition is used when fewer work wires are supplied.
+  The decompositions apply the rotations of both spin channels together, as
+  :class:`~.BasisRotationPair` and :class:`~.RZLayer` operations, which receive the work wires.
   `(#10380) <https://github.com/PennyLaneAI/pennylane/pull/10380>`__
+  `(#10580) <https://github.com/PennyLaneAI/pennylane/pull/10580>`__
   
 * Added a new decomposition rule, ``_single_excitation_to_ppr_crz``, to :class:`~.SingleExcitation`, that
   realizes the Givens rotation with a single arbitrary-angle ``CRZ`` gate and four Clifford operations.
@@ -1122,7 +1130,7 @@ Improvements 🛠
   :func:`~.make_selectpaulirot_to_phase_gradient_decomp` accept an optional ``precision_stats``
   argument. If provided, the data loading and the :class:`~.SemiAdder` are truncated to the
   number of bits required by the angle(s), dispatching with hinted :func:`~.cond` branches.
-  The new function :func:`~.transforms.decompositions.phase_gradient_precision_stats` computes
+  The new function :func:`~.decomposition_rules.phase_gradient_precision_stats` computes
   ``precision_stats`` from the rotation angles.
   `(#10312) <https://github.com/PennyLaneAI/pennylane/pull/10312>`__
 
@@ -1281,6 +1289,11 @@ Improvements 🛠
 
 * ``SumOfSlaterPrep`` can now accept ``indicies=None`` for the purposes of resource estimation later on.
   `(#10143) <https://github.com/PennyLaneAI/pennylane/pull/10143>`__
+
+* :class:`~.SumOfSlatersPrep` now caches the classical selection of bits from the input ``indices``,
+  so that it is computed only once while the operator is constructed, its resources and work wires
+  are computed, and its decomposition is traced during compilation.
+  `(#10623) <https://github.com/PennyLaneAI/pennylane/pull/10623>`__
 
 * :class:`~.IsingZZ`'s decomposition is now expressed as a :func:`~.change_op_basis` (``CNOT``
   compute/uncompute around the ``RZ``) instead of three bare gates. This lets PennyLane's generic
@@ -1722,6 +1735,12 @@ Breaking changes 💔
       # after
       >>> _, circuit_specs = qp.track(circuit)(x)  # doctest: +SKIP
       >>> qp.analyze(circuit, level=1)(x)  # doctest: +SKIP
+
+
+* The ``"tree-traversal"`` mid-circuit measurement method (``MCM_METHOD.TREE_TRAVERSAL``) has been
+  removed, along with ``mcm_method="device"`` support on ``default.qubit``. Use
+  ``mcm_method="deferred"`` or ``mcm_method="one-shot"`` instead.
+  `(#10643) <https://github.com/PennyLaneAI/pennylane/pull/10643>`__
 
 * Removed ``qp.CircuitGraph``, the ``pennylane2.circuit_graph`` module, and
   ``QuantumScript.graph``. Metric tensors, gradient transforms, and resource depth
@@ -2222,6 +2241,18 @@ Breaking changes 💔
   `torch.optim <https://pytorch.org/docs/stable/optim.html>`__ with PyTorch.
   `(#10626) <https://github.com/PennyLaneAI/pennylane/pull/10626>`__
 
+* The phase-gradient decomposition rule factories ``make_rz_to_phase_gradient_decomp``,
+  ``make_crz_to_phase_gradient_decomp``, ``make_selectpaulirot_to_phase_gradient_decomp``,
+  ``make_phase_gradient_distillation_decomp``, ``make_rzlayer_to_phase_gradient_decomp``, and the
+  helpers ``validate_phase_gradient_wires`` and ``phase_gradient_precision_stats``
+  have moved from ``pennylane2.transforms.decompositions`` to ``pennylane2.decomposition_rules``.
+  `(#10634) <https://github.com/PennyLaneAI/pennylane/pull/10634>`__
+
+* The ``qp.transforms.rz_phase_gradient`` tape transform has been removed. Instead, use
+  :func:`~.decomposition_rules.make_rz_to_phase_gradient_decomp` with the graph-based
+  decomposition system.
+  `(#10634) <https://github.com/PennyLaneAI/pennylane/pull/10634>`__
+
 Deprecations 👋
 ~~~~~~~~~~~~~~~
 
@@ -2252,6 +2283,13 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
+* Tach now enforces the auxiliary layer for the entire ``pennylane2.templates`` package.
+  `(#10672) <https://github.com/PennyLaneAI/pennylane/pull/10672>`__
+
+* Widen the ``autoray`` dependency to ``>=0.8.4,<=0.8.10`` so ``pennylane2`` can co-install with
+  Classic PennyLane (``autoray==0.8.4``).
+  `(#10666) <https://github.com/PennyLaneAI/pennylane/pull/10666>`__
+
 * CI selects Catalyst and Lightning through the ``ci-ecosystem`` dependency group and retains
   them when installing the PennyLane branch under test. The editable-install metadata test now
   isolates its PennyLane mock.
@@ -2269,6 +2307,7 @@ Internal changes ⚙️
   `(#10596) <https://github.com/PennyLaneAI/pennylane/pull/10596>`__
   `(#10610) <https://github.com/PennyLaneAI/pennylane/pull/10610>`__
   `(#10627) <https://github.com/PennyLaneAI/pennylane/pull/10627>`__
+  `(#10634) <https://github.com/PennyLaneAI/pennylane/pull/10634>`__
 
 * The helper that inserts the resource analysis passes for :func:`~.analyze` and
   :func:`~pennylane2.estimate` now inserts the requested analysis pass at every level, instead of

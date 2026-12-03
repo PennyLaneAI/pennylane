@@ -14,7 +14,9 @@
 r"""Contains the SumOfSlatersPrep template."""
 
 from collections import namedtuple
+from functools import lru_cache
 from itertools import combinations, product
+from numbers import Integral
 
 import numpy as np
 
@@ -999,10 +1001,8 @@ class SumOfSlatersPrep(Operator2):
         num_entries = coefficients.shape[0]
 
         if num_entries != 1 and indices is not None:
-            v_bits = math.int_to_binary(np.array(indices), n).T  # Shape (n, num_entries)
-            _, data = _preprocess(v_bits, wires)
-
-            sizes = self._required_register_sizes_from_nums(num_entries, data.r, n)
+            num_bits = len(_select_sos_row_ids(indices, n))
+            sizes = self._required_register_sizes_from_nums(num_entries, num_bits, n)
 
             if len(enumeration_wires) > 0 and len(enumeration_wires) != sizes["enumeration_wires"]:
                 raise ValueError(
@@ -1066,9 +1066,10 @@ class SumOfSlatersPrep(Operator2):
         if isinstance(indices, AbstractArray):
             return SumOfSlatersPrep._required_register_sizes_abstract(len(indices), num_wires)
 
-        _, vtilde_bits = select_sos_rows(math.int_to_binary(np.array(indices), num_wires).T)
-        num_bits, num_entries = vtilde_bits.shape
-        return SumOfSlatersPrep._required_register_sizes_from_nums(num_entries, num_bits, num_wires)
+        num_bits = len(_select_sos_row_ids(indices, num_wires))
+        return SumOfSlatersPrep._required_register_sizes_from_nums(
+            len(indices), num_bits, num_wires
+        )
 
     @staticmethod
     def _required_register_sizes_from_nums(num_entries: int, num_bits: int, num_wires: int):
@@ -1152,11 +1153,59 @@ class SumOfSlatersPrep(Operator2):
         }
 
 
-def _preprocess(v_bits, wires):
-    """Preprocess the bits for SumOfSlatersPrep and compute some characterizing integers."""
+def _are_integers(indices):
+    """Check whether all entries of the tuple ``indices`` are integers, excluding booleans."""
+    kind = np.asarray(indices).dtype.kind
+    if kind == "O":
+        # Python integers that exceed int64, for more than 63 wires, or mixed types
+        return all(isinstance(index, Integral) and not isinstance(index, bool) for index in indices)
+    return kind in "iu"
+
+
+def _select_sos_row_ids(indices, num_wires):
+    """Compute the row indices that ``select_sos_rows`` selects from the bitstrings of the
+    computational basis states ``indices`` on ``num_wires`` wires.
+
+    Non-tuple ``indices``, such as lists or concrete NumPy or JAX arrays, are converted to a
+    tuple of Python integers. Non-integer ``indices`` raise a ``TypeError``. A single basis state
+    always requires a single bit, i.e., the row ``0``, and is not cached. The results for
+    multiple ``indices`` are cached, see ``_select_sos_row_ids_cached``."""
+    if not isinstance(indices, tuple):
+        indices = tuple(np.asarray(indices).tolist())
+    # Integers and floats with equal values have the same hash, so floats need to be rejected
+    # before accessing the cache.
+    if len(indices) > 0 and not _are_integers(indices):
+        raise TypeError("State indices must be integers.")
+    if len(indices) == 1:
+        # Bypass the cache to not evict the results for other operators.
+        return (0,)
+    return _select_sos_row_ids_cached(indices, num_wires)
+
+
+@lru_cache(maxsize=16)
+def _select_sos_row_ids_cached(indices, num_wires):
+    """Cached core of ``_select_sos_row_ids``.
+
+    The results are cached because the row selection is required by the operator validation,
+    the resource and work wire functions, and the decomposition rule, which are evaluated
+    repeatedly during compilation. Only the row indices are cached, as a tuple of a few integers,
+    and not the reduced bit array, so that the results for up to 16 different ``indices`` can be
+    kept at a small memory cost."""
+    v_bits = math.int_to_binary(np.array(indices), num_wires).T
+    selector_ids, _ = select_sos_rows(v_bits)
+    return tuple(int(idx) for idx in selector_ids)
+
+
+def _preprocess(v_bits, wires, selector_ids=None):
+    """Preprocess the bits for SumOfSlatersPrep and compute some characterizing integers.
+    If the row indices selected by ``select_sos_rows`` are known already, they can be passed
+    as ``selector_ids`` to skip the row selection."""
     num_entries = v_bits.shape[1]
     # if selector_ids has length r, vtilde_bits has shape (r, num_entries)
-    selector_ids, vtilde_bits = select_sos_rows(v_bits)
+    if selector_ids is None:
+        selector_ids, vtilde_bits = select_sos_rows(v_bits)
+    else:
+        vtilde_bits = v_bits[list(selector_ids)]
     selected_wires = [wires[idx] for idx in selector_ids]
     # u_bits has shape (m, r), b_bits has shape (m, num_entries)
     u_bits, b_bits = compute_sos_encoding(vtilde_bits)
