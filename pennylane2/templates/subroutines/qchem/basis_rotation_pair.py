@@ -108,7 +108,7 @@ class BasisRotationPair(Operator2):
 
                 :class:`~.RZLayer` on two wires | :math:`\leq N(N+1)/2` | 6
                 :class:`~.GivensPair` | :math:`N(N-1)/2` | 3
-                :class:`~.GlobalPhase` | :math:`\leq N(N-1)/2 + 1` | 4
+                :class:`~.GlobalPhase` | :math:`1` | 1
     """
 
     dynamic_argnames = ("unitary_matrix",)
@@ -234,8 +234,7 @@ def _complex_basis_rotation_pair_givens_pairs_resources(wires_up, work_wires, **
     - GivensPair: Exact count of N(N-1)/2 for the Givens rotations.
     - RZLayer on a pair of wires: Exact count of N for the diagonal phases, and *at most*
       N(N-1)/2 for the phases of the Givens rotations; skipped if the phase is zero.
-    - GlobalPhase: Exact count of one for the diagonal phases, and *at most* N(N-1)/2 for the
-      phases of the Givens rotations.
+    - GlobalPhase: Exact count of one for all phases.
 
     """
     num_wires = len(wires_up)
@@ -244,7 +243,7 @@ def _complex_basis_rotation_pair_givens_pairs_resources(wires_up, work_wires, **
 
     return {
         RZLayer(Float, Wire[2], Wire[num_work_wires]): num_wires + num_givens,
-        GlobalPhase: 1 + num_givens,
+        GlobalPhase: 1,
         GivensPair(Float, Wire[4], Wire[num_work_wires]): num_givens,
     }
 
@@ -266,17 +265,18 @@ def _complex_basis_rotation_pair_givens_pairs(
         givens_ids = math.array(givens_ids, like="jax")
         givens_matrices = math.array(givens_matrices, like="jax")
 
-    # PhaseShift(a) on both spins equals GlobalPhase(-a) times RZ(a) on both spins.
+    # PhaseShift(a) on both spins equals GlobalPhase(-a) times RZ(a) on both spins. The phases of
+    # the diagonal and of the Givens rotations add up to the phase of det(u), so all these global
+    # phases combine into one.
     phases = math.angle(phase_list)
 
     def _diagonal_phase(i):
         RZLayer(phases[i], [wires_up[i], wires_down[i]], work_wires)
 
     for_loop(len(wires_up))(_diagonal_phase)()
-    GlobalPhase(-math.sum(phases))
+    GlobalPhase(-math.angle(math.linalg.det(unitary)))
 
     def _phase_pair(phi, i):
-        GlobalPhase(-phi)
         RZLayer(phi, [wires_up[i], wires_down[i]], work_wires)
 
     def _givens_pair(idx):
