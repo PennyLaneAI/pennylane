@@ -113,16 +113,6 @@ class SymbolicOp(Operator):
         return self.base.num_params
 
     @property
-    @handle_recursion_error
-    def basis(self):  # pylint: disable=missing-function-docstring
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return self.base.basis
-
-    @property
     def num_wires(self):
         """Number of wires the operator acts on."""
         return len(self.wires)

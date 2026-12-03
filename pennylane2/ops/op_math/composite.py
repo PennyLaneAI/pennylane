@@ -385,15 +385,6 @@ class CompositeOp(Operator):  # pylint: disable=too-many-instance-attributes
         return self._hash
 
     @property
-    def basis(self):  # pylint: disable=missing-function-docstring,useless-return
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return None
-
-    @property
     @handle_recursion_error
     def arithmetic_depth(self) -> int:
         return 1 + max(op.arithmetic_depth for op in self)

@@ -443,15 +443,6 @@ class AdjointOperation(Adjoint, Operation):
         return self._name
 
     @property
-    def basis(self):
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return self.base.basis
-
-    @property
     def control_wires(self):
         return self.base.control_wires
 
