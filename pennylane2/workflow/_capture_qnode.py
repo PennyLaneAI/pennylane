@@ -77,6 +77,7 @@ features is non-exhaustive.
 
 import logging
 from collections.abc import Sequence
+from functools import partial
 from numbers import Number
 from warnings import warn
 
@@ -332,15 +333,6 @@ def _split_static_args(args, static_argnums):
     return tuple(dynamic_args), tuple(static_args)
 
 
-def _merge_static_args(dynamic_args, static_args, static_argnums):
-    """Inverse of :func:`_split_static_args`, which merges the dynamic and static arguments of a
-    ``QNode`` back into its positional arguments."""
-    args = list(dynamic_args)
-    for argnum, arg in zip(static_argnums, static_args):
-        args.insert(argnum, arg)
-    return tuple(args)
-
-
 def _extract_qfunc_jaxpr(qnode, abstracted_axes, *args, **kwargs):
     """Process the quantum function of a QNode to create a Jaxpr."""
 
@@ -435,18 +427,12 @@ def capture_qnode(qnode: "qp.QNode", *args, **kwargs) -> Result:
       in (j,) }
 
     """
-    # The transforms trace all the arguments they receive, so the static ones are closed over
-    dynamic_args, static_args = _split_static_args(args, qnode.static_argnums)
-
-    def qnode_func(*dynamic_args, **kwargs):
-        args = _merge_static_args(dynamic_args, static_args, qnode.static_argnums)
-        return _bind_qnode(qnode, *args, **kwargs)
-
     # apply transform to a callable so will be captured when called
+    qnode_func = partial(_bind_qnode, qnode)
     for t in qnode.compile_pipeline:
         qnode_func = t(qnode_func)
 
-    return qnode_func(*dynamic_args, **kwargs)
+    return qnode_func(*args, **kwargs)
 
 
 def _bind_qnode(qnode, *args, **kwargs):

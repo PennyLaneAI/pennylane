@@ -2835,11 +2835,6 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
 
-* With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
-  when transforms are applied to the QNode, so compile-time operator arguments can be passed
-  through them, for example with ``qp.qjit(static_argnums=...)`` and :func:`~.transforms.decompose`.
-  `(#10640) <https://github.com/PennyLaneAI/pennylane/pull/10640>`__
-
 * Fixed a bug where :func:`~pennylane.backline.decode` returned a wrong correction, with no error,
   from coprocessor functions that do not take bit-packed syndromes, such as Catalyst's built-in
   Steane decoders. ``decode`` now sends the syndrome's bytes as they are, unless the coprocessor
