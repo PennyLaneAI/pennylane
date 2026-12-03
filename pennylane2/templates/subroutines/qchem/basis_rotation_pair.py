@@ -63,7 +63,7 @@ class BasisRotationPair(Operator2):
 
     **Example**
 
-    By default, the operator decomposes into one :class:`~.BasisRotation` per spin:
+    In the simplest scenario, the operator decomposes into one :class:`~.BasisRotation` per spin:
 
     >>> U = np.array([[0.6, -0.8], [0.8, 0.6]])
     >>> op = qp.BasisRotationPair(U, wires_up=[0, 2], wires_down=[1, 3])
