@@ -73,6 +73,9 @@ from .qchem import (
     GivensPair,
     UCCSD,
     kUpCCGSD,
+    BasisRotation,
+    GivensPair,
+    BasisRotationPair,
 )
 from .arithmetic import (
     PhaseAdder,
@@ -119,6 +122,7 @@ __all__ = [
     "FlipSign",
     "BasisRotation",
     "GivensPair",
+    "BasisRotationPair",
     "QuantumMonteCarlo",
     "FABLE",
     "FFFT",
