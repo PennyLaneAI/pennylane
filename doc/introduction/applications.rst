@@ -9,7 +9,7 @@ Applications
 PennyLane2 lets you go from inspiration to implementation, fast. Define
 algorithms using our growing library of :doc:`subroutines <subroutines>` and
 :doc:`gates <operations>`, and generate input data with diverse APIs and
-:doc:`quantum datasets <data>`__.
+:doc:`quantum datasets <data>`.
 
 Below are resources to consult for major applications in quantum computing.
 
@@ -56,8 +56,8 @@ Variational workflows in PennyLane2 are supported via gradient functionality
 .. seealso::
 
   If you are coming from PennyLane Classic (v0.45.1), consult
-  :doc:`coming_from_classic:gradients` and
-  :doc:`coming_from_classic:optimization` for differences in taking gradients
+  :ref:`gradients` and
+  :ref:`optimizing` for differences in taking gradients
   and optimizing PennyLane2 workflows.
 
 Train-classical, deploy on quantum
