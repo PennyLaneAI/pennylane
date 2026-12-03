@@ -13,17 +13,19 @@
 # limitations under the License.
 """Test autograph support for standard Python item array updates with operations."""
 
+# pylint: disable=wrong-import-position
+
+
 import pytest
 
 pytestmark = pytest.mark.capture
 jax = pytest.importorskip("jax")
 
-# pylint: disable = wrong-import-position
 import jax.numpy as jnp
 from jax import make_jaxpr
 from jax.core import eval_jaxpr
 
-from pennylane.capture.autograph import run_autograph
+from pennylane2.capture.autograph import run_autograph
 
 
 @pytest.mark.capture

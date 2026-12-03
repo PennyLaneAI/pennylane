@@ -16,16 +16,18 @@ Unit tests for the qp.generator transform
 """
 
 # pylint: disable=too-few-public-methods
+
+
 from functools import reduce
 from operator import matmul
 
 import pytest
 from scipy import sparse
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.exceptions import QuantumFunctionError
-from pennylane.ops import Prod, SProd, Sum
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.exceptions import QuantumFunctionError
+from pennylane2.ops import Prod, SProd, Sum
 
 ###################################################################
 # Test operations
@@ -157,7 +159,7 @@ class SparseOp(CustomOp):
 ###################################################################
 
 
-class TestValidation:  # pylint: disable=too-few-public-methods
+class TestValidation:
 
     def test_non_hermitian_generator(self):
         """Check that an error is raised if the generator
@@ -406,7 +408,9 @@ class TestArithmeticReturn:
         """Test a generator that returns a Hermitian observable
         is correct"""
         gen = qp.generator(HermitianOp, format="arithmetic")(0.5, wires=0)
-        expected = qp.pauli_decompose(HermitianOp.H, hide_identity=True, pauli=True).operation()
+        expected = qp.pauli.to_operator(
+            qp.pauli_decompose(HermitianOp.H, hide_identity=True, pauli=True)
+        )
 
         assert not isinstance(gen, qp.Hamiltonian)
         assert np.allclose(
@@ -418,9 +422,9 @@ class TestArithmeticReturn:
         """Test a generator that returns a SparseHamiltonian observable
         is correct"""
         gen = qp.generator(SparseOp, format="arithmetic")(0.5, wires=0)
-        expected = qp.pauli_decompose(
-            SparseOp.H.toarray(), hide_identity=True, pauli=True
-        ).operation()
+        expected = qp.pauli.to_operator(
+            qp.pauli_decompose(SparseOp.H.toarray(), hide_identity=True, pauli=True)
+        )
 
         assert not isinstance(gen, qp.Hamiltonian)
         assert np.allclose(

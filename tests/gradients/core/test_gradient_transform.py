@@ -17,15 +17,18 @@ import inspect
 
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.core.transforms import Transform
-from pennylane.gradients.gradient_transform import (
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.core.transforms import Transform
+from pennylane2.gradients.gradient_transform import (
     SUPPORTED_GRADIENT_KWARGS,
     _find_gradient_methods,
+    _influencing_indices,
     _validate_gradient_methods,
     choose_trainable_param_indices,
 )
+from pennylane2.ops import MeasurementValue
+from pennylane2.wires import Wires
 
 
 def test_supported_gradient_kwargs():
@@ -65,10 +68,65 @@ def test_repr():
     assert repr(qp.gradients.finite_diff) == "<transform: finite_diff>"
 
 
+class TestInfluencingIndices:
+    """Tests for ``_influencing_indices``, which finds the operations that can affect a
+    measurement so that the other parameters get a zero gradient."""
+
+    def test_unconnected_operations_excluded(self):
+        """Operations that cannot reach a measurement through shared wires are excluded."""
+        ops = [qp.RX(0.1, 0), qp.RY(0.2, 1), qp.CNOT([0, 2]), qp.RZ(0.3, 1)]
+        meas = [qp.expval(qp.Z(0))]
+        assert _influencing_indices(ops, meas, Wires([0, 1, 2])) == {0, 2, 4}
+
+    def test_dependency_propagates_backwards(self):
+        """An operation is included if it feeds a later operation that reaches a measurement."""
+        ops = [qp.RY(0.2, 1), qp.CNOT([1, 0]), qp.RZ(0.3, 1)]
+        meas = [qp.expval(qp.Z(0))]
+        assert _influencing_indices(ops, meas, Wires([0, 1])) == {0, 1, 3}
+
+    @pytest.mark.parametrize(
+        "mcm", [qp.ops.MidMeasure(1), qp.ops.PauliMeasure("Z", wires=1)], ids=["mid", "pauli"]
+    )
+    def test_mid_circuit_measurement_dependency(self, mcm):
+        """Operations before a mid-circuit measurement that controls a measured wire are
+        included."""
+        ops = [
+            qp.RY(0.2, 1),
+            mcm,
+            qp.ops.Conditional(MeasurementValue([mcm]), qp.X(0)),
+            qp.RZ(0.3, 2),
+        ]
+        meas = [qp.expval(qp.Z(0))]
+        assert _influencing_indices(ops, meas, Wires([0, 1, 2])) == {0, 1, 2, 4}
+
+    def test_unused_mid_circuit_measurement_excluded(self):
+        """A mid-circuit measurement whose result is not used by a relevant operation is
+        excluded."""
+        mcm = qp.ops.MidMeasure(1)
+        ops = [qp.RY(0.2, 1), mcm, qp.ops.Conditional(MeasurementValue([mcm]), qp.X(2))]
+        meas = [qp.expval(qp.Z(0))]
+        assert _influencing_indices(ops, meas, Wires([0, 1, 2])) == {3}
+
+    def test_multiple_measurements(self):
+        """Measurements are indexed after the operations, and each contributes its wires."""
+        ops = [qp.RX(0.1, 0), qp.RY(0.2, 1), qp.RZ(0.3, 2)]
+        meas = [qp.expval(qp.Z(0)), qp.var(qp.X(2))]
+        assert _influencing_indices(ops, meas, Wires([0, 1, 2])) == {0, 2, 3, 4}
+
+    def test_wireless_measurement(self):
+        """A measurement without wires depends on all operations."""
+        ops = [qp.RX(0.1, 0), qp.RY(0.2, 1)]
+        assert _influencing_indices(ops, [qp.state()], Wires([0, 1])) == {0, 1, 2}
+
+    def test_wireless_operation(self):
+        """An operation without wires connects all wires."""
+        ops = [qp.RX(0.1, 1), qp.GlobalPhase(0.2), qp.RY(0.3, 1)]
+        meas = [qp.expval(qp.Z(0))]
+        assert _influencing_indices(ops, meas, Wires([0, 1])) == {0, 1, 3}
+
+
 class TestGradAnalysis:
     """Tests for parameter gradient methods"""
-
-    # pylint: disable=protected-access
 
     def test_non_differentiable(self):
         """Test that a non-differentiable parameter is correctly marked"""
@@ -147,8 +205,6 @@ class TestGradAnalysis:
 
 class TestGradMethodValidation:
     """Test the helper function _grad_method_validation."""
-
-    # pylint: disable=protected-access
 
     @pytest.mark.parametrize("method", ["analytic", "best"])
     def test_with_nondiff_parameters(self, method):
@@ -368,8 +424,7 @@ class TestGradientTransformIntegration:
         dev = qp.device("default.qubit", wires=2)
         spy = mocker.spy(qp.gradients.parameter_shift, "expval_param_shift")
 
-        # pylint: disable=too-few-public-methods
-        class NonDiffRXGate(qp.RX):
+        class NonDiffRXGate(qp.RX):  # pylint: disable=too-few-public-methods
             """A non-differentiable gate that decomposes into RX."""
 
             grad_method = None
@@ -382,7 +437,7 @@ class TestGradientTransformIntegration:
                 """Decompose into a qp.RX gate."""
                 return [qp.RX(phi, wires=wires)]
 
-        @qp.register_resources({qp.RX: 1})
+        @qp.register_resources({qp.RX: 1}, name="decomp")
         def _decomp(phi, wires):
             qp.RX(phi, wires)
 
@@ -443,7 +498,6 @@ class TestGradientTransformIntegration:
         y = np.array([[0.2, 0.2], [0.3, 0.5]], requires_grad=True)
 
         expected = qp.jacobian(circuit)(x, y)
-        # pylint:disable=unexpected-keyword-arg
         res = qp.gradients.param_shift(circuit)(x, y)
         assert isinstance(res, tuple) and len(res) == 2
         assert all(np.allclose(_r, _e, atol=tol, rtol=0) for _r, _e in zip(res, expected))
@@ -524,9 +578,8 @@ class TestGradientTransformIntegration:
         dev = qp.device("default.qubit", wires=2)
 
         @qp.qnode(dev)
-        def circuit(x, y):
+        def circuit(x, y):  # pylint: disable=unused-argument
             """A quantum circuit that does not use its first parameter."""
-            # pylint: disable=unused-argument
             qp.RX(y[0], wires=0)
             qp.RY(y[0], wires=0)
             qp.RZ(y[1], wires=0)
@@ -643,7 +696,6 @@ class TestGradientTransformIntegration:
         expected = qp.jacobian(circuit)(weights)
         assert np.allclose(res, expected, atol=tol, rtol=0)
 
-    # pylint: disable=unexpected-keyword-arg
     def test_setting_shots(self):
         """Test that setting the number of shots works correctly for
         a gradient transform"""

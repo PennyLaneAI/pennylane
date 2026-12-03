@@ -1,12 +1,9 @@
-.. role:: html(raw)
-   :format: html
-
 .. _intro_inspecting_circuits:
 
 Inspecting circuits
 ===================
 
-A :func:`~pennylane.qjit`-compiled program does not run in Python, so Python's ``print`` statements
+A :func:`~pennylane2.qjit`-compiled program does not run in Python, so Python's ``print`` statements
 and debuggers only run once, while the program is compiled. Instead, PennyLane provides tools that
 run as part of the compiled program, as well as access to the compiled program itself.
 
@@ -64,9 +61,9 @@ Array(0.87758256, dtype=float64)
 Inspecting the compiled program
 -------------------------------
 
-The intermediate representation of a compiled program is available as text. The ``mlir``
-property contains the program before any compilation pass, and the ``mlir_opt`` property contains
-the program after all compilation passes:
+Once a function has been compiled, which happens on its first call, its intermediate
+representation is available as text. The ``mlir`` property contains the program as it is first
+lowered to MLIR, and the ``mlir_opt`` property contains the program after all compilation passes:
 
 .. code-block:: python
 

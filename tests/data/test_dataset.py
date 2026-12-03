@@ -12,10 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Tests for :mod:`pennylane.data.base.dataset`.
+Tests for :mod:`pennylane2.data.base.dataset`.
 """
 
-# pylint: disable=too-few-public-methods, too-many-public-methods
+# pylint: disable=too-few-public-methods
+
 
 from numbers import Number
 from pathlib import Path
@@ -24,7 +25,7 @@ from typing import ClassVar
 import numpy as np
 import pytest
 
-from pennylane.data import (
+from pennylane2.data import (
     AttributeInfo,
     Dataset,
     DatasetJSON,
@@ -33,13 +34,11 @@ from pennylane.data import (
     attribute,
     field,
 )
-from pennylane.data.base.dataset import UNSET, _init_arg
-from pennylane.data.base.hdf5 import open_group
+from pennylane2.data.base.dataset import UNSET, _init_arg
+from pennylane2.data.base.hdf5 import open_group
 
 
-class MyDataset(
-    Dataset, data_name="my_dataset", identifiers=("x", "y")
-):  # pylint: disable=too-many-public-methods
+class MyDataset(Dataset, data_name="my_dataset", identifiers=("x", "y")):
     """A dataset subclass for testing."""
 
     x: str = field()
@@ -47,7 +46,7 @@ class MyDataset(
     description: str = field(doc="description")
 
 
-class TestDataset:
+class TestDataset:  # pylint: disable=too-many-public-methods
     """Tests initialization and instance methods of the ``Dataset`` class."""
 
     def test_init(self):
@@ -395,9 +394,7 @@ class TestDataset:
         - gets data name and identifiers from class arguments
         """
 
-        class NewDataset(
-            Dataset, data_name="new_dataset", identifiers=("x", "y")
-        ):  # pylint: disable= too-few-public-methods
+        class NewDataset(Dataset, data_name="new_dataset", identifiers=("x", "y")):
             """Dataset"""
 
             class_info: ClassVar[str] = "Class variable"

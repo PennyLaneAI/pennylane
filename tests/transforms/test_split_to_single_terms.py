@@ -14,14 +14,12 @@
 
 """Tests for the transform ``qp.transform.split_to_single_terms``"""
 
-# pylint: disable=import-outside-toplevel,unnecessary-lambda
-
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.transforms import split_to_single_terms
-from pennylane.transforms.split_to_single_terms import null_postprocessing
+import pennylane2 as qp
+from pennylane2.transforms import split_to_single_terms
+from pennylane2.transforms.split_to_single_terms import null_postprocessing
 
 single_term_obs_list = [
     qp.X(0),
@@ -42,8 +40,7 @@ complex_obs_list = [
 ]
 
 
-# pylint: disable=too-few-public-methods
-class NoTermsDevice(qp.devices.DefaultQubit):
+class NoTermsDevice(qp.devices.DefaultQubit):  # pylint: disable=too-few-public-methods
     """A device that builds on default.qubit, but won't accept LinearCombination or Sum"""
 
     def execute(self, circuits, execution_config: qp.devices.ExecutionConfig | None = None):
@@ -550,7 +547,7 @@ class TestDifferentiability:
     def test_trainable_hamiltonian_autograd(self, seed):
         """Tests that measurements of trainable Hamiltonians are differentiable"""
 
-        import pennylane.numpy as pnp
+        import pennylane2.numpy as pnp
 
         dev = NoTermsDevice(wires=2, seed=seed)
 

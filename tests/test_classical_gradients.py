@@ -18,8 +18,8 @@ Sanity checks for classical automatic gradient formulas (without QNodes).
 import autograd
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
+import pennylane2 as qp
+from pennylane2 import numpy as np
 
 
 def test_grad_no_ints():
@@ -261,7 +261,6 @@ class TestGrad:
         with pytest.raises(TypeError, match="only applies to real scalar-output functions"):
             grad_fn(arr1)
 
-    # pylint: disable=no-value-for-parameter
     def test_agrees_with_autograd(self, tol):
         """Test that the grad function agrees with autograd"""
 

@@ -15,23 +15,26 @@
 Test base Resource class and its associated methods
 """
 
-import dataclasses
+# pylint: disable=protected-access
 
-# pylint: disable=unnecessary-dunder-call,protected-access,disallowed-name
+import dataclasses
 import textwrap
 from dataclasses import FrozenInstanceError
 
 import pytest
 
-import pennylane as qp
-from pennylane.core.qscript import QuantumScript
-from pennylane.core.shots import Shots
-from pennylane.resource.expression import Expression
-from pennylane.resource.resource import (
+import pennylane2 as qp
+from pennylane2.core.qscript import QuantumScript
+from pennylane2.core.shots import Shots
+from pennylane2.ops import MeasurementValue
+from pennylane2.resource.expression import Expression
+from pennylane2.resource.extension import _RESOURCE_EXTENSIONS, weighted_sum
+from pennylane2.resource.resource import (
     CircuitSpecs,
     PBCSpecsResources,
     Resources,
     SpecsResources,
+    _circuit_depth,
     _collect_vars,
     _count_to_str,
     _flatten_dict,
@@ -39,6 +42,7 @@ from pennylane.resource.resource import (
     num_to_letters,
     resources_from_tape,
 )
+from pennylane2.wires import Wires
 
 
 @pytest.mark.parametrize("compute_depth", (True, False))
@@ -48,15 +52,39 @@ def test_specs_compute_depth(compute_depth):
     ops = [
         qp.RX(0.432, wires=0),
         qp.Rot(0.543, 0, 0.23, wires=0),
-        qp.CNOT(wires=[0, "a"]),
+        qp.CNOT(wires=[0, 13]),
         qp.RX(0.133, wires=4),
     ]
-    obs = [qp.expval(qp.PauliX(wires="a")), qp.probs(wires=[0, "a"])]
+    obs = [qp.expval(qp.PauliX(wires=13)), qp.probs(wires=[0, 13])]
 
     tape = QuantumScript(ops=ops, measurements=obs)
     resources = resources_from_tape(tape, compute_depth=compute_depth)
 
     assert resources.depth == (3 if compute_depth else None)
+
+
+def _classical_dependency():
+    mcm = qp.ops.MidMeasure(0)
+    return [qp.Hadamard(0), qp.X(0), mcm, qp.ops.Conditional(MeasurementValue([mcm]), qp.X(1))]
+
+
+@pytest.mark.parametrize(
+    "ops, depth",
+    [
+        ([], 0),
+        ([qp.X(0), qp.X(1), qp.X(2)], 1),
+        ([qp.X(0), qp.CNOT([0, 1]), qp.X(2), qp.CNOT([1, 2])], 3),
+        ([qp.X(0), qp.X(0), qp.X(1)], 2),
+        # Cross-wire classical control contributes to the longest path.
+        (_classical_dependency(), 4),
+        # A wireless operation connects the preceding and succeeding wire chains.
+        ([qp.X(0), qp.X(0), qp.GlobalPhase(0.2), qp.X(1)], 4),
+    ],
+)
+def test_circuit_depth(ops, depth):
+    """The depth is the longest chain of operations connected through shared wires or
+    mid-circuit measurement results."""
+    assert _circuit_depth(ops, Wires([0, 1, 2])) == depth
 
 
 class TestBaseResources:
@@ -237,8 +265,9 @@ class TestBaseResourcesExtension:
     class DummyResources(Resources):
         """Dummy class to test automatic subclass field handling"""
 
+        # pylint: disable-next=disallowed-name
         foo: int = dataclasses.field(default=5, metadata={"display_name": "My field"})
-        bar: dict = dataclasses.field(
+        bar: dict = dataclasses.field(  # pylint: disable=disallowed-name
             default_factory=lambda: {"a": 1, "b": 2}, metadata={"display_name": "My dict field"}
         )
 
@@ -858,6 +887,146 @@ class TestSpecsResources:
         assert s.to_dict() == expected
 
 
+class TestResourceExtensionDisplay:
+    """Test registered extension fields alongside the standard resource display."""
+
+    @pytest.fixture(scope="class")
+    @classmethod
+    def example_specs(cls):
+        """Complete reports with registered and unregistered extension data."""
+        original = _RESOURCE_EXTENSIONS.copy()
+        qp.resource.register_resource_extension(
+            "example_count", aggregate=weighted_sum, display_name="Example resources"
+        )
+        yield CircuitSpecs(
+            device_name="default.qubit",
+            num_device_wires=5,
+            shots=Shots(1000),
+            level={0: "before", 1: "after"},
+            resources={
+                n: SpecsResources(
+                    counts={"Hadamard": 2, "CNOT": 3},
+                    measurement_processes={"expval(PauliZ)": 2},
+                    num_wires=2,
+                    circuit_depth=3,
+                    extra={
+                        "example_count": {
+                            "count": str(n) if n == 0 else n,
+                            "unavailable_count": None,
+                        },
+                        "unknown": {"hidden_count": 7},
+                    },
+                )
+                for n in range(2)
+            },
+        )
+        _RESOURCE_EXTENSIONS.clear()
+        _RESOURCE_EXTENSIONS.update(original)
+
+    def test_str(self, example_specs):
+        """Registered fields appear under their heading; unregistered fields stay hidden."""
+        expected = textwrap.dedent("""\
+            Quantum operations:
+            - Total: 5
+              - Hadamard: 2
+              - CNOT: 3
+            Measurement processes:
+            - expval(PauliZ): 2
+            Total wires: 2
+            Circuit Depth: 3
+            Example resources:
+            - count: 1
+            - unavailable_count: Not computed
+        """).strip()
+
+        assert str(example_specs.resources[1]) == expected
+
+    def test_ipython_display(self, example_specs):
+        """Registered fields appear in the Markdown table with the standard fields."""
+        expected = textwrap.dedent("""\
+            | **Metric** | **Value** |
+            | :--- | ---: |
+            | **Quantum operations:** | |
+            | *Total* | 5 |
+            | Hadamard | 2 |
+            | CNOT | 3 |
+            | **Measurement processes:** | |
+            | expval(PauliZ) | 2 |
+            | **Total wires** | 2 |
+            | **Circuit depth** | 3 |
+            | **Example resources** | |
+            | count | 1 |
+            | unavailable_count | Not computed |
+        """).strip()
+
+        assert example_specs.resources[1]._repr_markdown_().strip() == expected
+
+    def test_circuit_specs_str(self, example_specs):
+        """Extension values align with their resource columns in the text table."""
+        expected = textwrap.dedent("""\
+            Device: default.qubit
+            Device wires: 5
+            Shots: Shots(total=1000)
+            Levels:
+            - 0: before
+            - 1: after
+
+            ↓Metric         Level→ |  0 |  1
+            --------------------------------
+            Quantum operations:    |
+            - Total                |  5 |  5
+              - Hadamard           |  2 |  2
+              - CNOT               |  3 |  3
+            Measurement processes: |
+            - expval(PauliZ)       |  2 |  2
+            Total wires            |  2 |  2
+            Circuit depth          |  3 |  3
+            Example resources:     |
+            - count                |  0 |  1
+            - unavailable_count    |  - |  -
+        """).strip()
+
+        assert str(example_specs) == expected
+
+    def test_circuit_specs_md(self, example_specs):
+        """Extension values align with their resource columns in the Markdown table."""
+        expected = textwrap.dedent("""\
+            <details open>
+            <summary>Circuit Specs</summary>
+
+            | Metric | Value |
+            | :--- | ---: |
+            | **Device** | default.qubit |
+            | **Device wires** | 5 |
+            | **Shots** | Shots(total=1000) |
+            | **Levels** | |
+            | 0 | before |
+            | 1 | after |
+
+            </details>
+            <details open>
+            <summary>Resources</summary>
+
+            | ↓Metric / Level→ | 0 | 1 |
+            | :--- | ---: | ---: |
+            | **Quantum operations** |  |  |
+            | *Total* | 5 | 5 |
+            | Hadamard | 2 | 2 |
+            | CNOT | 3 | 3 |
+            | **Measurement processes** |  |  |
+            | expval(PauliZ) | 2 | 2 |
+            | **Total wires** | 2 | 2 |
+            | **Circuit depth** | 3 | 3 |
+            | **Example resources** |  |  |
+            | count | 0 | 1 |
+            | unavailable_count | N/A | N/A |
+
+            </details>
+        """).strip()
+
+        assert example_specs._repr_markdown_() == expected
+
+
 class TestPBCSpecsResources:
     """Separate class for testing PBC depth counting since it will be refactor soon."""
 
@@ -872,7 +1041,6 @@ class TestPBCSpecsResources:
         )
 
     def test_pbc_depths_required(self):
-        # pylint: disable=missing-kwoa
         with pytest.raises(
             TypeError,
             match="missing 2 required keyword-only arguments: 'any_commuting_depth' and 'qubit_disjoint_depth'",
