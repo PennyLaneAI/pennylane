@@ -24,17 +24,17 @@ from gate_data import CPhaseShift00, CPhaseShift01, CPhaseShift10, Z
 from helpers.decomposition_helpers import assert_basis_change_decomposition
 from scipy import sparse
 
-import pennylane as qp
-from pennylane import numpy as npp
-from pennylane.core.operator import Operator1, Operator2
-from pennylane.decomposition_rules.qubit.parametric_ops_multi_qubit import controlled_ising_zz
-from pennylane.gradients import parameter_frequencies
-from pennylane.ops.qubit import RX as old_loc_RX
-from pennylane.ops.qubit import MultiRZ as old_loc_MultiRZ
-from pennylane.testing import assert_decomposable
-from pennylane.testing.decompositions import assert_valid_decomp_rule, decomp_rule_to_tape
-from pennylane.typing import Float, Wire
-from pennylane.wires import Wires
+import pennylane2 as qp
+from pennylane2 import numpy as npp
+from pennylane2.core.operator import Operator1, Operator2
+from pennylane2.decomposition_rules.qubit.parametric_ops_multi_qubit import controlled_ising_zz
+from pennylane2.gradients import parameter_frequencies
+from pennylane2.ops.qubit import RX as old_loc_RX
+from pennylane2.ops.qubit import MultiRZ as old_loc_MultiRZ
+from pennylane2.testing import assert_decomposable
+from pennylane2.testing.decompositions import assert_valid_decomp_rule, decomp_rule_to_tape
+from pennylane2.typing import Float, Wire
+from pennylane2.wires import Wires
 
 PARAMETRIZED_OPERATIONS = [
     qp.RX(0.123, wires=0),
@@ -109,7 +109,7 @@ BROADCASTED_OPERATIONS = [
         wires=[0, 1],
     ),
     qp.QubitUnitary(1j * np.array([[[1, 0], [0, -1]], [[0, 1], [1, 0]]]), wires=0),
-    qp.PSWAP(np.array([0.123, -0.63, 0.235]), wires=[13, -1]),
+    qp.PSWAP(np.array([0.123, -0.63, 0.235]), wires=[13, 1]),
     qp.DiagonalQubitUnitary(np.array([[1.0, 1.0j], [1.0j, 1.0j]]), wires=1),
 ]
 

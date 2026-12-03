@@ -93,7 +93,7 @@ dependencies, can be done using pip:
 
 .. code-block:: bash
 
-    python -m pip install pennylane
+    python -m pip install pennylane2
 
 Docker support
 -----------------------
@@ -206,7 +206,6 @@ PennyLane is **free** and **open source**, released under the Apache License, Ve
    introduction/compiling_circuits
    introduction/compiling_workflows
    introduction/importing_workflows
-   introduction/chemistry
    introduction/data
    introduction/logging
 
