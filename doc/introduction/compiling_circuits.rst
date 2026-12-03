@@ -18,9 +18,9 @@ PennyLane2 includes a growing library of quantum circuit transforms:
 .. autosummary::
     :nosignatures:
 
-    ~pennylane2.decompose
-    ~pennylane2.transforms.gridsynth
-    ~pennylane2.transforms.clifford_t_decomposition
+    ~pennylane2.transforms.decompose
+    ~pennylane2.gridsynth
+    ~pennylane2.clifford_t_decomposition
     ~pennylane2.transforms.parity_synth
     ~pennylane2.transforms.merge_rotations
     ~pennylane2.transforms.cancel_inverses
@@ -131,7 +131,7 @@ Circuit decomposition
 
 It is a common part of most workflows to decompose the circuit into a
 set of specific operators. Every operator can have multiple different
-decompositions into other operators, and the :func:`~pennylane2.decompose`
+decompositions into other operators, and the :func:`~pennylane2.transforms.decompose`
 compilation pass finds the most resource-efficient decomposition pathway to the
 desired target.
 
@@ -176,17 +176,17 @@ decomposes a :class:`~.Toffoli` gate into a subset of Clifford + T gates:
 Influencing decomposition pathways
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Briefly, the :func:`~pennylane2.decompose` compilation pass works by constructing
+Briefly, the :func:`~pennylane2.transforms.decompose` compilation pass works by constructing
 a weighted graph and finding the "shortest" (least resource-intensive) path
 between source nodes (original operators in the circuit) and target nodes
 (operators in the target gate set). This algorithm can be influenced in several
 ways, including:
 
-* :func:`qp.decompose(..., exclude_decomps={...}) <~pennylane2.decompose>`:
+* :func:`qp.decompose(..., exclude_decomps={...}) <pennylane2.transforms.decompose>`:
   The ``exclude_decomps`` argument excludes given decomposition rules from the
   decomposition pathway—they cannot be explored as a path to the target gate
   set.
-* :func:`qp.decompose(..., fixed_decomps={...}) <~pennylane2.decompose>`:
+* :func:`qp.decompose(..., fixed_decomps={...}) <pennylane2.transforms.decompose>`:
   The ``fixed_decomps`` argument fixes the exploration of decomposition pathways
   that only use the given decomposition rules (if the given operator is not in
   the target gate set).
