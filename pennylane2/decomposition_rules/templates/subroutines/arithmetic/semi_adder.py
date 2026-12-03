@@ -22,15 +22,14 @@ from pennylane2.allocation import allocate
 from pennylane2.decomposition import add_decomps, register_condition, register_resources
 from pennylane2.decomposition.resources import resolve_work_wire_type
 from pennylane2.decomposition_rules.op_math.controlled2 import flip_zero_control
-from pennylane2.decomposition_rules.templates.subroutines.arithmetic.temporary_and import (
-    temporary_and_to_ppr,
-)
 from pennylane2.ops import CNOT, PPR_8, GlobalPhase, X, Z, adjoint, cond, ctrl, pauli_measure
 from pennylane2.ops.mid_measure.pauli_measure import PauliMeasure
 from pennylane2.templates.subroutines.arithmetic.semi_adder import SemiAdder
 from pennylane2.templates.subroutines.arithmetic.temporary_and import TemporaryAND
 from pennylane2.typing import Float, Wire
 from pennylane2.wires import Wires
+
+from .temporary_and import temporary_and_to_ppr
 
 
 def _left_block(wires: list):

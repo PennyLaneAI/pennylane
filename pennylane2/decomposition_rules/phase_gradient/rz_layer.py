@@ -18,12 +18,19 @@ Factory that produces a decomposition rule for :class:`~.RZLayer` in terms of
 
 import numpy as np
 
-import pennylane2 as qp
+from pennylane2 import math, ops
+from pennylane2.allocation import allocate
+from pennylane2.decomposition import register_resources
+from pennylane2.decomposition_rules.templates.subroutines.arithmetic.hamming_weight import (
+    _HammingWeight,
+)
+from pennylane2.ops import GlobalPhase
 from pennylane2.ops.op_math import ChangeOpBasis2
-from pennylane2.templates.subroutines.arithmetic.hamming_weight import _HammingWeight
+from pennylane2.templates import MultiX, QROMLoad, SemiAdder
 from pennylane2.typing import Bool, Float, Wire
 
-from .rz_phase_gradient import make_rz_to_phase_gradient_decomp, validate_phase_gradient_wires
+from .common import validate_phase_gradient_wires
+from .rz import make_rz_to_phase_gradient_decomp
 
 
 def _add_table(table, var_wires, registers):
@@ -40,26 +47,26 @@ def _add_table(table, var_wires, registers):
     tables, or enable x64.
     """
     angle_wires, phase_grad_wires, work_wires = registers
-    bits = qp.math.int_to_binary(table, len(angle_wires))
-    load = qp.QROMLoad(bits, var_wires[::-1], angle_wires, work_wires)
-    return qp.change_op_basis(load, qp.SemiAdder(angle_wires, phase_grad_wires, work_wires))
+    bits = math.int_to_binary(table, len(angle_wires))
+    load = QROMLoad(bits, var_wires[::-1], angle_wires, work_wires)
+    return ops.change_op_basis(load, SemiAdder(angle_wires, phase_grad_wires, work_wires))
 
 
 def _add_table_rep(num_entries, num_bits, num_work_wires):
     """Resource representation of :func:`~._add_table` for a table with ``num_entries`` entries,
     ``num_bits`` angle wires and ``num_work_wires`` adder work wires."""
     num_vars = (num_entries - 1).bit_length()
-    load = qp.QROMLoad(
+    load = QROMLoad(
         Bool[num_entries, num_bits], Wire[num_vars], Wire[num_bits], Wire[num_work_wires]
     )
-    return ChangeOpBasis2(load, qp.SemiAdder(Wire[num_bits], Wire[num_bits], Wire[num_work_wires]))
+    return ChangeOpBasis2(load, SemiAdder(Wire[num_bits], Wire[num_bits], Wire[num_work_wires]))
 
 
 def _angle_ints(angles, num_bits):
     r"""Integers whose ``num_bits`` bits are the binary decimals of ``angles`` in units of
     :math:`2\pi`."""
-    powers_of_two = 2 ** qp.math.arange(num_bits - 1, -1, -1)
-    return qp.math.binary_decimals(angles, num_bits, unit=2 * np.pi) @ powers_of_two
+    powers_of_two = 2 ** math.arange(num_bits - 1, -1, -1)
+    return math.binary_decimals(angles, num_bits, unit=2 * np.pi) @ powers_of_two
 
 
 def _equal_angle_block(theta, wires, work_wires, registers):
@@ -89,18 +96,18 @@ def _equal_angle_block(theta, wires, work_wires, registers):
     hw_wires, sign_wires = wires[:n], wires[n:]
     var_wires = [hw_wires[-1], *work_wires[: n.bit_length() - 1]]
     k = _angle_ints(theta, len(registers[0]))
-    weights = qp.math.arange(n + 1)
+    weights = math.arange(n + 1)
     table = k * weights if m % 2 else -k * (m // 2 - weights)
     add = _add_table(table, var_wires, registers)
     hamming_weight = _HammingWeight(hw_wires, work_wires[: n - n.bit_count()])
     if m % 2:
-        qp.change_op_basis(hamming_weight, add)
+        ops.change_op_basis(hamming_weight, add)
         return
     # XOR the sign wire into the other wires and the phase gradient register, which is its own
     # inverse
     targets = [*hw_wires, *registers[1]]
-    flip = qp.ctrl(qp.MultiX([1] * len(targets), targets), control=sign_wires[0])
-    qp.change_op_basis(flip, qp.change_op_basis(hamming_weight, add), flip)
+    flip = ops.ctrl(MultiX([1] * len(targets), targets), control=sign_wires[0])
+    ops.change_op_basis(flip, ops.change_op_basis(hamming_weight, add), flip)
 
 
 def _equal_angle_block_rep(num_wires, num_bits, num_work_wires):
@@ -111,7 +118,7 @@ def _equal_angle_block_rep(num_wires, num_bits, num_work_wires):
     add = _add_table_rep(n + 1, num_bits, num_work_wires)
     if num_wires % 2:
         return ChangeOpBasis2(hamming_weight, add)
-    flip = qp.ctrl(qp.MultiX(Bool[n + num_bits], Wire[n + num_bits]), control=Wire[1])
+    flip = ops.ctrl(MultiX(Bool[n + num_bits], Wire[n + num_bits]), control=Wire[1])
     return ChangeOpBasis2(flip, ChangeOpBasis2(hamming_weight, add), flip)
 
 
@@ -168,7 +175,7 @@ def make_rzlayer_to_phase_gradient_decomp(angle_wires, phase_grad_wires, work_wi
 
     Returns:
         qp.decomposition.DecompositionRule: decomposition rule to be used within
-        :func:`~.pennylane.decompose`.
+        :func:`~.pennylane2.decompose`.
 
     .. seealso:: :func:`~.make_rz_to_phase_gradient_decomp`
 
@@ -180,7 +187,7 @@ def make_rzlayer_to_phase_gradient_decomp(angle_wires, phase_grad_wires, work_wi
     .. code-block:: python
 
         import pennylane2 as qp
-        from pennylane2.transforms.decompositions import make_rzlayer_to_phase_gradient_decomp
+        from pennylane2.decomposition_rules import make_rzlayer_to_phase_gradient_decomp
 
         custom_decomp = make_rzlayer_to_phase_gradient_decomp(
             angle_wires=[5, 6, 7], phase_grad_wires=[8, 9, 10], work_wires=[11, 12]
@@ -241,7 +248,7 @@ def make_rzlayer_to_phase_gradient_decomp(angle_wires, phase_grad_wires, work_wi
             return rz_rule.compute_resources(Float, Wire[1]).gate_counts
         block = _equal_angle_block_rep(len(wires), len(angle_wires), len(registers[2]))
         if len(wires) % 2:
-            return {block: 1, qp.GlobalPhase: 1}
+            return {block: 1, GlobalPhase: 1}
         return {block: 1}
 
     def _work_wires_fn(wires, work_wires, **_):
@@ -249,7 +256,7 @@ def make_rzlayer_to_phase_gradient_decomp(angle_wires, phase_grad_wires, work_wi
         needed = _num_carry_wires(len(wires))
         return {"zeroed": max(needed - len(spare_work_wires) - len(work_wires), 0)}
 
-    @qp.register_resources(_resource_fn, work_wires=_work_wires_fn, name="phase_gradient")
+    @register_resources(_resource_fn, work_wires=_work_wires_fn, name="phase_gradient")
     def _rzlayer_phase_gradient_decomp(angle, wires, work_wires):
         """Phase gradient decomposition of an :class:`~.RZLayer`."""
         if len(wires) == 1:
@@ -257,9 +264,9 @@ def make_rzlayer_to_phase_gradient_decomp(angle_wires, phase_grad_wires, work_wi
             return
         work_wires = [*work_wires, *spare_work_wires]
         needed = _num_carry_wires(len(wires))
-        with qp.allocate(max(needed - len(work_wires), 0), restored=True) as extra_work_wires:
+        with allocate(max(needed - len(work_wires), 0), restored=True) as extra_work_wires:
             _equal_angle_block(angle, wires, [*work_wires, *extra_work_wires], registers)
         if len(wires) % 2:
-            qp.GlobalPhase(len(wires) * angle / 2)
+            GlobalPhase(len(wires) * angle / 2)
 
     return _rzlayer_phase_gradient_decomp

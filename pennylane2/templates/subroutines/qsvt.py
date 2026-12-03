@@ -28,12 +28,9 @@ from jax import jacobian, jit, vmap
 from numpy.polynomial import Polynomial, chebyshev
 
 from pennylane2 import math, ops
-from pennylane2.core.operator import (
-    Operator,
-    Operator2,
-)
+from pennylane2.core.operator import Operator, Operator2
 from pennylane2.core.queuing import QueuingManager
-from pennylane2.decomposition import CompressedResourceOp
+from pennylane2.decomposition import CompressedResourceOp  # tach-ignore
 from pennylane2.typing import TensorLike
 from pennylane2.wires import Wires
 

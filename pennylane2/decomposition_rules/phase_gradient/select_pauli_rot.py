@@ -11,22 +11,27 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-r"""
-Decomposition rule for SelectPauliRot in terms of `phase gradient states <https://pennylane.ai/compilation/phase-gradient/d-multiplex-rotations>`__
-"""
+
+
+"""Phase-gradient decomposition rules and circuit helpers for SelectPauliRot."""
 
 import numpy as np
 
-import pennylane2 as qp
+from pennylane2 import math, ops
 from pennylane2.core.operator import Operator
-from pennylane2.ops.op_math import change_op_basis
+from pennylane2.decomposition import register_resources
+from pennylane2.decomposition_rules.templates.subroutines.select_pauli_rot import (
+    _SelectPauliRotYBasis,
+)
+from pennylane2.ops import RX, RY, RZ, Hadamard, MultiControlledX
 from pennylane2.ops.op_math.adjoint2 import _adjoint_abstract
 from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
 from pennylane2.ops.subcircuit import subcircuit
+from pennylane2.templates import QROMLoad, SemiAdder
 from pennylane2.typing import Bool, Wire
 from pennylane2.wires import WireError, Wires
 
-from .rz_phase_gradient import _precision_dispatcher, validate_phase_gradient_wires
+from .common import _precision_dispatcher, validate_phase_gradient_wires
 
 
 def _select_phase_gradient_compute_resources(
@@ -34,8 +39,8 @@ def _select_phase_gradient_compute_resources(
 ):
     """Resources for loading selected angles and flipping phase-gradient wires."""
     return {
-        qp.QROMLoad(bitstrings, wires[:-1], angle_wires, work_wires=work_wires): 1,
-        qp.MultiControlledX(Wire[2], control_values=Bool[1]): len(phase_grad_wires),
+        QROMLoad(bitstrings, wires[:-1], angle_wires, work_wires=work_wires): 1,
+        MultiControlledX(Wire[2], control_values=Bool[1]): len(phase_grad_wires),
     }
 
 
@@ -51,14 +56,14 @@ def _select_phase_gradient_compute_resources(
     },
     grad_method=None,
 )
-@qp.register_resources(_select_phase_gradient_compute_resources)
+@register_resources(_select_phase_gradient_compute_resources)
 def _SelectPauliRotPhaseGradientCompute(
     bitstrings, wires, angle_wires, phase_grad_wires, work_wires
 ) -> None:
     """Load selected angle bits and flip phase-gradient wires when the target is zero."""
-    qp.QROMLoad(bitstrings, wires[:-1], angle_wires, work_wires=work_wires)
+    QROMLoad(bitstrings, wires[:-1], angle_wires, work_wires=work_wires)
     for wire in phase_grad_wires:
-        qp.MultiControlledX(Wires(wires[-1:]) + Wires(wire), control_values=[0])
+        MultiControlledX(Wires(wires[-1:]) + Wires(wire), control_values=[0])
 
 
 def _select_pauli_rot_phase_gradient(  # pylint: disable=too-many-arguments
@@ -73,13 +78,8 @@ def _select_pauli_rot_phase_gradient(  # pylint: disable=too-many-arguments
     """Function that transforms the SelectPauliRot gate to the phase gradient circuit
     The precision is implicitly defined by the length of ``angle_wires``
     """
-    # Local import: transforms load before decomposition_rules during package init.
-    from pennylane2.decomposition_rules.templates.subroutines.select_pauli_rot import (  # pylint: disable=import-outside-toplevel
-        _SelectPauliRotYBasis,
-    )
-
     precision = len(angle_wires)
-    binary_int = qp.math.cast(qp.math.binary_decimals(phis, precision, unit=4 * np.pi), bool)
+    binary_int = math.cast(math.binary_decimals(phis, precision, unit=4 * np.pi), bool)
 
     compute_op = _SelectPauliRotPhaseGradientCompute(
         binary_int,
@@ -88,15 +88,15 @@ def _select_pauli_rot_phase_gradient(  # pylint: disable=too-many-arguments
         phase_grad_wires,
         work_wires,
     )
-    target_op = qp.SemiAdder(angle_wires, phase_grad_wires, work_wires=work_wires)
-    inner_cob = change_op_basis(compute_op, target_op)
+    target_op = SemiAdder(angle_wires, phase_grad_wires, work_wires=work_wires)
+    inner_cob = ops.change_op_basis(compute_op, target_op)
 
     match rot_axis:
         case "X":
-            return qp.change_op_basis(qp.Hadamard(target_wire), inner_cob, qp.Hadamard(target_wire))
+            return ops.change_op_basis(Hadamard(target_wire), inner_cob, Hadamard(target_wire))
 
         case "Y":
-            return qp.change_op_basis(
+            return ops.change_op_basis(
                 _SelectPauliRotYBasis(target_wire, reverse=False),
                 inner_cob,
                 _SelectPauliRotYBasis(target_wire, reverse=True),
@@ -148,7 +148,7 @@ def make_selectpaulirot_to_phase_gradient_decomp(
     .. code-block:: python
 
         import pennylane2 as qp
-        from pennylane2.transforms.decompositions import make_selectpaulirot_to_phase_gradient_decomp
+        from pennylane2.decomposition_rules import make_selectpaulirot_to_phase_gradient_decomp
         import numpy as np
 
         prec = 3
@@ -222,7 +222,7 @@ def make_selectpaulirot_to_phase_gradient_decomp(
 
         .. code-block:: python
 
-            from pennylane2.transforms.decompositions import phase_gradient_precision_stats
+            from pennylane2.decomposition_rules import phase_gradient_precision_stats
 
             angles = [
                 np.array([0, 1 / 2, 1 / 4, 0, 0, 1 / 2, 0, 1 / 4]) * 4 * np.pi,  # at most 2 bits
@@ -284,24 +284,19 @@ def make_selectpaulirot_to_phase_gradient_decomp(
     precision = len(angle_wires)
     precisions, dispatch = _precision_dispatcher(precision_stats, precision, "SelectPauliRot")
 
-    def _select_pauli_rot_phase_gradient_standard_resources(
-        angles, control_wires, target_wire, rot_axis  # pylint: disable=unused-argument
+    def _select_pauli_rot_phase_gradient_standard_resources(  # pylint: disable=unused-argument
+        angles, control_wires, target_wire, rot_axis
     ):
         # decomposition costs, using information about angle_wires etc from the outer scope.
         # Each non-zero precision that may be applied is counted once.
 
         num_control_wires = len(control_wires)
         if num_control_wires == 0:
-            return {{"X": qp.RX, "Y": qp.RY, "Z": qp.RZ}[rot_axis]: 1}
+            return {{"X": RX, "Y": RY, "Z": RZ}[rot_axis]: 1}
 
         return {_resource_rep(num_control_wires, rot_axis, p): 1 for p in precisions - {0}}
 
     def _resource_rep(num_control_wires, rot_axis, p):
-        # Local import: transforms load before decomposition_rules during package init.
-        from pennylane2.decomposition_rules.templates.subroutines.select_pauli_rot import (  # pylint: disable=import-outside-toplevel
-            _SelectPauliRotYBasis,
-        )
-
         compute_rep = _SelectPauliRotPhaseGradientCompute(
             bitstrings=Bool[2**num_control_wires, p],
             wires=Wire[num_control_wires + 1],
@@ -309,7 +304,7 @@ def make_selectpaulirot_to_phase_gradient_decomp(
             phase_grad_wires=Wire[p],
             work_wires=Wire[len(work_wires)],
         )
-        semi_adder_rep = qp.SemiAdder(Wire[p], Wire[p], Wire[len(work_wires)])
+        semi_adder_rep = SemiAdder(Wire[p], Wire[p], Wire[len(work_wires)])
 
         change_basis_rep = _change_op_basis_abstract(
             compute_op=compute_rep,
@@ -321,9 +316,9 @@ def make_selectpaulirot_to_phase_gradient_decomp(
         match rot_axis:
             case "X":
                 change_basis_rep_basis_adapted = _change_op_basis_abstract(
-                    qp.Hadamard,
+                    Hadamard,
                     change_basis_rep,
-                    qp.Hadamard,
+                    Hadamard,
                 )
             case "Y":
                 change_basis_rep_basis_adapted = _change_op_basis_abstract(
@@ -337,7 +332,7 @@ def make_selectpaulirot_to_phase_gradient_decomp(
         return change_basis_rep_basis_adapted
 
     # The resources are inexact if conditional branches are used
-    @qp.register_resources(
+    @register_resources(
         _select_pauli_rot_phase_gradient_standard_resources,
         exact=precisions == {precision},
         name="phase_gradient",
@@ -346,7 +341,7 @@ def make_selectpaulirot_to_phase_gradient_decomp(
         angles, control_wires, target_wire, rot_axis, **_
     ):
         if len(control_wires) == 0:
-            rot_class = {"X": qp.RX, "Y": qp.RY, "Z": qp.RZ}[rot_axis]
+            rot_class = {"X": RX, "Y": RY, "Z": RZ}[rot_axis]
             rot_class(angles[0], target_wire)
             return
 

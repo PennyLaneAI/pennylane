@@ -21,10 +21,6 @@ from functools import lru_cache
 from pennylane2 import capture, compiler, math
 from pennylane2.control_flow import for_loop
 from pennylane2.decomposition import add_decomps, register_resources
-from pennylane2.decomposition_rules.templates.subroutines.alias_sampling import (
-    _apply_hadamards,
-    _build_alias_tables,
-)
 from pennylane2.ops import SWAP, Hadamard, adjoint, ctrl
 from pennylane2.templates.subroutines.alias_sampling_thc import (
     AliasSamplingTHC,
@@ -40,6 +36,8 @@ from pennylane2.templates.subroutines.arithmetic.temporary_and import TemporaryA
 from pennylane2.templates.subroutines.qrom_load import QROMLoad
 from pennylane2.typing import Wire
 from pennylane2.wires import Wires
+
+from .alias_sampling import _apply_hadamards, _build_alias_tables
 
 
 def _lcu_signs(M, entries, weights):
