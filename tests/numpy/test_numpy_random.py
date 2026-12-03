@@ -12,16 +12,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Tests for ``pennylane.numpy.random`` wrapping.  Arrays generated should have an
+Tests for ``pennylane2.numpy.random`` wrapping.  Arrays generated should have an
 additional property, ``requires_grad``, that marks them as trainable/ non-trainable.
 """
 
-# pylint: disable=too-few-public-methods
-
 import pytest
 
-from pennylane import numpy as np
-from pennylane.numpy import random
+from pennylane2 import numpy as np
+from pennylane2.numpy import random
 
 # distributions that require no extra parameters
 distributions_no_extra_input = [
@@ -45,7 +43,7 @@ general_gen = random.default_rng()
 
 
 @pytest.mark.unit
-class TestGeneratorDistributions:
+class TestGeneratorDistributions:  # pylint: disable=too-few-public-methods
     @pytest.mark.parametrize("distribution", distributions_no_extra_input)
     def test_generator_distributions(self, distribution):
         """Tests the distributions from a generator object that don't require

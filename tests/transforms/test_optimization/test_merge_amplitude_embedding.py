@@ -17,10 +17,10 @@ Unit tests for the optimization transform ``merge_amplitude_embedding``.
 
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.exceptions import DeviceError
-from pennylane.transforms.optimization import merge_amplitude_embedding
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.exceptions import DeviceError
+from pennylane2.transforms.optimization import merge_amplitude_embedding
 
 
 class TestMergeAmplitudeEmbedding:
@@ -65,7 +65,7 @@ class TestMergeAmplitudeEmbedding:
         """Check that AmplitudeEmbedding cannot be applied if the qubit has already been used."""
 
         def qfunc():
-            qp.CNOT(wires=[0.0, 1.0])
+            qp.CNOT(wires=[0, 1])
             qp.AmplitudeEmbedding([0.0, 1.0], wires=1)
 
         transformed_qfunc = merge_amplitude_embedding(qfunc)

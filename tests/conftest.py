@@ -15,18 +15,17 @@
 Pytest configuration file for PennyLane test suite.
 """
 
-# pylint: disable=unused-import
 import os
 import pathlib
 import sys
-import warnings
+import warnings  # pylint: disable=unused-import
 
 import numpy as np
 import pytest
 from packaging.version import Version
 
-import pennylane as qp
-from pennylane.exceptions import PennyLaneDeprecationWarning
+import pennylane2 as qp
+from pennylane2.exceptions import PennyLaneDeprecationWarning  # pylint: disable=unused-import
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "helpers"))
 
@@ -77,14 +76,13 @@ def mock_device(monkeypatch):
         m.setattr(dev, "short_name", "mock_device")
         m.setattr(dev, "capabilities", lambda cls: {"model": "qubit"})
         m.setattr(dev, "operations", {"RX", "RY", "RZ", "CNOT", "SWAP"})
-        yield qp.devices.LegacyDevice(wires=2)  # pylint:disable=abstract-class-instantiated
+        yield qp.devices.LegacyDevice(wires=2)
 
 
-# pylint: disable=protected-access
 @pytest.fixture
 def tear_down_hermitian():
     yield None
-    qp.Hermitian._eigs = {}
+    qp.Hermitian._eigs = {}  # pylint: disable=protected-access
 
 
 @pytest.fixture(autouse=True)
@@ -119,7 +117,7 @@ def seed(request):
 
     """
 
-    fixture_manager = request._fixturemanager  # pylint:disable=protected-access
+    fixture_manager = request._fixturemanager  # pylint: disable=protected-access
     fixture_defs = fixture_manager.getfixturedefs("seed", request.node)
     original_fixture_def = fixture_defs[0]  # the original seed fixture provided by pytest-rng
     original_seed = original_fixture_def.func(request)
@@ -181,13 +179,13 @@ def enable_disable_dynamic_shapes():
     """Enable dynamic shapes and apply JAX patches for the duration of a test.
 
     JAX 0.7.x requires patches to fix AssertionError in trace.frame.add_eqn
-    when using dynamic shapes. See pennylane/capture/jax_patches.py for details.
+    when using dynamic shapes. See pennylane2/capture/jax_patches.py for details.
     """
     jax.config.update("jax_dynamic_shapes", True)
     try:
         if Version(jax.__version__) >= Version("0.7.0"):
-            from pennylane.capture.jax_patches import get_jax_patches
-            from pennylane.capture.patching import Patcher
+            from pennylane2.capture.jax_patches import get_jax_patches
+            from pennylane2.capture.patching import Patcher
 
             # Apply patches using Patcher context manager for this test
             patches = get_jax_patches()
@@ -197,40 +195,11 @@ def enable_disable_dynamic_shapes():
         jax.config.update("jax_dynamic_shapes", False)
 
 
-@pytest.fixture(scope="function")
-def enable_graph_decomposition():
-    """enable and disable graph-decomposition around each test."""
-    with qp.decomposition.toggle_graph_ctx(True):
-        yield
-
-
-@pytest.fixture(scope="function")
-def disable_graph_decomposition():
-    """disable graph-decomposition."""
-    with qp.decomposition.toggle_graph_ctx(False):
-        yield
-
-
-@pytest.fixture(params=[False, True], ids=["graph_disabled", "graph_enabled"])
-def enable_and_disable_graph_decomp(request):
-    """
-    A fixture that parametrizes a test to run twice: once with graph
-    decomposition disabled and once with it enabled.
-
-    It automatically handles the setup (enabling/disabling) before the
-    test runs and the teardown (always disabling) after the test completes.
-
-    """
-    use_graph_decomp = request.param
-    with qp.decomposition.toggle_graph_ctx(use_graph_decomp):
-        yield
-
-
 #######################################################################
 
 try:
-    import torch
-    from torch.autograd import Variable
+    import torch  # pylint: disable=unused-import
+    from torch.autograd import Variable  # pylint: disable=unused-import
 
     torch_available = True
 except ImportError as e:
@@ -238,15 +207,14 @@ except ImportError as e:
 
 try:
     import jax
-    import jax.numpy as jnp
+    import jax.numpy as jnp  # pylint: disable=unused-import
 
     jax_available = True
 except ImportError as e:
     jax_available = False
 
 
-# pylint: disable=unused-argument
-def pytest_generate_tests(metafunc):
+def pytest_generate_tests(metafunc):  # pylint: disable=unused-argument
     if jax_available:
         jax.config.update("jax_enable_x64", True)
 
@@ -295,7 +263,6 @@ CUSTOM_MARKERS = {
 }
 
 
-# pylint: disable=unused-argument
 def pytest_collection_modifyitems(items, config):
     """Handles markers for tests automatically."""
 

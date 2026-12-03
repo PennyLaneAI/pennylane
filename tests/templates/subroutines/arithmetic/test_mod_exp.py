@@ -17,9 +17,9 @@ Tests for the ModExp template.
 
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.testing import assert_decomposable
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.testing import assert_decomposable
 
 
 @pytest.mark.usefixtures("enable_and_disable_capture")
@@ -57,9 +57,8 @@ class TestModExp:
             ([0, 1, 2], [3, 4, 5], 5, 6, [6, 7, 8, 9, 10], 3, 0),
         ],
     )
-    def test_operation_result(
-        self, x_wires, output_wires, base, mod, work_wires, x, k
-    ):  # pylint: disable=too-many-arguments
+    # pylint: disable-next=too-many-arguments
+    def test_operation_result(self, x_wires, output_wires, base, mod, work_wires, x, k):
         """Test the correctness of the ModExp template output."""
         dev = qp.device("default.qubit")
 
@@ -76,7 +75,6 @@ class TestModExp:
         if mod is None:
             mod = 2 ** len(output_wires)
 
-        # pylint: disable=bad-reversed-sequence
         assert np.allclose(
             sum(bit * (2**i) for i, bit in enumerate(reversed(circuit(x, k)[0, :]))),
             (k * (base**x)) % mod,
@@ -143,9 +141,8 @@ class TestModExp:
             ),
         ],
     )
-    def test_wires_error(
-        self, x_wires, output_wires, base, mod, work_wires, msg_match
-    ):  # pylint: disable=too-many-arguments
+    # pylint: disable-next=too-many-arguments
+    def test_wires_error(self, x_wires, output_wires, base, mod, work_wires, msg_match):
         """Test an error is raised when some wires don't meet the requirements"""
         with pytest.raises(ValueError, match=msg_match):
             qp.ModExp(x_wires, output_wires, base, mod, work_wires)
@@ -223,7 +220,6 @@ class TestModExp:
             qp.ModExp(x_wires, output_wires, base, mod, work_wires)
             return qp.sample(wires=output_wires)
 
-        # pylint: disable=bad-reversed-sequence
         assert jax.numpy.allclose(
             sum(bit * (2**i) for i, bit in enumerate(reversed(circuit()[0, :]))), (base**x) % mod
         )

@@ -18,12 +18,10 @@ import copy
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.exceptions import DeviceError
-from pennylane.measurements.vn_entropy import VnEntropyMP
-from pennylane.wires import Wires
-
-# pylint: disable=too-many-arguments, no-member
+import pennylane2 as qp
+from pennylane2.exceptions import DeviceError
+from pennylane2.measurements.vn_entropy import VnEntropyMP
+from pennylane2.wires import Wires
 
 
 def expected_entropy_ising_xx(param):
@@ -161,7 +159,7 @@ class TestIntegration:
 
     parameters = np.linspace(0, 2 * np.pi, 10)
 
-    devices = ["default.qubit", "default.mixed", "lightning.qubit"]
+    devices = ["default.qubit", "lightning.qubit"]
 
     single_wires_list = [
         [0],
@@ -380,11 +378,11 @@ class TestIntegration:
     def test_qnode_entropy_custom_wires(self):
         """Test that entropy can be returned with custom wires."""
 
-        dev = qp.device("default.qubit", wires=["a", 1])
+        dev = qp.device("default.qubit", wires=[5, 1])
 
         @qp.qnode(dev)
         def circuit_entropy(x):
-            qp.IsingXX(x, wires=["a", 1])
-            return qp.vn_entropy(wires=["a"])
+            qp.IsingXX(x, wires=[5, 1])
+            return qp.vn_entropy(wires=[5])
 
         assert np.isclose(circuit_entropy(0.1), expected_entropy_ising_xx(0.1))

@@ -14,14 +14,15 @@
 
 """Unit tests for the classical shadows class"""
 
-# pylint:disable=no-self-use, import-outside-toplevel, redefined-outer-name, unpacking-non-sequence, too-few-public-methods, not-an-iterable, inconsistent-return-statements
+# pylint: disable=redefined-outer-name,too-few-public-methods
+
 
 import numpy as onp
 import pytest
 
-import pennylane as qp
-import pennylane.numpy as np
-from pennylane.shadows import ClassicalShadow, median_of_means, pauli_expval
+import pennylane2 as qp
+import pennylane2.numpy as np
+from pennylane2.shadows import ClassicalShadow, median_of_means, pauli_expval
 
 wires = range(3)
 shots = 10000
@@ -409,7 +410,7 @@ class TestExpvalEstimationInterfaces:
         assert qp.math.allclose(actual, expected, atol=1e-1)
 
 
-def convert_to_interface(arr, interface):
+def convert_to_interface(arr, interface):  # pylint: disable=inconsistent-return-statements
     """Dispatch arrays for different interfaces"""
     import jax.numpy as jnp
     import torch

@@ -7,7 +7,7 @@ Compiling circuits
 ==================
 
 The :doc:`qjit` page provides an overview of quantum
-just-in-time compilation with :func:`~pennylane.qjit`. Here, "compilation" means
+just-in-time compilation with :func:`~pennylane2.qjit`. Here, "compilation" means
 *quantum circuit transformations*, which can include pattern matching, gate
 cancellations, gate decomposition, and more.
 
@@ -18,16 +18,16 @@ PennyLane2 includes a growing library of quantum circuit transforms:
 .. autosummary::
     :nosignatures:
 
-    ~pennylane.decompose
-    ~pennylane.transforms.gridsynth
-    ~pennylane.transforms.clifford_t_decomposition
-    ~pennylane.transforms.parity_synth
-    ~pennylane.transforms.merge_rotations
-    ~pennylane.transforms.cancel_inverses
-    ~pennylane.transforms.combine_global_phases
-    ~pennylane.transforms.disentangle_cnot
-    ~pennylane.transforms.disentangle_swap
-    ~pennylane.transforms.combine_global_phases
+    ~pennylane2.decompose
+    ~pennylane2.transforms.gridsynth
+    ~pennylane2.transforms.clifford_t_decomposition
+    ~pennylane2.transforms.parity_synth
+    ~pennylane2.transforms.merge_rotations
+    ~pennylane2.transforms.cancel_inverses
+    ~pennylane2.transforms.combine_global_phases
+    ~pennylane2.transforms.disentangle_cnot
+    ~pennylane2.transforms.disentangle_swap
+    ~pennylane2.transforms.combine_global_phases
     ~transforms.to_ppr
     ~transforms.ppm_compilation
     ~transforms.ppr_to_ppm
@@ -42,7 +42,7 @@ Applying compilation passes
 ---------------------------
 
 Transforms can be applied on QNodes using the decorator syntax, then decorated
-with :func:`~pennylane.qjit`:
+with :func:`~pennylane2.qjit`:
 
 .. code-block:: python
 
@@ -131,7 +131,7 @@ Circuit decomposition
 
 It is a common part of most workflows to decompose the circuit into a
 set of specific operators. Every operator can have multiple different
-decompositions into other operators, and the :func:`~pennylane.decompose`
+decompositions into other operators, and the :func:`~pennylane2.decompose`
 compilation pass finds the most resource-efficient decomposition pathway to the
 desired target.
 
@@ -151,8 +151,8 @@ a pre-defined set of gates:
         qp.Toffoli(wires=[0,1,2])
         return qp.expval(qp.Z(0))
 
-The :class:`~pennylane.Hadamard` will be decomposed into rotation gates and a
-global phase, while :class:`~pennylane.Toffoli` remains since it is in the
+The :class:`~pennylane2.Hadamard` will be decomposed into rotation gates and a
+global phase, while :class:`~pennylane2.Toffoli` remains since it is in the
 target gate set.
 
 >>> qp.analyze(circuit)().resources.quantum_operations
@@ -176,29 +176,29 @@ decomposes a :class:`~.Toffoli` gate into a subset of Clifford + T gates:
 Influencing decomposition pathways
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Briefly, the :func:`~pennylane.decompose` compilation pass works by constructing
+Briefly, the :func:`~pennylane2.decompose` compilation pass works by constructing
 a weighted graph and finding the "shortest" (least resource-intensive) path
 between source nodes (original operators in the circuit) and target nodes
 (operators in the target gate set). This algorithm can be influenced in several
 ways, including:
 
-* :func:`qp.decompose(..., exclude_decomps={...}) <~pennylane.decompose>`:
+* :func:`qp.decompose(..., exclude_decomps={...}) <~pennylane2.decompose>`:
   The ``exclude_decomps`` argument excludes given decomposition rules from the
   decomposition pathway—they cannot be explored as a path to the target gate
   set.
-* :func:`qp.decompose(..., fixed_decomps={...}) <~pennylane.decompose>`:
+* :func:`qp.decompose(..., fixed_decomps={...}) <~pennylane2.decompose>`:
   The ``fixed_decomps`` argument fixes the exploration of decomposition pathways
   that only use the given decomposition rules (if the given operator is not in
   the target gate set).
 * **Target gate set weights**: It is typical for certain gates to be more costly
-  than others (e.g., :class:`~pennylane.T` and :class:`~pennylane.Toffoli` gates
-  are typically more expensive than :class:`~pennylane.H`). Gate-by-gate costs
+  than others (e.g., :class:`~pennylane2.T` and :class:`~pennylane2.Toffoli` gates
+  are typically more expensive than :class:`~pennylane2.H`). Gate-by-gate costs
   can be given to target gates to influence the resource intensiveness of certain
-  decomposition pathways. In the example below, the :class:`~pennylane.H` gate
-  is decomposed into :class:`~pennylane.RZ` :math:`\otimes` :class:`~pennylane.RY`
-  instead of :class:`~pennylane.RZ` :math:`\otimes` :class:`~pennylane.RX`
-  :math:`\otimes` :class:`~pennylane.RZ` (modulo global phases) since
-  :class:`~pennylane.RX` is 100-times more costly.
+  decomposition pathways. In the example below, the :class:`~pennylane2.H` gate
+  is decomposed into :class:`~pennylane2.RZ` :math:`\otimes` :class:`~pennylane2.RY`
+  instead of :class:`~pennylane2.RZ` :math:`\otimes` :class:`~pennylane2.RX`
+  :math:`\otimes` :class:`~pennylane2.RZ` (modulo global phases) since
+  :class:`~pennylane2.RX` is 100-times more costly.
 
 .. code-block:: python
 

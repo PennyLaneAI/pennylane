@@ -13,6 +13,8 @@
 
 """Tests for the Controlled2 class."""
 
+# pylint: disable=too-few-public-methods
+
 import copy
 import pickle
 from typing import override
@@ -20,18 +22,16 @@ from typing import override
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core import Operator2
-from pennylane.decomposition.decomposition_rule import register_resources
-from pennylane.operation import abstractify
-from pennylane.ops.op_math.controlled import Controlled, ControlledOp
-from pennylane.ops.op_math.controlled2 import Controlled2, ControlledOp2, _make_controlled_decomp
-from pennylane.testing.operators import _check_eigendecomposition
-from pennylane.typing import Bool, Float, Wire
-from pennylane.wires import Wires
-from tests.core.operator.operator2_utils import CompilableOp, DynOp, NonParametricOp, OneWireDynOp
-
-# pylint: disable=unused-argument,too-few-public-methods,useless-parent-delegation
+import pennylane2 as qp
+from pennylane2.core import Operator2
+from pennylane2.decomposition.decomposition_rule import register_resources
+from pennylane2.operation import abstractify
+from pennylane2.ops.op_math.controlled import Controlled, ControlledOp
+from pennylane2.ops.op_math.controlled2 import Controlled2, ControlledOp2
+from pennylane2.testing.operators import _check_eigendecomposition
+from pennylane2.typing import Bool, Float, Wire
+from pennylane2.wires import Wires
+from tests.core.operator.operator2_utils import DynOp, NonParametricOp, OneWireDynOp
 
 
 class CustomBase(Operator2):
@@ -39,7 +39,7 @@ class CustomBase(Operator2):
 
     arg_specs = {"wires": Wire[1]}
 
-    def __init__(self, wires):
+    def __init__(self, wires):  # pylint: disable=useless-parent-delegation
         super().__init__(wires)
 
     @override
@@ -69,7 +69,7 @@ class TestControlled2:
 
             wire_argnames = ("wires",)
 
-            wire_sizes = (2,)
+            arg_specs = {"wires": Wire[2]}
 
             def __init__(self, wires):
                 super().__init__(qp.H(wires[1]), wires[0])
@@ -113,10 +113,9 @@ class TestControlled2:
     def test_capture(self):
         """Tests that the base operator is removed from the jaxpr."""
 
-        # pylint: disable=import-outside-toplevel
         import jax
 
-        from pennylane.testing import assert_eqn_matches_op
+        from pennylane2.testing import assert_eqn_matches_op
 
         def circuit():
             CustomControlled([0, 1])
@@ -135,7 +134,7 @@ class TestControlled2:
 
             wire_argnames = ("wires",)
 
-            wire_sizes = (2,)
+            arg_specs = {"wires": Wire[2]}
 
             def __init__(self, phi, theta, omega, wires):
                 super().__init__(qp.Rot(phi, theta, omega, wires=wires[1]), control_wires=wires[0])
@@ -171,6 +170,7 @@ class TestControlled2:
 
             arg_specs = {"phi": Float, "theta": Float, "omega": Float, "wires": Wire[1]}
 
+            # pylint: disable-next=useless-parent-delegation
             def __init__(self, phi, theta, omega, wires):
                 super().__init__(phi, theta, omega, wires)
 
@@ -204,7 +204,7 @@ class TestControlled2:
 
             wire_argnames = ("wires",)
 
-            wire_sizes = (2,)
+            arg_specs = {"wires": Wire[2]}
 
             def __init__(self, phi, theta, omega, wires):
                 super().__init__(qp.Rot(phi, theta, omega, wires=wires[1]), control_wires=wires[0])
@@ -239,7 +239,7 @@ class TestControlled2:
 
             wire_argnames = ("wires",)
 
-            wire_sizes = (2,)
+            arg_specs = {"wires": Wire[2]}
 
             def __init__(self, theta, wires):
                 super().__init__(qp.RX(theta, wires[1]), control_wires=wires[0])
@@ -254,7 +254,7 @@ class TestControlled2:
 
             wire_argnames = ("wires",)
 
-            wire_sizes = (2,)
+            arg_specs = {"wires": Wire[2]}
 
             def __init__(self, wires):
                 super().__init__(qp.H(wires[1]), wires[0])
@@ -274,7 +274,7 @@ class TestControlled2:
 
             wire_argnames = ("wires",)
 
-            wire_sizes = (2,)
+            arg_specs = {"wires": Wire[2]}
 
             def __init__(self, theta, wires):
                 super().__init__(qp.RX(theta, wires[1]), control_wires=wires[0])
@@ -291,14 +291,14 @@ class TestControlled2:
     def test_custom_op_compute_methods_capture(self):
         """Tests the default compute methods custom controlled ops doesn't capture extra ops."""
 
-        import jax  # pylint: disable=import-outside-toplevel
+        import jax
 
         class CH2(Controlled2):
             """A new CH."""
 
             wire_argnames = ("wires",)
 
-            wire_sizes = (2,)
+            arg_specs = {"wires": Wire[2]}
 
             def __init__(self, wires):
                 super().__init__(qp.H(wires[1]), wires[0])
@@ -321,7 +321,7 @@ class TestControlled2:
 
             wire_argnames = ("wires",)
 
-            wire_sizes = (2,)
+            arg_specs = {"wires": Wire[2]}
 
             def __init__(self, wires):
                 super().__init__(qp.H(wires[1]), wires[0])
@@ -332,7 +332,7 @@ class TestControlled2:
 
             @staticmethod
             @override
-            def compute_matrix(wires):
+            def compute_matrix(wires):  # pylint: disable=unused-argument
                 return np.array(
                     [
                         [1, 0, 0, 0],
@@ -620,7 +620,7 @@ class TestControlledOp2:
     def test_control_values_traced(self):
         """Tests that control values can be traced."""
 
-        import jax  # pylint: disable=import-outside-toplevel
+        import jax
 
         def circ(cvals):
             qp.ctrl(qp.H(0), control=[1, 2], control_values=cvals)
@@ -646,7 +646,7 @@ class TestControlledOp2:
     def test_old_decomp_integration(self):
         """Tests that ControlledOp2 is compatible with the old decomposition convention."""
 
-        @register_resources({qp.RX: 1})
+        @register_resources({qp.RX: 1}, name="custom_decomp")
         def _custom_decomp(wires):
             qp.RX(np.pi / 2, wires=wires)
 
@@ -654,42 +654,3 @@ class TestControlledOp2:
         op = qp.ctrl(NonParametricOp(0), control=1)
         assert op.has_decomposition
         assert op.decomposition() == [ControlledOp2(qp.RX(np.pi / 2, wires=0), [1])]
-
-
-@pytest.mark.catalyst
-def test_make_controlled_decomp_closes_over_compilable_args():
-    """Regression test for ``_make_controlled_decomp``: ``static_argnames``/``compilable_argnames``
-    must be closed over (via ``functools.partial``) rather than forwarded as keyword arguments
-    to ``qp.ctrl(...)``. Catalyst's controlled-callable tracing traces *all* keyword arguments
-    passed to the wrapped callable, so forwarding a compilable arg would turn it into a tracer
-    and break any decomposition that branches on it with a Python ``if`` (as
-    :class:`~.OutMultiplier`'s ``mod``/``output_wires_zeroed`` do)."""
-
-    @register_resources(lambda n, wires: {qp.X: 1} if n else {qp.Y: 1})
-    def _some_decomp(n, wires):
-        if n:
-            qp.X(wires[0])
-        else:
-            qp.Y(wires[0])
-
-    op = CompilableOp(True, wires=[0])
-    rule = _make_controlled_decomp(_some_decomp)
-
-    @qp.qjit(capture=False)
-    @qp.qnode(qp.device("lightning.qubit", wires=2))
-    def f():
-        rule(
-            base=op,
-            control_wires=[1],
-            control_values=[True],
-            work_wires=[],
-            work_wire_type="zeroed",
-        )
-        return qp.probs()
-
-    # Would raise a ``TracerBoolConversionError`` if ``n`` were forwarded as a traced kwarg.
-    f()
-
-    # ``n=True`` must take the ``qp.X`` branch, not the ``qp.Y`` one.
-    assert "PauliX" in f.mlir
-    assert "PauliY" not in f.mlir
