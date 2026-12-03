@@ -179,8 +179,8 @@ class OutSquare(_SquareArithmeticOp):
         If we know that the qubits in ``output_wires`` are in the state
         :math:`|0\rangle^{\otimes m}` before ``OutSquare`` is applied, we can pass this information
         to the template via ``output_wires_zeroed``, leading to a cheaper decomposition.
-        Consider the following example, where we control this information with the ``QNode``
-        argument ``zeroed``:
+        Since ``output_wires_zeroed`` must be known at compile time, we build one compiled circuit
+        per value of ``zeroed``:
 
         .. code-block:: python
 
@@ -190,82 +190,34 @@ class OutSquare(_SquareArithmeticOp):
             output_wires = list(range(n, n + m))
             work_wires = list(range(n + m, n + 2 * m))
 
-            dev = qp.device("lightning.qubit", wires=20, seed=295)
+            dev = qp.device("lightning.qubit", wires=20)
 
-            @qp.transforms._tape_decompose(gate_set=qp.gate_sets.ROTATIONS_PLUS_CNOT, max_expansion=1) # To see resources easily
-            @qp.qnode(dev, shots=1_000)
             def circuit(zeroed):
-                qp.BasisState(qp.math.int_to_binary(13, len(x_wires)), wires=x_wires)
-                qp.OutSquare(x_wires, output_wires, work_wires, output_wires_zeroed=zeroed)
-                return qp.counts(wires=output_wires)
-
-        To compare the resources of both variants, we can use :func:`~.analyze` on a compiled
-        version of the circuit:
-
-        .. code-block:: python
-
-            def compiled_circuit(zeroed):
                 @qp.qjit
                 @qp.decompose(gate_set=qp.gate_sets.ROTATIONS_PLUS_CNOT)
-                @qp.qnode(qp.device("null.qubit", wires=20))
-                def circuit():
+                @qp.qnode(dev, shots=1)
+                def _circuit():
+                    qp.BasisState(qp.math.int_to_binary(13, len(x_wires)), wires=x_wires)
                     qp.OutSquare(x_wires, output_wires, work_wires, output_wires_zeroed=zeroed)
-                    return qp.probs(wires=output_wires)
+                    return qp.sample(wires=output_wires)
 
-                return circuit
+                return _circuit
 
         Passing the information to the template reduces the required resources by a lot:
 
-        >>> qp.analyze(compiled_circuit(False))().resources.quantum_operations["CNOT"]
+        >>> qp.analyze(circuit(False))().resources.quantum_operations["CNOT"]
         238
-        >>> qp.analyze(compiled_circuit(True))().resources.quantum_operations["CNOT"]
+        >>> qp.analyze(circuit(True))().resources.quantum_operations["CNOT"]
         116
 
         Both decompositions correctly implement the squaring operation:
 
-        >>> print(circuit(False))
-        {np.str_('10101001'): np.int64(1000)}
-        >>> print(circuit(True))
-        {np.str_('10101001'): np.int64(1000)}
+        >>> circuit(False)()
+        Array([[1, 0, 1, 0, 1, 0, 0, 1]], dtype=int64)
+        >>> circuit(True)()
+        Array([[1, 0, 1, 0, 1, 0, 0, 1]], dtype=int64)
 
         Here, :math:`(10101001)_2=128 + 32 + 8 + 1=169` is the expected result of :math:`13^2`.
-        To conclude, we draw the more efficient circuit variant:
-
-        >>> print(qp.draw(circuit)(True))
-         0: ──X───────╭●─────────────╭X────╭●───────────●╮─╭●────╭X─────────────────────────────────── ···
-         1: ──X────╭●─│──╭X────╭●────│─────│─────────────│─│─────│──────●╮─╭●────╭X──────────────╭●─── ···
-         2: ────╭●─│──│──│─────│─────│─────│─────╭●──────│─├●────│───────│─├●────│──────╭●────╭●─│──── ···
-         3: ──X─├●─├●─├●─│─────│─────│─────│─────│───────│─│─────│───────│─│─────│──────│─────│──│──── ···
-         4: ────│──│──│──│─────│─────│─────│─────│───────│─│─────│───────│─│─────│──────│─────│──│──── ···
-         5: ────│──│──│──│─────│─────│─────│─────├X──────│─│─────│───────│─│─────│──────│─────│──│──── ···
-         6: ────│──│──│──│─────│─────│──╭X─├●────│──────●┤─╰X─╭X─│───────│─│─────│──────│─────│──│──╭● ···
-         7: ────│──│──╰⊕─│──╭X─├●────│──│──│─────│───────│────│──│──────●┤─╰X─╭X─│──────│─────│──├●─│─ ···
-         8: ────│──╰⊕─╭●─│──│──│─────│──│──│─────│───────│────│──│───────│────│──│───●╮─├X────│──│──│─ ···
-         9: ────╰⊕─╭●─│──│──│──│─────│──│──│─────│───────│────│──│───────│────│──│────│─│──╭●─╰X─│──│─ ···
-        10: ───────│──│──│──│──│─────│──│──│─────│───────│────│──│───────│────│──│────│─│──│─────│──│─ ···
-        11: ───────│──│──│──│──│─────│──│──│─────│───────│────│──│───────│────│──│────│─│──│─────│──│─ ···
-        12: ───────╰X─├●─│──│──│─────│──│──│─────│───────│────│──│───────│────│──│───●┤─╰●─╰X────╰⊕─├● ···
-        13: ──────────╰⊕─╰●─╰●─│──╭●─│──│──│─────│───────│────│──│──╭●───│────╰●─╰●──⊕╯─────────────╰⊕ ···
-        14: ───────────────────╰⊕─╰X─╰●─╰●─│──╭●─│──╭●───│────╰●─╰●─╰X──⊕╯──────────────────────────── ···
-        15: ───────────────────────────────╰⊕─╰X─╰●─╰X──⊕╯──────────────────────────────────────────── ···
-        <BLANKLINE>
-         0: ··· ─╭X────╭●───────────●╮─╭●────╭X───────────────╭●─╭●──●╮─╭●────┤
-         1: ··· ─│─────│─────╭●──────│─├●────│──────╭●──●╮─╭●─│──│────│─│─────┤
-         2: ··· ─│─────│─────│───────│─│─────│──────│────│─│──│──│────│─│─────┤
-         3: ··· ─│─────│─────│───────│─│─────│──────│────│─│──│──│────│─│──╭●─┤
-         4: ··· ─│─────│─────├X──────│─│─────│──────│────│─│──│──├X───│─│──│──┤ ╭Counts
-         5: ··· ─│──╭X─├●────│──────●┤─╰X─╭X─│──────│────│─│──├●─│───●┤─╰X─│──┤ ├Counts
-         6: ··· ─│──│──│─────│───────│────│──│───●╮─├X───│─│──│──│────│────│──┤ ├Counts
-         7: ··· ─│──│──│─────│───────│────│──│────│─│───●┤─╰X─│──│────│────│──┤ ├Counts
-         8: ··· ─│──│──│─────│───────│────│──│────│─│────│────│──│────│────│──┤ ├Counts
-         9: ··· ─│──│──│─────│───────│────│──│────│─│────│────│──│────│────│──┤ ├Counts
-        10: ··· ─│──│──│─────│───────│────│──│────│─│────│────│──│────│────│──┤ ├Counts
-        11: ··· ─│──│──│─────│───────│────│──│────│─│────│────│──│────│────╰X─┤ ╰Counts
-        12: ··· ─│──│──│─────│───────│────│──│───●┤─╰●──⊕╯────╰⊕─╰●──⊕╯───────┤
-        13: ··· ─╰●─╰●─│──╭●─│──╭●───│────╰●─╰●──⊕╯───────────────────────────┤
-        14: ··· ───────╰⊕─╰X─╰●─╰X──⊕╯────────────────────────────────────────┤
-        15: ··· ──────────────────────────────────────────────────────────────┤
-
     """
 
     @staticmethod
