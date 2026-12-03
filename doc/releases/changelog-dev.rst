@@ -1022,6 +1022,10 @@ New features since last release
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* :func:`~.from_qasm3` will now map wires to integers in the order they occur by default when
+  no manual ``wire_map`` is provided. This prepares for the removal of support for string wires.
+  `(#10628) <https://github.com/PennyLaneAI/pennylane/pull/10628>`__
+
 * Generic decomposition rules for controlled operators are now registered under ``"ControlledOp"``.
   Rules added to ``"ControlledOp"`` via :func:`~.decomposition.add_decomps` apply to every controlled operator.
   `(#10627) <https://github.com/PennyLaneAI/pennylane/pull/10627>`__
@@ -2240,6 +2244,10 @@ Deprecations 👋
 
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
+
+* Widen the ``autoray`` dependency to ``>=0.8.4,<=0.8.10`` so ``pennylane2`` can co-install with
+  Classic PennyLane (``autoray==0.8.4``).
+  `(#10666) <https://github.com/PennyLaneAI/pennylane/pull/10666>`__
 
 * CI selects Catalyst and Lightning through the ``ci-ecosystem`` dependency group and retains
   them when installing the PennyLane branch under test. The editable-install metadata test now
