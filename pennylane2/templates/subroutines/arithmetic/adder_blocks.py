@@ -25,14 +25,21 @@ an adder ladder, as stated in its docstring.
 from pennylane2.decomposition import register_resources
 from pennylane2.ops import CNOT, adjoint, ctrl
 from pennylane2.ops.subcircuit import subcircuit
-from pennylane2.typing import Wire
+from pennylane2.templates.subroutines.multix import MultiX
+from pennylane2.typing import Bool, Wire
 from pennylane2.wires import WiresLike
 
 from .temporary_and import TemporaryAND
 
 
+def _fanout_rep():
+    return ctrl(MultiX(Bool[2], Wire[2]), Wire[1])
+
+
 def _left_add_resources(wires):
-    return {CNOT: 3 * (len(wires) - 3), TemporaryAND: 1}
+    if len(wires) == 3:
+        return {TemporaryAND: 1}
+    return {_fanout_rep(): 1, CNOT: 1, TemporaryAND: 1}
 
 
 @subcircuit(arg_specs={"wires": Wire[-1]})
@@ -55,27 +62,28 @@ def LeftAdd(wires: WiresLike):
         :title: Available decompositions
 
         .. decomposition-table:: "LeftAdd"
-            :symbols: :math:`n\in\{3, 4\}` wires
-            :example: :math:`n=4`
+            :example: 4 wires
 
             .. decomposition-rule:: LeftAdd_decomp
                 :image: /_static/decomposition_thumbnails/left_add_decomp.svg
 
-                :class:`~.TemporaryAND` | :math:`1` | 1
-                :class:`~.CNOT` | :math:`3(n-3)` | 3
+                :class:`~.TemporaryAND` | :math:`1`
+                :class:`~.MultiX` with 1 control | :math:`0` on 3 wires, :math:`1` on 4 wires
+                :class:`~.CNOT` | :math:`0` on 3 wires, :math:`1` on 4 wires
     """
     if len(wires) == 3:
         TemporaryAND(wires)
         return
     ck, ik, tk, aux = wires
-    CNOT([ck, ik])
-    CNOT([ck, tk])
+    ctrl(MultiX([1, 1], [ik, tk]), ck)
     TemporaryAND([ik, tk, aux])
     CNOT([ck, aux])
 
 
 def _right_add_resources(wires):
-    return {CNOT: 2 * len(wires) - 5, adjoint(TemporaryAND(Wire[3])): 1}
+    if len(wires) == 3:
+        return {CNOT: 1, adjoint(TemporaryAND(Wire[3])): 1}
+    return {CNOT: 3, adjoint(TemporaryAND(Wire[3])): 1}
 
 
 @subcircuit(arg_specs={"wires": Wire[-1]})
@@ -96,14 +104,13 @@ def RightAdd(wires: WiresLike):
         :title: Available decompositions
 
         .. decomposition-table:: "RightAdd"
-            :symbols: :math:`n\in\{3, 4\}` wires
-            :example: :math:`n=4`
+            :example: 4 wires
 
             .. decomposition-rule:: RightAdd_decomp
                 :image: /_static/decomposition_thumbnails/right_add_decomp.svg
 
-                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`1` | 1
-                :class:`~.CNOT` | :math:`2n-5` | 3
+                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`1`
+                :class:`~.CNOT` | :math:`1` on 3 wires, :math:`3` on 4 wires
     """
     if len(wires) == 3:
         adjoint(TemporaryAND(wires))
@@ -123,7 +130,9 @@ def _ctrl_right_add_resources(control_wires, wires, work_wires, work_wire_type):
         work_wires=Wire[len(work_wires)],
         work_wire_type=work_wire_type,
     )
-    return {CNOT: 3 * (len(wires) - 3), adjoint(TemporaryAND(Wire[3])): 1, ctrl_cnot: 1}
+    if len(wires) == 3:
+        return {adjoint(TemporaryAND(Wire[3])): 1, ctrl_cnot: 1}
+    return {CNOT: 1, _fanout_rep(): 1, adjoint(TemporaryAND(Wire[3])): 1, ctrl_cnot: 1}
 
 
 @subcircuit(
@@ -152,15 +161,16 @@ def CtrlRightAdd(
         :title: Available decompositions
 
         .. decomposition-table:: "CtrlRightAdd"
-            :symbols: :math:`n\in\{3, 4\}` ``wires``, :math:`c` ``control_wires``
-            :example: :math:`n=4`, :math:`c=1`
+            :symbols: :math:`c` ``control_wires``
+            :example: 4 ``wires``, :math:`c=1`
 
             .. decomposition-rule:: CtrlRightAdd_decomp
                 :image: /_static/decomposition_thumbnails/ctrl_right_add_decomp.svg
 
                 :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`1` | 1
-                :class:`~.CNOT` | :math:`3(n-3)` | 3
+                :class:`~.CNOT` | :math:`0` on 3 ``wires``, :math:`1` on 4 ``wires`` | 1
                 :class:`~.CNOT` with :math:`c` controls | :math:`1` | 1
+                :class:`~.MultiX` with 1 control | :math:`0` on 3 ``wires``, :math:`1` on 4 ``wires`` | 1
     """
     kwargs = {"work_wires": work_wires, "work_wire_type": work_wire_type}
     if len(wires) == 3:
@@ -171,5 +181,4 @@ def CtrlRightAdd(
     CNOT([ck, aux])
     adjoint(TemporaryAND([ik, tk, aux]))
     ctrl(CNOT([ik, tk]), control_wires, **kwargs)
-    CNOT([ck, tk])
-    CNOT([ck, ik])
+    ctrl(MultiX([1, 1], [ik, tk]), ck)
