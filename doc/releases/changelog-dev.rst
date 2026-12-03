@@ -1034,6 +1034,9 @@ Improvements 🛠
   and point to native JAX optimizers such as Optax.
   `(#10560) <https://github.com/PennyLaneAI/pennylane/pull/10560>`__
 
+* Gradient transforms now respect PyTorch arguments marked with ``requires_grad=False``.
+  `(#10551) <https://github.com/PennyLaneAI/pennylane/pull/10551>`__
+
 * The new :func:`~.qchem.molecular_integrals` computes molecular integrals with PySCF
   for Hamiltonian construction and factorization.
   `(#10581) <https://github.com/PennyLaneAI/pennylane/pull/10581>`__
@@ -2182,6 +2185,34 @@ Breaking changes 💔
 * :class:`~.Barrier` no longer accepts ``only_visual``. Barriers are preserved by
   simplification and separate compilation into blocks.
   `(#10413) <https://github.com/PennyLaneAI/pennylane/pull/10413>`__
+
+* The Autograd interface has been removed. QNodes support NumPy, JAX, and PyTorch;
+  the NumPy interface does not support automatic differentiation. Automatic interface
+  inference also rejects ``pennylane2.numpy`` tensors, including those with
+  ``requires_grad=False``. For forward execution, select ``interface="numpy"`` or convert
+  legacy inputs with ``numpy.asarray``. A NumPy QNode can also use
+  :func:`~.transforms.convert_to_numpy_parameters` to convert its circuit parameters.
+  Quantum optimization workflows can use native JAX or PyTorch optimizers. :func:`~.grad` and
+  :func:`~.jacobian` differentiate JAX inputs natively; for PyTorch, use ``torch.autograd``.
+  `(#10551) <https://github.com/PennyLaneAI/pennylane/pull/10551>`__
+
+  .. code-block:: python
+
+      import numpy as np
+      import pennylane2 as qp
+      from pennylane2 import numpy as pnp
+
+      @qp.qnode(qp.device("default.qubit"), interface="numpy")
+      def circuit(theta):
+          qp.RX(theta, 0)
+          return qp.expval(qp.Z(0))
+
+      legacy_theta = pnp.array(0.2, requires_grad=False)
+
+  .. code-block:: pycon
+
+      >>> round(float(circuit(np.asarray(legacy_theta))), 8)
+      0.98006658
 
 * ``qp.BooleanFn``, the ``pennylane2.boolean_fn`` module, and ``qp.operation.is_trainable``
   have been removed. Legacy device stopping conditions are now ordinary callables.

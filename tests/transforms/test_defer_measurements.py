@@ -18,11 +18,11 @@ Tests for the transform implementing the deferred measurement principle.
 import math
 from functools import partial
 
+import numpy as np
 import pytest
 from device_shots_to_analytic import shots_to_analytic
 
 import pennylane2 as qp
-import pennylane2.numpy as np
 from pennylane2.devices import DefaultQubit
 from pennylane2.ops import Controlled, MeasurementValue, MidMeasure
 
