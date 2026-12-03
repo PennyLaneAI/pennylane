@@ -332,12 +332,13 @@ class TestConstructBatch:
         assert fn(("a",)) == ("a",)
 
     @pytest.mark.parametrize(
-        "mcm_method, expected_op",
-        [("deferred", qp.CNOT), ("tree-traversal", qp.ops.MidMeasure)],
+        "mcm_method, shots, expected_op",
+        [("deferred", None, qp.CNOT), ("one-shot", 10, qp.ops.MidMeasure)],
     )
-    def test_mcm_method(self, mcm_method, expected_op):
+    def test_mcm_method(self, mcm_method, shots, expected_op):
         """Test that the tape is constructed using the mcm_method specified on the QNode"""
 
+        @qp.set_shots(shots)
         @qp.qnode(qp.device("default.qubit"), mcm_method=mcm_method)
         def circuit():
             qp.measure(0)

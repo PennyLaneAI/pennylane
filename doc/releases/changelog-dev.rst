@@ -1115,7 +1115,10 @@ Improvements 🛠
   work wires are supplied to :func:`~.ctrl` with ``work_wire_type="zeroed"``.
   The reduction in rotations comes at the cost of additional ``TemporaryAND`` and CNOT gates.
   The original decomposition is used when fewer work wires are supplied.
+  The decompositions apply the rotations of both spin channels together, as
+  :class:`~.BasisRotationPair` and :class:`~.RZLayer` operations, which receive the work wires.
   `(#10380) <https://github.com/PennyLaneAI/pennylane/pull/10380>`__
+  `(#10580) <https://github.com/PennyLaneAI/pennylane/pull/10580>`__
   
 * Added a new decomposition rule, ``_single_excitation_to_ppr_crz``, to :class:`~.SingleExcitation`, that
   realizes the Givens rotation with a single arbitrary-angle ``CRZ`` gate and four Clifford operations.
@@ -1710,6 +1713,11 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
+
+* The ``"tree-traversal"`` mid-circuit measurement method (``MCM_METHOD.TREE_TRAVERSAL``) has been
+  removed, along with ``mcm_method="device"`` support on ``default.qubit``. Use
+  ``mcm_method="deferred"`` or ``mcm_method="one-shot"`` instead.
+  `(#10643) <https://github.com/PennyLaneAI/pennylane/pull/10643>`__
 
 * Removed ``qp.CircuitGraph``, the ``pennylane2.circuit_graph`` module, and
   ``QuantumScript.graph``. Metric tensors, gradient transforms, and resource depth

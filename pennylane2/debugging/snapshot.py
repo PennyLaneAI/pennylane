@@ -174,8 +174,7 @@ def snapshots(tape: QuantumScript) -> tuple[QuantumScriptBatch, PostprocessingFn
 
     **Integration with Mid-Circuit Measurements:**
 
-    Mid-circuit measurements can be handled either by executing the circuit ``shots`` times (``mcm_method="one-shot"``),
-    or constructing and executing a tree of all possible branches (``mcm_method="tree-traversal"``).
+    Mid-circuit measurements can be handled by executing the circuit ``shots`` times (``mcm_method="one-shot"``).
 
     .. code-block:: python
 
@@ -210,25 +209,6 @@ def snapshots(tape: QuantumScript) -> tuple[QuantumScriptBatch, PostprocessingFn
     1: array([0., 1.]),
     2: array([0., 1.]),
     'execution_results': array([0., 1.])}
-
-    With ``"tree-traversal"``, we have different numbers of probabilities based on the number of mcm's earlier
-    in the circuit. Before any mcm's, we have one state. After the first mcm, we have two states.  And after
-    two mcm's, we have four states.
-
-    >>> qp.snapshots(c.update(mcm_method="tree-traversal"))(1.0)
-    {0: [array([0.5, 0.5])],
-    1: [array([1., 0.]), array([0.06120872, 0.93879128])],
-    2: [array([1., 0.]), array([0., 1.]), array([1., 0.]), array([0., 1.])],
-    'execution_results': array([0.51653561, 0.48346439])}
-
-    Note that without the ``RY`` rotation, the third snapshot only has **three** probabilities, not **four**.
-    This is due to the fact that one of the four branches can never occur.
-
-    >>> qp.snapshots(c.update(mcm_method="tree-traversal"))(0)
-    {0: array([0.5, 0.5]),
-    1: [array([1., 0.]), array([0.06120872, 0.93879128])],
-    2: [array([1., 0.]), array([1., 0.]), array([0., 1.])],
-    'execution_results': array([0.53060436, 0.46939564])}
 
 
     **Application to tapes**
