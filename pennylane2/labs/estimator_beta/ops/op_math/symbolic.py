@@ -18,7 +18,7 @@ from functools import wraps
 from inspect import signature
 
 import pennylane2.labs.estimator_beta as qre
-from pennylane2.core.operator import Operator
+from pennylane2.core.operator import LegacyOperator
 from pennylane2.core.queuing import AnnotatedQueue, QueuingManager
 from pennylane2.labs.estimator_beta import (
     CompressedResourceOp,
@@ -258,7 +258,7 @@ class ResourceQfunc(ResourceOperator):
             for op in q.queue:  # Filter the queue and only pull the operators
                 if isinstance(op, ResourceOperator):
                     decomp.append(op)
-                elif isinstance(op, Operator):
+                elif isinstance(op, LegacyOperator):
                     decomp.append(qre._map_to_resource_op(op))
                 elif isinstance(
                     op, qre.MarkQubits

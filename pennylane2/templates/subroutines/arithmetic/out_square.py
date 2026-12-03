@@ -15,13 +15,13 @@
 Contains the OutSquare template.
 """
 
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import Wire
 from pennylane2.wires import Wires, WiresLike, validate_no_wire_overlaps
 
 
-class _SquareArithmeticOp(Operator2, is_baseclass=True):
-    """Shared ``Operator2`` boilerplate for :class:`~.OutSquare` and :class:`~.SignedOutSquare`."""
+class _SquareArithmeticOp(Operator, is_baseclass=True):
+    """Shared ``Operator`` boilerplate for :class:`~.OutSquare` and :class:`~.SignedOutSquare`."""
 
     wire_argnames = ("x_wires", "output_wires", "work_wires")
     compilable_argnames = ("output_wires_zeroed",)

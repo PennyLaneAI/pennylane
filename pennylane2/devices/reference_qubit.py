@@ -19,7 +19,7 @@ and plugin development purposes.
 import numpy as np
 
 from pennylane2 import math
-from pennylane2.core.operator import Operator
+from pennylane2.core.operator import LegacyOperator
 from pennylane2.core.qscript import QuantumScript
 from pennylane2.core.transforms import CompilePipeline
 from pennylane2.transforms import (
@@ -107,7 +107,7 @@ operations = frozenset(
 )
 
 
-def supports_operation(op: Operator) -> bool:
+def supports_operation(op: LegacyOperator) -> bool:
     """This function used by preprocessing determines what operations
     are natively supported by the device.
 

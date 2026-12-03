@@ -23,7 +23,7 @@ import pytest
 from scipy.linalg import fractional_matrix_power
 
 import pennylane2 as qp
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.decomposition.resources import pow_resource_rep, resource_rep
 from pennylane2.exceptions import (
     AdjointUndefinedError,
@@ -46,7 +46,7 @@ def pow_using_dunder_method(base, z):
     return base**z
 
 
-class NoPowOp(Operator2):
+class NoPowOp(Operator):
     """A base operator whose ``pow`` always raises ``PowUndefinedError``."""
 
     arg_specs = {"wires": Wire[1]}
@@ -58,7 +58,7 @@ class NoPowOp(Operator2):
         raise PowUndefinedError
 
 
-class BadPowOp(Operator2):
+class BadPowOp(Operator):
     """A base operator whose ``pow`` raises a generic (non-``Pow``) error."""
 
     arg_specs = {"wires": Wire[1]}
@@ -70,7 +70,7 @@ class BadPowOp(Operator2):
         raise ValueError("bad pow")
 
 
-class RealPowOp(Operator2):
+class RealPowOp(Operator):
     """A base operator with a well-defined ``pow`` for any exponent."""
 
     dynamic_argnames = ("phi",)
@@ -364,7 +364,7 @@ class TestCapture:
         assert np.allclose(f(x), expected)
 
 
-class DummyHadamard(qp.operation.Operator):
+class DummyHadamard(qp.operation.LegacyOperator):
     resource_keys = set({})
     num_wires = 1
 
@@ -382,7 +382,7 @@ def test_pow_abstract2():
     # the default exponent is 1
     assert _pow_abstract(resource_rep(DummyHadamard)) == pow_resource_rep(DummyHadamard, {}, 1)
 
-    # an (abstract) Operator2 yields a Pow2
+    # an (abstract) Operator yields a Pow2
     abstract_base = DynOp(Float, wires=Wire[3])
     op = _pow_abstract(abstract_base, 2)
     assert isinstance(op, Pow2)

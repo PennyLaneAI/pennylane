@@ -17,12 +17,12 @@ This submodule contains the template for AQFT.
 
 import warnings
 
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import Wire
 from pennylane2.wires import Wires, WiresLike
 
 
-class AQFT(Operator2):
+class AQFT(Operator):
     r"""AQFT(order, wires)
     Apply an approximate quantum Fourier transform (AQFT).
 

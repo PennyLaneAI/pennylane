@@ -12,13 +12,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Decomposition rules for Operator2 adjoint operators."""
+"""Decomposition rules for Operator adjoint operators."""
 
 from functools import partial
 from textwrap import dedent
 
 from pennylane2 import ops
-from pennylane2.core.operator import Operator2, abstractify
+from pennylane2.core.operator import Operator, abstractify
 from pennylane2.decomposition.decomposition_rule import (
     DecompCollection,
     DecompositionRule,
@@ -36,8 +36,8 @@ from pennylane2.ops.op_math.adjoint2 import Adjoint2, _adjoint_abstract
 from .symbolicop2 import self_adjoint
 
 
-def get_traced_and_non_traced_args(op: Operator2) -> tuple[dict, dict]:
-    """Split an ``Operator2``'s bound arguments into non-dynamic (static and compilable)
+def get_traced_and_non_traced_args(op: Operator) -> tuple[dict, dict]:
+    """Split an ``Operator``'s bound arguments into non-dynamic (static and compilable)
     and traced (everything else, including hybrid) argument dicts."""
     non_traced_argnames = op.static_argnames + op.compilable_argnames
     non_traced_args = {k: v for k, v in op.arguments.items() if k in non_traced_argnames}

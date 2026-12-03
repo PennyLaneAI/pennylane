@@ -16,7 +16,7 @@
 import numpy as np
 
 from pennylane2 import math
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import Wire
 from pennylane2.wires import Wires, WiresLike, validate_no_wire_overlaps
 
@@ -168,7 +168,7 @@ def select_thc_wires(M, N, beth, num_batches=1):
     }
 
 
-class SelectTHC(Operator2):
+class SelectTHC(Operator):
     r"""Self-inverse Hamiltonian selection oracle for tensor hypercontraction (THC).
 
     Implements the ``SELECT`` of Fig. 5 of `Lee et al. (2021)

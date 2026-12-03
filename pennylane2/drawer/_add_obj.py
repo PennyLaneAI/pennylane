@@ -29,7 +29,7 @@ from functools import singledispatch
 
 from pennylane2.allocation import Allocate, Deallocate, DynamicWire
 from pennylane2.core.measurements import MeasurementProcess
-from pennylane2.core.operator import Operator
+from pennylane2.core.operator import LegacyOperator
 from pennylane2.measurements import (
     CountsMP,
     DensityMatrixMP,
@@ -306,7 +306,7 @@ def _add_adjoint(obj: Adjoint, layer_str, config, skip_grouping_symbols=False):
 
 
 @_add_obj.register
-def _add_op(obj: Operator, layer_str, config, skip_grouping_symbols=False):
+def _add_op(obj: LegacyOperator, layer_str, config, skip_grouping_symbols=False):
     """Updates ``layer_str`` with ``op`` operation."""
     if not skip_grouping_symbols:
         layer_str = _add_grouping_symbols(obj.wires, layer_str, config)

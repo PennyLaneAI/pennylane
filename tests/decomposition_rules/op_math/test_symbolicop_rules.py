@@ -23,7 +23,7 @@ from pennylane2.decomposition_rules.op_math.symbolicop import self_adjoint_legac
 from pennylane2.testing import decomp_rule_to_tape
 
 
-class CustomOp(qp.operation.Operator):
+class CustomOp(qp.operation.LegacyOperator):
     resource_keys = {"key"}
 
     @property

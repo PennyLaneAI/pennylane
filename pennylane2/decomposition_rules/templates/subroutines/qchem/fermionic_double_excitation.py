@@ -55,7 +55,7 @@ def _layer_qfunc1(weight, s, r, q, p, set_cnot_wires):
         set_cnot_wires (list[Wires]): list of CNOT wires
 
     Returns:
-          list[.Operator]: sequence of operators defined by this function
+          list[.LegacyOperator]: sequence of operators defined by this function
     """
     if capture.enabled():
         set_cnot_wires = jnp.array(set_cnot_wires)
@@ -109,7 +109,7 @@ def _layer_qfunc2(weight, s, r, q, p, set_cnot_wires):
         set_cnot_wires (list[Wires]): list of CNOT wires
 
     Returns:
-        list[.Operator]: sequence of operators defined by this function
+        list[.LegacyOperator]: sequence of operators defined by this function
     """
     if capture.enabled():
         set_cnot_wires = jnp.array(set_cnot_wires)
@@ -163,7 +163,7 @@ def _layer_qfunc3(weight, s, r, q, p, set_cnot_wires):
         set_cnot_wires (list[Wires]): list of CNOT wires
 
     Returns:
-        list[.Operator]: sequence of operators defined by this function
+        list[.LegacyOperator]: sequence of operators defined by this function
     """
     if capture.enabled():
         set_cnot_wires = jnp.array(set_cnot_wires)
@@ -217,7 +217,7 @@ def _layer_qfunc4(weight, s, r, q, p, set_cnot_wires):
         set_cnot_wires (list[Wires]): list of CNOT wires
 
     Returns:
-        list[.Operator]: sequence of operators defined by this function
+        list[.LegacyOperator]: sequence of operators defined by this function
     """
     if capture.enabled():
         set_cnot_wires = jnp.array(set_cnot_wires)
@@ -271,7 +271,7 @@ def _layer_qfunc5(weight, s, r, q, p, set_cnot_wires):
         set_cnot_wires (list[Wires]): list of CNOT wires
 
     Returns:
-        list[.Operator]: sequence of operators defined by this function
+        list[.LegacyOperator]: sequence of operators defined by this function
     """
     if capture.enabled():
         set_cnot_wires = jnp.array(set_cnot_wires)
@@ -325,7 +325,7 @@ def _layer_qfunc6(weight, s, r, q, p, set_cnot_wires):
         set_cnot_wires (list[Wires]): list of CNOT wires
 
     Returns:
-        list[.Operator]: sequence of operators defined by this function
+        list[.LegacyOperator]: sequence of operators defined by this function
     """
     if capture.enabled():
         set_cnot_wires = jnp.array(set_cnot_wires)
@@ -379,7 +379,7 @@ def _layer_qfunc7(weight, s, r, q, p, set_cnot_wires):
         set_cnot_wires (list[Wires]): list of CNOT wires
 
     Returns:
-        list[.Operator]: sequence of operators defined by this function
+        list[.LegacyOperator]: sequence of operators defined by this function
     """
     if capture.enabled():
         set_cnot_wires = jnp.array(set_cnot_wires)
@@ -433,7 +433,7 @@ def _layer_qfunc8(weight, s, r, q, p, set_cnot_wires):
         set_cnot_wires (list[Wires]): list of CNOT wires
 
     Returns:
-        list[.Operator]: sequence of operators defined by this function
+        list[.LegacyOperator]: sequence of operators defined by this function
     """
     if capture.enabled():
         set_cnot_wires = jnp.array(set_cnot_wires)

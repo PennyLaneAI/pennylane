@@ -13,12 +13,12 @@
 # limitations under the License.
 """Contains the RZLayer template."""
 
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import Float, TensorLike, Wire
 from pennylane2.wires import Wires, WiresLike, validate_no_wire_overlaps
 
 
-class RZLayer(Operator2):
+class RZLayer(Operator):
     r"""Applies :class:`~.RZ` rotations by the same angle to each of its wires.
 
     For :math:`m` wires, this is

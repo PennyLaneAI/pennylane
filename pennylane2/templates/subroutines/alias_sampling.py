@@ -15,13 +15,13 @@
 
 import numpy as np
 
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.math import ceil_log2
 from pennylane2.typing import Wire
 from pennylane2.wires import Wires, WiresLike, validate_no_wire_overlaps
 
 
-class UniformPrep(Operator2):
+class UniformPrep(Operator):
     r"""Prepare a uniform superposition over the first ``n_states`` basis states.
 
     .. math::
@@ -188,7 +188,7 @@ def _validate_probs(probs):
         raise ValueError("probs must sum to a positive value")
 
 
-class AliasSampling(Operator2):
+class AliasSampling(Operator):
     r"""Prepare a state with real and positive amplitudes via coherent alias sampling.
 
     Starting from all-zeros, the circuit of Figure 11 in

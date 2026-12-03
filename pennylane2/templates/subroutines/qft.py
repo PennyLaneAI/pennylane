@@ -17,12 +17,12 @@ This submodule contains the template for QFT.
 
 import numpy as np
 
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import Wire
 from pennylane2.wires import WiresLike
 
 
-class QFT(Operator2):
+class QFT(Operator):
     r"""QFT(wires)
     Apply a quantum Fourier transform (QFT).
 

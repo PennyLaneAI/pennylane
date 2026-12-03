@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Decomposition rules for Operator2 controlled operators."""
+"""Decomposition rules for Operator controlled operators."""
 
 from functools import partial
 from textwrap import dedent

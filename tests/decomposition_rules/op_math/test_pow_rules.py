@@ -33,7 +33,7 @@ from pennylane2.testing import decomp_rule_to_tape
 from tests.decomposition.conftest import to_resources
 
 
-class CustomOp(qp.operation.Operator):
+class CustomOp(qp.operation.LegacyOperator):
     resource_keys = {"key"}
 
     @property
@@ -41,7 +41,7 @@ class CustomOp(qp.operation.Operator):
         return {"key": 0}
 
 
-class DummyHadamard(qp.operation.Operator):
+class DummyHadamard(qp.operation.LegacyOperator):
     resource_keys = set({})
     num_wires = 1
 

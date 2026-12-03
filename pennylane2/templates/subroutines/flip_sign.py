@@ -18,7 +18,7 @@ Contains the FlipSign template.
 from collections.abc import Sequence
 
 from pennylane2 import math
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import (
     AbstractArray,
     Wire,
@@ -26,7 +26,7 @@ from pennylane2.typing import (
 from pennylane2.wires import Wires, WiresLike
 
 
-class FlipSign(Operator2):
+class FlipSign(Operator):
     r"""Flips the sign of a given basis state.
 
     This template performs the following operation:

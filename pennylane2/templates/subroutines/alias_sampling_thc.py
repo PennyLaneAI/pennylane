@@ -15,7 +15,7 @@
 
 import numpy as np
 
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.math import ceil_log2
 from pennylane2.typing import Wire
 from pennylane2.wires import Wires, WiresLike, validate_no_wire_overlaps
@@ -180,7 +180,7 @@ def alias_sampling_thc_wires(M, N, aleph):
     }
 
 
-class AliasSamplingTHC(Operator2):
+class AliasSamplingTHC(Operator):
     r"""Coefficient oracle for tensor hypercontraction (THC) qubitization via
     coherent alias (Walker) sampling.
 

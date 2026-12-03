@@ -19,8 +19,8 @@ import pennylane2 as qp
 from pennylane2 import math
 from pennylane2._class_property import classproperty
 from pennylane2.capture.op_eqns import pop_op_eqns
-from pennylane2.core.operator import Operator, Operator2, abstractify
-from pennylane2.core.operator.operator2 import operator_p  # tach-ignore
+from pennylane2.core.operator import LegacyOperator, Operator, abstractify
+from pennylane2.core.operator.operator import operator_p  # tach-ignore
 from pennylane2.core.pauli import PauliSentence
 from pennylane2.core.queuing import remove_from_program
 from pennylane2.decomposition.decomposition_rule import list_decomps
@@ -41,7 +41,7 @@ class Adjoint2(SymbolicOp2):
 
     hybrid_argnames = ("base",)
 
-    def __init__(self, base: Operator2):
+    def __init__(self, base: Operator):
         super().__init__(base)
 
     @property
@@ -140,7 +140,7 @@ class Adjoint2(SymbolicOp2):
     @override
     def _bind_primitive(self):
         """Bind the operator primitive. ``Adjoint2`` has to override the method of the base
-        ``Operator2`` class so that we can "edit" the original primitive."""
+        ``Operator`` class so that we can "edit" the original primitive."""
         if not qp.capture.enabled():
             return
 
@@ -173,7 +173,7 @@ class Adjoint2(SymbolicOp2):
             self.tracer = res
 
 
-def _adjoint_abstract(op: AbstractOperatorLike | type[Operator]):
+def _adjoint_abstract(op: AbstractOperatorLike | type[LegacyOperator]):
     op = abstractify(op)
     if isinstance(op, CompressedResourceOp):
         return adjoint_resource_rep(op.op_type, op.params)

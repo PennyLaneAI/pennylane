@@ -15,7 +15,7 @@
 Contains the SignedOutMultiplier template.
 """
 
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import Wire
 from pennylane2.wires import (
     Wires,
@@ -24,7 +24,7 @@ from pennylane2.wires import (
 )
 
 
-class SignedOutMultiplier(Operator2):
+class SignedOutMultiplier(Operator):
     r"""
     Implements signed out-place multiplication
 

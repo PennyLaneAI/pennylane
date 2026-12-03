@@ -19,7 +19,7 @@ import numpy as np
 
 import pennylane2 as qp
 from pennylane2 import math
-from pennylane2.core.operator import Operator
+from pennylane2.core.operator import LegacyOperator
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import QueuingManager
 from pennylane2.ops.op_math import change_op_basis
@@ -30,7 +30,7 @@ from pennylane2.wires import Wires
 
 def _rz_phase_gradient(
     phi: float, wire: Wires, angle_wires: Wires, phase_grad_wires: Wires, work_wires: Wires
-) -> Operator:
+) -> LegacyOperator:
     """Function that transforms the RZ gate to the phase gradient circuit
     The precision is implicitly defined by the length of ``angle_wires``
     Note that the global phases are collected and added as one big global phase in the main function

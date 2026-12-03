@@ -13,7 +13,7 @@
 # limitations under the License.
 """Qubitization walk operator for the tensor hypercontracted (THC) Hamiltonian."""
 
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import Wire
 from pennylane2.wires import Wires, WiresLike, validate_no_wire_overlaps
 
@@ -146,7 +146,7 @@ def qubitization_thc_wires(M, N, aleph, beth, num_batches=1):
     }
 
 
-class QubitizationTHC(Operator2):
+class QubitizationTHC(Operator):
     r"""Apply the qubitization walk operator of a tensor hypercontracted (THC) Hamiltonian.
 
     This composes the three THC oracles into

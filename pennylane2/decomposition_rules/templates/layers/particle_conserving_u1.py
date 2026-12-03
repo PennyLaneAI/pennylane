@@ -59,7 +59,7 @@ def _decompose_ua_qfunc(phi: float, wires: WiresLike):
         wires (Iterable): the wires ``n`` and ``m`` the circuit acts on
 
     Returns:
-          list[.Operator]: sequence of operators defined by this function
+          list[.LegacyOperator]: sequence of operators defined by this function
     """
     n, m = wires
 

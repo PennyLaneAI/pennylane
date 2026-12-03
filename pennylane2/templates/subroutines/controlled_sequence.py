@@ -24,8 +24,8 @@ class ControlledSequence(SymbolicOp2):
     a sub-block in building a `quantum phase estimation <https://en.wikipedia.org/wiki/Quantum_phase_estimation_algorithm>`__
     circuit.
 
-    Given an :class:`~.Operator` and a list of control wires, this template creates a sequence of
-    controlled gates, one for each control wire, with the base :class:`~.Operator` raised to
+    Given an :class:`~.LegacyOperator` and a list of control wires, this template creates a sequence of
+    controlled gates, one for each control wire, with the base :class:`~.LegacyOperator` raised to
     decreasing powers of 2:
 
     .. figure:: ../../_static/templates/subroutines/big_ctrl.png
@@ -34,7 +34,7 @@ class ControlledSequence(SymbolicOp2):
         :target: javascript:void(0);
 
     Args:
-        base (Operator): the phase estimation unitary, specified as an :class:`~.Operator`
+        base (LegacyOperator): the phase estimation unitary, specified as an :class:`~.LegacyOperator`
         control (Union[Wires, Sequence[int], or int]): the wires to be used for control
 
     Raises:

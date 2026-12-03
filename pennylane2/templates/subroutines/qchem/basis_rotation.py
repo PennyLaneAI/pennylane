@@ -16,11 +16,11 @@ This module contains the template for performing basis transformation defined by
 """
 
 from pennylane2 import math
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import Wire
 
 
-class BasisRotation(Operator2):
+class BasisRotation(Operator):
     r"""Implements a circuit that performs an exact single-body basis rotation using Givens
     rotations and phase shifts.
 

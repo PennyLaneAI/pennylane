@@ -11,7 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Tests for the Operator2 adjoint decomposition rules."""
+"""Tests for the Operator adjoint decomposition rules."""
 
 import pytest
 
@@ -35,7 +35,7 @@ class TestAdjointDecompositionRules:
     """Tests the decomposition rules defined for the adjoint of operations."""
 
     def test_cancel_adjoint2(self):
-        """Tests the adjoint_cancel rule written for Operator2."""
+        """Tests the adjoint_cancel rule written for Operator."""
 
         op = qp.adjoint(qp.adjoint(OneWireDynOp(0.5, wires=[0])))
 
@@ -84,7 +84,7 @@ class TestAdjointDecompositionRules:
 
 
 def test_adjoint_rotation_decomposition_rule():
-    """Tests the adjoint_negate_angle decomposition with an ``Operator2`` base."""
+    """Tests the adjoint_negate_angle decomposition with an ``Operator`` base."""
 
     op = qp.adjoint(OneWireDynOp(0.5, wires=[0]))
     assert isinstance(op, Adjoint2)

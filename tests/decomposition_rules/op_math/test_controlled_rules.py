@@ -20,7 +20,7 @@ from textwrap import dedent
 import pytest
 
 import pennylane2 as qp
-from pennylane2.core import Operator, Operator1, queuing
+from pennylane2.core import LegacyOperator, Operator1, queuing
 from pennylane2.decomposition.resources import (
     Resources,
     adjoint_resource_rep,
@@ -47,7 +47,7 @@ from pennylane2.typing import Bool, Complex, Float, Wire
 from tests.decomposition.conftest import to_resources
 
 
-class DummyHadamard(qp.operation.Operator):
+class DummyHadamard(qp.operation.LegacyOperator):
     resource_keys = set({})
     num_wires = 1
 
@@ -557,7 +557,7 @@ class TestControlledDecomposition:
     def test_controlled_decomp_with_work_wire(self):
         """Tests the controlled decomposition with a single work wire (Lemma 7.11 from https://arxiv.org/pdf/quant-ph/9503016)."""
 
-        class CustomRot(Operator):
+        class CustomRot(LegacyOperator):
             """A dummy legacy (Operator1) single-qubit op with a defined matrix."""
 
             @staticmethod
@@ -600,7 +600,7 @@ class TestControlledDecomposition:
     def test_decompose_to_controlled_qubit_unitary(self):
         """Tests the decomposition to controlled qubit unitary"""
 
-        class CustomRot(Operator):
+        class CustomRot(LegacyOperator):
 
             @staticmethod
             def compute_matrix(*params):

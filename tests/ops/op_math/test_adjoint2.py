@@ -19,7 +19,7 @@ import pytest
 from scipy import sparse
 
 import pennylane2 as qp
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.decomposition.decomposition_rule import register_resources
 from pennylane2.ops.op_math.adjoint import Adjoint, AdjointOperation
 from pennylane2.ops.op_math.adjoint2 import Adjoint2
@@ -27,7 +27,7 @@ from pennylane2.typing import Wire
 from pennylane2.wires import Wires
 
 
-class SX2(Operator2):
+class SX2(Operator):
     """A new SX gate."""
 
     arg_specs = {"wires": Wire[1]}
@@ -63,8 +63,8 @@ class SX2(Operator2):
         return [qp.Hadamard(wires=wires)]
 
 
-class RX2(Operator2):
-    """A simplified RX operator that inherit from Operator2."""
+class RX2(Operator):
+    """A simplified RX operator that inherit from Operator."""
 
     dynamic_argnames = ("theta",)
 

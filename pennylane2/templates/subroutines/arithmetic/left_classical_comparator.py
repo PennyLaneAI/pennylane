@@ -15,12 +15,12 @@
 test of a quantum register and a classical integer."""
 
 from pennylane2 import math
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import AbstractArray, AbstractWires, Int, Wire
 from pennylane2.wires import Wires, WiresLike
 
 
-class LeftClassicalComparator(Operator2):
+class LeftClassicalComparator(Operator):
     r"""This operator performs an inequality test between a quantum register :math:`\lvert x\rangle` and a
     classical integer :math:`\mathrm{value}`, storing the result in a target qubit.
 

@@ -19,7 +19,7 @@ from itertools import combinations, product
 import numpy as np
 
 from pennylane2 import math
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import (
     AbstractArray,
     TensorLike,
@@ -686,7 +686,7 @@ def compute_sos_encoding(bits):
     return U, b
 
 
-class SumOfSlatersPrep(Operator2):
+class SumOfSlatersPrep(Operator):
     r"""Prepare an arbitrary quantum state with the sum-of-Slaters technique.
 
     This operation prepares an arbitrary state

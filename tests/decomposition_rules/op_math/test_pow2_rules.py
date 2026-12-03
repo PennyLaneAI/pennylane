@@ -11,7 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Tests for the Operator2 power decomposition rules."""
+"""Tests for the Operator power decomposition rules."""
 
 import pytest
 
@@ -153,7 +153,7 @@ class TestPowDecomposition:
 
 
 def test_pow_rotation2():
-    """Tests the pow_scale_angle decomposition with an ``Operator2`` base."""
+    """Tests the pow_scale_angle decomposition with an ``Operator`` base."""
 
     op = pow(OneWireDynOp(0.3, wires=[0]), 2.5)
     assert isinstance(op, Pow2)

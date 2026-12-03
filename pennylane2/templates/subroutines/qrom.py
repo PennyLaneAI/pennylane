@@ -18,7 +18,7 @@ This submodule contains the template QROM.
 from collections.abc import Sequence
 
 from pennylane2 import math
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.math import ceil_log2
 from pennylane2.typing import AbstractArray, Bool, TensorLike, Wire
 from pennylane2.wires import Wires, WiresLike, validate_no_wire_overlaps
@@ -62,7 +62,7 @@ def preprocess_qrom_inputs(bitstrings, control_wires, target_wires, work_wires):
     return bitstrings, control_wires, target_wires, work_wires
 
 
-class QROM(Operator2):
+class QROM(Operator):
     r"""Flip bits of a target register, depending on the index stored in a control register.
 
     For :math:`L` classical bitstrings :math:`b_0,\dots,b_{L-1}`, ``QROM`` reads the index

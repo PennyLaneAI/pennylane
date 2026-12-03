@@ -17,7 +17,7 @@ from openqasm3.visitor import QASMNode
 
 from pennylane2 import math, ops
 from pennylane2.control_flow import for_loop, while_loop
-from pennylane2.core.operator import Operator
+from pennylane2.core.operator import LegacyOperator
 from pennylane2.ops import MeasurementValue, MidMeasure, measure
 
 NON_PARAMETERIZED_GATES = {
@@ -1481,14 +1481,18 @@ class QasmInterpreter:  # pylint: disable=too-many-public-methods
         return gate, arg, wires
 
     def apply_modifier(  # pragma: no cover
-        self, mod: ast.QuantumGate, previous: Operator, context: Context, wires: list
-    ):
+        self,
+        mod: ast.QuantumGate,
+        previous: LegacyOperator,
+        context: Context,
+        wires: list,  # pragma: no cover
+    ):  # pragma: no cover
         """
         Applies a modifier to the previous gate or modified gate.
 
         Args:
             mod (QASMNode): The modifier QASMNode.
-            previous (Operator): The previous (called) operator.
+            previous (LegacyOperator): The previous (called) operator.
             context (Context): The current context.
             wires (list): The wires that the operator is applied to.
 

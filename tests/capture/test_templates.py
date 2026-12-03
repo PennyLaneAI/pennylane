@@ -26,7 +26,7 @@ import pytest
 import pennylane2 as qp
 from pennylane2 import math
 from pennylane2.core import Operator1
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 
 jax = pytest.importorskip("jax")
 jnp = jax.numpy
@@ -37,7 +37,7 @@ from pennylane2.capture.primitives import operator_p  # pylint: disable=wrong-im
 from pennylane2.testing import assert_eqn_matches_op, find_eqns, plxpr_to_tape
 
 pytestmark = [pytest.mark.jax, pytest.mark.capture]
-original_op_bind_code = qp.operation.Operator._primitive_bind_call.__code__
+original_op_bind_code = qp.operation.LegacyOperator._primitive_bind_call.__code__
 
 
 def normalize_for_comparison(obj):
@@ -538,7 +538,7 @@ class TestModifiedTemplates:  # pylint: disable=too-many-public-methods
         [op] = jax.core.eval_jaxpr(jaxpr.jaxpr, jaxpr.consts, 0.5)
         qp.assert_equal(op, make(0.5))
 
-    @pytest.mark.xfail(reason="operators of operators not yet supported with Operator2")
+    @pytest.mark.xfail(reason="operators of operators not yet supported with Operator")
     def test_amplitude_amplification(self):
         """Test the primitive bind call of AmplitudeAmplification."""
 
@@ -1929,7 +1929,7 @@ class TestModifiedTemplates:  # pylint: disable=too-many-public-methods
         [op] = jax.core.eval_jaxpr(jaxpr.jaxpr, jaxpr.consts, 1.0)
         qp.assert_equal(op, qp.TrotterCGF(1.0, 3, hamiltonian, wires))
 
-    @pytest.mark.xfail(reason="operators of operators not yet supported with Operator2")
+    @pytest.mark.xfail(reason="operators of operators not yet supported with Operator")
     def test_reflection(self):
         """Test the primitive bind call of Reflection."""
 
@@ -2146,7 +2146,7 @@ def filter_fn(member: Any) -> bool:
         return True
 
     return member.__module__.startswith("pennylane2.templates") and issubclass(
-        member, qp.operation.Operator
+        member, qp.operation.LegacyOperator
     )
 
 
@@ -2171,7 +2171,7 @@ def test_templates_are_modified(template):
     """Test that all templates that are not listed as unmodified in the test cases above
     actually have their _primitive_bind_call modified."""
     # Make sure the template actually is modified in its primitive binding function
-    if template == qp.templates.SubroutineOp or issubclass(template, Operator2):
+    if template == qp.templates.SubroutineOp or issubclass(template, Operator):
         return
     assert template._primitive_bind_call.__code__ != original_op_bind_code
 

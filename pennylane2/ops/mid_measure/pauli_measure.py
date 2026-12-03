@@ -27,7 +27,7 @@ from pennylane2.capture import enabled as capture_enabled
 from pennylane2.capture.custom_primitives import QpPrimitive
 from pennylane2.compiler import compiler
 from pennylane2.core import QueuingManager
-from pennylane2.core.operator import Operator2, abstractify
+from pennylane2.core.operator import Operator, abstractify
 from pennylane2.typing import Wire
 from pennylane2.wires import Wires, WiresLike
 
@@ -36,7 +36,7 @@ from .measurement_value import MeasurementValue
 _VALID_PAULI_CHARS = "XYZ"
 
 
-class PauliMeasure(Operator2):
+class PauliMeasure(Operator):
     """A Pauli product measurement."""
 
     compilable_argnames = ("pauli_word", "postselect", "meas_uid")

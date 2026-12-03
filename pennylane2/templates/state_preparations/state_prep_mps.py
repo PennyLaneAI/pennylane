@@ -16,7 +16,7 @@ Contains the MPSPrep template.
 """
 
 import pennylane2 as qp
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import Wire
 
 
@@ -216,7 +216,7 @@ def right_canonicalize_mps(mps):
     return output_mps
 
 
-class MPSPrep(Operator2):
+class MPSPrep(Operator):
     r"""Prepares an initial state from a matrix product state (MPS) representation.
 
     .. note::

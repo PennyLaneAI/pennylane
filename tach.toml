@@ -365,7 +365,7 @@ path = "pennylane2.core.operator"
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 
 [[interfaces]]
-expose = ["Operator", "Operator1", "Operator2", "Operation", "Channel", "StatePrepBase", "StatePrepBase2", "abstractify", "get_op_class_by_name"]
+expose = ["LegacyOperator", "Operator1", "Operator", "Operation", "Channel", "StatePrepBase", "StatePrepBase2", "abstractify", "get_op_class_by_name"]
 from = ["pennylane2.core.operator"]
 
 [[modules]]

@@ -13,7 +13,7 @@
 # limitations under the License.
 """Contains the ``TrotterCDF`` template for Compressed Double Factorization Hamiltonians."""
 
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.numeric_hamiltonians import CDFHamiltonian
 from pennylane2.typing import (
     AbstractArray,
@@ -22,7 +22,7 @@ from pennylane2.typing import (
 from pennylane2.wires import Wires, WiresLike, validate_no_wire_overlaps
 
 
-class TrotterCDF(Operator2):
+class TrotterCDF(Operator):
     r"""Second-order Trotter time evolution for a Compressed Double Factorization (CDF) Hamiltonian.
 
     This template realizes :math:`U \approx e^{-iHt}` for an electronic-structure Hamiltonian in

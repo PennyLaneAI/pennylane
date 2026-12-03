@@ -34,7 +34,7 @@ from pennylane2.ftqc import (
 from pennylane2.ops import MeasurementValue
 
 PARAMETRIC_MCM_XFAIL = pytest.mark.pl2do(
-    reason="Parametric mid-circuit measurements have not yet been migrated to Operator2 [sc-130033]."
+    reason="Parametric mid-circuit measurements have not yet been migrated to Operator [sc-130033]."
 )
 
 

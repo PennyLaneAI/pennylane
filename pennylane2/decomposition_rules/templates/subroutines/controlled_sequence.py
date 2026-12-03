@@ -20,7 +20,7 @@ from collections import Counter
 from pennylane2 import capture, compiler, math
 from pennylane2.capture.op_eqns import pop_op_eqns
 from pennylane2.control_flow import for_loop
-from pennylane2.core.operator import Operator2, abstractify
+from pennylane2.core.operator import Operator, abstractify
 from pennylane2.decomposition import add_decomps, register_resources
 from pennylane2.decomposition.resources import CompressedResourceOp
 from pennylane2.ops.op_math import ctrl, pow
@@ -59,7 +59,7 @@ def ctrl_seq_execution_optimized_decomposition(*_, base=None, control=None, **__
 
     num_controls = len(control)
     # To match legacy behaviour
-    lazy = not isinstance(base, Operator2)
+    lazy = not isinstance(base, Operator)
 
     for i in range(num_controls - 1, -1, -1):
         j = num_controls - 1 - i

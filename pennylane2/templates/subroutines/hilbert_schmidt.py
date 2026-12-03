@@ -19,7 +19,7 @@ import copy
 from collections.abc import Iterable
 
 from pennylane2.core.apply import apply
-from pennylane2.core.operator import Operation, Operator, Operator2, abstractify
+from pennylane2.core.operator import LegacyOperator, Operation, Operator, abstractify
 from pennylane2.core.queuing import QueuingManager
 from pennylane2.math import is_tracer
 from pennylane2.ops import CNOT, Hadamard, QubitUnitary
@@ -52,8 +52,8 @@ class HilbertSchmidt(Operation):
     It defines our decomposition for the Hilbert-Schmidt Test template.
 
     Args:
-        V (Operator or Iterable[Operator]): The operators that represent the unitary `V`.
-        U (Operator or Iterable[Operator]): The operators that represent the unitary `U`.
+        V (LegacyOperator or Iterable[LegacyOperator]): The operators that represent the unitary `V`.
+        U (LegacyOperator or Iterable[LegacyOperator]): The operators that represent the unitary `U`.
 
     Raises:
         ValueError: ``V`` is not an Operator or an iterable of Operators.
@@ -107,11 +107,11 @@ class HilbertSchmidt(Operation):
     @classmethod
     # pylint: disable-next=arguments-differ
     def _primitive_bind_call(cls, V, U, **kwargs):  # kwarg is id
-        U = (U,) if isinstance(U, Operator) or is_tracer(U) else U
-        V = (V,) if isinstance(V, Operator) or is_tracer(V) else V
+        U = (U,) if isinstance(U, LegacyOperator) or is_tracer(U) else U
+        V = (V,) if isinstance(V, LegacyOperator) or is_tracer(V) else V
 
         def _get_tracer(op):
-            if isinstance(op, Operator2):
+            if isinstance(op, Operator):
                 if op.tracer is None:
                     op._bind_primitive()  # pylint: disable=protected-access
                 return op.tracer if op.tracer is not None else op
@@ -142,16 +142,16 @@ class HilbertSchmidt(Operation):
 
     def __init__(
         self,
-        V: Operator | Iterable[Operator],
-        U: Operator | Iterable[Operator],
+        V: LegacyOperator | Iterable[LegacyOperator],
+        U: LegacyOperator | Iterable[LegacyOperator],
     ) -> None:
-        u_ops = (U,) if isinstance(U, Operator) else tuple(U)
-        if not all(isinstance(op, Operator) for op in u_ops):
+        u_ops = (U,) if isinstance(U, LegacyOperator) else tuple(U)
+        if not all(isinstance(op, LegacyOperator) for op in u_ops):
             raise ValueError("The argument 'U' must be an Operator or an iterable of Operators.")
         u_wires = Wires.all_wires([op.wires for op in u_ops])
 
-        v_ops = (V,) if isinstance(V, Operator) else tuple(V)
-        if not all(isinstance(op, Operator) for op in v_ops):
+        v_ops = (V,) if isinstance(V, LegacyOperator) else tuple(V)
+        if not all(isinstance(op, LegacyOperator) for op in v_ops):
             raise ValueError("The argument 'V' must be an Operator or an iterable of Operators.")
         v_wires = Wires.all_wires([op.wires for op in v_ops])
 
@@ -178,7 +178,7 @@ class HilbertSchmidt(Operation):
         return tuple(datum for op in self._operators for datum in op.data)
 
     def __copy__(self):
-        # Override Operator.__copy__() to avoid setting the "data" property before the new instance
+        # Override LegacyOperator.__copy__() to avoid setting the "data" property before the new instance
         # is assigned hyper-parameters since HilbertSchmidt data is derived from the hyper-parameters.
         clone = HilbertSchmidt.__new__(HilbertSchmidt)
 
@@ -195,7 +195,7 @@ class HilbertSchmidt(Operation):
         return clone
 
     @property
-    def _operators(self) -> list[Operator]:
+    def _operators(self) -> list[LegacyOperator]:
         """Flattened list of operators that compose this HilbertSchmidt operation."""
         return [*self._hyperparameters["V"], *self._hyperparameters["U"]]
 
@@ -211,13 +211,13 @@ class HilbertSchmidt(Operation):
     def compute_decomposition(  # pylint: disable=arguments-differ
         *params: TensorLike,
         wires: int | Iterable[int | str] | Wires,
-        U: Operator | Iterable[Operator],
-        V: Operator | Iterable[Operator],
-    ) -> list[Operator]:
+        U: LegacyOperator | Iterable[LegacyOperator],
+        V: LegacyOperator | Iterable[LegacyOperator],
+    ) -> list[LegacyOperator]:
         r"""Representation of the operator as a product of other operators."""
 
-        u_ops = (U,) if isinstance(U, Operator) else tuple(U)
-        v_ops = (V,) if isinstance(V, Operator) else tuple(V)
+        u_ops = (U,) if isinstance(U, LegacyOperator) else tuple(U)
+        v_ops = (V,) if isinstance(V, LegacyOperator) else tuple(V)
         u_wires = Wires.all_wires([op.wires for op in u_ops])
         v_wires = Wires.all_wires([op.wires for op in v_ops])
 
@@ -279,8 +279,8 @@ class LocalHilbertSchmidt(HilbertSchmidt):  # pylint: disable=abstract-method
         :target: javascript:void(0);
 
     Args:
-        V (Operator or Iterable[Operator]): The operators that represent the approximate compiled unitary `V`.
-        U (Operator or Iterable[Operator]): The operators that represent the unitary `U`.
+        V (LegacyOperator or Iterable[LegacyOperator]): The operators that represent the approximate compiled unitary `V`.
+        U (LegacyOperator or Iterable[LegacyOperator]): The operators that represent the unitary `U`.
 
     Raises:
         ValueError: ``V`` is not an Operator or an iterable of Operators.
@@ -340,13 +340,13 @@ class LocalHilbertSchmidt(HilbertSchmidt):  # pylint: disable=abstract-method
     def compute_decomposition(
         *params: TensorLike,
         wires: int | Iterable[int | str] | Wires,
-        U: Operator | Iterable[Operator],
-        V: Operator | Iterable[Operator],
-    ) -> list[Operator]:
+        U: LegacyOperator | Iterable[LegacyOperator],
+        V: LegacyOperator | Iterable[LegacyOperator],
+    ) -> list[LegacyOperator]:
         r"""Representation of the operator as a product of other operators (static method)."""
 
-        u_ops = (U,) if isinstance(U, Operator) else tuple(U)
-        v_ops = (V,) if isinstance(V, Operator) else tuple(V)
+        u_ops = (U,) if isinstance(U, LegacyOperator) else tuple(U)
+        v_ops = (V,) if isinstance(V, LegacyOperator) else tuple(V)
         u_wires = Wires.all_wires([op.wires for op in u_ops])
         v_wires = Wires.all_wires([op.wires for op in v_ops])
 

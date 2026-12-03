@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Decomposition rules for Operator2 symbolic operators."""
+"""Decomposition rules for Operator symbolic operators."""
 
 from pennylane2.core.apply import apply
 from pennylane2.core.operator import abstractify

@@ -26,7 +26,7 @@ from pennylane2.control_flow.for_loop import for_loop_prim
 from pennylane2.control_flow.while_loop import while_loop_prim
 from pennylane2.core._capture_measurements import AbstractMeasurement  # tach-ignore
 from pennylane2.core.operator.base import AbstractOperator  # tach-ignore
-from pennylane2.core.operator.operator2 import operator_p  # tach-ignore
+from pennylane2.core.operator.operator import operator_p  # tach-ignore
 from pennylane2.core.transforms.transform import transform_prim  # tach-ignore
 from pennylane2.ops.meta import barrier_p
 from pennylane2.ops.mid_measure.mid_measure import measure_prim

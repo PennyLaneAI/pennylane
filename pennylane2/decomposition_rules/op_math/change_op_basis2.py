@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Decomposition rules for Operator2 basis changes."""
+"""Decomposition rules for Operator basis changes."""
 
 from collections import Counter, defaultdict
 

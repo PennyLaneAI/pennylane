@@ -13,7 +13,7 @@
 # limitations under the License.
 """Contains the implementation of the Incrementer template."""
 
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import Wire
 from pennylane2.wires import (
     Wires,
@@ -21,7 +21,7 @@ from pennylane2.wires import (
 )
 
 
-class Incrementer(Operator2):
+class Incrementer(Operator):
     r"""
     Increment the input ``wires`` by one, using zeroed ``work_wires``.
 

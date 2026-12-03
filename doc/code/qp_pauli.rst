@@ -84,8 +84,7 @@ array([[ 0. +0.j,  0. +0.j,  0.5+0.j,  0. +0.j],
 
     :class:`~pennylane2.pauli.PauliWord` and :class:`~pennylane2.pauli.PauliSentence`
     store algebraic representations of Pauli operators. Use
-    :func:`~pennylane2.pauli.to_operator` to construct PennyLane
-    :class:`~pennylane2.core.operator.Operator` instances:
+    :func:`~pennylane2.pauli.to_operator` to construct PennyLane operators:
 
     .. code-block:: pycon
 
@@ -98,8 +97,6 @@ array([[ 0. +0.j,  0. +0.j,  0.5+0.j,  0. +0.j],
         X(0) @ Z(1)
         >>> sentence = qp.pauli.PauliSentence({word: 2.0})
         >>> sentence_op = qp.pauli.to_operator(sentence)
-        >>> isinstance(sentence_op, Operator)
-        True
         >>> sentence_op
         2.0 * (X(0) @ Z(1))
 

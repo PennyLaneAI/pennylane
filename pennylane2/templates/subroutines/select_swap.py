@@ -17,14 +17,14 @@ This submodule contains the template SelectSwap.
 
 from collections.abc import Sequence
 
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import Bool, TensorLike, Wire
 from pennylane2.wires import WiresLike
 
 from .qrom import preprocess_qrom_inputs
 
 
-class SelectSwap(Operator2):
+class SelectSwap(Operator):
     r"""Load bitstrings into a zeroed target register with Select-SWAP, leaving the work wires in a
     garbage state.
 

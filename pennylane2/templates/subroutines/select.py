@@ -16,12 +16,12 @@ Contains the Select template.
 """
 
 from pennylane2 import math
-from pennylane2.core.operator import Operator, Operator2
+from pennylane2.core.operator import LegacyOperator, Operator
 from pennylane2.typing import Wire
 from pennylane2.wires import Wires, validate_no_wire_overlaps
 
 
-class Select(Operator2):
+class Select(Operator):
     r"""The ``Select`` operator, also available as :class:`~.Multiplexer` and :class:`~.Multiplexor`,
     applies different operations depending on the state of designated control wires.
 
@@ -39,7 +39,7 @@ class Select(Operator2):
     .. seealso:: :class:`~.SelectPauliRot`
 
     Args:
-        ops (list[Operator]): operations to apply
+        ops (list[LegacyOperator]): operations to apply
         control (Sequence[int]): the wires controlling which operation is applied.
             At least :math:`\lceil \log_2 K\rceil` wires are required for :math:`K` operations.
         work_wires (Union[Wires, Sequence[int], or int]): auxiliary wire(s) that may be
@@ -346,7 +346,7 @@ class Select(Operator2):
                 + "wires are required."
             )
 
-        target_wire_args = tuple(op.wires for op in self.ops if isinstance(op, Operator))
+        target_wire_args = tuple(op.wires for op in self.ops if isinstance(op, LegacyOperator))
         self._target_wires = Wires.all_wires(target_wire_args)
         all_wire_args = (self.control, self._target_wires)
         self._wires = Wires.all_wires(all_wire_args)

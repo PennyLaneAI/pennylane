@@ -13,12 +13,12 @@
 # limitations under the License.
 """Contains the GivensPair template."""
 
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import Float, TensorLike, Wire
 from pennylane2.wires import Wires, WiresLike, validate_no_wire_overlaps
 
 
-class GivensPair(Operator2):
+class GivensPair(Operator):
     r"""Applies the same :class:`~.SingleExcitation` to two pairs of wires, for example to two spin
     channels.
 

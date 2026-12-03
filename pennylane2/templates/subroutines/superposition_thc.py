@@ -15,7 +15,7 @@
 hypercontraction (THC) qubitization."""
 
 from pennylane2 import math
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import Wire
 from pennylane2.wires import (
     Wires,
@@ -24,7 +24,7 @@ from pennylane2.wires import (
 )
 
 
-class SuperpositionTHC(Operator2):
+class SuperpositionTHC(Operator):
     r"""Prepare the uniform superposition over the valid :math:`(\mu, \nu)` index
     pairs of the tensor hypercontraction (THC) representation.
 

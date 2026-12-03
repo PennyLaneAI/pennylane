@@ -13,12 +13,12 @@
 # limitations under the License.
 """Contains the SemiAdder template for performing the semi-out-place addition."""
 
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import Wire
 from pennylane2.wires import Wires, WiresLike, validate_no_wire_overlaps
 
 
-class SemiAdder(Operator2):
+class SemiAdder(Operator):
     r"""This operator performs the plain addition of two integers :math:`x` and :math:`y` in the computational basis:
 
     .. math::

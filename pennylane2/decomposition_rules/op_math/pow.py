@@ -16,7 +16,7 @@
 
 from pennylane2 import control_flow, math, ops
 from pennylane2.core.apply import apply
-from pennylane2.core.operator import Operator2, abstractify
+from pennylane2.core.operator import Operator, abstractify
 from pennylane2.decomposition.decomposition_rule import (
     DecompositionRule,
     register_condition,
@@ -86,7 +86,7 @@ def make_pow_decomp_with_period(period) -> DecompositionRule:
         if z_mod_period == 0:
             return {}
         if z_mod_period == 1:
-            if issubclass(base_class, Operator2):
+            if issubclass(base_class, Operator):
                 return {abstractify(base_class(**base_params)): 1}
             return {resource_rep(base_class, **base_params): 1}
         return {pow_resource_rep(base_class, base_params, z_mod_period): 1}

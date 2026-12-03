@@ -18,12 +18,12 @@ Contains the TemporaryAND template, which also is known as Elbow.
 from typing import override
 
 from pennylane2 import math
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import AbstractArray, Bool, Wire
 from pennylane2.wires import WiresLike
 
 
-class TemporaryAND(Operator2):
+class TemporaryAND(Operator):
     r"""TemporaryAND(wires, control_values)
 
     The ``TemporaryAND`` operation is a three-qubit gate equivalent to a reversible ``AND``,

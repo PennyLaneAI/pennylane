@@ -18,7 +18,7 @@ Contains the IQP template.
 from functools import reduce
 
 from pennylane2 import math
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.math import expand_matrix
 from pennylane2.ops import (
     PPR_4,
@@ -28,7 +28,7 @@ from pennylane2.typing import Float, TensorLike, Wire
 from pennylane2.wires import Wires, WiresLike
 
 
-class IQP(Operator2):
+class IQP(Operator):
     r"""
     A template that builds an Instantaneous Quantum Polynomial (IQP) circuit. The gates of these circuits correspond
     to multi-qubit X rotations, whose generators are given by tensor products of Pauli X operators.

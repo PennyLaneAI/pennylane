@@ -273,7 +273,7 @@ class TestCaptureIQPE:
         """Ensure a legacy operator still works fine under capture."""
 
         # pylint: disable=too-few-public-methods
-        class DummyOp(qp.core.Operator):
+        class DummyOp(qp.core.LegacyOperator):
             pass
 
         def circuit(phi):

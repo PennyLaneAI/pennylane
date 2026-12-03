@@ -77,7 +77,7 @@ def molecular_hamiltonian(*args, **kwargs):
 
 
     Returns:
-        tuple[pennylane2.Operator, int]: the fermionic-to-qubit transformed  Hamiltonian
+        tuple[pennylane2.LegacyOperator, int]: the fermionic-to-qubit transformed  Hamiltonian
         and the number of qubits
 
     .. note::

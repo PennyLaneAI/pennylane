@@ -18,11 +18,11 @@ Contains the IQPEmbedding template.
 from itertools import combinations
 
 from pennylane2 import math
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import Float, Int, Wire
 
 
-class IQPEmbedding(Operator2):
+class IQPEmbedding(Operator):
     r"""
     Encodes :math:`n` features into :math:`n` qubits using diagonal gates of an IQP circuit.
 

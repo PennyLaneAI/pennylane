@@ -18,7 +18,7 @@ from numbers import Integral
 import numpy as np
 
 from pennylane2 import math
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import (
     AbstractWires,
     TensorLike,
@@ -538,7 +538,7 @@ class PUIsometryFinder:  # pylint: disable=too-many-instance-attributes
         return self.circuit, self.fanout_bits, bijection
 
 
-class PartialUnaryStatePreparation(Operator2):
+class PartialUnaryStatePreparation(Operator):
     r"""Prepare a sparse quantum state with the partial unary iteration technique.
 
     This operation prepares an arbitrary state

@@ -18,7 +18,7 @@ from functools import reduce
 import numpy as np
 
 from pennylane2 import math
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.numeric_hamiltonians import VibronicHamiltonian
 from pennylane2.typing import AbstractArray, AbstractWires, Float, Wire
 from pennylane2.wires import Wires, WiresLike
@@ -26,7 +26,7 @@ from pennylane2.wires import Wires, WiresLike
 _BRANCH_TERMS = ("constant", "linear", "quadratic", "bilinear", "kinetic")
 
 
-class TrotterVibronic(Operator2):
+class TrotterVibronic(Operator):
     r"""Second-order Trotter circuit for vibronic Hamiltonian simulation using phase-gradient
     arithmetic.
 
@@ -238,7 +238,7 @@ class TrotterVibronic(Operator2):
         <https://pennylane.ai/demos/simulating_vibronic_dynamics>`__ for a from-scratch,
         step-by-step implementation). The mode positions :math:`Q_r` and momenta
         :math:`P_r` are the signed (two's-complement) integers on the mode sub-registers of
-        ``vib_wires``, and :math:`a` labels an ``electronic_wires`` basis state. Operator products
+        ``vib_wires``, and :math:`a` labels an ``electronic_wires`` basis state. LegacyOperator products
         below use the standard convention that the rightmost factor is applied first.
 
         The Hamiltonian is a sum of :math:`F` position fragments and one kinetic fragment,

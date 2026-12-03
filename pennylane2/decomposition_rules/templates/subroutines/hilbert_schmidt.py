@@ -21,7 +21,7 @@ from collections.abc import Iterable
 from pennylane2 import capture, math
 from pennylane2.control_flow import for_loop
 from pennylane2.core.apply import apply
-from pennylane2.core.operator import Operator
+from pennylane2.core.operator import LegacyOperator
 from pennylane2.decomposition import CompressedResourceOp, add_decomps, register_resources
 from pennylane2.ops import CNOT, Hadamard, QubitUnitary
 from pennylane2.templates.subroutines.hilbert_schmidt import HilbertSchmidt, LocalHilbertSchmidt
@@ -73,11 +73,11 @@ def _local_hilbert_schmidt_standard_resources(
 
 def _up_to_last_layer(
     wires: int | Iterable[int | str] | Wires,
-    U: Operator | Iterable[Operator],
-    V: Operator | Iterable[Operator],
+    U: LegacyOperator | Iterable[LegacyOperator],
+    V: LegacyOperator | Iterable[LegacyOperator],
 ) -> tuple[int, Iterable, Iterable, list[int]]:
-    u_ops = (U,) if isinstance(U, Operator) else tuple(U)
-    v_ops = (V,) if isinstance(V, Operator) else tuple(V)
+    u_ops = (U,) if isinstance(U, LegacyOperator) else tuple(U)
+    v_ops = (V,) if isinstance(V, LegacyOperator) else tuple(V)
 
     def collect_wires_in_order(ops):
         accumulator = []
@@ -138,8 +138,8 @@ def _up_to_last_layer(
 def hilbert_schmidt_standard(  # pylint: disable=unused-argument
     *params: TensorLike,
     wires: int | Iterable[int | str] | Wires,
-    U: Operator | Iterable[Operator],
-    V: Operator | Iterable[Operator],
+    U: LegacyOperator | Iterable[LegacyOperator],
+    V: LegacyOperator | Iterable[LegacyOperator],
 ):
     """Decompose ``HilbertSchmidt`` using the ``bell_basis`` strategy."""
     _, first_range, second_range, wires = _up_to_last_layer(wires, U, V)
@@ -161,8 +161,8 @@ def hilbert_schmidt_standard(  # pylint: disable=unused-argument
 def local_hilbert_schmidt_standard(  # pylint: disable=unused-argument
     *params: TensorLike,
     wires: int | Iterable[int | str] | Wires,
-    U: Operator | Iterable[Operator],
-    V: Operator | Iterable[Operator],
+    U: LegacyOperator | Iterable[LegacyOperator],
+    V: LegacyOperator | Iterable[LegacyOperator],
 ):
     """Decompose ``LocalHilbertSchmidt`` using the ``local_bell_basis`` strategy."""
     n_wires, _, _, wires = _up_to_last_layer(wires, U, V)

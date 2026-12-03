@@ -15,7 +15,7 @@
 Contains the PhaseAdder template.
 """
 
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import (
     AbstractArray,
     Int,
@@ -24,7 +24,7 @@ from pennylane2.typing import (
 from pennylane2.wires import Wires, WiresLike, validate_no_wire_overlaps
 
 
-class PhaseAdder(Operator2):
+class PhaseAdder(Operator):
     r"""Performs the in-place modular phase addition operation.
 
     This operator performs the modular addition by an integer :math:`k` modulo :math:`mod` in the

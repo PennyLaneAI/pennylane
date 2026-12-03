@@ -18,14 +18,14 @@ Tests for the 'label' functionality.
 import pytest
 
 import pennylane2 as qp
-from pennylane2.core import Operator
+from pennylane2.core import LegacyOperator
 from pennylane2.decomposition.resources import resource_rep
 from pennylane2.drawer.label import LabelledOp, label
 from pennylane2.typing import Float, Wire
 from tests.core.operator.operator2_utils import DynOp
 
 
-class CustomOp(Operator):  # pylint: disable=too-few-public-methods
+class CustomOp(LegacyOperator):  # pylint: disable=too-few-public-methods
     pass
 
 

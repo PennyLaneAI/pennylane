@@ -89,7 +89,7 @@ def _permute_and_apply_parallel(wires, operator):
 
     Args:
         wires (WiresLike): The wires to permute.
-        operator (Type[Operator]): The operator to apply once the Fermions are adjacent in the encoding.
+        operator (Type[LegacyOperator]): The operator to apply once the Fermions are adjacent in the encoding.
     """
     # pylint: disable=no-value-for-parameter
 

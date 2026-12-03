@@ -16,13 +16,13 @@ This module contains the fast fermionic Fourier transform. Implemented based on 
 by Andrew J. Ferris: https://arxiv.org/pdf/1310.7605."""
 
 from pennylane2 import math
-from pennylane2.core.operator import Operator
+from pennylane2.core.operator import LegacyOperator
 from pennylane2.wires import WiresLike
 
 INV_SQRT2 = 1 / math.sqrt(2)
 
 
-class TwoWireFFT(Operator):
+class TwoWireFFT(LegacyOperator):
     r"""
     The two-qubit unitary operator that corresponds to a Fourier transform on fermions, encoded
     using a Jordan-Wigner transformation.
@@ -66,7 +66,7 @@ class TwoWireFFT(Operator):
         )
 
 
-class FFFT(Operator):
+class FFFT(LegacyOperator):
     r"""Performs a Fast Fermionic Fourier Transform (FFFT) operation based on
     `arXiv:1310.7605 <https://arxiv.org/pdf/1310.7605>`_. This assumes that fermions are encoded
     using the Jordan-Wigner transformation, where the supplied ordering of the ``wires`` passed to

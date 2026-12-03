@@ -349,12 +349,12 @@ def _select_decomp_unary_not_partial(ops, control, work_wires):
     instead.
 
     Args:
-        ops (Sequence[Operator]): Operators applied by the Select unary iterator.
+        ops (Sequence[LegacyOperator]): Operators applied by the Select unary iterator.
         control (Sequence[hashable]): Control wires. Should be at least ``ceil(log2(len(ops)))`` many.
         work_wires (Sequence[hashable]): Work wires. Should be at least ``len(control)-1`` many.
 
     Returns:
-        Sequence[Operator]: Decomposition of a non-partial ``Select`` using unary iteration.
+        Sequence[LegacyOperator]: Decomposition of a non-partial ``Select`` using unary iteration.
 
     Denote the number of control qubits as ``c`` and the number of operators as ``K``.
     Arrange the control wires and ``c-1`` work wires as ``["c0", "c1", "w0", "c2", "w1", ...]``.

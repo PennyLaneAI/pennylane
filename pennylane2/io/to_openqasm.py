@@ -19,7 +19,7 @@ from collections.abc import Callable
 from functools import singledispatch, wraps
 from typing import Any, overload
 
-from pennylane2.core.operator import Operator
+from pennylane2.core.operator import LegacyOperator
 from pennylane2.core.qscript import QuantumScript
 from pennylane2.devices.preprocess import decompose
 from pennylane2.ops import Conditional, MidMeasure
@@ -69,7 +69,7 @@ https://github.com/Qiskit/openqasm/blob/master/examples/stdgates.inc
 
 @singledispatch
 # pylint: disable-next=unused-argument
-def _obj_string(op: Operator, wires: Wires, bit_map: dict, precision: None | int) -> str:
+def _obj_string(op: LegacyOperator, wires: Wires, bit_map: dict, precision: None | int) -> str:
     try:
         gate = OPENQASM_GATES[op.name]
     except KeyError as e:

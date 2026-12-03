@@ -18,13 +18,13 @@ Contains the GQSP template.
 import numpy as np
 
 from pennylane2 import math
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.ops.op_math.controlled2 import _validate_work_wire_type
 from pennylane2.typing import Float, Wire
 from pennylane2.wires import Wires
 
 
-class GQSP(Operator2):
+class GQSP(Operator):
     r"""
     Implements the generalized quantum signal processing (GQSP) circuit.
 
@@ -46,7 +46,7 @@ class GQSP(Operator2):
 
     Args:
 
-        unitary (Operator): the operator to be encoded by the GQSP circuit
+        unitary (LegacyOperator): the operator to be encoded by the GQSP circuit
         angles (tensor[float]): array of angles defining the polynomial transformation. The
             shape of the array must be `(3, d+1)`, where `d` is the degree of the polynomial.
         control (Wires or int): control qubit used to encode the polynomial

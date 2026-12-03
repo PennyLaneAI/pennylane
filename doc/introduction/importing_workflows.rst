@@ -227,7 +227,7 @@ imported into PennyLane. To see this in action, we first define a ``SparsePauliO
     qk_op = SparsePauliOp(["II", "XY"])
 
 Then, we apply the :func:`~pennylane2.from_qiskit_op` function to convert the ``SparsePauliOp`` into
-a PennyLane :class:`Operator <pennylane2.operation.Operator>`:
+a PennyLane :class:`LegacyOperator <pennylane2.operation.LegacyOperator>`:
 
 .. code-block:: python
 

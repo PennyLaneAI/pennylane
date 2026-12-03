@@ -22,7 +22,7 @@ import numpy as np
 
 from pennylane2 import ops
 from pennylane2.core.apply import apply
-from pennylane2.core.operator import Operation, Operator2, abstractify
+from pennylane2.core.operator import Operation, Operator, abstractify
 from pennylane2.core.queuing import QueuingManager
 from pennylane2.wires import Wires
 
@@ -42,7 +42,7 @@ class Reflection(Operation):
     and oblivious amplitude amplification [`arXiv:1312.1414 <https://arxiv.org/abs/1312.1414>`__].
 
     Args:
-        U (Operator): the operator that prepares the state :math:`|\Psi\rangle`
+        U (LegacyOperator): the operator that prepares the state :math:`|\Psi\rangle`
         alpha (float): the angle of the operator, default is :math:`\pi`
         reflection_wires (int or Iterable[int]): subsystem of wires on which to reflect, the
             default is ``None`` and the reflection will be applied on the ``U`` wires.
@@ -118,7 +118,7 @@ class Reflection(Operation):
     # pylint: disable-next=arguments-differ
     def _primitive_bind_call(cls, U, alpha, reflection_wires, **kwargs):
         def _get_tracer(op):
-            if isinstance(op, Operator2):
+            if isinstance(op, Operator):
                 if op.tracer is None:
                     op._bind_primitive()  # pragma: no cover  # pylint: disable=protected-access
                 return op.tracer if op.tracer is not None else op

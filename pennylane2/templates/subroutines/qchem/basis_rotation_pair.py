@@ -14,12 +14,12 @@
 """Contains the BasisRotationPair template."""
 
 from pennylane2 import math
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import TensorLike, Wire
 from pennylane2.wires import Wires, WiresLike, validate_no_wire_overlaps
 
 
-class BasisRotationPair(Operator2):
+class BasisRotationPair(Operator):
     r"""Applies the same :class:`~.BasisRotation` to the spin-up and to the spin-down wires.
 
     For an :math:`N\times N` unitary matrix :math:`u`, this is

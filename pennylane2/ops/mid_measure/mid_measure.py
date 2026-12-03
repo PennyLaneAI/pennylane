@@ -25,7 +25,7 @@ from pennylane2.capture import enabled as capture_enabled
 from pennylane2.capture.custom_primitives import QpPrimitive
 from pennylane2.compiler import compiler
 from pennylane2.core import QueuingManager
-from pennylane2.core.operator import Operator2, abstractify
+from pennylane2.core.operator import Operator, abstractify
 from pennylane2.exceptions import QuantumFunctionError
 from pennylane2.typing import Wire
 from pennylane2.wires import Wires, WiresLike
@@ -86,7 +86,7 @@ def get_mcm_predicates(conditions: tuple[MeasurementValue]) -> list[MeasurementV
     return new_conds
 
 
-class MidMeasure(Operator2):
+class MidMeasure(Operator):
     """Mid-circuit measurement.
 
     This class additionally stores information about unknown measurement outcomes in the qubit model.

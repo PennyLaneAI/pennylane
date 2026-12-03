@@ -907,7 +907,7 @@ def _sum_terms(
 
 def _mp_to_obs(
     mp: MeasurementProcess, tape: qp.core.qscript.QuantumScript
-) -> qp.operation.Operator:
+) -> qp.operation.LegacyOperator:
     """Extract the observable from a measurement process.
 
     If the measurement process has an observable, return it. Otherwise, return a dummy

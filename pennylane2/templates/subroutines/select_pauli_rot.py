@@ -16,12 +16,12 @@ Contains the SelectPauliRot template.
 """
 
 from pennylane2 import math
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import Float, Wire
 from pennylane2.wires import Wires
 
 
-class SelectPauliRot(Operator2):
+class SelectPauliRot(Operator):
     r"""Applies individual single-qubit Pauli rotations depending on the state of
     designated control qubits.
 

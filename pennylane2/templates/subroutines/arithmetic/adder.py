@@ -15,7 +15,7 @@
 Contains the Adder template.
 """
 
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import Wire
 from pennylane2.wires import (
     Wires,
@@ -24,7 +24,7 @@ from pennylane2.wires import (
 )
 
 
-class Adder(Operator2):
+class Adder(Operator):
     r"""Performs the in-place modular addition operation.
 
     This operator performs the modular addition by an integer :math:`k` modulo :math:`mod` in the

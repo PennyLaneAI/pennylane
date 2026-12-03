@@ -17,7 +17,7 @@ import numpy as np
 from scipy import sparse
 
 from pennylane2 import math
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.ops import (
     Hadamard,
     PauliX,
@@ -29,7 +29,7 @@ from pennylane2.wires import (
 )
 
 
-class MultiX(Operator2):
+class MultiX(Operator):
     r"""
     Conditionally applies PauliX gates according to a non-empty bitstring.
 
@@ -339,7 +339,7 @@ class MultiX(Operator2):
         """Return the adjoint of the operator."""
         return MultiX(self.bitstring, wires=self.wires)
 
-    def pow(self, z: int | float) -> list[Operator2]:
+    def pow(self, z: int | float) -> list[Operator]:
         # Only encodes the involutive property: MultiX^2 = I
         return super().pow(z % 2)
 

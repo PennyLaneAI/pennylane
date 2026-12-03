@@ -13,7 +13,7 @@
 # limitations under the License.
 """Contains the ``TrotterCGF`` template for Christiansen Greedy Fragmentation Hamiltonians."""
 
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.numeric_hamiltonians import CGFHamiltonian
 from pennylane2.typing import (
     AbstractArray,
@@ -22,7 +22,7 @@ from pennylane2.typing import (
 from pennylane2.wires import WiresLike
 
 
-class TrotterCGF(Operator2):
+class TrotterCGF(Operator):
     r"""Second-order Trotter time evolution for a Christiansen Greedy Fragmentation (CGF) Hamiltonian.
 
     This template realizes :math:`U \approx e^{-iHt}` for a vibrational Hamiltonian in the

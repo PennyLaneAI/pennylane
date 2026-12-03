@@ -27,7 +27,7 @@ from scipy.linalg import solve as linalg_solve
 from scipy.special import factorial
 
 from pennylane2 import math, pytrees
-from pennylane2.core.operator import Operator
+from pennylane2.core.operator import LegacyOperator
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.decomposition import gate_sets
 from pennylane2.devices.preprocess import decompose
@@ -271,7 +271,7 @@ def _finite_diff_stopping_condition(op) -> bool:
         # error will happen when calculating shifted tapes for finite diff
 
         return True
-    if isinstance(op, Operator) and any(math.requires_grad(p) for p in op.data):
+    if isinstance(op, LegacyOperator) and any(math.requires_grad(p) for p in op.data):
         return op.grad_method is not None
     return True
 

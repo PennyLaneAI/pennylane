@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Decomposition rules for Operator2 products."""
+"""Decomposition rules for Operator products."""
 
 from collections import Counter
 
@@ -63,7 +63,7 @@ def _controlled_prod2_with_work_wires_resources(
 def controlled_prod2_with_work_wires(base, control_wires, control_values, work_wires, **_):
     """Decomposition of ``C(Prod2)`` with at least ``num_control_wires - 1`` zeroed work wires.
 
-    ``Operator2`` port of :func:`~.controlled_product_with_work_wires`. Assumes all
+    ``Operator`` port of :func:`~.controlled_product_with_work_wires`. Assumes all
     ``control_values`` are 1; zero-control flipping is handled by ``flip_zero_control``.
     """
     target_wire = _multi_temporary_and_all_ones(control_wires, work_wires)
@@ -95,7 +95,7 @@ def _controlled_prod2_with_one_work_wire_resources(base, control_wires, work_wir
 def controlled_prod2_with_one_work_wire(base, control_wires, control_values, work_wires, **_):
     """Decomposition of ``C(Prod2)`` with a single zeroed work wire.
 
-    ``Operator2`` port of :func:`~.controlled_product_with_one_work_wire`. Assumes all
+    ``Operator`` port of :func:`~.controlled_product_with_one_work_wire`. Assumes all
     ``control_values`` are 1; zero-control flipping is handled by ``flip_zero_control``.
     """
     ops.MultiControlledX([*control_wires, work_wires[0]])

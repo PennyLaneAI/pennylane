@@ -28,7 +28,7 @@ from scipy.linalg import block_diag
 
 import pennylane2 as qp
 from pennylane2 import math
-from pennylane2.core.operator import Operator
+from pennylane2.core.operator import LegacyOperator
 from pennylane2.ops.op_math.controlled2 import (
     Controlled2,
     _setup_control_values,
@@ -237,7 +237,7 @@ class ControlledQubitUnitary(Controlled2):
         # ``QubitUnitary`` base cannot be decomposed (mirrors ``QubitUnitary.has_decomposition``).
         return self.base.has_decomposition and super().has_decomposition
 
-    def decomposition(self) -> list[Operator]:
+    def decomposition(self) -> list[LegacyOperator]:
         # Guard against decomposition rules (selected purely by wire counts) being run on a sparse
         # base matrix they cannot handle, e.g. a controlled two-qubit sparse ``QubitUnitary``.
         if not self.has_decomposition:

@@ -14,12 +14,12 @@
 r"""Contains the MultiplexerStatePreparation template."""
 
 from pennylane2 import math
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import AbstractArray, Complex, Float, Wire
 from pennylane2.wires import Wires
 
 
-class MultiplexerStatePreparation(Operator2):
+class MultiplexerStatePreparation(Operator):
     r"""Prepares a quantum state using multiplexed rotations.
 
     This operation implements the state preparation method described

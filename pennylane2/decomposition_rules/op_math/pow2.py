@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Decomposition rules for Operator2 power operators."""
+"""Decomposition rules for Operator power operators."""
 
 from pennylane2 import control_flow, math, ops
 from pennylane2.core.apply import apply

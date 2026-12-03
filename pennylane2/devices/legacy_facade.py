@@ -22,7 +22,7 @@ from copy import copy, deepcopy
 from dataclasses import replace
 
 from pennylane2 import math, ops
-from pennylane2.core.operator import Operator
+from pennylane2.core.operator import LegacyOperator
 from pennylane2.core.qscript import QuantumScript
 from pennylane2.core.shots import Shots
 from pennylane2.core.transforms import CompilePipeline, transform
@@ -116,7 +116,7 @@ def legacy_device_batch_transform(tape, device):
     return _set_shots(device, tape.shots)(device.batch_transform)(tape)
 
 
-def adjoint_ops(op: Operator) -> bool:
+def adjoint_ops(op: LegacyOperator) -> bool:
     """Specify whether or not an Operator is supported by adjoint differentiation."""
     if isinstance(op, ops.QubitUnitary) and not any(requires_grad(d) for d in op.data):
         return True

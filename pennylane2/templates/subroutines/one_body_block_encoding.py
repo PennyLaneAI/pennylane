@@ -15,7 +15,7 @@
 
 import numpy as np
 
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import Wire
 from pennylane2.wires import Wires, WiresLike, validate_no_wire_overlaps
 
@@ -98,7 +98,7 @@ def _validate_op_matrix(op_matrix):
         raise ValueError("op_matrix must be symmetric (o_pq = o_qp).")
 
 
-class OneBodyBlockEncoding(Operator2):
+class OneBodyBlockEncoding(Operator):
     r"""Block-encoding of a one-body operator.
 
     Implements :math:`\hat{B} = -\,\text{PREP}^\dagger \cdot \text{SEL} \cdot \text{PREP}`,

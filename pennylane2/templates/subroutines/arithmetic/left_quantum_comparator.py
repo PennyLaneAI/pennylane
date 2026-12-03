@@ -13,12 +13,12 @@
 # limitations under the License.
 """Contains the LeftQuantumComparator template for performing inequality test of two quantum registers."""
 
-from pennylane2.core.operator import Operator2
+from pennylane2.core.operator import Operator
 from pennylane2.typing import AbstractWires, Wire
 from pennylane2.wires import Wires, WiresLike
 
 
-class LeftQuantumComparator(Operator2):
+class LeftQuantumComparator(Operator):
     r"""Perform an inequality test :math:`\lvert x\rangle\lvert y\rangle\lvert 0\rangle \mapsto \lvert x\rangle \lvert y\rangle\lvert x \leq y\rangle` between two states in separate quantum registers.
 
     This operator performs an inequality test between two quantum registers :math:`x` and
