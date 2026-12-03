@@ -15,9 +15,7 @@
 
 import pytest
 
-from pennylane.fermi.fermionic import FermiA, FermiC, FermiWord
-
-# pylint: disable=too-few-public-methods
+from pennylane2.fermi.fermionic import FermiA, FermiC, FermiWord
 
 
 class TestFermiC:

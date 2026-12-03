@@ -16,12 +16,10 @@ Unit tests for the MultiplexerStatePreparation template.
 """
 
 import numpy as np
-
-# pylint: disable=too-many-arguments,too-few-public-methods
 import pytest
 
-import pennylane as qp
-from pennylane.testing import assert_valid_decomp_rule
+import pennylane2 as qp
+from pennylane2.testing import assert_valid_decomp_rule
 
 _REAL_STATE = np.array([-0.84223628, -0.40036496, 0.08974619, -0.34970212])
 _COMPLEX_STATE = np.array(
@@ -53,9 +51,9 @@ class TestMultiplexerStatePreparation:
     @pytest.mark.parametrize(
         ("state", "applicable_rule"),
         [
-            (_REAL_STATE, "_real_multiplexer_state_prep_decomposition"),
-            (_COMPLEX_STATE, "_complex_multiplexer_state_prep_decomposition"),
-            (_REAL_STATE.astype(complex), "_complex_multiplexer_state_prep_decomposition"),
+            (_REAL_STATE, "real"),
+            (_COMPLEX_STATE, "complex"),
+            (_REAL_STATE.astype(complex), "complex"),
         ],
     )
     def test_decomposition_rules(self, state, applicable_rule):

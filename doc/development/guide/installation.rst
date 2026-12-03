@@ -30,7 +30,8 @@ be installed alongside PennyLane:
 
 The following Python packages are optional:
 
-* `openfermionpyscf <https://github.com/quantumlib/OpenFermion-PySCF>`_, for the non-differentiable backend of the ``qp.qchem`` module
+* `pyscf <https://github.com/pyscf/pyscf>`_, for :func:`~.qchem.molecular_hamiltonian` and :func:`~.qchem.molecular_integrals`
+* `openfermionpyscf <https://github.com/quantumlib/OpenFermion-PySCF>`_, for :func:`~.qchem.molecular_dipole` and the ``method="openfermion"`` backend of the ``qp.qchem`` module
 * ``matplotlib``: for ``qp.draw_mpl`` and associated code
 * ``quimb``: for the ``default.tensor`` device
 * ``pyzx>=0.10``: for ``qp.transforms.to_zx``, ``qp.transforms.from_zx``, and ZX optimization transforms
@@ -67,7 +68,7 @@ importing PennyLane in Python.
 
 .. note::
 
-    Due to the use of :ref:`entry points <installing_plugin>` to install
+    Due to the use of :ref:`entry points <registering_device>` to install
     plugins, changes to PennyLane device class locations or shortnames
     requires ``pip install -e .`` to be re-run in the plugin repository
     for the changes to take effect.

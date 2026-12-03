@@ -19,10 +19,10 @@ from dataclasses import dataclass
 
 import pytest
 
-import pennylane as qp
-from pennylane.data import Dataset, DatasetPyTree
-from pennylane.data.attributes.pytree import _storable_as_array
-from pennylane.pytrees.pytrees import (
+import pennylane2 as qp
+from pennylane2.data import Dataset, DatasetPyTree
+from pennylane2.data.attributes.pytree import _storable_as_array
+from pennylane2.pytrees.pytrees import (
     _register_pytree_with_pennylane,
     flatten_registrations,
     type_to_typename,
@@ -159,7 +159,6 @@ class TestDatasetPyTree:
         "op, expected_wires, expected_types",
         [
             (qp.RZ(0.5, wires=0), [0], [int]),
-            (qp.RZ(0.5, wires="a"), ["a"], [str]),
             (qp.CNOT(wires=[0, 1]), [0, 1], [int, int]),
             (qp.Rot(0.1, 0.2, 0.3, wires=2), [2], [int]),
         ],

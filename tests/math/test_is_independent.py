@@ -12,18 +12,16 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Unit tests for the :func:`pennylane.math.is_independent` function.
+Unit tests for the :func:`pennylane2.math.is_independent` function.
 """
 
 import numpy as np
-
-# pylint: disable=too-few-public-methods
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.math import is_independent
-from pennylane.math.is_independent import _get_random_args
+import pennylane2 as qp
+from pennylane2 import numpy as pnp
+from pennylane2.math import is_independent
+from pennylane2.math.is_independent import _get_random_args
 
 pytestmark = pytest.mark.all_interfaces
 
@@ -94,14 +92,12 @@ args_overlooked_lambdas = [
 ]
 
 
-def const_circuit(x, y):
-    # pylint: disable=unused-argument
+def const_circuit(x, y):  # pylint: disable=unused-argument
     qp.RX(0.1, wires=0)
     return qp.expval(qp.PauliZ(0))
 
 
-def dependent_circuit(x, y, z):
-    # pylint: disable=unused-argument
+def dependent_circuit(x, y, z):  # pylint: disable=unused-argument
     qp.RX(0.1, wires=0)
     qp.RY(y / 2, wires=0)
     qp.RZ(qp.math.sin(z), wires=0)
@@ -409,7 +405,7 @@ class TestIsIndependentTorch:
             assert is_independent(jac, self.interface, args, {"kw": True})
 
 
-class TestOther:
+class TestOther:  # pylint: disable=too-few-public-methods
     """Other tests for is_independent."""
 
     def test_unknown_interface(self):

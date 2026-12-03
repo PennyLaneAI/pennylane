@@ -14,10 +14,12 @@
 """Unit tests for differentiable quantum entropies."""
 
 # pylint: disable=too-many-arguments
+
+
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
+import pennylane2 as qp
+from pennylane2 import numpy as np
 
 pytestmark = pytest.mark.all_interfaces
 
