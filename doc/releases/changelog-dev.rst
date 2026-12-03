@@ -4,10 +4,11 @@ Release 0.46.0 (development release)
 New features since last release
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-* The new :class:`~.GivensPair` applies the same :class:`~.SingleExcitation` to two pairs of
-  wires, such as a spin-up and a spin-down pair. Its decomposition can apply the shared angle with
-  one :class:`~.RZLayer`.
+* The new :class:`~.GivensPair` and :class:`~.BasisRotationPair` apply the same
+  :class:`~.SingleExcitation` or :class:`~.BasisRotation` to the spin-up and spin-down wires.
+  Their decompositions apply the shared angles together, using :class:`~.RZLayer`.
   `(#10578) <https://github.com/PennyLaneAI/pennylane/pull/10578>`__
+  `(#10579) <https://github.com/PennyLaneAI/pennylane/pull/10579>`__
 
 * The new :class:`~.RZLayer` applies :class:`~.RZ` rotations by the same angle to each of its
   wires. The shared angle allows for more efficient decomposition rules than individual rotations,
@@ -1711,6 +1712,16 @@ Breaking changes 💔
   ``mcm_method="deferred"`` or ``mcm_method="one-shot"`` instead.
   `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
 
+* Removed ``qp.CircuitGraph``, the ``pennylane2.circuit_graph`` module, and
+  ``QuantumScript.graph``. Metric tensors, gradient transforms, and resource depth
+  calculations remain available.
+  `(#10602) <https://github.com/PennyLaneAI/pennylane/pull/10602>`__
+
+* Catalyst (``pennylane-catalyst``) is now a required dependency of PennyLane on supported
+  platforms (Linux ``x86_64``/``aarch64`` and macOS ``arm64``). Installing PennyLane on these
+  platforms automatically installs Catalyst and its dependencies.
+  `(#10547) <https://github.com/PennyLaneAI/pennylane/pull/10547>`__
+
 * The development distribution and Python module are now ``pennylane2``,
   starting at version ``2.0.0-dev0``. Update imports to ``import pennylane2 as qp``.
   Plugins must register under the ``pennylane2`` entry-point groups.
@@ -2229,6 +2240,11 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
+* CI selects Catalyst and Lightning through the ``ci-ecosystem`` dependency group and retains
+  them when installing the PennyLane branch under test. The editable-install metadata test now
+  isolates its PennyLane mock.
+  `(#10547) <https://github.com/PennyLaneAI/pennylane/pull/10547>`__
+
 * Removed ``tomli`` from the ``docs`` dependency group. It was only needed for Python 3.10, and
   PennyLane now uses the standard library ``tomllib``.
   `(#10637) <https://github.com/PennyLaneAI/pennylane/pull/10637>`__
@@ -2718,6 +2734,9 @@ Internal changes ⚙️
 
 Documentation 📝
 ~~~~~~~~~~~~~~~~
+
+* Removed ``qp.estimator`` from the public API documentation toctree.
+  `(#10644) <https://github.com/PennyLaneAI/pennylane/pull/10644>`__
 
 * The documentation of :attr:`~.Node.init_args` now describes ``peer=``, the ``config`` key with
   which an RDMA :class:`~.Coprocessor` names the kind of controller it answers, and the
