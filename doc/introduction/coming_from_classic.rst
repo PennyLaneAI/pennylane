@@ -19,10 +19,9 @@ While PennyLane2 has a very similar user-interface compared to PennyLane Classic
 Requirements
 ------------
 
+* PennyLane2 requires Catalyst and PennyLane-Lightning; installing PennyLane2 will install the latest stable versions of both Catalyst and PennyLane-Lightning.
 * PennyLane2 requires Python 3.12 or later.
 * JAX 0.7.1 is a hard requirement.
-* The ZX-calculus transforms require ``pyzx>=0.10``. Upgrade with
-  ``pip install 'pyzx>=0.10'``.
 
 Differences at a glance
 -----------------------
