@@ -2813,6 +2813,10 @@ Documentation 📝
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
+* Fixed a bug in :func:`~.transforms.pattern_matching_optimization` where
+  replacement operations could be mapped to incorrect physical wires for certain
+  wire-label orderings.
+  `(#10667) <https://github.com/PennyLaneAI/pennylane/pull/10667>`__
 
 * Fixed a bug where :func:`~pennylane.backline.decode` returned a wrong correction, with no error,
   from coprocessor functions that do not take bit-packed syndromes, such as Catalyst's built-in
