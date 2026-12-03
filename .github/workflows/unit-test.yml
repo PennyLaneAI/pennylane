@@ -188,6 +188,40 @@ jobs:
           uv pip install --no-deps dist/pennylane2*.whl
           uv pip show pennylane2 pennylane-catalyst pennylane-lightning
 
+      - name: Precompile THC decomposition signatures
+        if: inputs.pytest_markers == 'catalyst'
+        env:
+          JAX_ENABLE_X64: "true"
+          OMP_NUM_THREADS: 1
+          OPENBLAS_NUM_THREADS: 1
+          MKL_NUM_THREADS: 1
+        run: |
+          python - <<'PY'
+          import pennylane2 as qp
+          from pennylane2.typing import Wire
+          from catalyst.decomposition.precompile_decomposition_rules import precompile_decomp_rules
+
+          for rank, orbitals, index_wires in (
+              (1, 2, 2),
+              (2, 4, 3),
+              (3, 4, 3),
+              (3, 6, 3),
+              (4, 4, 3),
+              (4, 8, 3),
+              (7, 4, 3),
+              (15, 2, 4),
+          ):
+              qp.decomposition.register_signature(
+                  qp.SuperpositionTHC,
+                  M=rank,
+                  N=orbitals,
+                  mu_wires=Wire[index_wires],
+                  nu_wires=Wire[index_wires],
+                  work_wires=Wire[3 * index_wires + 5],
+              )
+          precompile_decomp_rules()
+          PY
+
       - name: Create test reports directory
         run: mkdir -p ${{ env.TEST_REPORTS_DIR }}
 
