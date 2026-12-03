@@ -27,7 +27,7 @@ serves as the main abstraction of such objects, and all operators (such as gates
 inherit from it.
 
 >>> from jax import numpy as jnp
->>> op = qp.Rot(jnp.array(0.1), jnp.array(0.2), jnp.array(0.3), wires=["a"])
+>>> op = qp.PSWAP(jnp.array(0.1), wires=["a", "b"])
 >>> isinstance(op, qp.operation.LegacyOperator)
 True
 
@@ -37,21 +37,19 @@ The basic components of operators are the following:
    or could be a name specific to PennyLane.
 
    >>> op.name
-   Rot
+   'PSWAP'
 
 #. **The subsystems that the operator addresses** (:attr:`.LegacyOperator.wires`), which mathematically speaking defines the subspace that it acts on.
 
    >>> op.wires
-   Wires(['a'])
+   Wires(['a', 'b'])
 
 #. **Trainable parameters** (:attr:`.LegacyOperator.parameters`) that the map depends on, such as a rotation angle,
    which can be fed to the operator as tensor-like objects. For example, since we used jax arrays to
-   specify the three rotation angles of ``op``, the parameters are jax ``Arrays``.
+   specify the phase angle of ``op``, its parameter is a jax ``Array``.
 
    >>> op.parameters
-   [Array(0.1, dtype=float32, weak_type=True),
-    Array(0.2, dtype=float32, weak_type=True),
-    Array(0.3, dtype=float32, weak_type=True)]
+   [Array(0.1, dtype=float32, weak_type=True)]
 
 #. **Non-trainable hyperparameters** (:attr:`.LegacyOperator.hyperparameters`) that influence the action of the operator.
    Not every operator has hyperparameters.
@@ -64,9 +62,9 @@ The basic components of operators are the following:
 
    * Representation as a **product of operators** (:meth:`.LegacyOperator.decomposition`):
 
-     >>> op = qp.Rot(0.1, 0.2, 0.3, wires=["a"])
+     >>> op = qp.PSWAP(0.1, wires=["a", "b"])
      >>> op.decomposition()
-     [RZ(0.1, wires=['a']), RY(0.2, wires=['a']), RZ(0.3, wires=['a'])]
+     [SWAP(wires=['a', 'b']), CNOT(wires=['a', 'b']), PhaseShift(0.1, wires=['b']), CNOT(wires=['a', 'b'])]
 
    * Representation as a **linear combination of operators** (:meth:`.LegacyOperator.terms`):
 
