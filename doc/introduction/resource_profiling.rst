@@ -6,7 +6,7 @@
 Resource profiling
 ==================
 
-PennyLane2 can profile the resources of :func:`~pennylane.qjit`-compiled workflows, such as the
+PennyLane2 can profile the resources of :func:`~pennylane2.qjit`-compiled workflows, such as the
 number of wires and gate counts.
 
 :html:`<div class="summary-table">`
@@ -14,22 +14,22 @@ number of wires and gate counts.
 .. autosummary::
     :nosignatures:
 
-    ~pennylane.estimate
-    ~pennylane.analyze
-    ~pennylane.track
+    ~pennylane2.estimate
+    ~pennylane2.analyze
+    ~pennylane2.track
 
 :html:`</div>`
 
 Estimating resources
 --------------------
 
-The :func:`~pennylane.estimate` function projects the resources of a circuit onto a ``target``
+The :func:`~pennylane2.estimate` function projects the resources of a circuit onto a ``target``
 gate set, by analyzing the :ref:`decomposition pathways <circuit_decomp>` of each of its
 operations. The circuit is neither executed nor *fully* compiled, which allows for obtaining
 results fast.
 
 For example, consider the following circuit, which contains a
-:func:`~pennylane.transforms.cancel_inverses` pass that removes the two adjacent ``Toffoli`` gates:
+:func:`~pennylane2.transforms.cancel_inverses` pass that removes the two adjacent ``Toffoli`` gates:
 
 .. code-block:: python
 
@@ -70,7 +70,7 @@ For example, consider the following circuit, which contains a
     Circuit Depth: Not computed
 
 The estimate starts from the circuit as written (``level="top"``), so both ``Toffoli`` gates are
-counted, even though :func:`~pennylane.transforms.cancel_inverses` removes them during compilation.
+counted, even though :func:`~pennylane2.transforms.cancel_inverses` removes them during compilation.
 
 Instead of a gate set, the ``target`` can be a level of the compile pipeline, such as ``"user"``
 (the default) or ``"device"``. The resources are then projected onto the gate set expected at that
@@ -83,16 +83,16 @@ device:
     >>> resources.resources.quantum_operations
     {'ControlledPhaseShift': 3, 'Hadamard': 3, 'MultiRZ': 1, 'RX': 1, 'SWAP': 1, 'Toffoli': 2}
 
-With a level as ``target``, only the :func:`~pennylane.decompose` transforms before that level are
+With a level as ``target``, only the :func:`~pennylane2.decompose` transforms before that level are
 applied, including their ``fixed_decomps`` and ``exclude_decomps`` arguments. Other transforms, such
-as :func:`~pennylane.transforms.cancel_inverses`, are skipped. With a gate set as ``target``, the
-``fixed_decomps`` and ``exclude_decomps`` arguments of :func:`~pennylane.decompose` are ignored, with
+as :func:`~pennylane2.transforms.cancel_inverses`, are skipped. With a gate set as ``target``, the
+``fixed_decomps`` and ``exclude_decomps`` arguments of :func:`~pennylane2.decompose` are ignored, with
 a warning.
 
 Analyzing resources of compiled programs
 ----------------------------------------
 
-The :func:`~pennylane.analyze` function inspects the compiled program at a given stage of
+The :func:`~pennylane2.analyze` function inspects the compiled program at a given stage of
 compilation (``level``) without executing it, where
 
 * ``level="top"`` (or ``0``): the circuit as written, before any compilation pass is applied.
@@ -101,7 +101,7 @@ compilation (``level``) without executing it, where
   passes the device applies, such as decomposing it into the operations it supports.
 
 For example, consider the following circuit, which contains a
-:func:`~pennylane.transforms.cancel_inverses` pass that removes the two adjacent ``Toffoli`` gates:
+:func:`~pennylane2.transforms.cancel_inverses` pass that removes the two adjacent ``Toffoli`` gates:
 
 .. code-block:: python
 
@@ -152,7 +152,7 @@ Passing a sequence of levels shows how each compilation pass changes the resourc
 Symbolic resources
 ------------------
 
-Since neither :func:`~pennylane.estimate` nor :func:`~pennylane.analyze` executes the circuit, a
+Since neither :func:`~pennylane2.estimate` nor :func:`~pennylane2.analyze` executes the circuit, a
 loop whose number of iterations depends on a runtime argument is counted *symbolically*. For
 example:
 
@@ -226,7 +226,7 @@ A value can be substituted for each symbolic variable with ``subs``:
 Tracking executions
 -------------------
 
-The :func:`~pennylane.track` function counts the operations of an *executed* workflow.
+The :func:`~pennylane2.track` function counts the operations of an *executed* workflow.
 Additionally, it returns the result of the execution alongside the resources:
 
 .. code-block:: python
