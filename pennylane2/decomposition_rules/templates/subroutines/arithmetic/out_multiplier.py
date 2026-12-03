@@ -19,10 +19,6 @@ from collections import defaultdict
 
 from pennylane2 import capture, compiler, math
 from pennylane2.decomposition import add_decomps, register_condition, register_resources
-from pennylane2.decomposition_rules.templates.subroutines.arithmetic.semi_adder import (
-    _semi_adder_standard_resources,
-    semi_adder_standard,
-)
 from pennylane2.ops import H, MultiControlledX, X, adjoint, change_op_basis, ctrl, prod
 from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
 from pennylane2.ops.subcircuit import subcircuit
@@ -39,6 +35,11 @@ from pennylane2.templates.subroutines.multix import MultiX
 from pennylane2.templates.subroutines.qft import QFT
 from pennylane2.typing import Bool, Int, Wire
 from pennylane2.wires import WiresLike, concatenate_wires
+
+from .semi_adder import (
+    _semi_adder_standard_resources,
+    semi_adder_standard,
+)
 
 
 @subcircuit

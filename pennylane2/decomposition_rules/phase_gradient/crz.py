@@ -18,14 +18,15 @@ import numpy as np
 
 from pennylane2 import math, ops
 from pennylane2.decomposition import register_resources
-from pennylane2.decomposition_rules.phase_gradient.common import (
-    _precision_dispatcher,
-    validate_phase_gradient_wires,
-)
 from pennylane2.ops import ChangeOpBasis2
 from pennylane2.ops.subcircuit import subcircuit
 from pennylane2.templates import MultiX, SemiAdder
 from pennylane2.typing import Bool, Wire
+
+from .common import (
+    _precision_dispatcher,
+    validate_phase_gradient_wires,
+)
 
 
 def _crz_phase_gradient_compute_resources(bitstrings, wires, angle_wires, phase_grad_wires):

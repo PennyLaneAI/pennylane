@@ -19,13 +19,14 @@ from pennylane2.allocation import allocate
 from pennylane2.control_flow import for_loop
 from pennylane2.decomposition import add_decomps, register_condition, register_resources
 from pennylane2.decomposition_rules.op_math.adjoint2 import adjoint_negate_angle
-from pennylane2.decomposition_rules.templates.subroutines.arithmetic.hamming_weight import (
-    _HammingWeight,
-)
 from pennylane2.ops import RZ, GlobalPhase, PhaseShift, subcircuit
 from pennylane2.ops.op_math import ChangeOpBasis2, change_op_basis
 from pennylane2.templates.subroutines.rz_layer import RZLayer
 from pennylane2.typing import Float, Wire
+
+from .arithmetic.hamming_weight import (
+    _HammingWeight,
+)
 
 
 @register_resources(lambda wires, **_: {RZ: len(wires)}, name="to_rz")

@@ -27,13 +27,6 @@ from pennylane2.decomposition import (
     register_condition,
     register_resources,
 )
-from pennylane2.decomposition_rules.phase_gradient.state_preparation_data import (
-    CLIFFORD_T_GLOBAL_PHASES,
-    CLIFFORD_T_SEQUENCES,
-    GLOBAL_PHASES,
-    INITIAL_PPRS,
-    PI_OVER_8_PPRS,
-)
 from pennylane2.ops import (
     PPR_2,
     PPR_4,
@@ -50,6 +43,14 @@ from pennylane2.templates import SemiAdder
 from pennylane2.templates.state_preparations.phase_gradient import PhaseGradientStatePrep
 from pennylane2.typing import AbstractWires, Wire
 from pennylane2.wires import WireError, Wires, WiresLike, validate_no_wire_overlaps
+
+from .state_preparation_data import (
+    CLIFFORD_T_GLOBAL_PHASES,
+    CLIFFORD_T_SEQUENCES,
+    GLOBAL_PHASES,
+    INITIAL_PPRS,
+    PI_OVER_8_PPRS,
+)
 
 
 def _ppr_counts(num_wires):

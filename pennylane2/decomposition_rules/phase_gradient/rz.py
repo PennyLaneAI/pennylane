@@ -20,15 +20,16 @@ import numpy as np
 from pennylane2 import math, ops
 from pennylane2.core.operator import Operator
 from pennylane2.decomposition import register_resources
-from pennylane2.decomposition_rules.phase_gradient.common import (
-    _precision_dispatcher,
-    validate_phase_gradient_wires,
-)
 from pennylane2.ops import GlobalPhase
 from pennylane2.ops.op_math.change_op_basis2 import ChangeOpBasis2
 from pennylane2.templates import MultiX, SemiAdder
 from pennylane2.typing import Bool, Wire
 from pennylane2.wires import Wires
+
+from .common import (
+    _precision_dispatcher,
+    validate_phase_gradient_wires,
+)
 
 
 def _rz_phase_gradient(

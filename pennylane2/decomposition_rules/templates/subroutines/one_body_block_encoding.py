@@ -20,7 +20,6 @@ import numpy as np
 from pennylane2 import capture, compiler, math
 from pennylane2.control_flow import for_loop
 from pennylane2.decomposition import add_decomps, register_resources
-from pennylane2.decomposition_rules.templates.subroutines.alias_sampling import _apply_hadamards
 from pennylane2.ops import GlobalPhase, Hadamard, Z, adjoint
 from pennylane2.templates.subroutines.alias_sampling import AliasSampling
 from pennylane2.templates.subroutines.arithmetic.left_classical_comparator import (
@@ -30,6 +29,8 @@ from pennylane2.templates.subroutines.one_body_block_encoding import OneBodyBloc
 from pennylane2.templates.subroutines.qchem.basis_rotation import BasisRotation
 from pennylane2.templates.subroutines.qrom import QROM
 from pennylane2.typing import Bool, Float, Wire
+
+from .alias_sampling import _apply_hadamards
 
 
 def _block_encoding_data(op_matrix):

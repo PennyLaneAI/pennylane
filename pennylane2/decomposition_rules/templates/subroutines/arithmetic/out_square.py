@@ -18,16 +18,6 @@
 from collections import defaultdict
 
 from pennylane2.decomposition import add_decomps, register_condition, register_resources
-from pennylane2.decomposition_rules.templates.subroutines.arithmetic.out_multiplier import (
-    _c_add_sub,
-    _c_add_sub_resources,
-)
-from pennylane2.decomposition_rules.templates.subroutines.arithmetic.semi_adder import (
-    _self_ctrl_one_sparse_add,
-    _self_ctrl_one_sparse_add_resources,
-    _semi_adder_standard_resources,
-    semi_adder_standard,
-)
 from pennylane2.ops import CNOT
 from pennylane2.templates.subroutines.arithmetic.out_square import OutSquare
 from pennylane2.templates.subroutines.arithmetic.semi_adder import SemiAdder
@@ -35,6 +25,17 @@ from pennylane2.templates.subroutines.arithmetic.temporary_and import TemporaryA
 from pennylane2.templates.subroutines.multix import MultiX
 from pennylane2.typing import Bool, Wire
 from pennylane2.wires import Wires, WiresLike
+
+from .out_multiplier import (
+    _c_add_sub,
+    _c_add_sub_resources,
+)
+from .semi_adder import (
+    _self_ctrl_one_sparse_add,
+    _self_ctrl_one_sparse_add_resources,
+    _semi_adder_standard_resources,
+    semi_adder_standard,
+)
 
 
 def _out_square_with_adder_zeroed_condition(

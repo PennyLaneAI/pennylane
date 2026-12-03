@@ -28,10 +28,6 @@ from pennylane2.decomposition_rules.op_math.controlled2 import (
     flip_zero_control,
     many_zeroed_work_wires,
 )
-from pennylane2.decomposition_rules.templates.subroutines.time_evolution._trotter_utils import (
-    _emit_one_body_rz,
-    _run_trotter_steps,
-)
 from pennylane2.ops import CNOT, CRZ, RZ, GlobalPhase, IsingZZ, PhaseShift
 from pennylane2.ops.op_math import adjoint, ctrl
 from pennylane2.templates.subroutines.arithmetic.temporary_and import TemporaryAND
@@ -39,6 +35,11 @@ from pennylane2.templates.subroutines.qchem.basis_rotation import BasisRotation
 from pennylane2.templates.subroutines.time_evolution.trotter_cdf import TrotterCDF
 from pennylane2.typing import Float, Wire
 from pennylane2.wires import validate_no_wire_overlaps
+
+from ._trotter_utils import (
+    _emit_one_body_rz,
+    _run_trotter_steps,
+)
 
 
 def _apply_system_basis_rotation(U, wires):
