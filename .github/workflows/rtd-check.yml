@@ -42,14 +42,18 @@ jobs:
 
     - name: Install dependencies
       run: |
-        pip install --upgrade --no-cache-dir pip setuptools 
+        pip install --upgrade --no-cache-dir pip setuptools
         pip install --upgrade --no-cache-dir ${{ env.PIP_PACKAGES_TO_INSTALL }}
-        pip install --upgrade --upgrade-strategy only-if-needed --no-cache-dir  .      
-        pip install --extra-index-url https://test.pypi.org/simple/ pennylane-catalyst --pre
+        pip install --upgrade --pre --extra-index-url https://test.pypi.org/simple/ --group ci-ecosystem
+        pip install --upgrade --upgrade-strategy only-if-needed --no-cache-dir .
         pip install torch~=${{ env.TORCH_VERSION }} --index-url https://download.pytorch.org/whl/cpu
         pip install --group docs
+        pip install --upgrade --pre --extra-index-url https://test.pypi.org/simple/ --group ci-ecosystem
+        # Keep the selected ecosystem versions while restoring the PennyLane checkout under test.
+        pip install --no-deps .
+        pip show pennylane2 pennylane-catalyst pennylane-lightning
 
     - name: Build Sphinx HTML
       run: |
         cd doc
-        python -m sphinx -T -b html -d ./_build/doctrees -D language=en . ./html --keep-going 
+        python -m sphinx -T -b html -d ./_build/doctrees -D language=en . ./html --keep-going

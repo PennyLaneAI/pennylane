@@ -26,29 +26,29 @@ import jax
 import numpy
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.core.operator import abstractify
-from pennylane.decomposition import DecompositionGraph
-from pennylane.templates.subroutines import qrom_load
-from pennylane.templates.subroutines.qrom import (
-    _qrom_measurement,
-    _qrom_unary_iteration,
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.core.operator import abstractify
+from pennylane2.decomposition import DecompositionGraph
+from pennylane2.decomposition_rules.templates.subroutines import qrom_load
+from pennylane2.decomposition_rules.templates.subroutines.qrom import (
+    qrom_measurement,
+    qrom_unary_iteration,
 )
-from pennylane.templates.subroutines.qrom_load import (
-    _adjoint_qrom_load_measurement,
+from pennylane2.decomposition_rules.templates.subroutines.qrom_load import (
     _adjoint_qrom_load_one_hot_size,
     _calculate_select_swap_sizes,
-    _qrom_load_to_qrom,
-    _select_swap,
-    _select_swap_measure_garbage,
     _select_swap_sizes,
     _select_swap_table,
     _swap_ops,
+    adjoint_qrom_load_measurement,
+    qrom_load_select_swap,
+    qrom_load_to_qrom,
+    select_swap_measure_garbage,
 )
-from pennylane.testing import assert_decomposable
-from pennylane.testing.decompositions import _assert_counts_match
-from pennylane.typing import Bool, Wire
+from pennylane2.testing import assert_decomposable
+from pennylane2.testing.decompositions import _assert_counts_match
+from pennylane2.typing import Bool, Wire
 
 BITSTRINGS = (
     (0, 0, 0),
@@ -76,8 +76,8 @@ def test_assert_valid_qrom_load(work_wires, mocker):
     # Under capture, assert_valid cannot convert the classical processing of measurement outcomes
     # into a tape. The rules are tested in TestAdjointQROMLoadMeasurement and
     # TestSelectSwapMeasureGarbage instead.
-    mocker.patch.object(_adjoint_qrom_load_measurement, "is_applicable", return_value=False)
-    mocker.patch.object(_select_swap_measure_garbage, "is_applicable", return_value=False)
+    mocker.patch.object(adjoint_qrom_load_measurement, "is_applicable", return_value=False)
+    mocker.patch.object(select_swap_measure_garbage, "is_applicable", return_value=False)
     op = qp.QROMLoad(BITSTRINGS, [0, 1, 2], [3, 4, 5], work_wires)
     qp.testing.assert_valid(op, skip_differentiation=True)
 
@@ -86,8 +86,8 @@ def test_assert_valid_qrom_load(work_wires, mocker):
 def test_falsy_zero_as_work_wire(mocker):
     """Test that work wire is not treated as a falsy zero."""
     # See test_assert_valid_qrom_load
-    mocker.patch.object(_adjoint_qrom_load_measurement, "is_applicable", return_value=False)
-    mocker.patch.object(_select_swap_measure_garbage, "is_applicable", return_value=False)
+    mocker.patch.object(adjoint_qrom_load_measurement, "is_applicable", return_value=False)
+    mocker.patch.object(select_swap_measure_garbage, "is_applicable", return_value=False)
     op = qp.QROMLoad(
         ((1,), (0,), (0,), (1,)),
         control_wires=[1, 2],
@@ -262,8 +262,8 @@ class TestQROMLoad:
         bitstrings = np.random.default_rng(seed).integers(0, 2, size=(32, 1))
         wires = qp.registers({"control_wires": 5, "target_wires": 1, "work_wires": 5})
         op = qp.QROMLoad(bitstrings, **wires)
-        assert _select_swap.is_applicable(**op.arguments)
-        assert _qrom_load_to_qrom.is_applicable(**op.arguments)
+        assert qrom_load_select_swap.is_applicable(**op.arguments)
+        assert qrom_load_to_qrom.is_applicable(**op.arguments)
 
     def test_decomposition(self):
         """Test that compute_decomposition and decomposition work as expected."""
@@ -320,7 +320,7 @@ class TestQROMLoad:
     ):
         """Tests the decomposition rule implemented with the new system."""
         # See test_assert_valid_qrom_load
-        mocker.patch.object(_select_swap_measure_garbage, "is_applicable", return_value=False)
+        mocker.patch.object(select_swap_measure_garbage, "is_applicable", return_value=False)
         rng = np.random.default_rng(seed)
         bitstrings = rng.integers(0, 2, size=(num_bitstrings, len(target_wires)))
         op = qp.QROMLoad(
@@ -369,7 +369,7 @@ class TestQROMLoad:
         }
 
         # pylint: disable-next=protected-access
-        rule = qp.capture.subroutine(_select_swap._impl)
+        rule = qp.capture.subroutine(qrom_load_select_swap._impl)
         _ = jax.make_jaxpr(rule)(**kwargs)
 
     @pytest.mark.capture
@@ -542,7 +542,7 @@ def test_select_swap_t_count(sizes, seed):
     bitstrings = numpy.random.default_rng(seed).integers(0, 2, size=(num_bitstrings, n_target))
     wires = qp.registers({"control_wires": n_ctrl, "target_wires": n_target, "work_wires": n_work})
     op = qp.QROMLoad(bitstrings, **wires)
-    assert _select_swap.is_applicable(**op.arguments)
+    assert qrom_load_select_swap.is_applicable(**op.arguments)
     # Weigh T gates heavily so that the graph minimizes the T count, which is what we compare
     gate_set = {"T": 100, "Adjoint(T)": 100, "H": 1, "S": 1, "Adjoint(S)": 1, "CNOT": 1, "X": 1}
     gate_set |= {"Z": 1, "CZ": 1, "GlobalPhase": 1, "MidMeasure": 1}
@@ -555,7 +555,7 @@ def test_select_swap_t_count(sizes, seed):
         )
 
     solution, select_swap_t_count = t_count(op)
-    assert solution.decomposition(op) is _select_swap
+    assert solution.decomposition(op) is qrom_load_select_swap
     assert 0 < select_swap_t_count < t_count(qp.QROM(bitstrings, **wires))[1]
 
 
@@ -630,13 +630,13 @@ class TestAdjointQROMLoadMeasurement:
         """Test that the rule requires program capture and at least one control wire, but no work
         wires."""
         op = qp.QROMLoad(Bool[4, 2], Wire[2], Wire[2], Wire[1])
-        assert not _adjoint_qrom_load_measurement.is_applicable(base=op)
+        assert not adjoint_qrom_load_measurement.is_applicable(base=op)
         with qp.capture.toggle_ctx(True):
-            assert _adjoint_qrom_load_measurement.is_applicable(base=op)
+            assert adjoint_qrom_load_measurement.is_applicable(base=op)
             op = qp.QROMLoad(Bool[1, 2], Wire[0], Wire[2], Wire[1])
-            assert not _adjoint_qrom_load_measurement.is_applicable(base=op)
+            assert not adjoint_qrom_load_measurement.is_applicable(base=op)
             op = qp.QROMLoad(Bool[4, 2], Wire[2], Wire[2], Wire[0])
-            assert _adjoint_qrom_load_measurement.is_applicable(base=op)
+            assert adjoint_qrom_load_measurement.is_applicable(base=op)
 
     @pytest.mark.parametrize("case", ADJOINT_QROM_LOAD_CASES)
     def test_resources(self, case):
@@ -650,13 +650,13 @@ class TestAdjointQROMLoadMeasurement:
 
         with mock.patch.object(qrom_load, "pauli_measure", measure):
             with qp.queuing.AnnotatedQueue() as q:
-                _adjoint_qrom_load_measurement(base=op)
+                adjoint_qrom_load_measurement(base=op)
 
         tape = qp.tape.QuantumScript.from_queue(q)
         actual = Counter(
             abstractify(o.base if isinstance(o, qp.ops.Conditional) else o) for o in tape.operations
         )
-        expected = _adjoint_qrom_load_measurement.compute_resources(base=op).gate_counts
+        expected = adjoint_qrom_load_measurement.compute_resources(base=op).gate_counts
         _assert_counts_match({k: v for k, v in expected.items() if v > 0}, actual)
 
     @pytest.mark.parametrize("case", [(16, 2, 0, 3), (64, 2, 0, 5)])
@@ -676,7 +676,7 @@ class TestAdjointQROMLoadMeasurement:
         _, inverse_t_count = solve()
         with qp.capture.toggle_ctx(True):
             solution, t_count = solve()
-        assert solution.decomposition(op) == _adjoint_qrom_load_measurement
+        assert solution.decomposition(op) == adjoint_qrom_load_measurement
         assert t_count < inverse_t_count
 
     @pytest.mark.parametrize("case", ADJOINT_QROM_LOAD_CASES)
@@ -696,8 +696,8 @@ class TestAdjointQROMLoadMeasurement:
         @qp.qnode(qp.device("default.qubit"), mcm_method="deferred")
         def circuit():
             qp.StatePrep(state, wires=control_wires)
-            _qrom_unary_iteration(**op.dynamic_args, **op.wire_args)
-            _adjoint_qrom_load_measurement(base=op)
+            qrom_unary_iteration(**op.dynamic_args, **op.wire_args)
+            adjoint_qrom_load_measurement(base=op)
             qp.adjoint(qp.StatePrep(state, wires=control_wires))
             return qp.probs(wires=all_wires)
 
@@ -724,7 +724,7 @@ class TestAdjointQROMLoadMeasurement:
         """Test that the decomposition can be captured, with an X-basis measurement and a Z-basis
         reset measurement per target wire."""
         op, _ = _adjoint_qrom_load_setup(*case)
-        jaxpr = jax.make_jaxpr(partial(_adjoint_qrom_load_measurement, base=op))()
+        jaxpr = jax.make_jaxpr(partial(adjoint_qrom_load_measurement, base=op))()
         measurements = [eqn for eqn in jaxpr.eqns if eqn.primitive.name == "pauli_measure"]
         assert [eqn.params["pauli_word"] for eqn in measurements] == ["X", "Z"] * len(
             op.target_wires
@@ -741,19 +741,19 @@ class TestAdjointQROMLoadMeasurement:
         op, _ = _adjoint_qrom_load_setup(*case)
         control_wires = list(op.control_wires)
         shots = 20
-        spy = mocker.spy(_adjoint_qrom_load_measurement, "_impl")
+        spy = mocker.spy(adjoint_qrom_load_measurement, "_impl")
 
         @qp.qjit(capture=True)
         @qp.decompose(
             gate_set=qp.gate_sets.CLIFFORD_T_PLUS_RZ | {"PauliMeasure"},
-            fixed_decomps={"Adjoint(QROMLoad)": _adjoint_qrom_load_measurement},
+            fixed_decomps={"Adjoint(QROMLoad)": adjoint_qrom_load_measurement},
         )
         @qp.set_shots(shots)
         @qp.qnode(qp.device("lightning.qubit", wires=len(op.wires)))
         def circuit():
             for wire in control_wires:
                 qp.H(wire)
-            _qrom_measurement(**op.dynamic_args, **op.wire_args)
+            qrom_measurement(**op.dynamic_args, **op.wire_args)
             qp.adjoint(qp.QROMLoad(**op.dynamic_args, **op.wire_args))
             for wire in control_wires:
                 qp.H(wire)
@@ -804,7 +804,7 @@ class TestSelectSwapMeasureGarbage:
 
     def test_registered(self):
         """Test that the rule is registered for ``QROMLoad``."""
-        assert _select_swap_measure_garbage in qp.list_decomps(qp.QROMLoad)
+        assert select_swap_measure_garbage in qp.list_decomps(qp.QROMLoad)
 
     @pytest.mark.parametrize("case", MEASURE_GARBAGE_CASES)
     def test_loads_in_parallel(self, case):
@@ -837,13 +837,13 @@ class TestSelectSwapMeasureGarbage:
         """Test that the rule requires program capture and several bitstrings loaded in
         parallel."""
         op = qp.QROMLoad(Bool[8, 1], Wire[3], Wire[1], Wire[3])
-        assert not _select_swap_measure_garbage.is_applicable(**op.arguments)
+        assert not select_swap_measure_garbage.is_applicable(**op.arguments)
         with qp.capture.toggle_ctx(True):
-            assert _select_swap_measure_garbage.is_applicable(**op.arguments)
+            assert select_swap_measure_garbage.is_applicable(**op.arguments)
             op = qp.QROMLoad(Bool[8, 1], Wire[3], Wire[1], Wire[0])
-            assert not _select_swap_measure_garbage.is_applicable(**op.arguments)
+            assert not select_swap_measure_garbage.is_applicable(**op.arguments)
             op = qp.QROMLoad(Bool[1, 1], Wire[0], Wire[1], Wire[3])
-            assert not _select_swap_measure_garbage.is_applicable(**op.arguments)
+            assert not select_swap_measure_garbage.is_applicable(**op.arguments)
 
     @pytest.mark.parametrize("case", MEASURE_GARBAGE_CASES)
     def test_resources(self, case):
@@ -851,10 +851,10 @@ class TestSelectSwapMeasureGarbage:
         op, _ = _measure_garbage_setup(*case)
 
         with qp.queuing.AnnotatedQueue() as q:
-            _select_swap_measure_garbage(**op.dynamic_args, **op.wire_args)
+            select_swap_measure_garbage(**op.dynamic_args, **op.wire_args)
 
         actual = Counter(abstractify(o) for o in q.queue)
-        expected = _select_swap_measure_garbage.compute_resources(**op.arguments).gate_counts
+        expected = select_swap_measure_garbage.compute_resources(**op.arguments).gate_counts
         _assert_counts_match(expected, actual)
 
     def test_chosen_by_graph(self):
@@ -873,7 +873,7 @@ class TestSelectSwapMeasureGarbage:
         _, clean_t_count = solve()
         with qp.capture.toggle_ctx(True):
             solution, t_count = solve()
-        assert solution.decomposition(op).name == _select_swap_measure_garbage.name
+        assert solution.decomposition(op).name == select_swap_measure_garbage.name
         assert t_count < clean_t_count
 
     @pytest.mark.parametrize("case", MEASURE_GARBAGE_CASES)
@@ -892,14 +892,14 @@ class TestSelectSwapMeasureGarbage:
         state /= np.linalg.norm(state)
 
         with qp.queuing.AnnotatedQueue() as q:
-            _select_swap_measure_garbage(**op.dynamic_args, **op.wire_args)
+            select_swap_measure_garbage(**op.dynamic_args, **op.wire_args)
         select_swap, unload_garbage = q.queue
 
         @qp.qnode(qp.device("default.qubit"), mcm_method="deferred")
         def circuit():
             qp.StatePrep(state, wires=control_wires)
             qp.apply(select_swap)
-            _adjoint_qrom_load_measurement(base=unload_garbage.base)
+            adjoint_qrom_load_measurement(base=unload_garbage.base)
             qp.QROM(**op.dynamic_args, **op.wire_args)
             qp.adjoint(qp.StatePrep(state, wires=control_wires))
             return qp.probs(wires=op.wires)
@@ -931,7 +931,7 @@ class TestSelectSwapMeasureGarbage:
         adjoint of a ``QROMLoad`` on the work wires that hold the garbage."""
         op, _ = _measure_garbage_setup(*case)
         jaxpr = jax.make_jaxpr(
-            partial(_select_swap_measure_garbage, **op.dynamic_args, **op.wire_args)
+            partial(select_swap_measure_garbage, **op.dynamic_args, **op.wire_args)
         )()
         select_swap, unload_garbage = jaxpr.eqns
         assert select_swap.params["op_cls"] is qp.SelectSwap
@@ -952,7 +952,7 @@ class TestSelectSwapMeasureGarbage:
         op, _ = _measure_garbage_setup(*case)
         control_wires = list(op.control_wires)
         shots = 20
-        spy = mocker.spy(_adjoint_qrom_load_measurement, "_impl")
+        spy = mocker.spy(adjoint_qrom_load_measurement, "_impl")
 
         @qp.qjit(capture=True)
         @qp.decompose(gate_set=qp.gate_sets.CLIFFORD_T_PLUS_RZ | {"PauliMeasure"})
@@ -961,7 +961,7 @@ class TestSelectSwapMeasureGarbage:
         def circuit():
             for wire in control_wires:
                 qp.H(wire)
-            _select_swap_measure_garbage(**op.dynamic_args, **op.wire_args)
+            select_swap_measure_garbage(**op.dynamic_args, **op.wire_args)
             qp.QROM(**op.dynamic_args, **op.wire_args)
             for wire in control_wires:
                 qp.H(wire)
