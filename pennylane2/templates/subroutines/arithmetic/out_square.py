@@ -160,8 +160,8 @@ class OutSquare(_SquareArithmeticOp):
         If we know that the qubits in ``output_wires`` are in the state
         :math:`|0\rangle^{\otimes m}` before ``OutSquare`` is applied, we can pass this information
         to the template via ``output_wires_zeroed``, leading to a cheaper decomposition.
-        Since ``output_wires_zeroed`` must be known at compile time, we build one compiled circuit
-        per value of ``zeroed``:
+        Consider the following example, where we control this information with the ``QNode``
+        argument ``zeroed``:
 
         .. code-block:: python
 
@@ -171,34 +171,72 @@ class OutSquare(_SquareArithmeticOp):
             output_wires = list(range(n, n + m))
             work_wires = list(range(n + m, n + 2 * m))
 
-            dev = qp.device("lightning.qubit", wires=20)
+            dev = qp.device("lightning.qubit", wires=20, seed=295)
 
+            @qp.qjit(static_argnums=0)
+            @qp.decompose(gate_set=qp.gate_sets.ROTATIONS_PLUS_CNOT)
+            @qp.qnode(dev, shots=1)
             def circuit(zeroed):
-                @qp.qjit
-                @qp.decompose(gate_set=qp.gate_sets.ROTATIONS_PLUS_CNOT)
-                @qp.qnode(dev, shots=1)
-                def _circuit():
-                    qp.BasisState(qp.math.int_to_binary(13, len(x_wires)), wires=x_wires)
-                    qp.OutSquare(x_wires, output_wires, work_wires, output_wires_zeroed=zeroed)
-                    return qp.sample(wires=output_wires)
+                qp.BasisState(qp.math.int_to_binary(13, len(x_wires)), wires=x_wires)
+                qp.OutSquare(x_wires, output_wires, work_wires, output_wires_zeroed=zeroed)
+                return qp.sample(wires=output_wires)
 
-                return _circuit
+        We can compute the required resources with ``zeroed=False``, i.e., when not passing
+        the information to the template:
 
-        Passing the information to the template reduces the required resources by a lot:
+        >>> print(qp.analyze(circuit)(False).resources.quantum_operations)
+        {'CNOT': 238, 'GlobalPhase': 442, 'MidCircuitMeasure': 28, 'RX': 302, 'RY': 84, 'RZ': 308}
 
-        >>> qp.analyze(circuit(False))().resources.quantum_operations["CNOT"]
-        238
-        >>> qp.analyze(circuit(True))().resources.quantum_operations["CNOT"]
-        116
+        When we do pass the information, we reduce the required resources by a lot:
 
-        Both decompositions correctly implement the squaring operation:
+        >>> print(qp.analyze(circuit)(True).resources.quantum_operations)
+        {'CNOT': 116, 'GlobalPhase': 203, 'MidCircuitMeasure': 7, 'RX': 111, 'RY': 43, 'RZ': 170}
 
-        >>> circuit(False)()
-        Array([[1, 0, 1, 0, 1, 0, 0, 1]], dtype=int64)
-        >>> circuit(True)()
-        Array([[1, 0, 1, 0, 1, 0, 0, 1]], dtype=int64)
+        Of course, both decompositions are correctly implementing the squaring operation:
+
+        >>> print(circuit(False))
+        [[1 0 1 0 1 0 0 1]]
+        >>> print(circuit(True))
+        [[1 0 1 0 1 0 0 1]]
 
         Here, :math:`(10101001)_2=128 + 32 + 8 + 1=169` is the expected result of :math:`13^2`.
+        To conclude, we draw the decomposition used by the more efficient variant:
+
+        >>> op = qp.OutSquare(x_wires, output_wires, work_wires, output_wires_zeroed=True)
+        >>> qp.inspect_decomps(op, "with_adder_zeroed")
+        Decomposition 0 (name: with_adder_zeroed)
+         0: ───────╭●─────────────╭X────╭●───────────●╮─╭●────╭X────────────────────────────────────╭X ···
+         1: ────╭●─│──╭X────╭●────│─────│─────────────│─│─────│──────●╮─╭●────╭X──────────────╭●────│─ ···
+         2: ─╭●─│──│──│─────│─────│─────│─────╭●──────│─├●────│───────│─├●────│──────╭●────╭●─│─────│─ ···
+         3: ─├●─├●─├●─│─────│─────│─────│─────│───────│─│─────│───────│─│─────│──────│─────│──│─────│─ ···
+         4: ─│──│──│──│─────│─────│─────│─────│───────│─│─────│───────│─│─────│──────│─────│──│─────│─ ···
+         5: ─│──│──│──│─────│─────│─────│─────├X──────│─│─────│───────│─│─────│──────│─────│──│─────│─ ···
+         6: ─│──│──│──│─────│─────│──╭X─├●────│──────●┤─╰X─╭X─│───────│─│─────│──────│─────│──│──╭●─│─ ···
+         7: ─│──│──╰⊕─│──╭X─├●────│──│──│─────│───────│────│──│──────●┤─╰X─╭X─│──────│─────│──├●─│──│─ ···
+         8: ─│──╰⊕─╭●─│──│──│─────│──│──│─────│───────│────│──│───────│────│──│───●╮─├X────│──│──│──│─ ···
+         9: ─╰⊕─╭●─│──│──│──│─────│──│──│─────│───────│────│──│───────│────│──│────│─│──╭●─╰X─│──│──│─ ···
+        11: ────│──│──│──│──│─────│──│──│─────│───────│────│──│───────│────│──│────│─│──│─────│──│──│─ ···
+        12: ────╰X─├●─│──│──│─────│──│──│─────│───────│────│──│───────│────│──│───●┤─╰●─╰X────╰⊕─├●─│─ ···
+        13: ───────╰⊕─╰●─╰●─│──╭●─│──│──│─────│───────│────│──│──╭●───│────╰●─╰●──⊕╯─────────────╰⊕─╰● ···
+        14: ────────────────╰⊕─╰X─╰●─╰●─│──╭●─│──╭●───│────╰●─╰●─╰X──⊕╯─────────────────────────────── ···
+        15: ────────────────────────────╰⊕─╰X─╰●─╰X──⊕╯─────────────────────────────────────────────── ···
+        <BLANKLINE>
+         0: ··· ────╭●───────────●╮─╭●────╭X───────────────╭●─╭●──●╮─╭●────┤
+         1: ··· ────│─────╭●──────│─├●────│──────╭●──●╮─╭●─│──│────│─│─────┤
+         2: ··· ────│─────│───────│─│─────│──────│────│─│──│──│────│─│─────┤
+         3: ··· ────│─────│───────│─│─────│──────│────│─│──│──│────│─│──╭●─┤
+         4: ··· ────│─────├X──────│─│─────│──────│────│─│──│──├X───│─│──│──┤
+         5: ··· ─╭X─├●────│──────●┤─╰X─╭X─│──────│────│─│──├●─│───●┤─╰X─│──┤
+         6: ··· ─│──│─────│───────│────│──│───●╮─├X───│─│──│──│────│────│──┤
+         7: ··· ─│──│─────│───────│────│──│────│─│───●┤─╰X─│──│────│────│──┤
+         8: ··· ─│──│─────│───────│────│──│────│─│────│────│──│────│────│──┤
+         9: ··· ─│──│─────│───────│────│──│────│─│────│────│──│────│────│──┤
+        11: ··· ─│──│─────│───────│────│──│────│─│────│────│──│────│────╰X─┤
+        12: ··· ─│──│─────│───────│────│──│───●┤─╰●──⊕╯────╰⊕─╰●──⊕╯───────┤
+        13: ··· ─╰●─│──╭●─│──╭●───│────╰●─╰●──⊕╯───────────────────────────┤
+        14: ··· ────╰⊕─╰X─╰●─╰X──⊕╯────────────────────────────────────────┤
+        15: ··· ───────────────────────────────────────────────────────────┤
+        Gate Count: {Adjoint(TemporaryAND): 7, CNOT: 24, ...}
     """
 
     @staticmethod
