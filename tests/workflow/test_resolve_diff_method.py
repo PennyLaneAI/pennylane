@@ -16,10 +16,10 @@
 
 import pytest
 
-import pennylane as qp
-from pennylane.devices import ExecutionConfig
-from pennylane.exceptions import QuantumFunctionError
-from pennylane.workflow import _resolve_diff_method
+import pennylane2 as qp
+from pennylane2.devices import ExecutionConfig
+from pennylane2.exceptions import QuantumFunctionError
+from pennylane2.workflow import _resolve_diff_method
 
 
 def dummyfunc():
@@ -124,7 +124,7 @@ class TestResolveDiffMethod:
 
     def test_transform_dispatcher_as_diff_method(self):
         """Test when diff_method is of type Transform"""
-        dev = qp.device("default.mixed", wires=1)
+        dev = qp.device("default.qubit", wires=1)
         initial_config = ExecutionConfig(gradient_method=qp.gradients.param_shift)
         resolved_config = _resolve_diff_method(initial_config, dev)
         assert resolved_config.gradient_method is qp.gradients.param_shift

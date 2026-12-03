@@ -16,24 +16,23 @@ Below are resources to consult for major applications in quantum computing.
 Quantum chemistry
 -----------------
 
-The :mod:`~pennylane.qchem` module computes molecular integrals and factorizes them into
+The :mod:`~pennylane2.qchem` module computes molecular integrals and factorizes them into
 compact representations, such as the compressed double factorization (CDF) of
-:class:`~pennylane.CDFHamiltonian`, which feed directly into algorithms like
-:class:`~pennylane.TrotterCDF` and :class:`~pennylane.QuantumPhaseEstimation`.
+:class:`~pennylane2.CDFHamiltonian`, which feed directly into algorithms like
+:class:`~pennylane2.TrotterCDF` and :class:`~pennylane2.QuantumPhaseEstimation`.
 
 :html:`<div class="summary-table">`
 
 .. autosummary::
     :nosignatures:
 
-    ~pennylane.qchem.Molecule
-    ~pennylane.qchem.electron_integrals
-    ~pennylane.qchem.factorize
-    ~pennylane.CDFHamiltonian
-    ~pennylane.CGFHamiltonian
-    ~pennylane.TrotterCDF
-    ~pennylane.TrotterCGF
-    ~pennylane.QuantumPhaseEstimation
+    ~pennylane2.qchem.Molecule
+    ~pennylane2.qchem.factorize
+    ~pennylane2.CDFHamiltonian
+    ~pennylane2.CGFHamiltonian
+    ~pennylane2.TrotterCDF
+    ~pennylane2.TrotterCGF
+    ~pennylane2.QuantumPhaseEstimation
 
 :html:`</div>`
 
@@ -50,8 +49,8 @@ Optimization and gradients
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Variational workflows in PennyLane2 are supported via gradient functionality
-(e.g., :func:`qp.grad <pennylane.grad>` and
-:func:`qp.jacobian <pennylane.jacobian>`) and optimization via
+(e.g., :func:`qp.grad <pennylane2.grad>` and
+:func:`qp.jacobian <pennylane2.jacobian>`) and optimization via
 `Optax <https://optax.readthedocs.io>`__.
 
 .. seealso::
@@ -75,7 +74,7 @@ These circuits are supported in PennyLane2 via the following operators:
 .. autosummary::
     :nosignatures:
 
-    ~pennylane.IQP
-    ~pennylane.IQPEmbedding
+    ~pennylane2.IQP
+    ~pennylane2.IQPEmbedding
 
 :html:`</div>`
