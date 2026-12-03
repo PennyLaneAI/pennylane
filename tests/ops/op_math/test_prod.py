@@ -24,15 +24,15 @@ import gate_data as gd  # a file containing matrix rep of each gate
 import numpy as np
 import pytest
 
-import pennylane as qp
-import pennylane.numpy as qnp
-from pennylane import math
-from pennylane.core.operator import Operator, abstractify
-from pennylane.exceptions import DeviceError, MatrixUndefinedError
-from pennylane.ops.op_math.prod import Prod, _swappable_ops, prod
-from pennylane.testing import assert_decomposable
-from pennylane.typing import Float, Wire
-from pennylane.wires import Wires
+import pennylane2 as qp
+import pennylane2.numpy as qnp
+from pennylane2 import math
+from pennylane2.core.operator import Operator, abstractify
+from pennylane2.exceptions import DeviceError, MatrixUndefinedError
+from pennylane2.ops.op_math.prod import Prod, _swappable_ops, prod
+from pennylane2.testing import assert_decomposable
+from pennylane2.typing import Float, Wire
+from pennylane2.wires import Wires
 
 X, Y, Z = qp.PauliX, qp.PauliY, qp.PauliZ
 
@@ -1712,7 +1712,7 @@ class TestDecomposition:
         - _controlled_product_with_one_work_wire
 
         Mirrors the pattern used in
-        ``tests/ops/op_math/test_controlled_decompositions.py::TestMCXDecomposition::test_mcx_qjit``
+        ``tests/decomposition_rules/op_math/test_multi_controlled_x.py::TestMCXDecomposition::test_mcx_qjit``
         so that the ``TemporaryAND`` ladder inside the ``C(Prod)`` rule is exercised
         under the Catalyst compiler without ``control_values`` being traced (they
         are treated as static so that ``flip_zero_control`` can branch on them).
