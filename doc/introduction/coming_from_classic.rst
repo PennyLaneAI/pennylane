@@ -633,6 +633,10 @@ Decompositions
         <pennylane.transforms.decompose>` with an optional ``gate_set``
       - A compilation pass that runs under :func:`~.qjit` and requires a
         ``gate_set``
+    * - Decomposing a captured program (PLxPR) without :func:`~.qjit`, with
+        ``qp.transforms.decompose.DecomposeInterpreter``
+      - Removed. Decompose with :func:`qp.transforms.decompose
+        <pennylane.transforms.decompose>` under :func:`~.qjit`
     * - ``alt_decomps`` argument of :func:`~.transforms.decompose`
       - ``exclude_decomps``
     * - ``qp.decomposition.reconstruct``
