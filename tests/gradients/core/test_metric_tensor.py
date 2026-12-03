@@ -20,10 +20,15 @@ import importlib
 import pytest
 from scipy.linalg import block_diag
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.exceptions import QuantumFunctionError
-from pennylane.gradients.metric_tensor import _get_aux_wire, _WrappedObj
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.exceptions import QuantumFunctionError
+from pennylane2.gradients.metric_tensor import (
+    _get_aux_wire,
+    _iterate_parametrized_layers,
+    _WrappedObj,
+)
+from pennylane2.wires import Wires
 
 
 class Test_WrappedObj:
@@ -76,6 +81,76 @@ class Test_WrappedObj:
         obj = Dummy()
         wo = _WrappedObj(obj)
         assert wo.__repr__() == "_Wrapped(test_repr)"  # pylint: disable=unnecessary-dunder-call
+
+
+class TestIterateParametrizedLayers:
+    """Tests for ``_iterate_parametrized_layers``, which splits trainable parameters into the
+    layers used by the block-diagonal metric tensor."""
+
+    def test_layers(self):
+        """Parameters are split into layers of mutually independent operations."""
+        ops = [
+            qp.RX(0.1, wires=0),
+            qp.RX(0.2, wires=1),
+            qp.RX(0.3, wires=2),
+            qp.CRX(0.4, wires=[0, 1]),
+            qp.RX(0.5, wires=1),
+            qp.RX(0.6, wires=2),
+        ]
+        param_op_indices = [(i, i) for i in range(6)]
+        layers = list(_iterate_parametrized_layers(ops, Wires([0, 1, 2]), param_op_indices))
+
+        assert len(layers) == 3
+        assert layers[0].pre_ops == []
+        assert layers[0].ops == ops[:3]
+        assert layers[0].param_inds == (0, 1, 2)
+        assert layers[1].pre_ops == ops[:2]
+        assert layers[1].ops == [ops[3]]
+        assert layers[1].param_inds == (3,)
+        assert layers[2].pre_ops == ops[:4]
+        assert layers[2].ops == ops[4:]
+        assert layers[2].param_inds == (4, 5)
+
+    def test_subset_of_parameters(self):
+        """Only the given parameters are assigned to layers, but every operation can still
+        appear in ``pre_ops``."""
+        ops = [qp.RX(0.1, 0), qp.RY(0.2, 0), qp.RZ(0.3, 0)]
+        layers = list(_iterate_parametrized_layers(ops, Wires(0), [(0, 0), (2, 2)]))
+
+        assert [layer.param_inds for layer in layers] == [(0,), (2,)]
+        assert layers[1].pre_ops == ops[:2]
+
+    def test_multi_parameter_operation(self):
+        """Parameter indices are kept separate from operation indices."""
+        rot = qp.Rot(0.1, 0.2, 0.3, wires=0)
+        ops = [rot, qp.RX(0.4, 1)]
+        layers = list(_iterate_parametrized_layers(ops, Wires([0, 1]), [(1, 0), (3, 1)]))
+
+        assert len(layers) == 1
+        assert layers[0].ops == [rot, ops[1]]
+        assert layers[0].param_inds == (1, 3)
+
+    def test_wireless_operation(self):
+        """An operation without wires makes later operations depend on all earlier ones."""
+        ops = [qp.RX(0.1, 0), qp.GlobalPhase(0.2), qp.RY(0.3, 1)]
+        layers = list(_iterate_parametrized_layers(ops, Wires([0, 1]), [(0, 0), (2, 2)]))
+
+        assert [layer.param_inds for layer in layers] == [(0,), (2,)]
+        assert layers[1].pre_ops == ops[:2]
+
+    def test_repeated_operation(self):
+        """Layering works when the same operation instance appears more than once."""
+        op = qp.RX(0.5, 0)
+        x = qp.X(0)
+        layers = list(_iterate_parametrized_layers([op, x, op], Wires(0), [(0, 0), (1, 2)]))
+
+        assert len(layers) == 2
+        assert layers[0].pre_ops == []
+        assert layers[0].ops == [op]
+        assert layers[0].param_inds == (0,)
+        assert layers[1].pre_ops == [op, x]
+        assert layers[1].ops == [op]
+        assert layers[1].param_inds == (1,)
 
 
 class TestMetricTensor:
@@ -1427,7 +1502,7 @@ def test_generator_no_expval(monkeypatch):
     """Test exception is raised if subcircuit contains an
     operation with generator object that is not an observable"""
     with monkeypatch.context() as m:
-        m.setattr("pennylane.RX.generator", lambda self: qp.RX(0.1, wires=0))
+        m.setattr("pennylane2.RX.generator", lambda self: qp.RX(0.1, wires=0))
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.RX(np.array(0.5, requires_grad=True), wires=0)
