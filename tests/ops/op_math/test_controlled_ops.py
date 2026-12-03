@@ -22,10 +22,10 @@ from scipy import sparse
 from scipy.linalg import fractional_matrix_power
 from scipy.stats import unitary_group
 
-import pennylane as qp
-from pennylane.ops.op_math.controlled_ops import _toffoli_elbow
-from pennylane.typing import AbstractWires, Wire
-from pennylane.wires import Wires
+import pennylane2 as qp
+from pennylane2.decomposition_rules.op_math.controlled_ops import toffoli_elbow
+from pennylane2.typing import AbstractWires, Wire
+from pennylane2.wires import Wires
 
 NON_PARAMETRIZED_OPERATIONS = [
     (qp.CY, CY),
@@ -179,7 +179,7 @@ class TestControlledQubitUnitary:  # pylint: disable=too-many-public-methods
                 wires=wires,
             )
 
-            _toffoli_elbow(
+            toffoli_elbow(
                 wires=wires,
             )
 

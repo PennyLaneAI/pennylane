@@ -18,8 +18,8 @@ from collections import Counter
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.templates.subroutines.arithmetic.hamming_weight import _HammingWeight
+import pennylane2 as qp
+from pennylane2.templates.subroutines.arithmetic.hamming_weight import _HammingWeight
 
 # (n, ANDs, CNOTs) of the circuit for n input bits
 GATE_COUNTS = [(1, 0, 0), (2, 1, 1), (3, 1, 5), (4, 3, 7), (5, 3, 11), (6, 4, 16), (7, 4, 20)]

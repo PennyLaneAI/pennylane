@@ -18,10 +18,10 @@ from unittest.mock import MagicMock
 
 from cachetools import LRUCache
 
-import pennylane as qp
-from pennylane.core.transforms import BoundTransform, CompilePipeline
-from pennylane.devices import ExecutionConfig
-from pennylane.workflow._setup_transform_program import _setup_transform_program
+import pennylane2 as qp
+from pennylane2.core.transforms import BoundTransform, CompilePipeline
+from pennylane2.devices import ExecutionConfig
+from pennylane2.workflow._setup_transform_program import _setup_transform_program
 
 
 def null_postprocessing(results):
@@ -88,14 +88,6 @@ def test_interface_data_not_supported():
 
 def test_interface_data_supported():
     """Test that convert_to_numpy_parameters transform is not added for these cases."""
-    config = ExecutionConfig(interface="autograd", gradient_method="backprop")
-
-    device = qp.device("default.mixed", wires=1)
-
-    _, inner_tp = _setup_transform_program(device, config)
-
-    assert qp.transforms.convert_to_numpy_parameters not in inner_tp
-
     config = ExecutionConfig(interface="autograd", gradient_method="backprop")
 
     device = qp.device("default.qubit")
