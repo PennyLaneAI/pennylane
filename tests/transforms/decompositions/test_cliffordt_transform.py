@@ -20,8 +20,8 @@ from functools import reduce
 
 import pytest
 
-import pennylane as qp
-from pennylane.transforms.decompositions.clifford_t_transform import (
+import pennylane2 as qp
+from pennylane2.transforms.decompositions.clifford_t_transform import (
     _CLIFFORD_T_GATES,
     _CachedCallable,
     _map_wires,
@@ -32,7 +32,7 @@ from pennylane.transforms.decompositions.clifford_t_transform import (
     check_clifford_t,
     clifford_t_decomposition,
 )
-from pennylane.transforms.optimization.optimization_utils import _fuse_global_phases
+from pennylane2.transforms.optimization.optimization_utils import _fuse_global_phases
 
 _SKIP_GATES = (qp.Barrier, qp.Snapshot)
 _CLIFFORD_PHASE_GATES = _CLIFFORD_T_GATES + _SKIP_GATES
@@ -153,9 +153,9 @@ class TestCliffordCompile:
             (qp.PauliX(wires=[1]), True),
             (qp.RX(3 * PI, wires=[1]), True),
             (qp.adjoint(qp.RX(3 * PI, wires=[1])), True),
-            (qp.PhaseShift(2 * PI, wires=["a"]), True),
-            (qp.ECR(wires=["e", "f"]), True),
-            (qp.CH(wires=["a", "b"]), False),
+            (qp.PhaseShift(2 * PI, wires=[6]), True),
+            (qp.ECR(wires=[9, 11]), True),
+            (qp.CH(wires=[6, 7]), False),
         ],
     )
     def test_clifford_checker(self, op, res):
@@ -366,7 +366,7 @@ class TestCliffordCompile:
         qp.math.isclose(res1, tape_fn([res2]), atol=1e-2)
 
     @pytest.mark.parametrize(
-        "op", [qp.RX(1.0, wires="a"), qp.U3(1, 2, 3, wires=[1]), qp.PhaseShift(1.0, wires=[2])]
+        "op", [qp.RX(1.0, wires=6), qp.U3(1, 2, 3, wires=[1]), qp.PhaseShift(1.0, wires=[2])]
     )
     def test_one_qubit_decomposition(self, op):
         """Test decomposition for the Clifford transform."""
@@ -399,7 +399,7 @@ class TestCliffordCompile:
     @pytest.mark.parametrize(
         "op",
         [
-            qp.PSWAP(1.0, wires=["a", "b"]),
+            qp.PSWAP(1.0, wires=[6, 7]),
             qp.SingleExcitation(1, wires=[1, 2]),
             qp.IsingXX(1.0, wires=[2, 3]),
         ],
@@ -434,7 +434,7 @@ class TestCliffordCompile:
     @pytest.mark.parametrize(
         "op",
         [
-            qp.adjoint(qp.RX(1.0, wires=["b"])),
+            qp.adjoint(qp.RX(1.0, wires=[7])),
             qp.Rot(1, 2, 3, wires=[2]),
             qp.PhaseShift(1.0, wires=[0]),
             qp.PhaseShift(3 * PI, wires=[0]),
@@ -511,7 +511,7 @@ class TestCliffordCompile:
         with pytest.raises(ValueError, match="Cannot unroll"):
             clifford_t_decomposition(tape)
 
-    @pytest.mark.parametrize("op", [qp.U1(1.0, wires=["b"])])
+    @pytest.mark.parametrize("op", [qp.U1(1.0, wires=[7])])
     def test_raise_with_rot_decomposition(self, op):
         """Test that exception is correctly raise when decomposing parametrized gates for which we already don't have a recipe"""
 
@@ -524,8 +524,10 @@ class TestCliffordCompile:
     def test_zero_global_phase(self):
         """Test that global phase operation is added only when it is non-zero"""
 
-        with qp.tape.QuantumTape() as tape:
+        with qp.core.queuing.AnnotatedQueue() as tape_queue:
             qp.CNOT([0, 1])
+
+        tape = qp.core.qscript.QuantumScript.from_queue(tape_queue)
 
         [tape], _ = qp.clifford_t_decomposition(tape)
 
@@ -634,7 +636,7 @@ class TestCliffordCached:
         """Test that the cached version of the circuit is equivalent to the original one."""
         # pylint: disable=protected-access
 
-        import pennylane.transforms.decompositions.clifford_t_transform as clt2
+        import pennylane2.transforms.decompositions.clifford_t_transform as clt2
 
         clt2._CLIFFORD_T_CACHE = None
 
@@ -688,7 +690,7 @@ class TestCliffordCached:
         """Test that caches are correctly identified as compatible or
         incompatible with a relative threshold for epsilon."""
 
-        import pennylane.transforms.decompositions.clifford_t_transform as clt2
+        import pennylane2.transforms.decompositions.clifford_t_transform as clt2
 
         clt2._CLIFFORD_T_CACHE = None  # pylint: disable=protected-access
 

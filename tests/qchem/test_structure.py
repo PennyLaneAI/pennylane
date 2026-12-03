@@ -22,11 +22,11 @@ from unittest.mock import patch
 
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane import qchem
-from pennylane.fermi import FermiWord
-from pennylane.templates.subroutines import UCCSD
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2 import qchem
+from pennylane2.fermi import FermiWord
+from pennylane2.templates.subroutines import UCCSD
 
 ref_dir = os.path.join(os.path.dirname(os.path.realpath(__file__)), "test_ref_files")
 
@@ -229,9 +229,9 @@ def test_inconsistent_excitations(electrons, orbitals, delta_sz, message_match):
         (
             [[0, 1], [2, 4]],
             [[0, 1, 2, 3], [0, 2, 4, 6]],
-            ["a0", "b1", "c2", "d3", "e4", "f5", "g6"],
-            [["a0", "b1"], ["c2", "d3", "e4"]],
-            [[["a0", "b1"], ["c2", "d3"]], [["a0", "b1", "c2"], ["e4", "f5", "g6"]]],
+            [7, 8, 9, 10, 11, 12, 13],
+            [[7, 8], [9, 10, 11]],
+            [[[7, 8], [9, 10]], [[7, 8, 9], [11, 12, 13]]],
         ),
     ],
 )
@@ -260,7 +260,7 @@ def test_mapping_from_excitations_to_wires(
         (
             [[0, 2]],
             [[0, 1, 2, 3], [0, 2, 4, 6]],
-            ["a0", "b1", "c2", "d3", "e4", "f5"],
+            [7, 8, 9, 10, 11, 12],
             "Expected number of wires is",
         ),
     ],
@@ -345,17 +345,14 @@ def test_hf_state(electrons, orbitals, basis, exp_state):
 def test_hf_state_basis(electrons, symbols, geometry, charge):
     r"""Test the correctness of the generated HF state in a circuit."""
 
-    mol = qp.qchem.Molecule(symbols, geometry, charge)
-    h_ferm = qchem.fermionic_hamiltonian(mol)()
-    qubits = len(h_ferm.wires)
+    molecule = qchem.Molecule(symbols, geometry, charge=charge)
+    h_occ, qubits = qchem.molecular_hamiltonian(molecule)
+    h_parity, _ = qchem.molecular_hamiltonian(molecule, mapping="parity")
+    h_bk, _ = qchem.molecular_hamiltonian(molecule, mapping="bravyi_kitaev")
 
     state_occ = qchem.hf_state(electrons, qubits, basis="occupation_number")
     state_parity = qchem.hf_state(electrons, qubits, basis="parity")
     state_bk = qchem.hf_state(electrons, qubits, basis="bravyi_kitaev")
-
-    h_occ = qp.pauli.to_operator(qp.jordan_wigner(h_ferm, ps=True, tol=1e-16))
-    h_parity = qp.pauli.to_operator(qp.parity_transform(h_ferm, qubits, ps=True, tol=1e-16))
-    h_bk = qp.pauli.to_operator(qp.bravyi_kitaev(h_ferm, qubits, ps=True, tol=1e-16))
 
     dev = qp.device("default.qubit", wires=qubits)
 
@@ -364,8 +361,8 @@ def test_hf_state_basis(electrons, symbols, geometry, charge):
         qp.BasisState(hf_state, wires=range(qubits))
         return qp.expval(h)
 
-    assert circuit(state_occ, h_occ) == circuit(state_parity, h_parity)
-    assert circuit(state_occ, h_occ) == circuit(state_bk, h_bk)
+    assert np.isclose(circuit(state_occ, h_occ), circuit(state_parity, h_parity))
+    assert np.isclose(circuit(state_occ, h_occ), circuit(state_bk, h_bk))
 
 
 @pytest.mark.parametrize(

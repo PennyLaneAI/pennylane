@@ -20,10 +20,15 @@ import importlib
 import pytest
 from scipy.linalg import block_diag
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.exceptions import QuantumFunctionError
-from pennylane.gradients.metric_tensor import _get_aux_wire, _WrappedObj
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.exceptions import QuantumFunctionError
+from pennylane2.gradients.metric_tensor import (
+    _get_aux_wire,
+    _iterate_parametrized_layers,
+    _WrappedObj,
+)
+from pennylane2.wires import Wires
 
 
 class Test_WrappedObj:
@@ -76,6 +81,76 @@ class Test_WrappedObj:
         obj = Dummy()
         wo = _WrappedObj(obj)
         assert wo.__repr__() == "_Wrapped(test_repr)"  # pylint: disable=unnecessary-dunder-call
+
+
+class TestIterateParametrizedLayers:
+    """Tests for ``_iterate_parametrized_layers``, which splits trainable parameters into the
+    layers used by the block-diagonal metric tensor."""
+
+    def test_layers(self):
+        """Parameters are split into layers of mutually independent operations."""
+        ops = [
+            qp.RX(0.1, wires=0),
+            qp.RX(0.2, wires=1),
+            qp.RX(0.3, wires=2),
+            qp.CRX(0.4, wires=[0, 1]),
+            qp.RX(0.5, wires=1),
+            qp.RX(0.6, wires=2),
+        ]
+        param_op_indices = [(i, i) for i in range(6)]
+        layers = list(_iterate_parametrized_layers(ops, Wires([0, 1, 2]), param_op_indices))
+
+        assert len(layers) == 3
+        assert layers[0].pre_ops == []
+        assert layers[0].ops == ops[:3]
+        assert layers[0].param_inds == (0, 1, 2)
+        assert layers[1].pre_ops == ops[:2]
+        assert layers[1].ops == [ops[3]]
+        assert layers[1].param_inds == (3,)
+        assert layers[2].pre_ops == ops[:4]
+        assert layers[2].ops == ops[4:]
+        assert layers[2].param_inds == (4, 5)
+
+    def test_subset_of_parameters(self):
+        """Only the given parameters are assigned to layers, but every operation can still
+        appear in ``pre_ops``."""
+        ops = [qp.RX(0.1, 0), qp.RY(0.2, 0), qp.RZ(0.3, 0)]
+        layers = list(_iterate_parametrized_layers(ops, Wires(0), [(0, 0), (2, 2)]))
+
+        assert [layer.param_inds for layer in layers] == [(0,), (2,)]
+        assert layers[1].pre_ops == ops[:2]
+
+    def test_multi_parameter_operation(self):
+        """Parameter indices are kept separate from operation indices."""
+        rot = qp.Rot(0.1, 0.2, 0.3, wires=0)
+        ops = [rot, qp.RX(0.4, 1)]
+        layers = list(_iterate_parametrized_layers(ops, Wires([0, 1]), [(1, 0), (3, 1)]))
+
+        assert len(layers) == 1
+        assert layers[0].ops == [rot, ops[1]]
+        assert layers[0].param_inds == (1, 3)
+
+    def test_wireless_operation(self):
+        """An operation without wires makes later operations depend on all earlier ones."""
+        ops = [qp.RX(0.1, 0), qp.GlobalPhase(0.2), qp.RY(0.3, 1)]
+        layers = list(_iterate_parametrized_layers(ops, Wires([0, 1]), [(0, 0), (2, 2)]))
+
+        assert [layer.param_inds for layer in layers] == [(0,), (2,)]
+        assert layers[1].pre_ops == ops[:2]
+
+    def test_repeated_operation(self):
+        """Layering works when the same operation instance appears more than once."""
+        op = qp.RX(0.5, 0)
+        x = qp.X(0)
+        layers = list(_iterate_parametrized_layers([op, x, op], Wires(0), [(0, 0), (1, 2)]))
+
+        assert len(layers) == 2
+        assert layers[0].pre_ops == []
+        assert layers[0].ops == [op]
+        assert layers[0].param_inds == (0,)
+        assert layers[1].pre_ops == [op, x]
+        assert layers[1].ops == [op]
+        assert layers[1].param_inds == (1,)
 
 
 class TestMetricTensor:
@@ -625,8 +700,10 @@ class TestMetricTensor:
 
         weights = getattr(mod, array_cls)([0.1, 0.2, 0.3, 0.5])
 
-        with qp.tape.QuantumTape() as tape:
+        with qp.core.queuing.AnnotatedQueue() as tape_queue:
             circuit(weights)
+
+        tape = qp.core.qscript.QuantumScript.from_queue(tape_queue)
 
         tapes, proc_fn = qp.metric_tensor(tape)
         res = qp.execute(tapes, dev, None)
@@ -679,8 +756,10 @@ class TestMetricTensor:
 
         weights = np.array([0.1, 0.2, 0.3, 0.5], requires_grad=True)
 
-        with qp.tape.QuantumTape() as tape:
+        with qp.core.queuing.AnnotatedQueue() as tape_queue:
             circuit(weights)
+
+        tape = qp.core.qscript.QuantumScript.from_queue(tape_queue)
 
         error_msg = (
             "Some parameters specified in argnum are not in the "
@@ -1423,7 +1502,7 @@ def test_generator_no_expval(monkeypatch):
     """Test exception is raised if subcircuit contains an
     operation with generator object that is not an observable"""
     with monkeypatch.context() as m:
-        m.setattr("pennylane.RX.generator", lambda self: qp.RX(0.1, wires=0))
+        m.setattr("pennylane2.RX.generator", lambda self: qp.RX(0.1, wires=0))
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.RX(np.array(0.5, requires_grad=True), wires=0)
@@ -1437,16 +1516,16 @@ def test_generator_no_expval(monkeypatch):
 def test_error_missing_aux_wire():
     """Tests that a special error is raised if the requested (or default, if not given)
     auxiliary wire for the Hadamard test is missing."""
-    dev = qp.device("default.qubit", wires=qp.wires.Wires(["wire1", "wire2"]))
+    dev = qp.device("default.qubit", wires=qp.wires.Wires([19, 20]))
 
     @qp.qnode(dev)
     def circuit(x, z):
-        qp.RX(x, wires="wire1")
-        qp.RZ(z, wires="wire2")
-        qp.CNOT(wires=["wire1", "wire2"])
-        qp.RX(x, wires="wire1")
-        qp.RZ(z, wires="wire2")
-        return qp.expval(qp.PauliZ("wire2"))
+        qp.RX(x, wires=19)
+        qp.RZ(z, wires=20)
+        qp.CNOT(wires=[19, 20])
+        qp.RX(x, wires=19)
+        qp.RZ(z, wires=20)
+        return qp.expval(qp.PauliZ(20))
 
     x = np.array(0.5, requires_grad=True)
     z = np.array(0.1, requires_grad=True)
@@ -1479,20 +1558,21 @@ def test_error_not_available_aux_wire():
 def test_error_generator_not_registered(allow_nonunitary):
     """Tests that an error is raised if an operation doe not have a
     controlled-generator operation registered."""
-    dev = qp.device("default.qubit", wires=qp.wires.Wires(["wire1", "wire2", "wire3"]))
+    dev = qp.device("default.qubit", wires=qp.wires.Wires([19, 20, 21]))
 
     x = np.array(0.5, requires_grad=True)
     z = np.array(0.1, requires_grad=True)
 
-    class RX(qp.RX):  # pylint: disable=too-few-public-methods
+    # pylint: disable=too-few-public-methods
+    class RX(qp.RX):
         def generator(self):
             return qp.Hadamard(self.wires)
 
     @qp.qnode(dev)
     def circuit1(x, z):
-        RX(x, wires="wire1")
-        qp.RZ(z, wires="wire1")
-        return qp.expval(qp.PauliZ("wire2"))
+        RX(x, wires=19)
+        qp.RZ(z, wires=19)
+        return qp.expval(qp.PauliZ(20))
 
     if allow_nonunitary:
         qp.metric_tensor(circuit1, approx=None, allow_nonunitary=allow_nonunitary)(x, z)
@@ -1506,17 +1586,17 @@ def test_expand_metric_tensor():
     allow_nonunitary = [True, False]
     res = []
 
-    dev = qp.device("default.qubit", wires=qp.wires.Wires(["wire1", "wire2", "wire3"]))
+    dev = qp.device("default.qubit", wires=qp.wires.Wires([19, 20, 21]))
 
     x = np.array(0.5, requires_grad=True)
     z = np.array(0.1, requires_grad=True)
 
     @qp.qnode(dev)
     def circuit(x, z):
-        qp.H("wire2")
-        qp.RX(x, wires="wire1")
-        qp.RZ(z, wires="wire1")
-        return qp.expval(qp.PauliZ("wire1"))
+        qp.H(20)
+        qp.RX(x, wires=19)
+        qp.RZ(z, wires=19)
+        return qp.expval(qp.PauliZ(19))
 
     for allow in allow_nonunitary:
         res.append(qp.metric_tensor(circuit, approx=None, allow_nonunitary=allow)(x, z))
@@ -1528,43 +1608,43 @@ def test_no_error_missing_aux_wire_not_used():
     """Tests that a no error is raised if the requested (or default, if not given)
     auxiliary wire for the Hadamard test is missing but it is not used, either
     because ``approx`` is used or because there only is a diagonal contribution."""
-    dev = qp.device("default.qubit", wires=qp.wires.Wires(["wire1", "wire2"]))
+    dev = qp.device("default.qubit", wires=qp.wires.Wires([19, 20]))
 
     @qp.qnode(dev)
     def circuit_single_block(x, z):
         """This circuit has a metric tensor that consists
         of a single block in the block diagonal "approximation"."""
-        qp.RX(x, wires="wire1")
-        qp.RZ(z, wires="wire2")
-        qp.CNOT(wires=["wire1", "wire2"])
-        return qp.expval(qp.PauliZ("wire2"))
+        qp.RX(x, wires=19)
+        qp.RZ(z, wires=20)
+        qp.CNOT(wires=[19, 20])
+        return qp.expval(qp.PauliZ(20))
 
     @qp.qnode(dev)
     def circuit_multi_block(x, z):
         """This circuit has a metric tensor that consists
         of multiple blocks and thus is approximated when only
         computing the block diagonal."""
-        qp.RX(x, wires="wire1")
-        qp.RZ(z, wires="wire2")
-        qp.CNOT(wires=["wire1", "wire2"])
-        qp.RX(x, wires="wire1")
-        qp.RZ(z, wires="wire2")
-        return qp.expval(qp.PauliZ("wire2"))
+        qp.RX(x, wires=19)
+        qp.RZ(z, wires=20)
+        qp.CNOT(wires=[19, 20])
+        qp.RX(x, wires=19)
+        qp.RZ(z, wires=20)
+        return qp.expval(qp.PauliZ(20))
 
     x = np.array(0.5, requires_grad=True)
     z = np.array(0.1, requires_grad=True)
 
     qp.metric_tensor(circuit_single_block, approx=None)(x, z)
-    qp.metric_tensor(circuit_single_block, approx=None, aux_wire="aux_wire")(x, z)
+    qp.metric_tensor(circuit_single_block, approx=None, aux_wire=12)(x, z)
     qp.metric_tensor(circuit_multi_block, approx="block-diag")(x, z)
-    qp.metric_tensor(circuit_multi_block, approx="block-diag", aux_wire="aux_wire")(x, z)
+    qp.metric_tensor(circuit_multi_block, approx="block-diag", aux_wire=12)(x, z)
 
 
 def test_raises_circuit_that_uses_missing_wire():
     """Test that an error in the original circuit is reraised properly and not caught. This avoids
     accidentally catching relevant errors, which can lead to a recursion error."""
 
-    dev = qp.device("default.qubit", wires=[0, "b"])
+    dev = qp.device("default.qubit", wires=[0, 15])
 
     @qp.qnode(dev)
     def circuit(x):
@@ -1589,7 +1669,7 @@ def aux_wire_ansatz_1(x, y):
     qp.RY(y, wires=1)
 
 
-@pytest.mark.parametrize("aux_wire", [None, "aux", 3])
+@pytest.mark.parametrize("aux_wire", [None, 11, 3])
 @pytest.mark.parametrize("ansatz", [aux_wire_ansatz_0, aux_wire_ansatz_1])
 def test_get_aux_wire(aux_wire, ansatz):
     """Test ``_get_aux_wire`` without device_wires."""
@@ -1610,16 +1690,16 @@ def test_get_aux_wire_with_device_wires():
     x, y = np.array([0.2, 0.1], requires_grad=True)
     with qp.queuing.AnnotatedQueue() as q:
         qp.RX(x, wires=0)
-        qp.RX(y, wires="one")
+        qp.RX(y, wires=17)
 
     tape = qp.tape.QuantumScript.from_queue(q)
-    device_wires = qp.wires.Wires([0, "aux", "one"])
+    device_wires = qp.wires.Wires([0, 11, 17])
 
-    assert _get_aux_wire(None, tape, device_wires) == "aux"
-    assert _get_aux_wire("aux", tape, device_wires) == "aux"
+    assert _get_aux_wire(None, tape, device_wires) == 11
+    assert _get_aux_wire(11, tape, device_wires) == 11
     _match = "The requested auxiliary wire is already in use by the circuit."
     with pytest.raises(qp.wires.WireError, match=_match):
-        _get_aux_wire("one", tape, device_wires)
+        _get_aux_wire(17, tape, device_wires)
     with pytest.raises(qp.wires.WireError, match=_match):
         _get_aux_wire(0, tape, device_wires)
 
@@ -1629,11 +1709,11 @@ def test_get_aux_wire_with_unavailable_aux():
     x, y = np.array([0.2, 0.1], requires_grad=True)
     with qp.queuing.AnnotatedQueue() as q:
         qp.RX(x, wires=0)
-        qp.RX(y, wires="one")
+        qp.RX(y, wires=17)
     tape = qp.tape.QuantumScript.from_queue(q)
-    device_wires = qp.wires.Wires([0, "one"])
+    device_wires = qp.wires.Wires([0, 17])
     with pytest.raises(qp.wires.WireError, match="The requested auxiliary wire does not exist"):
-        _get_aux_wire("two", tape, device_wires)
+        _get_aux_wire(18, tape, device_wires)
 
 
 def test_metric_tensor_repeated_parametrized_op():

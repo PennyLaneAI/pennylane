@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Pytest configuration file for the pennylane.testing tests.
+Pytest configuration file for the pennylane2.testing tests.
 
 Generates parametrizations of operators to test in test_assert_valid.py.
 """
@@ -23,8 +23,8 @@ import jax
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core.operator import (
+import pennylane2 as qp
+from pennylane2.core.operator import (
     Channel,
     Operation,
     Operator,
@@ -32,16 +32,47 @@ from pennylane.core.operator import (
     StatePrepBase,
     StatePrepBase2,
 )
-from pennylane.drawer.label import LabelledOp
-from pennylane.exceptions import DeviceError
-from pennylane.ops.op_math import ChangeOpBasis
-from pennylane.ops.op_math.adjoint import Adjoint, AdjointOperation
-from pennylane.ops.op_math.adjoint2 import Adjoint2
-from pennylane.ops.op_math.controlled2 import Controlled2, ControlledOp2
-from pennylane.ops.op_math.pow import PowOperation
-from pennylane.ops.op_math.pow2 import Pow2
-from pennylane.ops.op_math.symbolicop2 import SymbolicOp2
-from pennylane.templates.subroutines.time_evolution.trotter import TrotterizedQfunc
+from pennylane2.decomposition_rules.qubit.non_parametric_ops import _PPRBasis
+from pennylane2.decomposition_rules.qubit.parametric_ops_multi_qubit import (
+    _IsingXYBasis,
+    _IsingXYRotations,
+    _MultiRZLadder,
+    _PauliRotBasis,
+)
+from pennylane2.decomposition_rules.qubit.parametric_ops_single_qubit import _YToZBasis, _ZToYBasis
+from pennylane2.decomposition_rules.qubit.qchem_ops import (
+    _SingleExcitationBasis,
+    _SingleExcitationCRZBasis,
+    _SingleExcitationRotations,
+    _SingleExcitationRZRotations,
+)
+from pennylane2.drawer.label import LabelledOp
+from pennylane2.exceptions import DeviceError
+from pennylane2.ops.op_math import ChangeOpBasis
+from pennylane2.ops.op_math.adjoint import Adjoint, AdjointOperation
+from pennylane2.ops.op_math.adjoint2 import Adjoint2
+from pennylane2.ops.op_math.controlled2 import Controlled2, ControlledOp2
+from pennylane2.ops.op_math.pow import PowOperation
+from pennylane2.ops.op_math.pow2 import Pow2
+from pennylane2.ops.op_math.symbolicop2 import SymbolicOp2
+from pennylane2.templates.subroutines.arithmetic.hamming_weight import _HammingWeight
+from pennylane2.templates.subroutines.arithmetic.out_adder import _OutAdderTarget
+from pennylane2.templates.subroutines.arithmetic.out_multiplier import _OutMultiplierHadamards
+from pennylane2.templates.subroutines.arithmetic.phase_adder import _PhaseAdderBasis
+from pennylane2.templates.subroutines.arithmetic.temporary_and import _TemporaryANDBasis
+from pennylane2.templates.subroutines.qchem.givens_pair import _GivensPairFrame
+from pennylane2.templates.subroutines.qubitization_thc import _THCPrepare
+from pennylane2.templates.subroutines.rz_layer import _HWPPhaseShifts
+from pennylane2.templates.subroutines.select_pauli_rot import (
+    _SelectPauliRotYBasis,
+    _UniformRZ,
+)
+from pennylane2.templates.subroutines.select_thc import _SelectTHCBasis, _THCIndexSwaps
+from pennylane2.templates.subroutines.time_evolution.trotter import TrotterizedQfunc
+from pennylane2.transforms.decompositions.crz_phase_gradient import _CRZPhaseGradientCompute
+from pennylane2.transforms.decompositions.select_pauli_rot_phase_gradient import (
+    _SelectPauliRotPhaseGradientCompute,
+)
 
 
 def _trotterize_qfunc_dummy(time, theta, phi, wires, flip=False):
@@ -49,6 +80,58 @@ def _trotterize_qfunc_dummy(time, theta, phi, wires, flip=False):
     qp.RY(time * phi, wires[0])
     if flip:
         qp.CNOT(wires)
+
+
+def _subcircuit_instances():
+    """Construct private decomposition helpers with their actual argument signatures."""
+    thc_wires = qp.registers(qp.qubitization_thc_wires(1, 2, 1, 1))
+    return [
+        (_PPRBasis("XY", [0, 1], reverse=False), {}),
+        (_IsingXYBasis([0, 1], reverse=False), {}),
+        (_IsingXYRotations(0.37, [0, 1]), {}),
+        (_MultiRZLadder([0, 1], reverse=False), {}),
+        (_PauliRotBasis(1, "XY", [0, 1]), {}),
+        (_YToZBasis([0]), {}),
+        (_ZToYBasis([0]), {}),
+        (_SingleExcitationBasis([0, 1], reverse=False), {}),
+        (_SingleExcitationCRZBasis([0, 1]), {}),
+        (_SingleExcitationRotations(0.37, [0, 1]), {}),
+        (_SingleExcitationRZRotations(0.37, [0, 1]), {}),
+        (_OutAdderTarget([0], [1], [2, 3], 4, []), {}),
+        (_OutMultiplierHadamards([0, 1]), {}),
+        # The arithmetic input is an integer, not a differentiable gate parameter.
+        (_PhaseAdderBasis(1, [0, 1], reverse=False), {"skip_differentiation": True}),
+        (_TemporaryANDBasis([0, 1]), {}),
+        # The legacy differentiator cannot evaluate this helper's captured loop.
+        (_UniformRZ(np.array([0.2, 0.3]), [0], [1]), {"skip_differentiation": True}),
+        (_SelectPauliRotYBasis([0], reverse=False), {}),
+        (_SelectPauliRotYBasis([0], reverse=True), {}),
+        # Boolean angle tables cannot be replaced by arbitrary floating-point parameters.
+        (
+            _CRZPhaseGradientCompute(jax.numpy.array([True]), [0, 1], [2], [3]),
+            {"skip_differentiation": True, "skip_bind_new_parameters": True},
+        ),
+        (
+            _SelectPauliRotPhaseGradientCompute(
+                jax.numpy.array([[False], [True]]), [0, 1], [2], [3], []
+            ),
+            {"skip_differentiation": True, "skip_bind_new_parameters": True},
+        ),
+        (
+            _THCPrepare(
+                (((1.0,),), (1.0,), 1),
+                thc_wires["index_wires"],
+                thc_wires["prep_garbage_wires"],
+                thc_wires["work_wires"],
+            ),
+            {},
+        ),
+        (_SelectTHCBasis((1, (), ()), [0, 1], [2, 3], [4, 5], []), {}),
+        (_THCIndexSwaps([0], [1], [2, 3, 4], []), {}),
+        (_HammingWeight([0, 1, 2], [3]), {}),
+        (_HWPPhaseShifts(0.37, [0, 1], [2]), {}),
+        (_GivensPairFrame([0, 1, 2, 3]), {}),
+    ]
 
 
 _INSTANCES_TO_TEST = [
@@ -162,6 +245,10 @@ _INSTANCES_TO_TEST = [
         ),
         {},
     ),
+    *[
+        pytest.param(instance, id=type(instance[0]).__name__)
+        for instance in _subcircuit_instances()
+    ],
 ]
 """Valid operator instances that could not be auto-generated."""
 
@@ -231,7 +318,6 @@ _ABSTRACT_OR_META_TYPES = {
     StatePrepBase2,
     PowOperation,
     qp.StatePrep,
-    qp.FromBloq,
     qp.allocation.Allocate,  # no integer wires
     qp.allocation.Deallocate,  # no integer wires
 }
@@ -241,7 +327,7 @@ _ABSTRACT_OR_META_TYPES = {
 def get_all_classes(c):
     """Recursive function to generate a flat list of all child classes of ``c``.
     (first called with ``Operator``)."""
-    if c.__module__[:10] != "pennylane.":
+    if c.__module__[:10] != "pennylane2.":
         return []
     subs = c.__subclasses__()
     classes = [] if c in _ABSTRACT_OR_META_TYPES else [c]

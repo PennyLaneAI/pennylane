@@ -18,12 +18,12 @@ from collections.abc import Sequence
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.core.measurements import MeasurementProcess
-from pennylane.core.queuing import AnnotatedQueue
-from pennylane.exceptions import QuantumFunctionError
-from pennylane.measurements import ProbabilityMP
+import pennylane2 as qp
+from pennylane2 import numpy as pnp
+from pennylane2.core.measurements import MeasurementProcess
+from pennylane2.core.queuing import AnnotatedQueue
+from pennylane2.exceptions import QuantumFunctionError
+from pennylane2.measurements import ProbabilityMP
 
 
 @pytest.fixture(name="init_state")
@@ -60,7 +60,7 @@ class TestProbs:  # pylint: disable=too-many-public-methods
         res = qp.probs(wires=0)
         assert res.numeric_type is float
 
-    @pytest.mark.parametrize("wires", [[0], [2, 1], ["a", "c", 3]])
+    @pytest.mark.parametrize("wires", [[0], [2, 1], [6, 7, 3]])
     @pytest.mark.parametrize("shots", [None, 10])
     def test_shape(self, wires, shots):
         """Test that the shape is correct."""

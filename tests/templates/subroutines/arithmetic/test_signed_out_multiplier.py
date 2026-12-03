@@ -21,23 +21,23 @@ from functools import reduce
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import SignedOutMultiplier, device, qnode
-from pennylane.core.operator import abstractify
-from pennylane.decomposition import list_decomps
-from pennylane.measurements import sample, state
-from pennylane.ops import CNOT, ctrl
-from pennylane.templates import BasisEmbedding
-from pennylane.templates.subroutines.arithmetic.incrementer import Incrementer
-from pennylane.templates.subroutines.arithmetic.out_multiplier import OutMultiplier
-from pennylane.templates.subroutines.arithmetic.semi_adder import SemiAdder
-from pennylane.templates.subroutines.arithmetic.signed_out_multiplier import (
-    _not_zeroed_signed_out_multiplier_resources,
+import pennylane2 as qp
+from pennylane2 import SignedOutMultiplier, device, qnode
+from pennylane2.core.operator import abstractify
+from pennylane2.decomposition import list_decomps
+from pennylane2.measurements import sample, state
+from pennylane2.ops import CNOT, ctrl
+from pennylane2.templates import BasisEmbedding
+from pennylane2.templates.subroutines.arithmetic.incrementer import Incrementer
+from pennylane2.templates.subroutines.arithmetic.out_multiplier import OutMultiplier
+from pennylane2.templates.subroutines.arithmetic.semi_adder import SemiAdder
+from pennylane2.templates.subroutines.arithmetic.signed_out_multiplier import (
+    _signed_out_multiplier_borrowed_resources,
+    _signed_out_multiplier_zeroed_resources,
     _twos_complement_helper,
-    _zeroed_signed_out_multiplier_resources,
 )
-from pennylane.testing import assert_decomposable, assert_valid
-from pennylane.typing import Wire
+from pennylane2.testing import assert_decomposable, assert_valid
+from pennylane2.typing import Wire
 
 
 def bin_to_int(bits):
@@ -110,7 +110,7 @@ def test_signed_out_multiplier_resources():
     work_wires = [7, 8, 9, 10]
     num_incrementer_work_wires = len(work_wires) - 2
 
-    zeroed_resources = _zeroed_signed_out_multiplier_resources(
+    zeroed_resources = _signed_out_multiplier_zeroed_resources(
         x_wires, y_wires, output_wires, work_wires, output_wires_zeroed=True
     )
     mult_ops = [key for key in zeroed_resources if isinstance(key, OutMultiplier)]
@@ -133,7 +133,7 @@ def test_signed_out_multiplier_resources():
     for inc_rep, count in expected_incrementers.items():
         assert zeroed_resources[inc_rep] == count
 
-    not_zeroed_resources = _not_zeroed_signed_out_multiplier_resources(
+    not_zeroed_resources = _signed_out_multiplier_borrowed_resources(
         x_wires, y_wires, output_wires, work_wires
     )
     nested_ops = [key for key in not_zeroed_resources if isinstance(key, SignedOutMultiplier)]
@@ -226,12 +226,12 @@ def test_decomposition(x_wires, y_wires, work_wires, output_wires, zeroed):
     "rule_name, registers, expected_primitives",
     [
         (
-            "_signed_out_multiplier_decomposition_zeroed",
+            "zeroed",
             ([0, 1, 2], [3, 4, 5], [10, 11, 12, 13, 14, 15], [6, 7, 8, 9]),
             {"for_loop": 5, "OutMultiplier": 1},
         ),
         (
-            "_signed_out_multiplier_decomposition_not_zeroed",
+            "borrowed",
             ([0, 1], [2, 3], [9, 10], [4, 5, 6, 7, 8]),
             {"concatenate": 2, "SignedOutMultiplier": 1},
         ),
