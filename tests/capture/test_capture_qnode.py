@@ -1362,7 +1362,7 @@ class TestStaticArgnums:
     def test_qnode_static_argnums_with_transform(self):
         """Test that static arguments are not traced by the transforms applied to the QNode."""
 
-        dev = qp.device("default.qubit", wires=1)
+        dev = qp.device("lightning.qubit", wires=1)
 
         @qp.transforms.cancel_inverses
         @qp.qnode(dev, static_argnums=1)
