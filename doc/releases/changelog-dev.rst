@@ -1708,7 +1708,8 @@ Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
 * Renamed ``Operator`` to ``LegacyOperator`` and ``Operator2`` to ``Operator``.
-  Update imports and references accordingly.
+  Update imports and references accordingly. Use ``Operator`` for new custom operators. 
+  ``LegacyOperator`` temporarily matches both generations in ``isinstance`` and ``issubclass`` checks.
   `(#10608) <https://github.com/PennyLaneAI/pennylane/pull/10608>`__
 
 * Removed ``qp.CircuitGraph``, the ``pennylane2.circuit_graph`` module, and

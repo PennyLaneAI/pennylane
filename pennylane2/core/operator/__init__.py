@@ -70,8 +70,8 @@ Contents
 
 .. currentmodule:: pennylane2.core.operator
 
-LegacyOperator Types
-~~~~~~~~~~~~~~~~~~~~
+Operator Types
+~~~~~~~~~~~~~~
 
 .. currentmodule:: pennylane2.core.operator
 

@@ -61,8 +61,8 @@ Symbolic Classes
     ~SymbolicOp2
     ~ScalarSymbolicOp
 
-Controlled LegacyOperator Classes
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Controlled Operator Classes
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. currentmodule:: pennylane2
 
