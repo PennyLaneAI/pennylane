@@ -600,9 +600,10 @@ class TestJAXCompatibility:
 class TestSampleProcessCounts:
     """Tests for the process_counts method in the SampleMP class."""
 
-    def test_process_counts_multiple_wires(self):
+    @pytest.mark.parametrize("wires", [None, (0, 1)])
+    def test_process_counts_multiple_wires(self, wires):
         """Test process_counts method with multiple wires."""
-        sample_mp = qp.sample(wires=[0, 1])
+        sample_mp = qp.sample(wires=wires)
         counts = {"00": 2, "10": 3}
         wire_order = qp.wires.Wires((0, 1))
 

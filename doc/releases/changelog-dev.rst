@@ -2863,6 +2863,10 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
 
+* Fixed histogram postprocessing for :func:`~.counts`, :func:`~.sample`, and :func:`~.probs`
+  when the measurement uses all device wires implicitly.
+  `(#10677) <https://github.com/PennyLaneAI/pennylane/pull/10677>`__
+
 * Fixed a bug where :func:`~pennylane.backline.decode` returned a wrong correction, with no error,
   from coprocessor functions that do not take bit-packed syndromes, such as Catalyst's built-in
   Steane decoders. ``decode`` now sends the syndrome's bytes as they are, unless the coprocessor

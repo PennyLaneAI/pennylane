@@ -234,9 +234,9 @@ class CountsMP(SampleMeasurement):
 
     # pylint: disable-next=redefined-outer-name
     def process_counts(self, counts: dict, wire_order: Wires) -> dict:
-        mapped_counts = self._map_counts(counts, wire_order)
+        mapped_counts = self._map_counts(counts, wire_order) if self.wires else counts.copy()
         if self.all_outcomes:
-            self._include_all_outcomes(mapped_counts)
+            self._include_all_outcomes(mapped_counts, len(self.wires or wire_order))
         else:
             _remove_unobserved_outcomes(mapped_counts)
 
@@ -271,15 +271,16 @@ class CountsMP(SampleMeasurement):
 
         return mapped_counts
 
-    def _include_all_outcomes(self, outcome_counts: dict) -> None:
+    @staticmethod
+    def _include_all_outcomes(outcome_counts: dict, num_wires: int) -> None:
         """
         Includes missing outcomes in outcome_counts.
-        If an outcome is not present in outcome_counts, it's count is considered 0
+        If an outcome is not present in outcome_counts, its count is considered 0
 
         Args:
             outcome_counts(dict): Dictionary where key is binary representation of the outcome and value is its count
+            num_wires(int): Number of measured wires
         """
-        num_wires = len(self.wires)
         num_outcomes = 2**num_wires
         if num_outcomes == len(outcome_counts.keys()):
             return
