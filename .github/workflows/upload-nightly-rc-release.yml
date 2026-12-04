@@ -1,8 +1,6 @@
 name: Build nightly PennyLane RC releases for TestPyPI
 
 on:
-  schedule:
-    - cron: "30 5 * * *"
   workflow_dispatch:
 
 env:
