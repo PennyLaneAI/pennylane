@@ -59,7 +59,7 @@ modules.
     ~pennylane2.register_resources
     ~pennylane2.add_decomps
 
-Additionally, the :mod:`~pennylane2.typing` module contains data types that can be used as placeholder 
+Additionally, the :mod:`~pennylane2.typing` module contains data types that can be used as placeholder
 information when defining new decomposition rules, as will be shown in subsequent examples.
 
 The decomposition system in PennyLane2 works by counting the quantum resources
@@ -188,20 +188,20 @@ and resource estimation.
         FlipAndRotate(a, ("X", "Y"), wires=[0, 1])
         return qp.expval(qp.Z(1)), qp.expval(qp.X(1))
 
->>> qp.list_decomps(FlipAndRotate)
+>>> print(qp.list_decomps(FlipAndRotate))
 Available Decomposition Rules:
 0: FlipAndRotate_decomp
 >>> qp.analyze(circuit, level=1)(0.1).resources.quantum_operations
 {'MidCircuitMeasure': 1, 'PauliRot': 1, 'PauliX': 1}
 >>> qp.estimate(circuit, target={"PauliX", "MidMeasure", "PauliRot"})(0.1).resources.quantum_operations
-{'MidMeasure': 1, 'PauliRot': 1, 'PauliX': 1}
+{'MidMeasure': 1, 'PauliRot': 2, 'PauliX': 1} # counts both if/else branches
 >>> qp.track(circuit)(0.1)[1].resources.quantum_operations
 {'PauliRot-Phi-w1': 1, 'PauliX': 1}
 >>> qp.track(circuit)(0.1)[1].resources.measurement_processes
 {'expval(PauliX)': 1, 'expval(PauliZ)': 1, 'MidMeasure': 1}
 
 Note that the decomposition rule name given by default is
-``qfunc.name + "_decomp"``.
+``qfunc.__name__ + "_decomp"``.
 
 Subclassing Operator2
 ---------------------
