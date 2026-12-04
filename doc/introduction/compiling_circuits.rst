@@ -27,14 +27,13 @@ PennyLane2 includes a growing library of quantum circuit transforms:
     ~pennylane2.transforms.combine_global_phases
     ~pennylane2.transforms.disentangle_cnot
     ~pennylane2.transforms.disentangle_swap
-    ~pennylane2.transforms.combine_global_phases
-    ~transforms.to_ppr
-    ~transforms.ppm_compilation
-    ~transforms.ppr_to_ppm
-    ~transforms.merge_ppr_ppm
-    ~transforms.reduce_t_depth
-    ~transforms.commute_ppr
-    ~transforms.decompose_arbitrary_ppr
+    ~pennylane2.transforms.to_ppr
+    ~pennylane2.transforms.ppm_compilation
+    ~pennylane2.transforms.ppr_to_ppm
+    ~pennylane2.transforms.merge_ppr_ppm
+    ~pennylane2.transforms.reduce_t_depth
+    ~pennylane2.transforms.commute_ppr
+    ~pennylane2.transforms.decompose_arbitrary_ppr
 
 :html:`</div>`
 
@@ -85,19 +84,20 @@ Device wires: 1
 Shots: Shots(total=None)
 Levels:
 - 0: Before MLIR Passes
-- 1: cancel-inverses
-- 2: merge-rotations
+- 1: After cancel-inverses
+- 2: After merge-rotations
+- 3: After Device Preprocessing
 <BLANKLINE>
-↓Metric         Level→ |  0 |  1 |  2
--------------------------------------
+↓Metric         Level→ |  0 |  1 |  2 |  3
+------------------------------------------
 Quantum operations:    |
-- Total                |  6 |  2 |  1
-  - Hadamard           |  2 |  0 |  0
-  - PauliX             |  2 |  0 |  0
-  - RX                 |  2 |  2 |  1
+- Total                |  6 |  2 |  1 |  1
+  - Hadamard           |  2 |  0 |  0 |  0
+  - PauliX             |  2 |  0 |  0 |  0
+  - RX                 |  2 |  2 |  1 |  1
 Measurement processes: |
-- expval(PauliZ)       |  1 |  1 |  1
-Total wires            |  1 |  1 |  1
+- expval(PauliZ)       |  1 |  1 |  1 |  1
+Total wires            |  1 |  1 |  1 |  1
 
 Alternatively, multiple transforms can be chained together into custom
 compilation pipelines with :class:`~.CompilePipeline`.
@@ -122,7 +122,7 @@ compilation pipelines with :class:`~.CompilePipeline`.
         return qp.expval(qp.Z(0))
 
 For more details on :class:`~.CompilePipeline` and available compilation passes,
-visit `the compilation documentation <../code/qp_transforms.html#transforms-for-circuit-compilation>`_.
+visit the :doc:`compilation documentation </code/qp_transforms>`.
 
 .. _circuit_decomp:
 
