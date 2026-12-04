@@ -6,7 +6,7 @@
 Compiling circuits
 ==================
 
-The :doc:`qjit` page provides an overview of quantum
+The :doc:`/introduction/qjit` page provides an overview of quantum
 just-in-time compilation with :func:`~pennylane2.qjit`. Here, "compilation" means
 *quantum circuit transformations*, which can include pattern matching, gate
 cancellations, gate decomposition, and more.
@@ -190,6 +190,37 @@ ways, including:
   The ``fixed_decomps`` argument fixes the exploration of decomposition pathways
   that only use the given decomposition rules (if the given operator is not in
   the target gate set).
+
+  Below is an example using ``fixed_decomps`` and ``exclude_decomps``.
+
+  .. code-block:: python
+
+      dev = qp.device("lightning.qubit", wires=3)
+      gate_set = {qp.CNOT, qp.CZ, qp.GlobalPhase, qp.RX, qp.RY, qp.RZ}
+      @qp.qjit
+      @qp.decompose(
+          gate_set=gate_set,
+          fixed_decomps={qp.Hadamard: "to_rz_rx"},
+          exclude_decomps={qp.CRX: ["to_rx_cz"]},
+      )
+      @qp.qnode(dev)
+      def circuit(x, y):
+          qp.Hadamard(wires=0)
+          qp.CRX(x, wires=[0, 1])
+          qp.CRY(y, wires=[1, 2])
+          return qp.expval(qp.Z(2))
+
+  Here, the :class:`~.Hadamard` gate is forced to be decomposed into :class:`~pennylane2.RZ` :math:`\otimes` :class:`~pennylane2.RX` :math:`\otimes` :class:`~pennylane2.RZ` (modulo global phases),
+  corresponding to its ``to_rz_rx`` decomposition rule. The :class:`~.CRX` gate is forced to avoid its
+  ``to_rx_cz`` decomposition rule (the cheapest in this case), which engages other decomposition pathways.
+  Of its remaining rules, the cheapest remaining path is ``to_rz_ry``, with two :class:`~pennylane2.RY`, two
+  :class:`~pennylane2.RZ`, and two :class:`~pennylane2.CNOT` gates.
+
+  .. code-block:: pycon
+
+    >>> qp.analyze(circuit)(0.5, 0.3).resources.quantum_operations
+    {'CNOT': 4, 'GlobalPhase': 1, 'RX': 1, 'RY': 4, 'RZ': 4}
+
 * **Target gate set weights**: It is typical for certain gates to be more costly
   than others (e.g., :class:`~pennylane2.T` and :class:`~pennylane2.Toffoli` gates
   are typically more expensive than :class:`~pennylane2.H`). Gate-by-gate costs
@@ -200,7 +231,7 @@ ways, including:
   :math:`\otimes` :class:`~pennylane2.RZ` (modulo global phases) since
   :class:`~pennylane2.RX` is 100-times more costly.
 
-.. code-block:: python
+  .. code-block:: python
 
     dev = qp.device("lightning.qubit", wires=3)
     allowed_gates = {qp.Toffoli: 1, qp.RX: 100, qp.RY: 1, qp.RZ: 1, qp.GlobalPhase: 1}
@@ -213,7 +244,7 @@ ways, including:
         qp.Toffoli(wires=[0,1,2])
         return qp.expval(qp.Z(0))
 
->>> qp.analyze(circuit)().resources.quantum_operations
-{'GlobalPhase': 1, 'RY': 1, 'RZ': 1, 'Toffoli': 1}
+  .. code-block:: pycon
 
-
+    >>> qp.analyze(circuit)().resources.quantum_operations
+    {'GlobalPhase': 1, 'RY': 1, 'RZ': 1, 'Toffoli': 1}
