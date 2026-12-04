@@ -2253,6 +2253,9 @@ Breaking changes 💔
   `torch.optim <https://pytorch.org/docs/stable/optim.html>`__ with PyTorch.
   `(#10626) <https://github.com/PennyLaneAI/pennylane/pull/10626>`__
 
+* ``Operation.basis`` has been removed. 
+  `(#10671) <https://github.com/PennyLaneAI/pennylane/pull/10671>`__
+  
 * The phase-gradient decomposition rule factories ``make_rz_to_phase_gradient_decomp``,
   ``make_crz_to_phase_gradient_decomp``, ``make_selectpaulirot_to_phase_gradient_decomp``,
   ``make_phase_gradient_distillation_decomp``, ``make_rzlayer_to_phase_gradient_decomp``, and the
