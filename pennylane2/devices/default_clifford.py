@@ -1086,9 +1086,8 @@ class DefaultClifford(Device):  # pylint: disable=abstract-method
     def _sample_expval_shadow(self, meas, stim_circuit, shots, seed):
         """Measures expectation value of a Pauli observable using
         classical shadows from the state of simulator device."""
-        from pennylane2.shadows import (  # pylint: disable=import-outside-toplevel
-            ClassicalShadow,
-        )
+        # pylint: disable=import-outside-toplevel
+        from pennylane2.shadows import ClassicalShadow
 
         bits, recipes = self._sample_classical_shadow(meas, stim_circuit, shots, seed)
         # TODO: Benchmark scaling for larger number of circuits for this existing functionality
