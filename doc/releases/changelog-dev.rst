@@ -11,19 +11,19 @@ PennyLane2 is built around a single, unified pipeline in which circuits are comp
 `Catalyst <https://github.com/PennyLaneAI/catalyst>`__ via :func:`~.qjit` and run on supported
 devices, like the `Lightning <https://github.com/PennyLaneAI/pennylane-lightning>`__ devices. This
 architecture brings new capabilities, such as a modular graph-based decomposition framework that
-finds the most resource-efficient decompositions among many pathways, and enhanced resource
-profiling that is unified with quantum compilation.
+finds the most resource-efficient decompositions among many pathways, enhanced resource
+profiling that is unified with quantum compilation, and compilation and execution on heterogenous hardware
+platforms.
 
-Install the open-beta release of PennyLane2 with also install the `Catalyst <https://github.com/PennyLaneAI/catalyst>`__
+Installing the open-beta release of PennyLane2 with also install the `Catalyst <https://github.com/PennyLaneAI/catalyst>`__
 compiler and `PennyLane-Lightning <https://github.com/PennyLaneAI/pennylane-lightning>`__.
-Install PennyLane2 in your environment with
+You can install PennyLane2 in your environment with
 
 .. code-block:: bash
 
   $ pip install --pre pennylane2
 
-or visit our :doc:`installation guide </development/guide/installation>` for more
-detailed instructions.
+or visit our :doc:`installation guide </development/guide/installation>` for more detailed instructions.
 
 If you're coming from PennyLane Classic (v0.45.1 and lower), see our guide on
 :doc:`Coming from PennyLane Classic </introduction/coming_from_classic>` to understand the key
@@ -41,107 +41,9 @@ New features
 Operators built for resource profiling and compilation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Quantum operators (e.g., gates, subroutines, and mid-circuit measurements) are built on
-:class:`~.Operator2`, an experimental operator base class designed for compilation
-and resource profiling with :func:`~.qjit`.
-
-* Operators in PennyLane2 define several class variables that sort their arguments into categories.
-  These categories tell :func:`~.qjit` how to treat each argument when the operator is compiled.
-  `(#9525) <https://github.com/PennyLaneAI/pennylane/pull/9525>`__
-  `(#9526) <https://github.com/PennyLaneAI/pennylane/pull/9526>`__
-  `(#9527) <https://github.com/PennyLaneAI/pennylane/pull/9527>`__
-  `(#9529) <https://github.com/PennyLaneAI/pennylane/pull/9529>`__
-  `(#9556) <https://github.com/PennyLaneAI/pennylane/pull/9556>`__
-  `(#9649) <https://github.com/PennyLaneAI/pennylane/pull/9649>`__
-  `(#9658) <https://github.com/PennyLaneAI/pennylane/pull/9658>`__
-  `(#9659) <https://github.com/PennyLaneAI/pennylane/pull/9659>`__
-  `(#9675) <https://github.com/PennyLaneAI/pennylane/pull/9675>`__
-  `(#9702) <https://github.com/PennyLaneAI/pennylane/pull/9702>`__
-  `(#9729) <https://github.com/PennyLaneAI/pennylane/pull/9729>`__
-  `(#9730) <https://github.com/PennyLaneAI/pennylane/pull/9730>`__
-  `(#9754) <https://github.com/PennyLaneAI/pennylane/pull/9754>`__
-  `(#9783) <https://github.com/PennyLaneAI/pennylane/pull/9783>`__
-  `(#9834) <https://github.com/PennyLaneAI/pennylane/pull/9834>`__
-  `(#9842) <https://github.com/PennyLaneAI/pennylane/pull/9842>`__
-  `(#9849) <https://github.com/PennyLaneAI/pennylane/pull/9849>`__
-  `(#9851) <https://github.com/PennyLaneAI/pennylane/pull/9851>`__
-  `(#9852) <https://github.com/PennyLaneAI/pennylane/pull/9852>`__
-  `(#9860) <https://github.com/PennyLaneAI/pennylane/pull/9860>`__
-  `(#9898) <https://github.com/PennyLaneAI/pennylane/pull/9898>`__
-  `(#9908) <https://github.com/PennyLaneAI/pennylane/pull/9908>`__
-  `(#9927) <https://github.com/PennyLaneAI/pennylane/pull/9927>`__
-  `(#9937) <https://github.com/PennyLaneAI/pennylane/pull/9937>`__
-  `(#10058) <https://github.com/PennyLaneAI/pennylane/pull/10058>`__
-  `(#10077) <https://github.com/PennyLaneAI/pennylane/pull/10077>`__
-  `(#10221) <https://github.com/PennyLaneAI/pennylane/pull/10221>`__
-  `(#10298) <https://github.com/PennyLaneAI/pennylane/pull/10298>`__
-
-  When defining custom operators, they must specify class variables described below
-  (see :doc:`Adding new quantum operators </development/adding_operators>` for more details):
-
-  - ``wire_argnames``: arguments that hold wires. Their values are wrapped in
-    :class:`~.Wires` objects. Defaults to ``("wires",)``.
-    `(#9920) <https://github.com/PennyLaneAI/pennylane/pull/9920>`__
-    `(#10066) <https://github.com/PennyLaneAI/pennylane/pull/10066>`__
-    `(#10531) <https://github.com/PennyLaneAI/pennylane/pull/10531>`__
-
-  - ``dynamic_argnames``: numerical arguments, such as rotation angles or matrices, whose values
-    may not be known at compile time. Only their shapes and data types are known to the compiler.
-
-  - ``hybrid_argnames``: dynamic data wrapped in static structures (pytrees), such as a list of
-    operators passed as an argument.
-    `(#9746) <https://github.com/PennyLaneAI/pennylane/pull/9746>`__
-    `(#9808) <https://github.com/PennyLaneAI/pennylane/pull/9808>`__
-    `(#10150) <https://github.com/PennyLaneAI/pennylane/pull/10150>`__
-
-  - ``static_argnames``: arguments whose values are known at compile time, but are not lowered to
-    the compiler's intermediate representation.
-
-  - ``compilable_argnames``: static arguments that *are* lowered to the compiler's intermediate
-    representation, so the compiler can access their values. These include numbers, strings,
-    and lists, tuples, or dictionaries thereof. An operator can use ``compilable_argnames`` or
-    ``static_argnames``, but not both.
-    `(#9926) <https://github.com/PennyLaneAI/pennylane/pull/9926>`__
-
-  For example, the stock :class:`~.PauliRot` and :class:`~.Select` operators have the following
-  argument categorizations:
-
-  .. code-block:: pycon
-
-      >>> qp.PauliRot.wire_argnames, qp.PauliRot.dynamic_argnames, qp.PauliRot.compilable_argnames
-      (('wires',), ('theta',), ('pauli_word',))
-      >>> qp.Select.hybrid_argnames, qp.Select.static_argnames
-      (('ops',), ('partial',))
-
-* Create an operator directly from a quantum function with the :func:`~.subcircuit`
-  decorator, allowing for rapid operator development without writing a full operator class.
-  `(#10126) <https://github.com/PennyLaneAI/pennylane/pull/10126>`__
-
-  The :func:`~.subcircuit` decorator must be provided the same class variables for
-  categorizing an operator's input arguments. This enables compatibility with :func:`~.qjit`.
-
-  .. code-block:: python
-
-      @qp.subcircuit(dynamic_argnames=("phi",), wire_argnames=("wires",))
-      @qp.register_resources({qp.H: 1, qp.RZ: 1}, name="MyOp")
-      def MyOp(phi, wires):
-          """My custom operator created using qp.subcircuit."""
-          qp.H(wires)
-          qp.RZ(phi, wires)
-
-  Conveniently, the body of the quantum function becomes a decomposition rule for the operator.
-
-  .. code-block:: pycon
-
-      >>> op = MyOp(0.5, wires=0)
-      >>> op
-      MyOp(0.5, wires=[0])
-      >>> isinstance(op, qp.core.Operator2)
-      True
-      >>> qp.inspect_decomps(op)
-      Decomposition 0 (name: MyOp_decomp)
-      0: ──H──RZ(0.50)─┤
-      Gate Count: {Hadamard: 1, RZ: 1}
+Quantum operators (e.g., gates, subroutines, and mid-circuit measurements) in PennyLane2
+are built for quantum compilation and resource profiling with :func:`~.qjit`, allowing
+you to create sophisticated workflows with building blocks suited for inspiration and implementation.
 
 * PennyLane2 includes a vast library of operators and subroutines for fault-tolerant algorithms,
   covering data loading, state preparation, arithmetic, quantum chemistry, and Hamiltonian
@@ -888,6 +790,103 @@ and resource profiling with :func:`~.qjit`.
         >>> circuit()
         Array([0., 1.], dtype=float64)
 
+* Operators in PennyLane2 define several class variables that sort their arguments into categories.
+  These categories tell :func:`~.qjit` how to treat each argument when the operator is compiled.
+  `(#9525) <https://github.com/PennyLaneAI/pennylane/pull/9525>`__
+  `(#9526) <https://github.com/PennyLaneAI/pennylane/pull/9526>`__
+  `(#9527) <https://github.com/PennyLaneAI/pennylane/pull/9527>`__
+  `(#9529) <https://github.com/PennyLaneAI/pennylane/pull/9529>`__
+  `(#9556) <https://github.com/PennyLaneAI/pennylane/pull/9556>`__
+  `(#9649) <https://github.com/PennyLaneAI/pennylane/pull/9649>`__
+  `(#9658) <https://github.com/PennyLaneAI/pennylane/pull/9658>`__
+  `(#9659) <https://github.com/PennyLaneAI/pennylane/pull/9659>`__
+  `(#9675) <https://github.com/PennyLaneAI/pennylane/pull/9675>`__
+  `(#9702) <https://github.com/PennyLaneAI/pennylane/pull/9702>`__
+  `(#9729) <https://github.com/PennyLaneAI/pennylane/pull/9729>`__
+  `(#9730) <https://github.com/PennyLaneAI/pennylane/pull/9730>`__
+  `(#9746) <https://github.com/PennyLaneAI/pennylane/pull/9746>`__
+  `(#9754) <https://github.com/PennyLaneAI/pennylane/pull/9754>`__
+  `(#9783) <https://github.com/PennyLaneAI/pennylane/pull/9783>`__
+  `(#9808) <https://github.com/PennyLaneAI/pennylane/pull/9808>`__
+  `(#9834) <https://github.com/PennyLaneAI/pennylane/pull/9834>`__
+  `(#9842) <https://github.com/PennyLaneAI/pennylane/pull/9842>`__
+  `(#9849) <https://github.com/PennyLaneAI/pennylane/pull/9849>`__
+  `(#9851) <https://github.com/PennyLaneAI/pennylane/pull/9851>`__
+  `(#9852) <https://github.com/PennyLaneAI/pennylane/pull/9852>`__
+  `(#9860) <https://github.com/PennyLaneAI/pennylane/pull/9860>`__
+  `(#9898) <https://github.com/PennyLaneAI/pennylane/pull/9898>`__
+  `(#9908) <https://github.com/PennyLaneAI/pennylane/pull/9908>`__
+  `(#9920) <https://github.com/PennyLaneAI/pennylane/pull/9920>`__
+  `(#9926) <https://github.com/PennyLaneAI/pennylane/pull/9926>`__
+  `(#9927) <https://github.com/PennyLaneAI/pennylane/pull/9927>`__
+  `(#9937) <https://github.com/PennyLaneAI/pennylane/pull/9937>`__
+  `(#10058) <https://github.com/PennyLaneAI/pennylane/pull/10058>`__
+  `(#10066) <https://github.com/PennyLaneAI/pennylane/pull/10066>`__
+  `(#10077) <https://github.com/PennyLaneAI/pennylane/pull/10077>`__
+  `(#10150) <https://github.com/PennyLaneAI/pennylane/pull/10150>`__
+  `(#10221) <https://github.com/PennyLaneAI/pennylane/pull/10221>`__
+  `(#10298) <https://github.com/PennyLaneAI/pennylane/pull/10298>`__
+  `(#10531) <https://github.com/PennyLaneAI/pennylane/pull/10531>`__
+
+  When defining operators, they must specify class variables described below
+  (see :doc:`Adding new quantum operators </development/adding_operators>` for more details):
+
+  - ``wire_argnames``: arguments that hold wires. Their values are wrapped in
+    :class:`~.Wires` objects. Defaults to ``("wires",)``.
+
+  - ``dynamic_argnames``: numerical arguments, such as rotation angles or matrices, whose values
+    may not be known at compile time. Only their shapes and data types are known to the compiler.
+
+  - ``hybrid_argnames``: dynamic data wrapped in static structures (pytrees), such as a list of
+    operators passed as an argument.
+
+  - ``static_argnames``: arguments whose values are known at compile time, but are not lowered to
+    the compiler's intermediate representation.
+
+  - ``compilable_argnames``: static arguments that *are* lowered to the compiler's intermediate
+    representation, so the compiler can access their values. These include numbers, strings,
+    and lists, tuples, or dictionaries thereof. An operator can use ``compilable_argnames`` or
+    ``static_argnames``, but not both.
+
+  For example, the :class:`~.PauliRot` and :class:`~.Select` operators have the following
+  argument categorizations:
+
+  .. code-block:: pycon
+
+      >>> qp.PauliRot.wire_argnames, qp.PauliRot.dynamic_argnames, qp.PauliRot.compilable_argnames
+      (('wires',), ('theta',), ('pauli_word',))
+      >>> qp.Select.hybrid_argnames, qp.Select.static_argnames
+      (('ops',), ('partial',))
+
+* Create an operator directly from a quantum function with the :func:`~.subcircuit`
+  decorator, allowing for rapid operator development without writing full operator classes.
+  `(#10126) <https://github.com/PennyLaneAI/pennylane/pull/10126>`__
+
+  The :func:`~.subcircuit` decorator must be provided the same class variables for
+  categorizing an operator's input arguments. This enables compatibility with :func:`~.qjit`.
+
+  .. code-block:: python
+
+      @qp.subcircuit(dynamic_argnames=("phi",), wire_argnames=("wires",))
+      @qp.register_resources({qp.H: 1, qp.RZ: 1}, name="MyOp")
+      def MyOp(phi, wires):
+          qp.H(wires)
+          qp.RZ(phi, wires)
+
+  Conveniently, the body of the quantum function becomes a possible decomposition for the operator.
+
+  .. code-block:: pycon
+
+      >>> op = MyOp(0.5, wires=0)
+      >>> op
+      MyOp(0.5, wires=[0])
+      >>> isinstance(op, qp.core.Operator2)
+      True
+      >>> qp.inspect_decomps(op)
+      Decomposition 0 (name: MyOp_decomp)
+      0: ──H──RZ(0.50)─┤
+      Gate Count: {Hadamard: 1, RZ: 1}
+
 * Operators in PennyLane2 can be wrapped in symbolic and composited operators and measured:
 
   - Symbolic operations: :func:`~.adjoint`, :func:`~.ctrl`, and :func:`~.pow`. Each returns another
@@ -1027,16 +1026,16 @@ and resource profiling with :func:`~.qjit`.
       >>> qp.SumOfSlatersPrep.required_register_sizes(indices, num_wires)
       {'wires': 8, 'enumeration_wires': 4, 'identification_wires': 7, 'qrom_work_wires': 3, 'mcx_cache_wires': 6}
 
-Abstract inputs let PennyLane2 profile the resources of a workflow before its data exists concretely, as
-described in the next section.
+  Abstract inputs let PennyLane2 profile the resources of a workflow before its data exists concretely, as
+  described in the next section.
 
 Flexible resource profiling, unified with compilation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 PennyLane2 allows you to go from inspiration to implementation—all within the same
-workflow. Write coarsely defined circuits to get fast estimates, then granularize
+hybrid workflow. Write coarsely defined workflows to get fast estimates, then granularize
 when concrete data is available for refined resource analysis and compilation, all
-while preserving control flow structure.
+while preserving program structure.
 
 Three functions profile the resources of ``qjit``-compiled workflows, from a quick projection to
 an exact count of an executed program:
@@ -1085,12 +1084,10 @@ an exact count of an executed program:
 
   where the :func:`~pennylane.estimate` projects the circuit onto a provided ``target`` gate set.
 
-* The :func:`~.analyze` function is a step up from :func:`~pennylane.estimate` in that it compiles a circuit up to a
+* The :func:`~.analyze` function is a step up from :func:`~pennylane.estimate`: it compiles a circuit up to a
   given ``level`` and *then* counts the resources of the resulting program, still without executing the circuit.
   Passing a sequence of levels shows how each compilation pass changes the resources.
   In Jupyter notebooks, the resources returned by :func:`~.analyze` are displayed as a Markdown table.
-  Plugins can add their own compiler resource extensions to these reports with
-  :func:`~pennylane.resource.register_resource_extension`.
   `(#9574) <https://github.com/PennyLaneAI/pennylane/pull/9574>`__
   `(#9585) <https://github.com/PennyLaneAI/pennylane/pull/9585>`__
   `(#9679) <https://github.com/PennyLaneAI/pennylane/pull/9679>`__
@@ -1182,8 +1179,8 @@ an exact count of an executed program:
   result of the execution and the resources.
   `(#10228) <https://github.com/PennyLaneAI/pennylane/pull/10228>`__
 
-  Executing the same circuit in the example above gives the expectation value along with counts of the operations that
-  were actually run:
+  Executing the same circuit in the example above gives the terminal measurement value along with counts of the operations that
+  were actually executed on the device of choice:
 
   .. code-block:: pycon
 
@@ -1193,7 +1190,7 @@ an exact count of an executed program:
        'PauliRot-pi-w1': 1370, 'PauliMeasure-w1': 144810, 'PauliRot-pi-w2': 10820, 'GlobalPhase': 22350}
 
 * Since ``estimate`` and ``analyze`` do not execute the circuit, loops whose number of iterations
-  are only known at runtime are counted *symbolically*. A value can be substituted for each
+  are only known at execution are counted *symbolically*. A value can be substituted for each
   symbolic variable with ``subs``.
   `(#9507) <https://github.com/PennyLaneAI/pennylane/pull/9507>`__
 
@@ -1314,7 +1311,6 @@ an exact count of an executed program:
   takes the max union of all gate types across every branch, which accumulates to
   :math:`10 \times \text{CRZ} + 10 \times \text{CRY}`.
 
-
 Modular decomposition and performant compilation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -1322,6 +1318,9 @@ Quantum operators can generally have many different decompositions into more
 elementary operators. With PennyLane2, operators can have more than one decomposition
 registered to them, which allows for PennyLane2's underlying circuit decomposition algorithm
 to find the cheapest set of decompositions.
+
+In addition to this modular decomposition framework, PennyLane2 offers a growing library
+of performant compilation passes.
 
 * Decomposition rules describe how an operator is implemented in terms of more elementary operators.
   Operators in PennyLane2 can store *many* decomposition rules by defining the implementation itself
@@ -1585,7 +1584,7 @@ to find the cheapest set of decompositions.
       >>> qp.single_qubit_zyz_angles(qp.H(0))
       (3.14159..., 1.57079..., 0.0, 1.57079...)
 
-  The function returns a tuple of four values, where the first three corresponds to the rotation
+  The function returns a tuple of four values, where the first three correspond to the rotation
   angles of the ZYZ decomposition of this operator, and the last one corresponds to the global phase.
 
 Backline: Compiler and hybrid execution
@@ -1920,7 +1919,7 @@ Improvements 🛠
 Documentation 📝
 ~~~~~~~~~~~~~~~~~~~~~~
 
-* Operator documentation now has an "Available decompositions" table listing each of the
+* Operator docstrings have an "Available decompositions" table listing each of the
   operator's decomposition rules, with a circuit diagram and the resources the rule uses.
   This change only applies to operators that are subclasses of ``Operator2``.
   The tables are rendered by a ``decomposition-table`` Sphinx directive. Symbolic decomposition rules for operators (i.e.,
@@ -1939,7 +1938,7 @@ Documentation 📝
   `(#10436) <https://github.com/PennyLaneAI/pennylane/pull/10436>`__
   `(#10453) <https://github.com/PennyLaneAI/pennylane/pull/10453>`__
 
-* The Using PennyLane2 and Development sections have been revamped to include updated information on
+* The "Using PennyLane2" and "Development" sections are revamped to include updated information on
   fundamental parts of the PennyLane2 interface and new development standards.
   `(#10466) <https://github.com/PennyLaneAI/pennylane/pull/10466>`__
   `(#10475) <https://github.com/PennyLaneAI/pennylane/pull/10475>`__
