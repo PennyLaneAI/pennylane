@@ -76,6 +76,25 @@ jobs:
           echo "tmp_branch=$BRANCH" >> $GITHUB_ENV
           git checkout -b "$BRANCH"
           # Exclude some files known to be divergent during the release process from the PR
+
+          # Keep the 2.0.0b1 release minimums on the RC branch.
+          rc_dependencies=$(sed -nE '/^dependencies = \[/,/^\]/ p' pyproject.toml)
+          if grep -qE '"pennylane-(lightning>=0\.46\.0b3|catalyst>=0\.16\.0b3)[";]' <<< "$rc_dependencies" \
+            || grep -qFx 'PL_CATALYST_MIN_VERSION = Version("0.16.0b3")' pennylane2/compiler/compiler.py; then
+            main_dependencies=$(git show main:pyproject.toml | sed -nE '/^dependencies = \[/,/^\]/ p')
+            lightning_min_version=$(sed -nE 's/.*"pennylane-lightning>=([0-9A-Za-z.]+).*/\1/p' <<< "$main_dependencies")
+            catalyst_version=$(sed -nE 's/.*"pennylane-catalyst>=([0-9A-Za-z.]+).*/\1/p' <<< "$main_dependencies")
+            catalyst_min_version=$(git show main:pennylane2/compiler/compiler.py | sed -nE 's/^PL_CATALYST_MIN_VERSION = Version\("([0-9A-Za-z.]+)"\)$/\1/p')
+            : "${lightning_min_version:?Missing Lightning dependency minimum on main}" \
+              "${catalyst_version:?Missing Catalyst dependency minimum on main}" \
+              "${catalyst_min_version:?Missing Catalyst runtime minimum on main}"
+
+            sed -i -E "/^dependencies = \[/,/^\]/ s/(\"pennylane-lightning>=)0\.46\.0b3([\";])/\1${lightning_min_version}\2/" pyproject.toml
+            sed -i -E "/^dependencies = \[/,/^\]/ s/(\"pennylane-catalyst>=)0\.16\.0b3([\";])/\1${catalyst_version}\2/" pyproject.toml
+            sed -i -E "s/^PL_CATALYST_MIN_VERSION = Version\(\"0\.16\.0b3\"\)$/PL_CATALYST_MIN_VERSION = Version(\"${catalyst_min_version}\")/" pennylane2/compiler/compiler.py
+            git add pyproject.toml pennylane2/compiler/compiler.py
+          fi
+
           git checkout main -- pennylane2/_version.py
           git checkout main -- doc/development/release_notes.md
           git config user.name "GitHub Actions Bot"
