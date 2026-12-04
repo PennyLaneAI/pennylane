@@ -895,6 +895,7 @@ you to create sophisticated workflows with building blocks suited for inspiratio
     :func:`~.ctrl` also accepts quantum functions, forwarding work wires and ``work_wire_type``
     to each operator inside them, and supports traced work wires and a mix of static and dynamic
     control values under :func:`~.qjit`.
+    `(#9494) <https://github.com/PennyLaneAI/pennylane/pull/9494>`__
     `(#9597) <https://github.com/PennyLaneAI/pennylane/pull/9597>`__
     `(#9625) <https://github.com/PennyLaneAI/pennylane/pull/9625>`__
     `(#9626) <https://github.com/PennyLaneAI/pennylane/pull/9626>`__
@@ -2116,13 +2117,6 @@ Bug fixes 🐛
 PennyLane2 wouldn't be anything without PennyLane Classic (v0.45.1 and lower). Many PennyLane Classic bugs were fixed
 in the process of creating PennyLane2, including the following:
 
-* Fixes a bug where two ``MeasurementProcess`` of taken of different mid-circuit measurement
-  values sometimes incorrectly have the same hash.
-  `(#9488) <https://github.com/PennyLaneAI/pennylane/pull/9488>`__
-
-* Fixed a bug in the ``pennylane.qchem.vibrational`` submodule to properly account for the number of modes.
-  `(#9522) <https://github.com/PennyLaneAI/pennylane/pull/9522>`__
-
 * Accessing ``Operation.control_wires`` is now guarded, preventing errors on operators that do not
   define it.
   `(#9638) <https://github.com/PennyLaneAI/pennylane/pull/9638>`__
@@ -2131,17 +2125,9 @@ in the process of creating PennyLane2, including the following:
   restored as ``bytes``.
   `(#9687) <https://github.com/PennyLaneAI/pennylane/pull/9687>`__
 
-* Fixed a bug with :func:`~pennylane.equal` where comparing a base operator to
-  one of its subclasses returned ``True`` if they shared the same data and wires.
-  `(#9749) <https://github.com/PennyLaneAI/pennylane/pull/9749>`__
-
 * Fixed a bug where :func:`~.testing.plxpr_to_tape` raised an error when the program contains
   arithmetic operations performed on mid-circuit measurement values.
   `(#10028) <https://github.com/PennyLaneAI/pennylane/pull/10028>`__
-
-* Fixed ``qp.math.ceil_log2`` returning results that were off by one
-  for inputs with more significant bits than a float can hold, like ``2 ** 53 + 1``.
-  `(#10101) <https://github.com/PennyLaneAI/pennylane/pull/10101>`__
 
 * Config option added to qubit MMD loss that bootstraps target data by default to ensure
   unbiasedness of the estimator
@@ -2182,6 +2168,60 @@ in the process of creating PennyLane2, including the following:
 * Fixed the extra-control-wire test for :class:`~.QROM` to omit work-register sampling
   when no work wires are present, and removed its outdated expected-failure marker.
   `(#10586) <https://github.com/PennyLaneAI/pennylane/pull/10586>`__
+
+* :class:`~.BasisRotation` with a real-valued matrix :math:`u` implemented
+  :math:`S u S` instead of :math:`u`, with :math:`S=\operatorname{diag}((-1)^p)`,
+  and handled matrices with determinant :math:`-1` inconsistently. It now
+  implements the same operator for real-valued and complex-valued matrices.
+  `(#10331) <https://github.com/PennyLaneAI/pennylane/pull/10331>`__
+
+* ``qp.math.decomposition.givens_decomposition`` and the complex-valued
+  :class:`~.BasisRotation` lost precision for unitaries close to the identity,
+  and produced ``nan`` values for unitaries with exact zeros, such as diagonal
+  matrices.
+  `(#10331) <https://github.com/PennyLaneAI/pennylane/pull/10331>`__
+  `(#10518) <https://github.com/PennyLaneAI/pennylane/pull/10518>`__
+
+* The matrix of a product operator (``Prod``) used the wrong wire order when groups
+  of factors had overlapping wires, such as ``H(1) @ H(0) @ CNOT([2, 1]) @ CNOT([1, 0])``.
+  `(#10274) <https://github.com/PennyLaneAI/pennylane/pull/10274>`__
+
+* :func:`~.evolve` and ``Evolution`` gave incorrect results and gradients with
+  autograd/backprop when the generator was a linear combination of overlapping
+  Pauli words.
+  `(#9636) <https://github.com/PennyLaneAI/pennylane/pull/9636>`__
+
+* :class:`~.Select` with ``partial=False`` did not restore its work wires when
+  the number of operators was much smaller than the capacity of the control
+  wires.
+  `(#9461) <https://github.com/PennyLaneAI/pennylane/pull/9461>`__
+
+* :class:`~.OutMultiplier` gave incorrect results for small output registers.
+  `(#9759) <https://github.com/PennyLaneAI/pennylane/pull/9759>`__
+
+* ``qp.eigvals`` returned ``NaN`` for valid fractional powers of operators.
+  `(#9802) <https://github.com/PennyLaneAI/pennylane/pull/9802>`__
+  `(#10139) <https://github.com/PennyLaneAI/pennylane/pull/10139>`__
+
+* ``qp.math.ceil_log2`` was off by one for inputs with more significant bits
+  than a float can hold, such as ``2 ** 53 + 1``.
+  `(#10101) <https://github.com/PennyLaneAI/pennylane/pull/10101>`__
+
+* :func:`~pennylane.equal` returned ``True`` when comparing an operator with an
+  instance of one of its subclasses that had the same data and wires.
+  `(#9749) <https://github.com/PennyLaneAI/pennylane/pull/9749>`__
+
+* Two measurement processes of different mid-circuit measurement values could
+  have the same hash.
+  `(#9488) <https://github.com/PennyLaneAI/pennylane/pull/9488>`__
+
+* The ZX-calculus transforms could permute circuits on non-consecutive,
+  non-canonical, or string-valued wires. They now preserve the original wire
+  labels.
+  `(#10121) <https://github.com/PennyLaneAI/pennylane/pull/10121>`__
+
+* The ``qp.qchem.vibrational`` submodule miscounted the number of modes.
+  `(#9522) <https://github.com/PennyLaneAI/pennylane/pull/9522>`__
 
 .. _changelog_internal_changes:
 
@@ -2352,10 +2392,6 @@ Internal changes ⚙️
   `(#9393) <https://github.com/PennyLaneAI/pennylane/pull/9393>`__
   `(#9406) <https://github.com/PennyLaneAI/pennylane/pull/9406>`__.
   `(#9413) <https://github.com/PennyLaneAI/pennylane/pull/9413>`__
-
-* The ``cond`` PLxPR primitive no longer returns an ``AbstractOperator`` when the branch functions
-  are gate-like operators.
-  `(#9494) <https://github.com/PennyLaneAI/pennylane/pull/9494>`__
 
 * The ``allocate`` PLxPR primitive now returns a list of ``AbstractQubit`` abstract values instead of a
   list of abstract integer values. This is to better define the set of operations allowed on

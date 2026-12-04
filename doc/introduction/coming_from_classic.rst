@@ -739,25 +739,6 @@ Operators and templates
       - Also shows ``work_wires`` and ``work_wire_type`` when work wires are
         given
 
-Imports and renames
-^^^^^^^^^^^^^^^^^^^
-
-.. list-table::
-    :header-rows: 1
-    :widths: 50 50
-    :class: comparison-table
-
-    * - PennyLane Classic
-      - PennyLane2
-    * - ``pennylane.queuing``
-      - ``pennylane.core.queuing``, which ``qp.queuing`` now refers to
-    * - ``qp.queuing.apply``
-      - :func:`qp.apply <pennylane.apply>`
-    * - ``qp.queuing.process_queue``
-      - ``qp.tape.qscript.process_queue``
-    * - ``qp.math.is_abstract``
-      - ``qp.math.is_tracer``
-
 Deprecations
 ------------
 
@@ -780,47 +761,10 @@ release.
       - The built-in ``hash(obj)``
     * - ``simplify`` method of ``PauliSentence``, ``FermiSentence`` and
         ``BoseSentence``
-      - ``prune``
-    * - ``QuantumScript.adjoint``
-      - ``QuantumScript([qp.adjoint(op) for op in reversed(tape.operations)])``
+      - ``prune`` method of ``PauliSentence``, ``FermiSentence`` and
+        ``BoseSentence``
     * - ``templates.layer``
-      - Apply the unitary in a loop, such as :func:`~.for_loop`
-
-Behaviour differences
----------------------
-
-The following PennyLane Classic behaviour was incorrect and has been fixed in
-PennyLane2. Results of affected circuits can differ.
-
-* :class:`~.BasisRotation` with a real-valued matrix :math:`u` implemented
-  :math:`S u S` instead of :math:`u`, with :math:`S=\operatorname{diag}((-1)^p)`,
-  and handled matrices with determinant :math:`-1` inconsistently. It now
-  implements the same operator for real-valued and complex-valued matrices.
-* ``qp.math.decomposition.givens_decomposition`` and the complex-valued
-  :class:`~.BasisRotation` lost precision for unitaries close to the identity,
-  and produced ``nan`` values for unitaries with exact zeros, such as diagonal
-  matrices.
-* The matrix of a product (``Prod``) could use the wrong wire order when groups
-  of factors had overlapping wires, such as
-  ``H(1) @ H(0) @ CNOT([2, 1]) @ CNOT([1, 0])``.
-* :func:`~.evolve` and ``Evolution`` gave incorrect results and gradients with
-  autograd/backprop when the generator was a linear combination of overlapping
-  Pauli words.
-* :class:`~.Select` with ``partial=False`` did not restore its work wires when
-  the number of operators was much smaller than the capacity of the control
-  wires.
-* :class:`~.OutMultiplier` gave incorrect results for small output registers.
-* ``qp.eigvals`` returned ``NaN`` for valid fractional powers of operators.
-* ``qp.math.ceil_log2`` was off by one for inputs with more significant bits
-  than a float can hold, such as ``2 ** 53 + 1``.
-* :func:`~pennylane.equal` returned ``True`` when comparing an operator with an
-  instance of one of its subclasses that had the same data and wires.
-* Two measurement processes of different mid-circuit measurement values could
-  have the same hash.
-* The ZX-calculus transforms could permute circuits on non-consecutive,
-  non-canonical, or string-valued wires. They now preserve the original wire
-  labels.
-* The ``qp.qchem.vibrational`` submodule miscounted the number of modes.
+      - Apply the operators in a loop, such as :func:`~.for_loop`
 
 Further reading
 ---------------
