@@ -1354,4 +1354,4 @@ Completed deprecation cycles
 
 * ``Operation.basis`` has been removed. 
 
-  - Removed in v0.45
+  - Removed in v2.0.0b1
