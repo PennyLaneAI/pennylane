@@ -19,12 +19,12 @@ from collections import defaultdict
 
 import pytest
 
-import pennylane.estimator as qre
-from pennylane.core.queuing import AnnotatedQueue
-from pennylane.estimator.ops.op_math.symbolic import apply_adj
-from pennylane.estimator.resource_operator import GateCount, resource_rep
-from pennylane.estimator.wires_manager import Allocate, Deallocate
-from pennylane.wires import Wires
+import pennylane2.estimator as qre
+from pennylane2.core.queuing import AnnotatedQueue
+from pennylane2.estimator.ops.op_math.symbolic import apply_adj
+from pennylane2.estimator.resource_operator import GateCount, resource_rep
+from pennylane2.estimator.wires_manager import Allocate, Deallocate
+from pennylane2.wires import Wires
 
 
 class DummyOp(qre.ResourceOperator):
@@ -60,7 +60,7 @@ class TestAdjoint:
         (
             (qre.S, {}),
             (qre.RZ, {"precision": 1e-3}),
-            (qre.CNOT, {"wires": ["ctrl", "trgt"]}),
+            (qre.CNOT, {"wires": [2, 5]}),
         ),
     )
     def test_init(self, base_type, base_args):
@@ -199,7 +199,7 @@ class TestControlled:
         (
             (qre.S, {}),
             (qre.RZ, {"precision": 1e-3}),
-            (qre.CNOT, {"wires": ["ctrl", "trgt"]}),
+            (qre.CNOT, {"wires": [5, 6]}),
         ),
     )
     def test_init(self, ctrl_wires, ctrl_values, base_type, base_args):
@@ -424,7 +424,7 @@ class TestPow:
         (
             (qre.S, {}),
             (qre.RZ, {"precision": 1e-3}),
-            (qre.CNOT, {"wires": ["ctrl", "trgt"]}),
+            (qre.CNOT, {"wires": [2, 5]}),
         ),
     )
     def test_init(self, z, base_type, base_args):

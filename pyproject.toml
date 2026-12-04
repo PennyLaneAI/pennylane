@@ -3,7 +3,7 @@ requires = ["setuptools>=75.8.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pennylane"
+name = "pennylane2"
 description = "PennyLane is a cross-platform Python library for quantum computing, quantum machine learning, and quantum chemistry. Train a quantum computer the same way as a neural network."
 readme = "README.md"
 license =  "Apache-2.0"
@@ -16,9 +16,11 @@ dependencies = [
     "rustworkx>=0.14.0",
     "autograd<1.9",
     "appdirs",
-    "autoray==0.8.10",
+    "autoray>=0.8.4,<=0.8.10",
     "cachetools",
-    "pennylane-lightning>=0.45",
+    "pennylane-lightning>=0.46.0.dev0",
+    # Catalyst only publishes wheels for Linux x86_64/aarch64 and macOS arm64.
+    "pennylane-catalyst>=0.16.0.dev0; (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')) or (sys_platform == 'darwin' and platform_machine == 'arm64')",
     "requests",
     "typing_extensions",
     "packaging",
@@ -44,6 +46,11 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Physics",
 ]
 [dependency-groups]
+ci-ecosystem = [
+    # Pin these to wheels built from the intended RC branches for release testing.
+    "pennylane-catalyst>=0.16.0.dev0; (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')) or (sys_platform == 'darwin' and platform_machine == 'arm64')",
+    "pennylane-lightning>=0.46.0.dev0",
+]
 ci = [
     "matplotlib",
     "rich",
@@ -100,7 +107,6 @@ docs = [
     "jinja2>=3.1",
     "networkx==3.1",
     "pennylane-sphinx-theme",
-    "tomli~=2.0.0",
     "sphinxext-opengraph==0.9.0",
     "sphinx-sitemap",
     "matplotlib==3.10.0",
@@ -120,13 +126,13 @@ external-libraries = [
     "scipy-openblas32>=0.3.26",
     "openqasm3",
     "antlr4_python3_runtime",
-    "pennylane-qiskit @ git+https://github.com/PennyLaneAI/pennylane-qiskit.git@master",
+    # Temporary: restore once PennyLane-Qiskit supports PennyLane2 instead of Classic.
+    # "pennylane-qiskit @ git+https://github.com/PennyLaneAI/pennylane-qiskit.git@master",
     # ibm-cloud-sdk-core (via qiskit-ibm-runtime) caps python-dateutil<3; dateutil 3.0.0 (2026-10-21) breaks resolution
     "python-dateutil<3",
 ]
 qchem = [
     "openfermionpyscf",
-    "basis-set-exchange",
     "geometric",
     "scikit-learn",
     "numpy<2.4"
@@ -139,6 +145,7 @@ doctest = [
     # Used in docstrings of tested modules
     "matplotlib",
     "torch",
+    "pyscf",
     "pyzx>=0.10",
     "stim",
     "quimb",
@@ -153,20 +160,29 @@ email = "software@xanadu.ai"
 repository = "https://github.com/PennyLaneAI/pennylane"
 
 [project.scripts]
-pl-device-test = "pennylane.devices.tests:cli"
+pl2-device-test = "pennylane2.devices.tests:cli"
 
-# TODO: rename entry point 'pennylane.plugins' to 'pennylane.devices'.
+# TODO: rename entry point 'pennylane2.plugins' to 'pennylane2.devices'.
 # This requires a rename in the setup file of all devices, and is best done during another refactor
-[project.entry-points."pennylane.plugins"]
-"default.qubit" = "pennylane.devices:DefaultQubit"
-"default.mixed" = "pennylane.devices.default_mixed:DefaultMixed"
-"reference.qubit" = "pennylane.devices.reference_qubit:ReferenceQubit"
-"null.qubit" = "pennylane.devices.null_qubit:NullQubit"
-"default.clifford" = "pennylane.devices.default_clifford:DefaultClifford"
-"default.tensor" = "pennylane.devices.default_tensor:DefaultTensor"
+[project.entry-points."pennylane2.plugins"]
+"default.qubit" = "pennylane2.devices:DefaultQubit"
+"reference.qubit" = "pennylane2.devices.reference_qubit:ReferenceQubit"
+"null.qubit" = "pennylane2.devices.null_qubit:NullQubit"
+"default.clifford" = "pennylane2.devices.default_clifford:DefaultClifford"
+"default.tensor" = "pennylane2.devices.default_tensor:DefaultTensor"
 
 [project.entry-points."console_scripts"]
-"pl-device-test" = "pennylane.devices.tests:cli"
+"pl2-device-test" = "pennylane2.devices.tests:cli"
+
+# Restrict TestPyPI to the development packages used by ci-ecosystem.
+[tool.uv.sources]
+pennylane-catalyst = { index = "testpypi" }
+pennylane-lightning = { index = "testpypi" }
+
+[[tool.uv.index]]
+name = "testpypi"
+url = "https://test.pypi.org/simple/"
+explicit = true
 
 [tool.setuptools]
 include-package-data = true
@@ -174,14 +190,15 @@ py-modules = []
 
 [tool.setuptools.packages.find]
 where = ["."]
+include = ["pennylane2", "pennylane2.*"]
 
 [tool.setuptools.dynamic]
-version = {attr = "pennylane._version.__version__"}
+version = {attr = "pennylane2._version.__version__"}
 
 [tool.setuptools_scm]
 
 [tool.setuptools.package-data]
-pennylane = ["devices/tests/pytest.ini", "drawer/plot.mplstyle", "transforms/sign_expand/sign_expand_data.json"]
+pennylane2 = ["devices/tests/pytest.ini", "drawer/plot.mplstyle", "transforms/sign_expand/sign_expand_data.json"]
 
 [tool.black]
 line-length = 100
@@ -196,8 +213,8 @@ python-version = "3.12"
 python-platform = "all"
 
 [tool.ty.src]
-include = ["pennylane"]
-exclude = ["pennylane/labs", "pennylane/devices/tests"]
+include = ["pennylane2"]
+exclude = ["pennylane2/labs", "pennylane2/devices/tests"]
 
 [tool.ty.terminal]
 error-on-warning = true
@@ -207,13 +224,13 @@ py_version = 312
 profile = "black"
 line_length = 100
 known_third_party = ["autoray"]
-known_first_party = ["pennylane"]
+known_first_party = ["pennylane2"]
 skip = ["__init__.py"]
 filter_files = true
 
 [tool.bandit]
-targets = "pennylane"
-exclude_dirs = ["tests", "pennylane/labs/tests"]
+targets = "pennylane2"
+exclude_dirs = ["tests", "pennylane2/labs/tests"]
 skips = [
-    "B101", # We are okay with using asserts in source code as we do not compile optimized bytecode of pennylane
+    "B101", # We are okay with using asserts in source code as we do not compile optimized bytecode of pennylane2
 ]
