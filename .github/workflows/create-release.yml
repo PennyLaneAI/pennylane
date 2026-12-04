@@ -128,10 +128,28 @@ jobs:
           git push origin "refs/tags/${{ inputs.release_branch }}"
 
       - name: Merge RC branch into main
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version }}
         run: |
           git checkout -b merge-${{ inputs.release_branch }}-to-main
           git fetch origin --quiet
           git checkout origin/main -- pennylane2/_version.py
+
+          if [[ "$RELEASE_VERSION" == "2.0.0b1" ]]; then
+            # Restore the main branch minimums so CI can still install nightlies.
+            main_dependencies=$(git show origin/main:pyproject.toml | sed -nE '/^dependencies = \[/,/^\]/ p')
+            lightning_min_version=$(sed -nE 's/.*"pennylane-lightning>=([0-9A-Za-z.]+).*/\1/p' <<< "$main_dependencies")
+            catalyst_version=$(sed -nE 's/.*"pennylane-catalyst>=([0-9A-Za-z.]+).*/\1/p' <<< "$main_dependencies")
+            catalyst_min_version=$(git show origin/main:pennylane2/compiler/compiler.py | sed -nE 's/^PL_CATALYST_MIN_VERSION = Version\("([0-9A-Za-z.]+)"\)$/\1/p')
+            : "${lightning_min_version:?Missing Lightning dependency minimum on main}" \
+              "${catalyst_version:?Missing Catalyst dependency minimum on main}" \
+              "${catalyst_min_version:?Missing Catalyst runtime minimum on main}"
+
+            sed -i -E "/^dependencies = \[/,/^\]/ s/pennylane-lightning>=[0-9A-Za-z.]+/pennylane-lightning>=${lightning_min_version}/" pyproject.toml
+            sed -i -E "/^dependencies = \[/,/^\]/ s/pennylane-catalyst>=[0-9A-Za-z.]+/pennylane-catalyst>=${catalyst_version}/" pyproject.toml
+            sed -i -E "s/^PL_CATALYST_MIN_VERSION = Version\(\"[0-9A-Za-z.]+\"\)/PL_CATALYST_MIN_VERSION = Version(\"${catalyst_min_version}\")/" pennylane2/compiler/compiler.py
+          fi
+
           git commit -am "[no ci] Bump version in in rc after release"
           git push origin merge-${{ inputs.release_branch }}-to-main
           gh pr create --title "Merge ${{ inputs.release_branch }} into main" --body "" --base main --head merge-${{ inputs.release_branch }}-to-main
