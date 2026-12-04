@@ -147,7 +147,7 @@ class TestSuperpositionTHC:
             return qp.probs(wires=mu_wires + nu_wires + [success_flag])
 
         if qjit:
-            circuit = qp.qjit(circuit)
+            circuit = qp.qjit(circuit, collect_decomp_rules=False)
 
         # probs[mu, nu, flag]: flag == 1 is the "success" subspace.
         probs = np.asarray(circuit()).reshape((2**n, 2**n, 2))
