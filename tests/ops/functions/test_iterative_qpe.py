@@ -295,7 +295,7 @@ class TestCaptureIQPE:
         def c():
             return qp.sample(qp.iterative_qpe(qp.RX(0.5, 0), 1, num_iters))
 
-        specs = qp.specs(c, level="top")()
+        specs = qp.analyze(c, level="top")()
         # NOTE: PauliX comes from the aux_wire reset
         expected_operations = {
             "1C(Pow2)": num_iters,
