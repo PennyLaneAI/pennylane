@@ -15,14 +15,22 @@ on:
 jobs:
   # This workflow contains a single job to sync the main branch with changes from the rc
   sync:
-    if: ${{ vars.PL_RC_BRANCH != '' }}
     # The type of runner that the job will run on
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     permissions:
       contents: write
       pull-requests: write
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
+      - name: Check that PL_RC_BRANCH is set
+        env:
+          RC_BRANCH: ${{ vars.PL_RC_BRANCH }}
+        run: |
+          if [[ -z "$RC_BRANCH" ]]; then
+            echo "::error::Set PL_RC_BRANCH in Settings → Secrets and variables → Actions → Variables."
+            exit 1
+          fi
+
       # Checks-out the PennyLane repository
       - uses: actions/checkout@v6
         with:

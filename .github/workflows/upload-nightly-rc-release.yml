@@ -8,8 +8,6 @@ env:
 
 jobs:
   setup-rc:
-    # Set PL_RC_BRANCH during feature freeze.
-    if: ${{ vars.PL_RC_BRANCH != '' }}
     permissions:
       contents: write
     name: Setup the release
@@ -20,6 +18,15 @@ jobs:
       rc_branch: ${{ steps.check_rc.outputs.rc_branch }}
       branch_exists: ${{ steps.check_rc.outputs.branch_exists }}
     steps:
+    - name: Check that PL_RC_BRANCH is set
+      env:
+        RC_BRANCH: ${{ vars.PL_RC_BRANCH }}
+      run: |
+        if [[ -z "$RC_BRANCH" ]]; then
+          echo "::error::Set PL_RC_BRANCH in Settings → Secrets and variables → Actions → Variables."
+          exit 1
+        fi
+
     - name: Checkout PennyLane repo
       uses: actions/checkout@v6
       with:
