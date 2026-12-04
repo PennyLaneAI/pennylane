@@ -145,7 +145,7 @@ New features since last release
 
   .. code-block:: pycon
 
-      >>> qp.specs(circuit, level="user")(1.1).resources.quantum_operations["T"]
+      >>> qp.analyze(circuit, level="user")(1.1).resources.quantum_operations["T"]
       31
 
 * Added a decomposition of ``Adjoint(TemporaryAND)`` to PPMs (:func:`~.pauli_measure`)
@@ -468,6 +468,7 @@ New features since last release
   `(#10008) <https://github.com/PennyLaneAI/pennylane/pull/10008>`__
   `(#10053) <https://github.com/PennyLaneAI/pennylane/pull/10053>`__
   `(#10414) <https://github.com/PennyLaneAI/pennylane/pull/10414>`__
+  `(#10623) <https://github.com/PennyLaneAI/pennylane/pull/10623>`__
 
   Given the ``amplitudes`` and the computational basis state ``indices`` of the sparse state we
   want to prepare, the template is simple to call. Consider the following example:
@@ -598,8 +599,8 @@ New features since last release
 
 * A new function called :func:`~.track` is available, which executes a ``qjit``-compiled QNode while
   tracking the resources it uses, returning both the result of the execution and the corresponding
-  :class:`~.resource.CircuitSpecs`. This is the same device-level tracking that :func:`~.specs`
-  performs with ``level="device"``, but the result of the circuit execution is no longer discarded.
+  :class:`~.resource.CircuitSpecs`. This is the same device-level tracking that the now removed ``qp.specs``
+performed with ``level="device"``, but the result of the circuit execution is no longer discarded.
   `(#10228) <https://github.com/PennyLaneAI/pennylane/pull/10228>`__
 
   .. code-block:: python
@@ -623,8 +624,8 @@ New features since last release
 
 * A new function called :func:`~.analyze` is available, which estimates the resources of a
   ``qjit``-compiled QNode by compiling it up to the given ``level`` and analyzing the resulting
-  program, without executing it. This is the same pass-by-pass analysis that :func:`~.specs`
-  performs for ``qjit``-compiled QNodes, with further support for device-specific transformations
+  program, without executing it. This is the same pass-by-pass analysis that  the removed ``qp.specs``
+performed for ``qjit``-compiled QNodes, with further support for device-specific transformations
   in ``level``.
   `(#10237) <https://github.com/PennyLaneAI/pennylane/pull/10237>`__
   `(#10285) <https://github.com/PennyLaneAI/pennylane/pull/10285>`__
@@ -713,7 +714,7 @@ New features since last release
   declare, so the resources can also differ from those of :func:`~.analyze`.
   `(#10541) <https://github.com/PennyLaneAI/pennylane/pull/10541>`__
 
-* :func:`~.specs` will now output symbolic resource information when it encounters a loop that uses dynamic control-flow
+* :func:`~.analyze` will now output symbolic resource information when it encounters a loop that uses dynamic control-flow
   that can't be resolved at compile time.
   In such cases the returned :class:`~.resource.CircuitSpecs` will contain :class:`~.resource.Expression` instances where ``int`` values would normally appear.
 
@@ -730,7 +731,7 @@ New features since last release
 
   .. code-block:: pycon
 
-      >>> specs_result = qp.specs(circuit, level=0)(5)
+      >>> specs_result = qp.analyze(circuit, level=0)(5)
       >>> print(specs_result)
       Device: lightning.qubit
       Device wires: 1
@@ -1022,6 +1023,12 @@ New features since last release
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* Added a decomposition rule for :class:`Adjoint(SemiAdder) <~.SemiAdder>` that sandwiches a
+  :class:`~.SemiAdder` with :class:`~.MultiX` on the ``y`` register, realizing
+  :math:`y - x = \overline{(\overline{y}+x)}`. This lets adjoint addition reuse forward
+  decompositions such as the PPM rule.
+  `(#10635) <https://github.com/PennyLaneAI/pennylane/pull/10635>`__
+
 * :func:`~.from_qasm3` will now map wires to integers in the order they occur by default when
   no manual ``wire_map`` is provided. This prepares for the removal of support for string wires.
   `(#10628) <https://github.com/PennyLaneAI/pennylane/pull/10628>`__
@@ -1115,7 +1122,10 @@ Improvements 🛠
   work wires are supplied to :func:`~.ctrl` with ``work_wire_type="zeroed"``.
   The reduction in rotations comes at the cost of additional ``TemporaryAND`` and CNOT gates.
   The original decomposition is used when fewer work wires are supplied.
+  The decompositions apply the rotations of both spin channels together, as
+  :class:`~.BasisRotationPair` and :class:`~.RZLayer` operations, which receive the work wires.
   `(#10380) <https://github.com/PennyLaneAI/pennylane/pull/10380>`__
+  `(#10580) <https://github.com/PennyLaneAI/pennylane/pull/10580>`__
   
 * Added a new decomposition rule, ``_single_excitation_to_ppr_crz``, to :class:`~.SingleExcitation`, that
   realizes the Givens rotation with a single arbitrary-angle ``CRZ`` gate and four Clifford operations.
@@ -1165,6 +1175,12 @@ Improvements 🛠
   GPU coprocessors use that layout, and ``triton_decoder`` and ``css_bp_decoder`` say so when the
   installed Catalyst is older.
   `(#10369) <https://github.com/PennyLaneAI/pennylane/pull/10369>`__
+
+* The documentation of :attr:`~.Node.init_args` now describes the frame keys of a node's
+  ``config``: ``frame=`` chooses the layout Backline's messages travel in, where ``frame=cuqr``
+  selects cudaq-realtime's format to talk to a cudaq-realtime peer over RDMA, and ``frame_slots=``
+  sets each ring's slot count.
+  `(#10379) <https://github.com/PennyLaneAI/pennylane/pull/10379>`__
 
 * The ``_mcx_no_work_wires`` decomposition rule for :class:`~.MultiControlledX` now only
   applies when no work wires are provided, matching ``MultiControlledX.compute_decomposition``.
@@ -1286,6 +1302,11 @@ Improvements 🛠
 * ``SumOfSlaterPrep`` can now accept ``indicies=None`` for the purposes of resource estimation later on.
   `(#10143) <https://github.com/PennyLaneAI/pennylane/pull/10143>`__
 
+* :class:`~.SumOfSlatersPrep` now caches the classical selection of bits from the input ``indices``,
+  so that it is computed only once while the operator is constructed, its resources and work wires
+  are computed, and its decomposition is traced during compilation.
+  `(#10623) <https://github.com/PennyLaneAI/pennylane/pull/10623>`__
+
 * :class:`~.IsingZZ`'s decomposition is now expressed as a :func:`~.change_op_basis` (``CNOT``
   compute/uncompute around the ``RZ``) instead of three bare gates. This lets PennyLane's generic
   ``C(ChangeOpBasis)`` rule automatically control only the ``RZ`` for any number of control wires,
@@ -1364,7 +1385,7 @@ Improvements 🛠
 * ``qp.draw`` now has improved drawing for dynamic wire allocation with ``qp.allocate``.
   `(#9545) <https://github.com/PennyLaneAI/pennylane/pull/9545>`__
 
-* Data from :func:`~.specs` now have markdown formatting for IPython, improving their readability;
+* Data from :func:`~.analyze`, :func:`~pennylane.estimate`, and :func:`~.track` now have markdown formatting for IPython, improving their readability;
   particularly :class:`~.resource.CircuitSpecs` and :class:`~.resource.SpecsResources`.
   `(#9679) <https://github.com/PennyLaneAI/pennylane/pull/9679>`__
   `(#9585) <https://github.com/PennyLaneAI/pennylane/pull/9585>`__
@@ -1398,7 +1419,7 @@ Improvements 🛠
       >>> print(tracker)
       Tracker(active=False, totals={'a': 2, 'c': 1}, history={'a': [2], 'b': ['b2'], 'c': [1]}, latest={'a': 2, 'b': 'b2', 'c': 1}, persistent=False, callback=None)
 
-* :func:`~pennylane2.draw`, :func:`~pennylane2.draw_mpl`, and :func:`~.specs` now support
+* :func:`~pennylane2.draw`, :func:`~pennylane2.draw_mpl`, and ``qp.specs`` now support
   ``functools.partial`` wrappers around supported circuit callables.
   `(#9595) <https://github.com/PennyLaneAI/pennylane/pull/9595>`__
 
@@ -1711,6 +1732,28 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
+* ``qp.specs`` has been removed. Use :func:`~.track` to execute a ``qjit``-compiled QNode and obtain
+  its device-level resources, or :func:`~.analyze` to estimate its resources at any ``level``
+  without executing it. The ``compute_depth`` option has no replacement; :func:`~.track` always
+  computes the circuit depth.
+  `(#10640) <https://github.com/PennyLaneAI/pennylane/pull/10640>`__
+
+  .. code-block:: pycon
+
+      # before
+      >>> qp.specs(circuit)(x)  # doctest: +SKIP
+      >>> qp.specs(circuit, level=1)(x)  # doctest: +SKIP
+
+      # after
+      >>> _, circuit_specs = qp.track(circuit)(x)  # doctest: +SKIP
+      >>> qp.analyze(circuit, level=1)(x)  # doctest: +SKIP
+
+
+* The ``"tree-traversal"`` mid-circuit measurement method (``MCM_METHOD.TREE_TRAVERSAL``) has been
+  removed, along with ``mcm_method="device"`` support on ``default.qubit``. Use
+  ``mcm_method="deferred"`` or ``mcm_method="one-shot"`` instead.
+  `(#10643) <https://github.com/PennyLaneAI/pennylane/pull/10643>`__
+
 * Removed ``qp.CircuitGraph``, the ``pennylane2.circuit_graph`` module, and
   ``QuantumScript.graph``. Metric tensors, gradient transforms, and resource depth
   calculations remain available.
@@ -2022,7 +2065,7 @@ Breaking changes 💔
 * The :class:`pennylane2.resource.Resources`, :class:`~.ResourceOperator`, and :class:`~.ErrorOperator` classes as well as the entire :mod:`pennylane2.resource.error` module have been removed.
   `(#9786) <https://github.com/PennyLaneAI/pennylane/pull/9786>`__
 
-* Support for tapes and tape transforms has been removed from :func:`~.specs`.
+* Support for tapes and tape transforms has been removed from ``qp.specs``.
   This means that the options ``level="gradient"`` and ``level="all-mlir"`` are no longer supported.
   To continue collecting resources from non-``qjit``'d qnodes, please see the :func:`~.resource.resources_from_tape` function.
   The :meth:`QuantumScript.specs` function has also been removed.
@@ -2252,6 +2295,11 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
+* Tach now checks ``pennylane2.templates`` and ``pennylane2.pauli`` in the auxiliary layer
+  and ``pennylane2.ftqc`` in the tertiary layer.
+  `(#10672) <https://github.com/PennyLaneAI/pennylane/pull/10672>`__
+  `(#10679) <https://github.com/PennyLaneAI/pennylane/pull/10679>`__
+
 * Widen the ``autoray`` dependency to ``>=0.8.4,<=0.8.10`` so ``pennylane2`` can co-install with
   Classic PennyLane (``autoray==0.8.4``).
   `(#10666) <https://github.com/PennyLaneAI/pennylane/pull/10666>`__
@@ -2307,7 +2355,7 @@ Internal changes ⚙️
   suppressions fail lint. Labs tests now consistently use the test lint configuration.
   `(#10462) <https://github.com/PennyLaneAI/pennylane/pull/10462>`__
 
-* :func:`~.specs`, :func:`~.analyze` and :func:`~pennylane2.estimate` now compile QJIT-compiled
+* ``qp.specs``, :func:`~.analyze` and :func:`~pennylane2.estimate` now compile QJIT-compiled
   QNodes up to the MLIR passes with Catalyst's ``target="mlir_opt"``, instead of reproducing part
   of ``QJIT.jit_compile``.
   `(#10389) <https://github.com/PennyLaneAI/pennylane/pull/10389>`__
@@ -2359,7 +2407,7 @@ Internal changes ⚙️
 * Updated :mod:`pennylane2.pytrees` to consider ``None`` a Pytree. This makes PennyLane Pytrees more consistent with JAX Pytrees.
   `(#10045) <https://github.com/PennyLaneAI/pennylane/pull/10045>`__
 
-* The resource module JSON parser used by :func:`~.specs` to read Catalyst data has been revamped to match the new JSON structure produced by Catalyst.
+* The resource module JSON parser used by ``qp.specs`` to read Catalyst data has been revamped to match the new JSON structure produced by Catalyst.
   `(#9942) <https://github.com/PennyLaneAI/pennylane/pull/9942>`__
   `(#9969) <https://github.com/PennyLaneAI/pennylane/pull/9969>`__
   `(#10011) <https://github.com/PennyLaneAI/pennylane/pull/10011>`__
@@ -2839,6 +2887,11 @@ Documentation 📝
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
+
+* With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
+  when transforms are applied to the QNode, so compile-time operator arguments can be passed
+  through them, for example with ``qp.qjit(static_argnums=...)`` and :func:`~.transforms.decompose`.
+  `(#10674) <https://github.com/PennyLaneAI/pennylane/pull/10674>`__
 
 * Fixed a bug where :func:`~pennylane.backline.decode` returned a wrong correction, with no error,
   from coprocessor functions that do not take bit-packed syndromes, such as Catalyst's built-in

@@ -30,9 +30,9 @@ More information on the concept of transforms can be found in
 Extracting properties of a circuit
 ----------------------------------
 
-The :func:`~pennylane2.specs` transform takes a
+The :func:`~pennylane2.track` transform takes a
 QNode and creates a function that returns
-details about the QNode, including circuit depth,
+the result of executing it along with details about the QNode, including circuit depth,
 number of gates and measurements, and device info.
 
 For example:
@@ -51,33 +51,8 @@ For example:
         return qp.expval(qp.Z(0)), qp.expval(qp.X(1))
 
 
-We can now use the :func:`~pennylane2.specs` transform to generate a function that returns
-details and resource information:
-
 >>> x = qp.numpy.array([0.05, 0.1, 0.2, 0.3], requires_grad=True)
 >>> y = qp.numpy.array(0.4, requires_grad=False)
->>> specs_func = qp.specs(circuit)
->>> specs_func(x, y)
-Device: lightning.qubit
-Device wires: 4
-Shots: Shots(total=None)
-Level: device
-<BLANKLINE>
-Quantum operations:
-- Total: 4
-  - CRY: 1
-  - Toffoli: 1
-  - Rot: 1
-  - RX: 1
-Measurement processes:
-- expval(PauliX): 1
-- expval(PauliZ): 1
-Total wires: 4
-Circuit Depth: 4
-
-The :func:`~pennylane2.track` transform reports the same device-level information, but also
-returns the result of executing the circuit:
-
 >>> result, circuit_specs = qp.track(circuit)(x, y)
 >>> len(result)
 2
