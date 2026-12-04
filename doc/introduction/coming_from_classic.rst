@@ -14,7 +14,7 @@ While PennyLane2 has a very similar user-interface compared to PennyLane Classic
 
 .. note::
 
-    PennyLane Classic means ``pennylane==0.45.1``.
+    PennyLane Classic means ``pennylane<=0.45.1``.
 
 Requirements
 ------------
