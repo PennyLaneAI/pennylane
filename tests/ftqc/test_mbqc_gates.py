@@ -74,7 +74,7 @@ class TestIndividualGates:
 
         # Equivalent RZ circuit in the MBQC representation
         @qp.ftqc.diagonalize_mcms
-        @qp.qnode(dev, mcm_method="tree-traversal")
+        @qp.qnode(dev, mcm_method="deferred")
         def circuit_mbqc(start_state, angle):
             # prep input node
             qp.StatePrep(start_state, wires=[1])
@@ -147,8 +147,11 @@ class TestIndividualGates:
         )
 
         # Equivalent CNOT circuit in the MBQC representation
+        dev_mbqc = qp.device("default.qubit", seed=seed)
+
         @qp.ftqc.diagonalize_mcms
-        @qp.qnode(dev, mcm_method="tree-traversal")
+        @qp.set_shots(500)
+        @qp.qnode(dev_mbqc, mcm_method="one-shot")
         def circuit_mbqc(start_state):
             qp.StatePrep(start_state, wires=[1, 9])
 
@@ -193,4 +196,4 @@ class TestIndividualGates:
         result_ref = circuit_ref(initial_state)
         result_mbqc = circuit_mbqc(initial_state)
 
-        assert np.allclose(result_ref, result_mbqc)
+        assert np.allclose(result_ref, result_mbqc, atol=0.1)

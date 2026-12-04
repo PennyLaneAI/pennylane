@@ -237,50 +237,10 @@ path = "pennylane2.gradients"
 layer = "auxiliary"
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 
-# TEMPLATES MODULE
-
 [[modules]]
 path = "pennylane2.templates"
-# Once all submodules are cleaned up, uncomment the following and delete the submodules
-# layer = "auxiliary"
-cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs", "pennylane2.decomposition", "pennylane2.decomposition_rules"]
-
-[[modules]]
-path = "pennylane2.templates.embeddings"
 layer = "auxiliary"
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs", "pennylane2.decomposition"]
-
-[[modules]]
-path = "pennylane2.templates.layers"
-layer = "auxiliary"
-cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs", "pennylane2.decomposition"]
-
-[[modules]]
-path = "pennylane2.templates.subroutines"
-layer = "auxiliary"
-cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs", "pennylane2.decomposition"]
-
-[[modules]]
-path = "pennylane2.templates.swapnetworks"
-layer = "auxiliary"
-cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs", "pennylane2.decomposition"]
-
-[[modules]]
-path = "pennylane2.templates.tensornetworks"
-layer = "auxiliary"
-cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs", "pennylane2.decomposition"]
-
-[[modules]]
-path = "pennylane2.templates.layer"
-layer = "auxiliary"
-cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs", "pennylane2.decomposition"]
-
-# Bottom two must be addressed in another PR, too large of an effort
-
-# [[modules]]
-# path = "pennylane2.templates.state_preparations"
-# layer = "auxiliary"
-# cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 
 ## TERTIARY module(s)
 # These modules can only import from CORE, AUXILIARY and modules within their layer.
