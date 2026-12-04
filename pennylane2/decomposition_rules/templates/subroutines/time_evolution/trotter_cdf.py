@@ -31,19 +31,22 @@ from pennylane2.decomposition_rules.op_math.controlled2 import (
 from pennylane2.ops import CNOT, CRZ, RZ, GlobalPhase, IsingZZ, PhaseShift
 from pennylane2.ops.op_math import adjoint, ctrl
 from pennylane2.templates.subroutines.arithmetic.temporary_and import TemporaryAND
-from pennylane2.templates.subroutines.qchem.basis_rotation import BasisRotation
+from pennylane2.templates.subroutines.multix import MultiX
+from pennylane2.templates.subroutines.qchem.basis_rotation_pair import BasisRotationPair
+from pennylane2.templates.subroutines.rz_layer import RZLayer
 from pennylane2.templates.subroutines.time_evolution.trotter_cdf import TrotterCDF
-from pennylane2.typing import Float, Wire
+from pennylane2.typing import Bool, Float, Wire
 from pennylane2.wires import validate_no_wire_overlaps
 
 from ._trotter_utils import _emit_one_body_rz, _run_trotter_steps
 
 
-def _apply_system_basis_rotation(U, wires):
-    """Apply a fragment's basis rotation on the alpha and beta spin channels."""
+def _apply_basis_rotation_pair(U, wires, work_wires=()):
+    """Apply a fragment's basis rotation on both spin channels as one ``BasisRotationPair``,
+    which may use the clean ``work_wires``. It is skipped only if ``U`` is concrete (not traced)
+    and equal to the identity."""
     if math.is_tracer(U) or not np.allclose(U, np.eye(len(U))):
-        BasisRotation(unitary_matrix=U, wires=wires[::2])
-        BasisRotation(unitary_matrix=U, wires=wires[1::2])
+        BasisRotationPair(U, wires[::2], wires[1::2], work_wires=work_wires)
 
 
 def _merge_leaves(U_prev, U_curr):
@@ -106,23 +109,50 @@ def _apply_two_body_diagonal(Z, wires, first_order_time_step, control_wires, dou
         zz_rotations(wire_idx0)
 
 
-def _apply_one_body_diagonal(Z_one_body, wires, first_order_time_step, control_wires, double_phase):
-    """Apply the one-body ``RZ`` layer (base / double-phase / genuine controlled)."""
-    num_cas = Z_one_body.shape[0]
+def _apply_one_body_diagonal(  # pylint: disable=too-many-arguments
+    Z_one_body, wires, first_order_time_step, control_wires, double_phase, work_wires=()
+):
+    """Apply the one-body layer as one ``RZLayer`` on the two wires of each orbital
+    (base / double-phase / genuine controlled).
 
-    @for_loop(2 * num_cas)
-    def z_rotations(wire_idx):
-        # One-body prefactor derivation (identical to CGF).
-        #   n_p = (I - Z_p) / 2  ->  the Z-piece of eps n_p has coefficient -eps/2.
-        #   target operator exp(-i eps n_p t) has Z-piece exp(+i eps t / 2 Z) = RZ(-eps t).
-        #   The one-body fragment is visited ONCE per Trotter step, at duration
-        #   first_order_time_step = dt_trotter / 2, so to accumulate a total RZ angle of
-        #   -eps * dt_trotter we need angle-per-step = -2 * eps * first_order_time_step,
-        #   i.e. alpha_oneB = -2.
-        angle = -2.0 * Z_one_body[wire_idx // 2, wire_idx // 2] * first_order_time_step
-        _emit_one_body_rz(angle, wires[wire_idx], control_wires, double_phase)
+    With a control, a ``C(MultiX)`` from the control onto all wires flips the sign of the
+    rotations in the control-1 branch, so that the ``RZLayer`` operators stay uncontrolled.
+    Under double phase, it encloses the layer, which turns each rotation into the ``IsingZZ`` of
+    ``_emit_one_body_rz``. Under genuine control, it encloses a layer by minus half the angle
+    after a layer by half the angle, which turns each rotation into the ``CRZ`` of
+    ``_emit_one_body_rz``.
+    """
 
-    z_rotations()  # pylint: disable=no-value-for-parameter
+    def _layer(scale):
+        def _orbital(p):
+            # One-body prefactor derivation (identical to CGF).
+            #   n_p = (I - Z_p) / 2  ->  the Z-piece of eps n_p has coefficient -eps/2.
+            #   target operator exp(-i eps n_p t) has Z-piece exp(+i eps t / 2 Z) = RZ(-eps t).
+            #   The one-body fragment is visited ONCE per Trotter step, at duration
+            #   first_order_time_step = dt_trotter / 2, so to accumulate a total RZ angle of
+            #   -eps * dt_trotter we need angle-per-step = -2 * eps * first_order_time_step,
+            #   i.e. alpha_oneB = -2.
+            angle = -2.0 * scale * Z_one_body[p, p] * first_order_time_step
+            RZLayer(angle, [wires[2 * p], wires[2 * p + 1]], work_wires)
+
+        for_loop(Z_one_body.shape[0])(_orbital)()
+
+    if len(control_wires) == 0:
+        _layer(1.0)
+        return
+
+    def _flip():
+        ctrl(MultiX([1] * len(wires), wires), control=control_wires[0])
+
+    if double_phase:
+        _flip()
+        _layer(1.0)
+        _flip()
+        return
+    _layer(0.5)
+    _flip()
+    _layer(-0.5)
+    _flip()
 
 
 def _apply_two_body_diagonal_with_work_wires(  # pylint: disable=too-many-arguments
@@ -219,7 +249,7 @@ def _energy_shift(hamiltonian):
 
 
 _CDF_HELPERS = {
-    "apply_system_basis_rotation": _apply_system_basis_rotation,
+    "apply_system_basis_rotation": _apply_basis_rotation_pair,
     "apply_two_body_diagonal": _apply_two_body_diagonal,
     "apply_one_body_diagonal": _apply_one_body_diagonal,
     "merge_leaves": _merge_leaves,
@@ -233,15 +263,18 @@ def _use_work_wire_decomposition(num_work_wires, has_control, double_phase):
 
 
 def _cdf_decomposition_helpers(work_wires, has_control=False, double_phase=False):
-    """Select the two-body decomposition and bind its work wires when available."""
+    """Select the helpers, which pass the clean work wires on to the basis rotations, the
+    one-body rotations and, if there are enough, the two-body decomposition."""
+    helpers = {
+        **_CDF_HELPERS,
+        "apply_system_basis_rotation": partial(_apply_basis_rotation_pair, work_wires=work_wires),
+        "apply_one_body_diagonal": partial(_apply_one_body_diagonal, work_wires=work_wires),
+    }
     if _use_work_wire_decomposition(len(work_wires), has_control, double_phase):
-        return {
-            **_CDF_HELPERS,
-            "apply_two_body_diagonal": partial(
-                _apply_two_body_diagonal_with_work_wires, work_wires=work_wires
-            ),
-        }
-    return _CDF_HELPERS
+        helpers["apply_two_body_diagonal"] = partial(
+            _apply_two_body_diagonal_with_work_wires, work_wires=work_wires
+        )
+    return helpers
 
 
 def _cdf_resource_counts(
@@ -265,12 +298,22 @@ def _cdf_resource_counts(
     num_twobody_blocks = (2 * num_two_body_fragments - 1) * num_trotter_steps + 1
     num_onebody_blocks = num_trotter_steps
     num_twobody_rotations = num_twobody_blocks * num_cas * (2 * num_cas - 1)
-    num_onebody_rotations = num_onebody_blocks * 2 * num_cas
 
-    # NOTE: 'BasisRotation' decomposes differently depending on the dtype of the unitary matrix.
+    # NOTE: 'BasisRotationPair' decomposes differently depending on the dtype of the unitary matrix.
     dtype_leaf, _ = math.get_abstract_and_cast_dtype(leaf_tensors)
-    sysrot_key = BasisRotation(dtype_leaf[num_cas, num_cas], wires=Wire[num_cas])
-    resources[sysrot_key] += 2 * num_sysrot_calls
+    sysrot_key = BasisRotationPair(
+        dtype_leaf[num_cas, num_cas],
+        wires_up=Wire[num_cas],
+        wires_down=Wire[num_cas],
+        work_wires=Wire[num_work_wires],
+    )
+    resources[sysrot_key] += num_sysrot_calls
+    standard_control = has_control and not double_phase
+    num_rz_layers = (1 + int(standard_control)) * num_cas * num_onebody_blocks
+    resources[RZLayer(Float, Wire[2], Wire[num_work_wires])] += num_rz_layers
+    if has_control:
+        flip = ctrl(MultiX(Bool[2 * num_cas], Wire[2 * num_cas]), control=Wire[1])
+        resources[flip] += 2 * num_onebody_blocks
 
     if not has_control:
         one_body_rotation = RZ
@@ -283,12 +326,10 @@ def _cdf_resource_counts(
         one_body_rotation = CRZ
         two_body_rotation = ctrl(IsingZZ(Float, wires=Wire[2]), control=Wire[1])
         resources[PhaseShift] += 1
-    resources[one_body_rotation] += num_onebody_rotations
 
     if _use_work_wire_decomposition(num_work_wires, has_control, double_phase):
         num_pairs = num_twobody_blocks * num_cas * (num_cas - 1) // 2
         num_same_orbital_rotations = num_twobody_blocks * num_cas
-        standard_control = has_control and not double_phase
         if has_control and double_phase:
             resources[CNOT] += 2 * num_twobody_blocks * (num_cas - 1)
         resources[one_body_rotation] += num_same_orbital_rotations

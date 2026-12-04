@@ -220,7 +220,10 @@ class PUIsometryFinder:  # pylint: disable=too-many-instance-attributes
         # indices exceed int64 for n >= 64 and are already stored in an object array).
         self.tableau = np.array([int(x) for x in basis_states], dtype=self._packed_dtype)
         self.circuit = []  # Forward circuit realizing the isometry _to_ densified basis sates
-        self.fanout_bits = []  # Bit strings to use for Fanout operations in the circuit
+        # Bit strings to use for Fanout operations in the circuit, one row per Fanout. Each basis
+        # state is mapped by at most one Fanout, so we pre-allocate and trim the unused rows later.
+        self.fanout_bits = np.zeros((num_entries, self.n - 1), dtype=np.int8)
+        self._num_fanouts = 0
 
         # m is the maximal batch size for the partial unary iteration batches.
         # It is the largest power of 2 less than or equal to n_r, the remainder register size, but
@@ -302,8 +305,9 @@ class PUIsometryFinder:  # pylint: disable=too-many-instance-attributes
         column (per row), while the ``control`` column is left unchanged.
         """
         # Pad with zeros to allow for array casting later
-        self.circuit.append((1, control, len(self.fanout_bits), 0, 0))
-        self.fanout_bits.append(np.delete(bits, control))
+        self.circuit.append((1, control, self._num_fanouts, 0, 0))
+        self.fanout_bits[self._num_fanouts] = np.delete(bits, control)
+        self._num_fanouts += 1
 
         # Packed flip mask: all set bits of ``bits`` except the control bit.
         flip_mask = self._zero
@@ -451,10 +455,25 @@ class PUIsometryFinder:  # pylint: disable=too-many-instance-attributes
         self.fanout(actual_qubit, diff_bits)
 
     def find_isometry(self):
-        """Main method to find the isometry. See main docstring for a detailed description."""
+        """Main method to find the isometry. See main docstring for a detailed description.
+
+        This method modifies the tableau and trims the Fanout bit strings, so that it can only be
+        called once per ``PUIsometryFinder``.
+
+        Returns:
+            tuple[list[tuple[int]], np.ndarray, dict[int, int]]: The forward circuit realizing the
+            isometry, the bit strings of its Fanout operations, and the bijection :math:`f`.
+            Each operation in the circuit is a tuple of five integers, the operation type
+            (``0``: partial unary iterator, ``1``: Fanout, ``2``: SWAP, ``3``: Toffoli) followed by
+            its data, padded with zeros. The Fanout bit strings form an ``int8`` array of shape
+            ``(num_fanouts, n - 1)``, indexed by the Fanout operations in the circuit. The
+            bijection maps the position of each basis state in ``basis_states`` to the subspace
+            state it is mapped to.
+        """
         # Forward circuit realizing the isometry _to_ densified basis states. Separates out the
         # bit strings used for fanout operations.
         if self.m == 0:
+            self.fanout_bits = self.fanout_bits[:0].copy()
             return (
                 self.circuit,
                 self.fanout_bits,
@@ -535,6 +554,8 @@ class PUIsometryFinder:  # pylint: disable=too-many-instance-attributes
             # so we exactly set all other states that we did not take care of yet with this.
             bijection.setdefault(i, int(val))
 
+        # Copy to release the preallocated rows that were not used.
+        self.fanout_bits = self.fanout_bits[: self._num_fanouts].copy()
         return self.circuit, self.fanout_bits, bijection
 
 

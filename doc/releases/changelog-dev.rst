@@ -468,6 +468,7 @@ New features since last release
   `(#10008) <https://github.com/PennyLaneAI/pennylane/pull/10008>`__
   `(#10053) <https://github.com/PennyLaneAI/pennylane/pull/10053>`__
   `(#10414) <https://github.com/PennyLaneAI/pennylane/pull/10414>`__
+  `(#10623) <https://github.com/PennyLaneAI/pennylane/pull/10623>`__
 
   Given the ``amplitudes`` and the computational basis state ``indices`` of the sparse state we
   want to prepare, the template is simple to call. Consider the following example:
@@ -1022,6 +1023,12 @@ New features since last release
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* Added a decomposition rule for :class:`Adjoint(SemiAdder) <~.SemiAdder>` that sandwiches a
+  :class:`~.SemiAdder` with :class:`~.MultiX` on the ``y`` register, realizing
+  :math:`y - x = \overline{(\overline{y}+x)}`. This lets adjoint addition reuse forward
+  decompositions such as the PPM rule.
+  `(#10635) <https://github.com/PennyLaneAI/pennylane/pull/10635>`__
+
 * :func:`~.from_qasm3` will now map wires to integers in the order they occur by default when
   no manual ``wire_map`` is provided. This prepares for the removal of support for string wires.
   `(#10628) <https://github.com/PennyLaneAI/pennylane/pull/10628>`__
@@ -1115,7 +1122,10 @@ Improvements 🛠
   work wires are supplied to :func:`~.ctrl` with ``work_wire_type="zeroed"``.
   The reduction in rotations comes at the cost of additional ``TemporaryAND`` and CNOT gates.
   The original decomposition is used when fewer work wires are supplied.
+  The decompositions apply the rotations of both spin channels together, as
+  :class:`~.BasisRotationPair` and :class:`~.RZLayer` operations, which receive the work wires.
   `(#10380) <https://github.com/PennyLaneAI/pennylane/pull/10380>`__
+  `(#10580) <https://github.com/PennyLaneAI/pennylane/pull/10580>`__
   
 * Added a new decomposition rule, ``_single_excitation_to_ppr_crz``, to :class:`~.SingleExcitation`, that
   realizes the Givens rotation with a single arbitrary-angle ``CRZ`` gate and four Clifford operations.
@@ -1165,6 +1175,12 @@ Improvements 🛠
   GPU coprocessors use that layout, and ``triton_decoder`` and ``css_bp_decoder`` say so when the
   installed Catalyst is older.
   `(#10369) <https://github.com/PennyLaneAI/pennylane/pull/10369>`__
+
+* The documentation of :attr:`~.Node.init_args` now describes the frame keys of a node's
+  ``config``: ``frame=`` chooses the layout Backline's messages travel in, where ``frame=cuqr``
+  selects cudaq-realtime's format to talk to a cudaq-realtime peer over RDMA, and ``frame_slots=``
+  sets each ring's slot count.
+  `(#10379) <https://github.com/PennyLaneAI/pennylane/pull/10379>`__
 
 * The ``_mcx_no_work_wires`` decomposition rule for :class:`~.MultiControlledX` now only
   applies when no work wires are provided, matching ``MultiControlledX.compute_decomposition``.
@@ -1285,6 +1301,11 @@ Improvements 🛠
 
 * ``SumOfSlaterPrep`` can now accept ``indicies=None`` for the purposes of resource estimation later on.
   `(#10143) <https://github.com/PennyLaneAI/pennylane/pull/10143>`__
+
+* :class:`~.SumOfSlatersPrep` now caches the classical selection of bits from the input ``indices``,
+  so that it is computed only once while the operator is constructed, its resources and work wires
+  are computed, and its decomposition is traced during compilation.
+  `(#10623) <https://github.com/PennyLaneAI/pennylane/pull/10623>`__
 
 * :class:`~.IsingZZ`'s decomposition is now expressed as a :func:`~.change_op_basis` (``CNOT``
   compute/uncompute around the ``RZ``) instead of three bare gates. This lets PennyLane's generic
@@ -1710,6 +1731,11 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
+
+* The ``"tree-traversal"`` mid-circuit measurement method (``MCM_METHOD.TREE_TRAVERSAL``) has been
+  removed, along with ``mcm_method="device"`` support on ``default.qubit``. Use
+  ``mcm_method="deferred"`` or ``mcm_method="one-shot"`` instead.
+  `(#10643) <https://github.com/PennyLaneAI/pennylane/pull/10643>`__
 
 * Removed ``qp.CircuitGraph``, the ``pennylane2.circuit_graph`` module, and
   ``QuantumScript.graph``. Metric tensors, gradient transforms, and resource depth
@@ -2251,6 +2277,9 @@ Deprecations 👋
 
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
+
+* Tach now enforces the auxiliary layer for the entire ``pennylane2.templates`` package.
+  `(#10672) <https://github.com/PennyLaneAI/pennylane/pull/10672>`__
 
 * Widen the ``autoray`` dependency to ``>=0.8.4,<=0.8.10`` so ``pennylane2`` can co-install with
   Classic PennyLane (``autoray==0.8.4``).
@@ -2840,11 +2869,18 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
 
+<<<<<<< HEAD
+=======
 * Fixed :func:`~pennylane2.transforms.commute_controlled` mutating the input tape's operation
   list in place instead of copying it first.
   `(#10673) <https://github.com/PennyLaneAI/pennylane/pull/10673>`__
 
-* Fixed a bug where :func:`pennylane.backline.decode` returned a wrong correction, with no error,
+* With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
+  when transforms are applied to the QNode, so compile-time operator arguments can be passed
+  through them, for example with ``qp.qjit(static_argnums=...)`` and :func:`~.transforms.decompose`.
+  `(#10674) <https://github.com/PennyLaneAI/pennylane/pull/10674>`__
+
+* Fixed a bug where :func:`~pennylane.backline.decode` returned a wrong correction, with no error,
   from coprocessor functions that do not take bit-packed syndromes, such as Catalyst's built-in
   Steane decoders. ``decode`` now sends the syndrome's bytes as they are, unless the coprocessor
   function has ``bitpack=True``, a new argument of :class:`~.CoprocessorFunction`.
