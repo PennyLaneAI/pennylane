@@ -48,7 +48,13 @@ jobs:
           echo "rc_branch=$RC_BRANCH" >> $GITHUB_OUTPUT
           echo "Found rc branch: $RC_BRANCH"
         else
-          echo "branch_exists=false" >> $GITHUB_OUTPUT
+          status=$?
+          if [[ "$status" -eq 2 ]]; then
+            echo "::error::PL_RC_BRANCH points to missing branch '$RC_BRANCH'. Correct PL_RC_BRANCH in Settings → Secrets and variables → Actions → Variables."
+          else
+            echo "::error::Could not verify RC branch '$RC_BRANCH' on origin."
+          fi
+          exit "$status"
         fi
 
     - name: Checkout PennyLane repo
