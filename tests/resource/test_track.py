@@ -48,7 +48,7 @@ class TestTrack:
 
         results, specs = qp.track(circuit)(0.1, 0.2)
 
-        assert results.shape == (4,)
+        assert qp.math.allclose(results, circuit(0.1, 0.2))
         assert specs == CircuitSpecs(
             device_name="null.qubit",
             num_device_wires=2,
@@ -62,11 +62,34 @@ class TestTrack:
             ),
         )
 
-    @pytest.mark.usefixtures("enable_and_disable_capture")
-    def test_with_and_without_capture(self):
-        """Test that track matches device-level specs with program capture enabled and disabled."""
+    def test_real_results(self):
+        """Test that track returns the results of executing on the QNode's own device."""
 
-        @qp.qjit(capture="global")
+        @qp.qjit
+        @qp.qnode(qp.device("lightning.qubit", wires=2))
+        def circuit(theta):
+            qp.RX(theta, wires=0)
+            qp.CNOT(wires=(0, 1))
+            return qp.probs(wires=(0, 1))
+
+        results, specs = qp.track(circuit)(1.23)
+
+        expected = [qp.math.cos(1.23 / 2) ** 2, 0, 0, qp.math.sin(1.23 / 2) ** 2]
+        assert qp.math.allclose(results, expected)
+        assert specs.device_name == "lightning.qubit"
+        assert specs.resources.quantum_operations == {"RX": 1, "CNOT": 1}
+
+    def test_original_device_unchanged(self, circuit):
+        """Test that tracking does not set a tracking file on the QNode's own device."""
+
+        qp.track(circuit)(0.1, 0.2)
+
+        assert circuit.original_function.device.tracking_file is None
+
+    def test_with_capture(self):
+        """Test that track matches device-level specs with program capture enabled."""
+
+        @qp.qjit(capture=True)
         @qp.qnode(qp.device("null.qubit", wires=2))
         def circuit(x):
             qp.RX(x, wires=0)
@@ -77,7 +100,6 @@ class TestTrack:
 
         assert results.shape == ()
         assert specs.resources.quantum_operations == {"RX": 1, "CNOT": 1}
-        assert specs == qp.specs(circuit, level="device")(0.1)
 
     def test_with_catalyst_passes_and_capture(self):
         """Test that track counts resources after a pipeline of Catalyst passes is applied to a

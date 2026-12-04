@@ -20,7 +20,8 @@ import json
 import os
 import tempfile
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -41,55 +42,52 @@ from .resource import CircuitSpecs, SpecsResources
 _RESOURCE_TRACKING_PREFIX = "pennylane_track_resources"
 
 
-def _run_with_resource_tracking(
-    func, original_qnode, *args, compute_depth: bool, **kwargs
-) -> tuple[Any, SpecsResources]:
-    """Execute a qjit'd QNode on ``null.qubit`` with resource tracking enabled.
-
-    Returns the result of the execution along with the resources counted while running it.
-    """
-    # Have to import locally to prevent circular imports as well as accounting for Catalyst not being installed
-    # pylint: disable=import-outside-toplevel
-    from catalyst import QJIT
-
-    from ..devices import NullQubit
-
+@contextmanager
+def _temporary_tracking_file() -> Iterator[Path]:
+    """Yield a path, in a temporary directory, for Catalyst to write tracked resources to."""
     with tempfile.TemporaryDirectory(
         prefix=f"{_RESOURCE_TRACKING_PREFIX}_{os.getpid()}_"
     ) as tmpdirname:
-        filepath = Path(f"{tmpdirname}/{_RESOURCE_TRACKING_PREFIX}_{time.time_ns()}.json")
+        yield Path(tmpdirname) / f"{_RESOURCE_TRACKING_PREFIX}_{time.time_ns()}.json"
 
-        # When running at the device level, execute on null.qubit directly with resource tracking,
-        # which will give resource usage information for after all transforms have completed
-        # TODO: Find a way to inherit all devices args from input
-        original_device = original_qnode.device
-        spoofed_dev = NullQubit(
-            target_device=original_device,
-            wires=original_device.wires,
-            track_resources=True,
-            resources_filename=str(filepath),
-            compute_depth=compute_depth,
-        )
 
-        new_qnode = original_qnode.update(device=spoofed_dev)
+def _load_tracked_resources(filepath: Path) -> SpecsResources:
+    """Load the resources Catalyst wrote to ``filepath``."""
+    with filepath.open("r", encoding="utf-8") as f:
+        resource_data = json.load(f)
+
+    return SpecsResources(
+        counts=resource_data["gate_types"],
+        measurement_processes=resource_data["measurements"],
+        num_wires=resource_data["num_wires"],
+        circuit_depth=resource_data["depth"],
+    )
+
+
+def _run_with_tracking_device(func, original_qnode, *args, **kwargs) -> tuple[Any, SpecsResources]:
+    """Execute a qjit'd QNode on its own device with resource tracking enabled.
+
+    Returns the result of the execution along with the resources counted while running it.
+    """
+    # Import locally to account for Catalyst not being installed
+    # pylint: disable=import-outside-toplevel
+    from catalyst import QJIT
+
+    with _temporary_tracking_file() as filepath:
+        # A shallow copy is enough: qjit executes through the Catalyst runtime, not the Python
+        # device, so the copy only needs its own ``tracking_file``
+        tracking_dev = copy.copy(original_qnode.device)
+        tracking_dev.tracking_file = str(filepath)
+        new_qnode = original_qnode.update(device=tracking_dev)
         new_qjit = QJIT(new_qnode, copy.deepcopy(func.compile_options))
 
-        # Execute on null.qubit with resource tracking
         results = new_qjit(*args, **kwargs)
 
-        with filepath.open("r", encoding="utf-8") as f:
-            resource_data = json.load(f)
-
-        return results, SpecsResources(
-            counts=resource_data["gate_types"],
-            measurement_processes=resource_data["measurements"],
-            num_wires=resource_data["num_wires"],
-            circuit_depth=resource_data["depth"],
-        )
+        return results, _load_tracked_resources(filepath)
 
 
 def _track_qjit(func, level, *args, **kwargs) -> tuple[Any, CircuitSpecs]:
-    """Execute a qjit'd QNode on ``null.qubit`` and return its result along with its specs."""
+    """Execute a qjit'd QNode and return its result along with its specs."""
     original_qnode = unwrap_qjit_qnode(func, fn_name="qp.track")
 
     compile_pipeline = original_qnode.compile_pipeline
@@ -106,9 +104,7 @@ def _track_qjit(func, level, *args, **kwargs) -> tuple[Any, CircuitSpecs]:
     if not is_device:
         raise NotImplementedError(f"qp.track only supports level='device', instead got: {level!r}.")
 
-    results, resources = _run_with_resource_tracking(
-        func, original_qnode, *args, compute_depth=True, **kwargs
-    )
+    results, resources = _run_with_tracking_device(func, original_qnode, *args, **kwargs)
 
     # TODO: report the actual level once levels other than the device level are supported
     return results, build_circuit_specs(original_qnode, resources, "device")
@@ -120,9 +116,9 @@ def track(
 ) -> Callable[..., tuple[Any, CircuitSpecs]]:
     r"""Executes a quantum circuit and tracks the resources it uses.
 
-    This transform converts a QNode into a callable that executes the circuit on
-    ``null.qubit`` and returns both the result of that execution and the resource
-    information gathered while running it.
+    This transform converts a QNode into a callable that executes the circuit on the QNode's
+    device and returns both the result of that execution and the resource information gathered
+    while running it.
 
     Args:
         qnode (:class:`~catalyst.jit.QJIT`): the (qjit'd) QNode to execute and track.
@@ -144,17 +140,9 @@ def track(
 
     .. note::
 
-        Resources are tracked by mock-executing the workflow on ``null.qubit``. For a QNode bound
-        to any other device, the returned execution result therefore carries the shape and dtype
-        of that device's result, but not its values.
-
-    .. warning::
-
-        ``null.qubit`` does not perform a true state-vector simulation, so mid-circuit measurement
-        outcomes are not grounded in real measurement statistics. If the circuit contains a
-        conditional whose branch depends on such an outcome, the reported circuit depth and any
-        branch-dependent gate counts correspond to the branch taken during the mock execution, and
-        should be treated as an estimate rather than exact counts.
+        If the circuit contains a conditional whose branch depends on a mid-circuit measurement
+        outcome, the reported circuit depth and any branch-dependent gate counts correspond to the
+        branch taken during this execution.
 
     **Example**
 
@@ -174,11 +162,10 @@ def track(
     >>> circuit_specs.resources.quantum_operations
     {'CNOT': 1, 'RX': 1}
 
-    Since the circuit is executed on ``null.qubit``, the result has the shape and dtype of the
-    ``lightning.qubit`` result, but not its values:
+    The result is the same as executing the circuit without tracking:
 
     >>> result
-    Array([1., 0., 0., 0.], dtype=float64)
+    Array([0.66711886, 0.        , 0.        , 0.33288114], dtype=float64)
     >>> circuit(1.23)
     Array([0.66711886, 0.        , 0.        , 0.33288114], dtype=float64)
 
