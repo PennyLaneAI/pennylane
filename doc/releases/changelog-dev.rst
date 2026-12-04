@@ -1023,6 +1023,12 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* Added a decomposition rule for :class:`Adjoint(SemiAdder) <~.SemiAdder>` that sandwiches a
+  :class:`~.SemiAdder` with :class:`~.MultiX` on the ``y`` register, realizing
+  :math:`y - x = \overline{(\overline{y}+x)}`. This lets adjoint addition reuse forward
+  decompositions such as the PPM rule.
+  `(#10635) <https://github.com/PennyLaneAI/pennylane/pull/10635>`__
+
 * :func:`~.from_qasm3` will now map wires to integers in the order they occur by default when
   no manual ``wire_map`` is provided. This prepares for the removal of support for string wires.
   `(#10628) <https://github.com/PennyLaneAI/pennylane/pull/10628>`__
@@ -1169,6 +1175,12 @@ Improvements 🛠
   GPU coprocessors use that layout, and ``triton_decoder`` and ``css_bp_decoder`` say so when the
   installed Catalyst is older.
   `(#10369) <https://github.com/PennyLaneAI/pennylane/pull/10369>`__
+
+* The documentation of :attr:`~.Node.init_args` now describes the frame keys of a node's
+  ``config``: ``frame=`` chooses the layout Backline's messages travel in, where ``frame=cuqr``
+  selects cudaq-realtime's format to talk to a cudaq-realtime peer over RDMA, and ``frame_slots=``
+  sets each ring's slot count.
+  `(#10379) <https://github.com/PennyLaneAI/pennylane/pull/10379>`__
 
 * The ``_mcx_no_work_wires`` decomposition rule for :class:`~.MultiControlledX` now only
   applies when no work wires are provided, matching ``MultiControlledX.compute_decomposition``.
@@ -2873,6 +2885,11 @@ Documentation 📝
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
+
+* With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
+  when transforms are applied to the QNode, so compile-time operator arguments can be passed
+  through them, for example with ``qp.qjit(static_argnums=...)`` and :func:`~.transforms.decompose`.
+  `(#10674) <https://github.com/PennyLaneAI/pennylane/pull/10674>`__
 
 * Fixed a bug where :func:`~pennylane.backline.decode` returned a wrong correction, with no error,
   from coprocessor functions that do not take bit-packed syndromes, such as Catalyst's built-in
