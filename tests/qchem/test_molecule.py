@@ -16,8 +16,8 @@
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.qchem.molecule import BOHR_TO_ANG
+import pennylane2 as qp
+from pennylane2.qchem.molecule import BOHR_TO_ANG
 
 
 def test_molecule_metadata():

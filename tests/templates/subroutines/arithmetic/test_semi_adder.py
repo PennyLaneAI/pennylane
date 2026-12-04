@@ -20,26 +20,26 @@ from functools import partial
 
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.core.operator import abstractify
-from pennylane.ops import CNOT, adjoint
-from pennylane.templates.subroutines.arithmetic.semi_adder import (
-    _adjoint_semi_adder_bit_flips,
-    _controlled_semi_adder_ppm,
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.core.operator import abstractify
+from pennylane2.decomposition_rules.templates.subroutines.arithmetic.semi_adder import (
     _controlled_semi_adder_ppm_condition,
     _controlled_semi_adder_ppm_work_wires,
-    _controlled_semi_adder_standard,
     _effective_skip_input_pos,
-    _semi_adder_ppm,
     _semi_adder_ppm_work_wires,
-    _semi_adder_standard,
     _semi_adder_standard_resources,
+    adjoint_semi_adder_bit_flips,
+    controlled_semi_adder_ppm,
+    controlled_semi_adder_standard,
+    semi_adder_ppm,
+    semi_adder_standard,
 )
-from pennylane.templates.subroutines.arithmetic.temporary_and import TemporaryAND
-from pennylane.testing import assert_decomposable, assert_valid_decomp_rule
-from pennylane.typing import Wire
-from pennylane.wires import Wires
+from pennylane2.ops import CNOT, adjoint
+from pennylane2.templates.subroutines.arithmetic.temporary_and import TemporaryAND
+from pennylane2.testing import assert_decomposable, assert_valid_decomp_rule
+from pennylane2.typing import Wire
+from pennylane2.wires import Wires
 
 
 @pytest.mark.usefixtures("enable_and_disable_capture")
@@ -214,7 +214,7 @@ class TestSemiAdder:
         def circuit():
             qp.BasisEmbedding(qp.math.int_to_binary(x, len(x_wires)), wires=x_wires)
             qp.BasisEmbedding(qp.math.int_to_binary(y, len(y_wires)), wires=y_wires)
-            _adjoint_semi_adder_bit_flips(base)
+            adjoint_semi_adder_bit_flips(base)
             if work_wires:
                 return qp.sample(wires=y_wires), qp.probs(wires=work_wires)
             return qp.sample(wires=y_wires)
@@ -256,7 +256,7 @@ class TestSemiAdder:
 
         base = qp.SemiAdder(**kwargs)
         # pylint: disable-next=protected-access
-        jax.make_jaxpr(qp.capture.subroutine(_adjoint_semi_adder_bit_flips._impl))(base)
+        jax.make_jaxpr(qp.capture.subroutine(adjoint_semi_adder_bit_flips._impl))(base)
 
     @pytest.mark.jax
     def test_jit_compatible(self):
@@ -368,7 +368,7 @@ class TestSemiAdder:
             qp.BasisState(x_value_bin, x_wires)
             qp.BasisState(y_value_bin, y_wires)
             qp.BasisState(c_value_bin, control_wires)
-            _controlled_semi_adder_standard(
+            controlled_semi_adder_standard(
                 op, control_wires, control_values, work_wires_ctrl, work_wire_type="zeroed"
             )
             return (
@@ -402,7 +402,7 @@ class TestSemiAdder:
         base = qp.SemiAdder([0, 1, 2], y_wires, [6, 7, 8, 9])
 
         with qp.queuing.AnnotatedQueue() as q:
-            _controlled_semi_adder_standard(base, [10], [1], work_wire_type="borrowed")
+            controlled_semi_adder_standard(base, [10], [1], work_wire_type="borrowed")
 
         ops = qp.tape.QuantumScript.from_queue(q).operations
         ctrl_ops = [o for o in ops if isinstance(o, qp.ops.ControlledOp2)]
@@ -417,7 +417,7 @@ class TestSemiAdder:
         """Test that the resources of the controlled carry ladder match its decomposition exactly.
         The registered rule wraps it in ``flip_zero_control``, whose resources are only a bound."""
         op = qp.ctrl(qp.SemiAdder(x_wires, y_wires, [6, 7]), control=[8])
-        assert_valid_decomp_rule(op, _controlled_semi_adder_standard)
+        assert_valid_decomp_rule(op, controlled_semi_adder_standard)
 
     @pytest.mark.capture
     @pytest.mark.parametrize(
@@ -457,7 +457,7 @@ class TestSemiAdder:
 
 
 class TestSemiAdderSkipInputPos:
-    """Independent tests for the ``skip_input_pos`` feature of ``_semi_adder_standard``."""
+    """Independent tests for the ``skip_input_pos`` feature of ``semi_adder_standard``."""
 
     @staticmethod
     def _sparse_addend(x, num_x_wires, num_y_wires, skip_input_pos):
@@ -495,7 +495,7 @@ class TestSemiAdderSkipInputPos:
         def circuit():
             qp.BasisEmbedding(qp.math.int_to_binary(x, n), wires=x_wires)
             qp.BasisEmbedding(qp.math.int_to_binary(y, m), wires=y_wires)
-            _semi_adder_standard(x_wires, y_wires, work_wires, skip_input_pos=skip_input_pos)
+            semi_adder_standard(x_wires, y_wires, work_wires, skip_input_pos=skip_input_pos)
             return qp.sample(wires=y_wires), qp.probs(wires=work_wires)
 
         sample, work_probs = circuit()
@@ -510,7 +510,7 @@ class TestSemiAdderSkipInputPos:
         skip_input_pos = [1, 2]
 
         with qp.queuing.AnnotatedQueue() as q:
-            _semi_adder_standard(x_wires, y_wires, work_wires, skip_input_pos=skip_input_pos)
+            semi_adder_standard(x_wires, y_wires, work_wires, skip_input_pos=skip_input_pos)
 
         names = [op.name for op in qp.tape.QuantumScript.from_queue(q).operations]
         resources = _semi_adder_standard_resources(
@@ -531,7 +531,7 @@ class TestControlledSemiAdderPPM:
     def test_condition(self, compiler_active, num_controls, mocker):
         """The specialized PPM rule needs a compiler and at least one control."""
         mocker.patch(
-            "pennylane.templates.subroutines.arithmetic.semi_adder.compiler.active",
+            "pennylane2.decomposition_rules.templates.subroutines.arithmetic.semi_adder.compiler.active",
             return_value=compiler_active,
         )
         base = qp.SemiAdder(Wire[2], Wire[3], Wire[5])
@@ -582,7 +582,7 @@ class TestControlledSemiAdderPPM:
             qp.ops.PauliMeasure(pauli_word, wires)
             return 1
 
-        module = "pennylane.templates.subroutines.arithmetic.semi_adder"
+        module = "pennylane2.decomposition_rules.templates.subroutines.arithmetic.semi_adder"
         mocker.patch(f"{module}.pauli_measure", side_effect=record_measurement)
         # Exercise every correction independently to check the declared upper bound.
         mocker.patch(f"{module}.cond", side_effect=lambda _, correction, *args: correction)
@@ -595,14 +595,14 @@ class TestControlledSemiAdderPPM:
             }
         )
         if num_controls:
-            rule = _controlled_semi_adder_ppm
+            rule = controlled_semi_adder_ppm
             arguments = (
                 qp.SemiAdder(wires["x"], wires["y"], wires["work"]),
                 wires["control"],
             )
             resources = rule.compute_resources(*arguments)
         else:
-            rule = _semi_adder_ppm
+            rule = semi_adder_ppm
             arguments = (wires["x"], wires["y"], wires["work"])
             resources = rule.compute_resources(y_wires=wires["y"])
 
@@ -641,7 +641,7 @@ class TestControlledSemiAdderPPM:
             }
         )
         base = qp.SemiAdder(wires["x"], wires["y"], wires["base_work"])
-        rule = partial(_controlled_semi_adder_ppm, work_wire_type=work_wire_type)
+        rule = partial(controlled_semi_adder_ppm, work_wire_type=work_wire_type)
         jaxpr = jax.make_jaxpr(qp.capture.subroutine(rule))(
             base=base, control_wires=wires["control"], work_wires=wires["extra_work"]
         )
@@ -697,7 +697,7 @@ class TestControlledSemiAdderPPM:
         def reference():
             prepare()
             qp.ctrl(
-                _semi_adder_standard,
+                semi_adder_standard,
                 control=wires["control"],
                 control_values=control_values,
             )(wires["x"], wires["y"], wires["work"][: num_y - 1])
@@ -751,7 +751,7 @@ class TestControlledSemiAdderPPM:
             # Both controls are on, x = 3, and y = 2.
             for wire in [0, 1, 2, 3, 4]:
                 qp.X(wire)
-            _controlled_semi_adder_ppm(
+            controlled_semi_adder_ppm(
                 base,
                 control_wires=Wires([0, 1]),
                 work_wires=work_wires[num_base_work:],
@@ -779,7 +779,7 @@ class TestControlledSemiAdderPPM:
         @qp.qnode(qp.device("default.qubit", wires=11))
         def reference():
             prepare()
-            qp.ctrl(_semi_adder_standard, control=[0, 1])([2, 3], [4, 5], [6])
+            qp.ctrl(semi_adder_standard, control=[0, 1])([2, 3], [4, 5], [6])
             return qp.state()
 
         @qp.qjit(capture=True)
@@ -798,7 +798,7 @@ class TestControlledSemiAdderPPM:
         @qp.qnode(qp.device("lightning.qubit", wires=11))
         def circuit():
             prepare()
-            _controlled_semi_adder_ppm(
+            controlled_semi_adder_ppm(
                 base,
                 control_wires=Wires([0, 1]),
                 work_wires=[10],
@@ -824,7 +824,7 @@ class TestControlledSemiAdderPPM:
         @qp.qnode(qp.device("null.qubit", wires=num_wires))
         def circuit():
             # Invoke the rule directly; native graph decomposition cannot allocate these wires.
-            _controlled_semi_adder_ppm(base, wires["control"])
+            controlled_semi_adder_ppm(base, wires["control"])
             return qp.expval(qp.Z(wires["y"][0]))
 
         _, specs = qp.track(circuit)()
@@ -845,7 +845,7 @@ class TestControlledSemiAdderPPM:
             # All controls are on and x = y = 1.
             for wire in wires["control"] + wires["x"] + wires["y"][-1:]:
                 qp.X(wire)
-            _controlled_semi_adder_ppm(base, wires["control"])
+            controlled_semi_adder_ppm(base, wires["control"])
             return qp.probs(wires=range(6))
 
         # All controls |111>, unchanged addend |1> and sum |10>.
@@ -973,7 +973,7 @@ class TestSemiAdderPPM:
         """Test that the work wires that were not provided are allocated and given back."""
         import jax
 
-        jaxpr = jax.make_jaxpr(qp.capture.subroutine(_semi_adder_ppm))(
+        jaxpr = jax.make_jaxpr(qp.capture.subroutine(semi_adder_ppm))(
             Wires([0, 1]), Wires([2, 3]), list(range(4, 4 + num_provided))
         )
         eqns = jaxpr.eqns[0].params["jaxpr"].eqns
@@ -1008,7 +1008,7 @@ class TestSemiAdderPPM:
         @qp.qnode(qp.device("lightning.qubit", wires=num_wires))
         def reference():
             prepare()
-            _semi_adder_standard(x_wires, y_wires, work_wires[: num_y_wires - 1])
+            semi_adder_standard(x_wires, y_wires, work_wires[: num_y_wires - 1])
             return qp.state()
 
         @qp.qjit(capture=True)
@@ -1016,7 +1016,7 @@ class TestSemiAdderPPM:
         @qp.qnode(qp.device("lightning.qubit", wires=num_wires))
         def ppm():
             prepare()
-            _semi_adder_ppm(Wires(x_wires), Wires(y_wires), work_wires)
+            semi_adder_ppm(Wires(x_wires), Wires(y_wires), work_wires)
             return qp.state()
 
         expected = np.asarray(reference())
@@ -1052,7 +1052,7 @@ class TestSemiAdderPPM:
             for i, wire in enumerate(reversed(y_wires)):
                 if (y >> i) & 1:
                     qp.X(wire)
-            _semi_adder_ppm(Wires(x_wires), Wires(y_wires), work_wires)
+            semi_adder_ppm(Wires(x_wires), Wires(y_wires), work_wires)
             return qp.probs(wires=y_wires), qp.probs(wires=work_wires)
 
         y_probs, work_probs = circuit()

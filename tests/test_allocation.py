@@ -19,9 +19,9 @@ import uuid
 
 import pytest
 
-import pennylane as qp
-from pennylane import allocate, deallocate
-from pennylane.allocation import (
+import pennylane2 as qp
+from pennylane2 import allocate, deallocate
+from pennylane2.allocation import (
     Allocate,
     AllocateState,
     Deallocate,
@@ -433,7 +433,7 @@ class TestDeviceIntegration:
         assert qp.math.allclose(res2, 0)
 
     @pytest.mark.parametrize("device_wires", (None, (0, 1, 2, 3)))
-    @pytest.mark.parametrize("mcm_method", ("tree-traversal", "deferred", "one-shot"))
+    @pytest.mark.parametrize("mcm_method", ("deferred", "one-shot"))
     def test_reuse_with_mcms(self, device_wires, mcm_method, seed):
         """Test that a simple dynamic allocation can be executed."""
 

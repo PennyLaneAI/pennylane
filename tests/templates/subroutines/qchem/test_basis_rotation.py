@@ -19,8 +19,8 @@ import numpy as np
 import pytest
 from scipy.linalg import expm
 
-import pennylane as qp
-from pennylane.testing import assert_decomposable
+import pennylane2 as qp
+from pennylane2.testing import assert_decomposable
 
 
 @pytest.mark.parametrize(
@@ -209,11 +209,11 @@ class TestDecomposition:
     def test_real_determinant_correction_with_capture(self, det, seed):
         """Test that with program capture, the determinant correction of an orthogonal matrix is
         a PauliZ for a negative determinant and nothing otherwise."""
-        from pennylane.tape.plxpr_conversion import CollectOpsandMeas
-        from pennylane.templates.subroutines.qchem.basis_rotation import (
-            _basis_rotation_real,
+        from pennylane2.decomposition_rules.templates.subroutines.qchem.basis_rotation import (
             _basis_rotation_real_resources,
+            basis_rotation_real,
         )
+        from pennylane2.tape.plxpr_conversion import CollectOpsandMeas
 
         rng = np.random.default_rng(seed)
         q, r = np.linalg.qr(rng.normal(size=(3, 3)))
@@ -224,7 +224,7 @@ class TestDecomposition:
         def circuit(unitary_matrix):
             resources = _basis_rotation_real_resources(unitary_matrix, wires=[0, 1, 2])
             assert resources == {qp.PauliZ: 1, qp.SingleExcitation: 3}
-            _basis_rotation_real(unitary_matrix, wires=[0, 1, 2])
+            basis_rotation_real(unitary_matrix, wires=[0, 1, 2])
 
         plxpr = qp.capture.make_plxpr(circuit)(ortho_matrix)
         collector = CollectOpsandMeas()
@@ -240,7 +240,7 @@ class TestDecomposition:
         a PauliZ, except under plain jax.jit, where it is a PhaseShift."""
         import jax
 
-        from pennylane.templates.subroutines.qchem.basis_rotation import (
+        from pennylane2.decomposition_rules.templates.subroutines.qchem.basis_rotation import (
             _basis_rotation_real_resources,
         )
 

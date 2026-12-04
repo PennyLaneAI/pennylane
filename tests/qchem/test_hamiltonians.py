@@ -18,7 +18,7 @@ Unit tests for functions needed for computing the Hamiltonian.
 import numpy as np
 import pytest
 
-import pennylane as qp
+import pennylane2 as qp
 
 
 @pytest.mark.parametrize(
