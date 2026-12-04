@@ -89,8 +89,8 @@ Differences at a glance
         :func:`~pennylane.jacobian` must happen inside :func:`~.qjit`,
         parameter-shift, finite-difference, and adjoint gradient methods are
         supported on the quantum parts of the program, and optimization *must*
-        occur via JAX-compatible optimizers (e.g., 
-        `Optax <https://optax.readthedocs.io>`__ and 
+        occur via JAX-compatible optimizers (e.g.,
+        `Optax <https://optax.readthedocs.io>`__ and
         `Flax <https://flax.readthedocs.io/en/stable/>`__).
 
 Defining circuits
@@ -250,8 +250,8 @@ PennyLane Classic:
   >>> circuit(angles)
   tensor(1.67218462, requires_grad=True)
 
-With PennyLane2, optimization is supported with optimizers that are 
-JAX-compatible, like those in the 
+With PennyLane2, optimization is supported with optimizers that are
+JAX-compatible, like those in the
 `Optax <https://optax.readthedocs.io>`__ package, where it is often more
 performant if the entire optimization loop is placed *within* ``qjit``.
 
@@ -380,7 +380,7 @@ Creating devices
 ----------------
 
 Devices from plugins built on the PennyLane Classic device API, such as
-third-party hardware and simulator plugins, are not supported with PennyLane2.
+third-party hardware and simulator plugins, are currently not supported with PennyLane2.
 If you intend on developing one or migrating an existing device to be compatible
 with PennyLane2, see :doc:`/development/plugins`.
 
@@ -392,16 +392,16 @@ Migrating custom operators
 In PennyLane Classic, a custom operator is made by subclassing
 ``pennylane.core.operator.Operation`` and overriding methods such as
 ``compute_decomposition``. These operators are not compatible with PennyLane2.
-In PennyLane2, operators are implemented in a way the ``qjit`` compiler
+In PennyLane2, operators are implemented in a way the :func:`~.qjit` compiler
 understands.
 
 For more information on making an operator compatible with PennyLane2, consult
 :doc:`/development/adding_operators`.
 
-Module removals
----------------
+Module and feature removals
+---------------------------
 
-The following modules of PennyLane Classic are not supported in PennyLane2.
+The following modules and features of PennyLane Classic are not supported in PennyLane2.
 
 .. list-table::
     :header-rows: 1
@@ -463,8 +463,8 @@ The following modules of PennyLane Classic are not supported in PennyLane2.
 
 .. _unsupported_classic_subroutines:
 
-Unsupported subroutines
------------------------
+Unsupported subroutines and quantum operators
+---------------------------------------------
 
 Relative to PennyLane Classic, the implementation of quantum operators in
 PennyLane2 is quite different. This means that for an operator in PennyLane
@@ -627,9 +627,8 @@ Decompositions
       - PennyLane2
     * - ``qp.decomposition.enable_graph``, ``disable_graph``,
         ``enabled_graph`` and ``toggle_graph_ctx``
-      - Graph-based decomposition is always enabled. Remove these calls.
-    * - Tape-based :func:`qp.transforms.decompose
-        <pennylane.transforms.decompose>` with an optional ``gate_set``
+      - Graph-based decomposition is always enabled.
+    * - Tape-based :func:`qp.transforms.decompose <pennylane.transforms.decompose>` with an optional ``gate_set``
       - A compilation pass that runs under :func:`~.qjit` and requires a
         ``gate_set``
     * - Decomposing a captured program (PLxPR) without :func:`~.qjit`, with
@@ -637,7 +636,7 @@ Decompositions
       - Removed. Decompose with :func:`qp.transforms.decompose
         <pennylane.transforms.decompose>` under :func:`~.qjit`
     * - ``alt_decomps`` argument of :func:`~.transforms.decompose`
-      - ``exclude_decomps``
+      - ``exclude_decomps`` to exclude decomposition rules
     * - ``qp.decomposition.reconstruct``
       - Removed
     * - ``one_qubit_decomposition``, ``two_qubit_decomposition``,
