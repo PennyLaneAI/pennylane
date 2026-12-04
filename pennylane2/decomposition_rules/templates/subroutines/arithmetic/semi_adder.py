@@ -22,11 +22,24 @@ from pennylane2.allocation import allocate
 from pennylane2.decomposition import add_decomps, register_condition, register_resources
 from pennylane2.decomposition.resources import resolve_work_wire_type
 from pennylane2.decomposition_rules.op_math.controlled2 import flip_zero_control
-from pennylane2.ops import CNOT, PPR_8, GlobalPhase, X, Z, adjoint, cond, ctrl, pauli_measure
+from pennylane2.ops import (
+    CNOT,
+    PPR_8,
+    GlobalPhase,
+    X,
+    Z,
+    adjoint,
+    change_op_basis,
+    cond,
+    ctrl,
+    pauli_measure,
+)
 from pennylane2.ops.mid_measure.pauli_measure import PauliMeasure
+from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
 from pennylane2.templates.subroutines.arithmetic.semi_adder import SemiAdder
 from pennylane2.templates.subroutines.arithmetic.temporary_and import TemporaryAND
-from pennylane2.typing import Float, Wire
+from pennylane2.templates.subroutines.multix import MultiX
+from pennylane2.typing import Bool, Float, Wire
 from pennylane2.wires import Wires
 
 from .temporary_and import temporary_and_to_ppr
@@ -748,6 +761,30 @@ add_decomps(
     flip_zero_control(controlled_semi_adder_standard, name="controlled_carry_ladder"),
     flip_zero_control(controlled_semi_adder_ppm),
 )
+
+
+def _adjoint_semi_adder_resources(base):
+    num_x_wires = len(base.x_wires)
+    num_y_wires = len(base.y_wires)
+    multix = MultiX(Bool[num_y_wires], Wire[num_y_wires])
+    semi_adder = SemiAdder(Wire[num_x_wires], Wire[num_y_wires], Wire[len(base.work_wires)])
+    return {_change_op_basis_abstract(multix, semi_adder, multix): 1}
+
+
+@register_resources(_adjoint_semi_adder_resources, name="adjoint_semi_adder_bit_flips")
+def adjoint_semi_adder_bit_flips(base):
+    """Decompose subtraction into addition conjugated by bit flips on ``y``,
+    ``y - x = ~(~y + x)``."""
+    y_wires = base.y_wires
+    flips = MultiX([1] * len(y_wires), y_wires)
+    change_op_basis(
+        flips,
+        SemiAdder(base.x_wires, y_wires, work_wires=base.work_wires),
+        flips,
+    )
+
+
+add_decomps("Adjoint(SemiAdder)", adjoint_semi_adder_bit_flips)
 
 
 def _ctrl_middle_cnots(carry, x_msb, target, **ctrl_kwargs):

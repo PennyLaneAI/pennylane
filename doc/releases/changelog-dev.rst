@@ -1023,6 +1023,12 @@ New features since last release
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* Added a decomposition rule for :class:`Adjoint(SemiAdder) <~.SemiAdder>` that sandwiches a
+  :class:`~.SemiAdder` with :class:`~.MultiX` on the ``y`` register, realizing
+  :math:`y - x = \overline{(\overline{y}+x)}`. This lets adjoint addition reuse forward
+  decompositions such as the PPM rule.
+  `(#10635) <https://github.com/PennyLaneAI/pennylane/pull/10635>`__
+
 * :func:`~.from_qasm3` will now map wires to integers in the order they occur by default when
   no manual ``wire_map`` is provided. This prepares for the removal of support for string wires.
   `(#10628) <https://github.com/PennyLaneAI/pennylane/pull/10628>`__
@@ -2862,6 +2868,11 @@ Documentation 📝
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
+
+* With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
+  when transforms are applied to the QNode, so compile-time operator arguments can be passed
+  through them, for example with ``qp.qjit(static_argnums=...)`` and :func:`~.transforms.decompose`.
+  `(#10674) <https://github.com/PennyLaneAI/pennylane/pull/10674>`__
 
 * Fixed :class:`~.TTN` and :class:`~.MERA` so that a pytree flatten/unflatten round trip no longer
   adds a leading axis to the template weights, which broke the decomposition of the restored operation.
