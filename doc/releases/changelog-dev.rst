@@ -2272,7 +2272,8 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
-* Tach now checks ``pennylane2.pauli`` in the core layer and ``pennylane2.ftqc`` in the tertiary layer.
+* Tach now checks ``pennylane2.pauli`` in the auxiliary layer and ``pennylane2.ftqc`` in the
+  tertiary layer.
   `(#10679) <https://github.com/PennyLaneAI/pennylane/pull/10679>`__
 
 * Tach now enforces the auxiliary layer for the entire ``pennylane2.templates`` package.

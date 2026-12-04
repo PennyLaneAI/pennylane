@@ -225,19 +225,19 @@ layer = "core"
 depends_on = ["pennylane2.core.measurements", "pennylane2.core.shots", "pennylane2.capture", "pennylane2.math", "pennylane2.wires", "pennylane2.exceptions", "pennylane2.operation", "pennylane2.core.operator", "pennylane2.ops", "pennylane2.core.queuing", "pennylane2.typing", "pennylane2.pytrees"]
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 
+## AUXILIARY module(s)
+# These modules can only import from CORE modules and within their layer.
+
 [[modules]]
 path = "pennylane2.pauli"
-layer = "core"
+layer = "auxiliary"
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 
 [[modules]]
 path = "pennylane2.pauli.pauli_arithmetic"
-layer = "core"
+layer = "auxiliary"
 depends_on = ["pennylane2.core.pauli"]
 cannot_depend_on = ["pennylane2", "pennylane2.ops", "pennylane2.core.operator"]
-
-## AUXILIARY module(s)
-# These modules can only import from CORE modules and within their layer.
 
 [[modules]]
 path = "pennylane2.shadows"
