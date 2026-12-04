@@ -1352,7 +1352,6 @@ Completed deprecation cycles
   - Deprecated in v0.28
   - Un-deprecated in v0.29
 
-* ``Operation.basis`` was previously deprecated and is now removed. 
+* ``Operation.basis`` has been removed. 
 
-  - Deprecated in v0.46
-  - Removed in v0.47
+  - Removed in v0.45

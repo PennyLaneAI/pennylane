@@ -2210,8 +2210,7 @@ Breaking changes 💔
   `torch.optim <https://pytorch.org/docs/stable/optim.html>`__ with PyTorch.
   `(#10626) <https://github.com/PennyLaneAI/pennylane/pull/10626>`__
 
-* ``Operation.basis`` and its operator overrides have been removed instead of waiting out the
-  deprecation cycle, as ``pennylane2`` introduces breaking changes directly. 
+* ``Operation.basis`` has been removed. 
   `(#10671) <https://github.com/PennyLaneAI/pennylane/pull/10671>`__
   
 
