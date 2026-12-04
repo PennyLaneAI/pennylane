@@ -20,15 +20,15 @@ Tests for capturing nested plxpr.
 
 import pytest
 
-import pennylane as qp
+import pennylane2 as qp
 
 pytestmark = [pytest.mark.jax, pytest.mark.capture]
 
 jax = pytest.importorskip("jax")
 
-from pennylane.capture.primitives import adjoint_transform_prim, ctrl_transform_prim, operator_p
-from pennylane.tape.plxpr_conversion import CollectOpsandMeas
-from pennylane.testing import assert_eqn_matches_op
+from pennylane2.capture.primitives import adjoint_transform_prim, ctrl_transform_prim, operator_p
+from pennylane2.tape.plxpr_conversion import CollectOpsandMeas
+from pennylane2.testing import assert_eqn_matches_op
 
 
 class TestAdjointQfunc:
@@ -164,7 +164,7 @@ class TestAdjointQfunc:
 
     def test_adjoint_grad(self):
         """Test that adjoint differentiated with grad can be captured."""
-        from pennylane.capture.primitives import jacobian_prim, qnode_prim
+        from pennylane2.capture.primitives import jacobian_prim, qnode_prim
 
         @qp.grad
         @qp.qnode(qp.device("default.qubit", wires=1))
@@ -287,6 +287,18 @@ class TestAdjointDynamicShapes:
 
 class TestCtrlQfunc:
     """Tests for the ctrl primitive."""
+
+    def test_empty_controls(self):
+        """Empty controls preserve the captured function and its return value."""
+
+        def qfunc(angle):
+            qp.RX(angle, wires=0)
+            return angle
+
+        closed = jax.make_jaxpr(qp.ctrl(qfunc, control=[]))(0.123)
+        assert len(closed.eqns) == 1
+        assert_eqn_matches_op(closed.eqns[0], qp.RX)
+        assert closed.jaxpr.outvars == [closed.jaxpr.invars[0]]
 
     def test_lazy_dispatch_ctrl(self):
         """Test that the dispatch to capture happens at call time."""
@@ -444,7 +456,8 @@ class TestCtrlQfunc:
                     work_wires=qp.typing.Wire[1],
                     work_wire_type=work_wire_type,
                 ): 1
-            }
+            },
+            name="rule",
         )
         def rule(base, control_wires, control_values, work_wires, work_wire_type):
             qp.ctrl(
@@ -615,7 +628,7 @@ class TestCtrlQfunc:
 
     def test_ctrl_grad(self):
         """Test that ctrl differentiated with grad can be captured."""
-        from pennylane.capture.primitives import jacobian_prim, qnode_prim
+        from pennylane2.capture.primitives import jacobian_prim, qnode_prim
 
         @qp.grad
         @qp.qnode(qp.device("default.qubit", wires=2))
