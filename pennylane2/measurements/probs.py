@@ -136,7 +136,7 @@ class ProbabilityMP(SampleMeasurement, StateMeasurement):
 
     def process_counts(self, counts: dict, wire_order: Wires) -> np.ndarray:
         with QueuingManager.stop_recording():
-            helper_counts = CountsMP(wires=self.wires, all_outcomes=False)
+            helper_counts = CountsMP(wires=self.wires or None)
         mapped_counts = helper_counts.process_counts(counts, wire_order)
 
         num_shots = sum(mapped_counts.values())
