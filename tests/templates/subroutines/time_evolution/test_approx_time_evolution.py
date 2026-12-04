@@ -18,9 +18,9 @@ Tests for the ApproxTimeEvolution template.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.testing import assert_decomposable
+import pennylane2 as qp
+from pennylane2 import numpy as pnp
+from pennylane2.testing import assert_decomposable
 
 
 @pytest.mark.usefixtures("enable_and_disable_capture")
@@ -101,15 +101,15 @@ class TestDecomposition:
                     [2, 0.5, 0.5],
                     [
                         qp.PauliX(5),
-                        qp.PauliX(5) @ qp.PauliZ(-15),
-                        qp.Identity(0) @ qp.PauliY(-15),
+                        qp.PauliX(5) @ qp.PauliZ(15),
+                        qp.Identity(0) @ qp.PauliY(15),
                     ],
                 ),
                 1,
                 [
                     qp.PauliRot(8.0, "X", wires=[5]),
-                    qp.PauliRot(2.0, "XZ", wires=[5, -15]),
-                    qp.PauliRot(2.0, "Y", wires=[-15]),
+                    qp.PauliRot(2.0, "XZ", wires=[5, 15]),
+                    qp.PauliRot(2.0, "Y", wires=[15]),
                 ],
             ),
         ],
@@ -194,7 +194,7 @@ class TestInputs:
     """Test inputs and pre-processing."""
 
     def test_hamiltonian_error(self):
-        """Tests if the correct error is thrown when hamiltonian is not a pennylane.Hamiltonian object"""
+        """Tests if the correct error is thrown when hamiltonian is not a pennylane2.Hamiltonian object"""
 
         n_wires = 2
         dev = qp.device("default.qubit", wires=n_wires)

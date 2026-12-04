@@ -18,8 +18,8 @@ Tests for the MPS template.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.templates.tensornetworks.mps import MPS, compute_indices_MPS
+import pennylane2 as qp
+from pennylane2.templates.tensornetworks.mps import MPS, compute_indices_MPS
 
 
 def test_flatten_unflatten():
@@ -130,7 +130,7 @@ class TestIndicesMPS:
         ],
     )
     def test_indices_output(self, wires, n_block_wires, offset, expected_indices):
-        """Verifies the indices are correct for both integer and string wire labels."""
+        """Verifies the indices for consecutive and nonconsecutive integer wire labels."""
         indices = compute_indices_MPS(wires, n_block_wires, offset)
         assert indices == expected_indices
 

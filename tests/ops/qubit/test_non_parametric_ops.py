@@ -46,13 +46,13 @@ from helpers.decomposition_helpers import assert_basis_change_decomposition
 from scipy.sparse import coo_matrix, csc_matrix, csr_matrix, lil_matrix
 from scipy.stats import unitary_group
 
-import pennylane as qp
-from pennylane.core.operator import abstractify
-from pennylane.decomposition.utils import _get_decomp_args
-from pennylane.testing import assert_decomposable, assert_valid_decomp_rule
-from pennylane.transforms import _tape_decompose as decompose
-from pennylane.typing import Bool, Wire
-from pennylane.wires import Wires
+import pennylane2 as qp
+from pennylane2.core.operator import abstractify
+from pennylane2.decomposition.utils import _get_decomp_args
+from pennylane2.testing import assert_decomposable, assert_valid_decomp_rule
+from pennylane2.transforms import _tape_decompose as decompose
+from pennylane2.typing import Bool, Wire
+from pennylane2.wires import Wires
 
 # Non-parametrized operations and their matrix representation
 NON_PARAMETRIZED_OPERATIONS = [
@@ -82,7 +82,7 @@ NON_PARAMETRIZED_OPERATIONS_WITH_PAULI_REP_ALREADY_IMPLEMENTED = [
     (qp.SX(20), SX),
     (qp.SWAP([0, 1]), SWAP),
     (qp.ISWAP([0, 1]), ISWAP),
-    (qp.ECR([-1, 1]), ECR),
+    (qp.ECR([2, 1]), ECR),
     (qp.SISWAP([20, 21]), SISWAP),
 ]
 
@@ -714,12 +714,12 @@ class TestMultiControlledX:
     def test_decomposition_not_enough_wires(self):
         """Test that the decomposition raises an error if the number of wires is lower than two"""
         with pytest.raises(ValueError, match="MultiControlledX acts on at least 2 wires, 1 given."):
-            qp.MultiControlledX.compute_decomposition((0,), control_values=[1])
+            qp.MultiControlledX((0,), control_values=[1]).decomposition()
 
     def test_decomposition_no_control_values(self):
         """Test decomposition has default control values of all ones."""
-        decomp1 = qp.MultiControlledX.compute_decomposition((0, 1, 2))
-        decomp2 = qp.MultiControlledX.compute_decomposition((0, 1, 2), control_values=[1, 1])
+        decomp1 = qp.MultiControlledX((0, 1, 2)).decomposition()
+        decomp2 = qp.MultiControlledX((0, 1, 2), control_values=[1, 1]).decomposition()
 
         assert len(decomp1) == len(decomp2)
 

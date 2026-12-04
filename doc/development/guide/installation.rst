@@ -19,7 +19,7 @@ be installed alongside PennyLane:
 * `rustworkx <https://github.com/Qiskit/rustworkx>`_ >= 0.14.0
 * `autograd <https://github.com/HIPS/autograd>`_ < 1.9
 * `appdirs <https://github.com/ActiveState/appdirs>`_
-* `autoray <https://github.com/jcmgray/autoray>`__ == 0.8.10
+* `autoray <https://github.com/jcmgray/autoray>`__ >= 0.8.4, <= 0.8.10
 * `cachetools <https://github.com/tkem/cachetools>`_
 * `pennylane-lightning <https://github.com/PennyLaneAI/pennylane-lightning>`_ >= 0.45
 * `requests <https://github.com/psf/requests>`_
@@ -30,7 +30,8 @@ be installed alongside PennyLane:
 
 The following Python packages are optional:
 
-* `openfermionpyscf <https://github.com/quantumlib/OpenFermion-PySCF>`_, for the non-differentiable backend of the ``qp.qchem`` module
+* `pyscf <https://github.com/pyscf/pyscf>`_, for :func:`~.qchem.molecular_hamiltonian` and :func:`~.qchem.molecular_integrals`
+* `openfermionpyscf <https://github.com/quantumlib/OpenFermion-PySCF>`_, for :func:`~.qchem.molecular_dipole` and the ``method="openfermion"`` backend of the ``qp.qchem`` module
 * ``matplotlib``: for ``qp.draw_mpl`` and associated code
 * ``quimb``: for the ``default.tensor`` device
 * ``pyzx>=0.10``: for ``qp.transforms.to_zx``, ``qp.transforms.from_zx``, and ZX optimization transforms
