@@ -182,7 +182,7 @@ and resource estimation.
     dev = qp.device("lightning.qubit", wires=2)
 
     @qp.qjit
-    @qp.decompose(gate_set={"PauliX", "MidMeasureMP", "PauliRot"})
+    @qp.decompose(gate_set={"PauliX", "MidMeasure", "PauliRot"})
     @qp.qnode(dev)
     def circuit(a):
         FlipAndRotate(a, ("X", "Y"), wires=[0, 1])
@@ -193,7 +193,7 @@ Available Decomposition Rules:
 0: FlipAndRotate_decomp
 >>> qp.analyze(circuit, level=1)(0.1).resources.quantum_operations
 {'MidCircuitMeasure': 1, 'PauliRot': 1, 'PauliX': 1}
->>> qp.estimate(circuit, target={"PauliX", "MidMeasureMP", "PauliRot"})(0.1).resources.quantum_operations
+>>> qp.estimate(circuit, target={"PauliX", "MidMeasure", "PauliRot"})(0.1).resources.quantum_operations
 {'MidMeasure': 1, 'PauliRot': 1, 'PauliX': 1}
 >>> qp.track(circuit)(0.1)[1].resources.quantum_operations
 {'PauliRot-Phi-w1': 1, 'PauliX': 1}
@@ -222,9 +222,6 @@ doing so are for testing, validation, and utmost customization.
         wire_argnames = ("wires",)
 
         def __init__(self, angle, rot_axes, wires):
-            rot_axes = tuple(rot_axes)
-            if len(rot_axes) != 2 or any(ax not in ("I", "X", "Y", "Z") for ax in rot_axes):
-                raise ValueError(f"rot_axes must be two of 'I', 'X', 'Y', 'Z'; got {rot_axes}.")
             super().__init__(angle, rot_axes, wires)
 
 
