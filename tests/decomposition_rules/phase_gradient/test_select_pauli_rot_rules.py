@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tests for the decomposition rule qp.transforms.decompositions.make_selectpaulirot_to_phase_gradient_decomp"""
+"""Tests for the decomposition rule qp.decomposition_rules.phase_gradient.make_selectpaulirot_to_phase_gradient_decomp"""
 
 import warnings
 
@@ -21,10 +21,10 @@ import phase_gradient_helpers
 import pytest
 
 import pennylane2 as qp
-from pennylane2.testing import assert_valid_decomp_rule
-from pennylane2.transforms.decompositions import (
+from pennylane2.decomposition_rules.phase_gradient import (
     make_selectpaulirot_to_phase_gradient_decomp,
 )
+from pennylane2.testing import assert_valid_decomp_rule
 from pennylane2.wires import WireError
 
 

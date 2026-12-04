@@ -11,16 +11,117 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-r"""Jones distillation decomposition for phase-gradient state preparation."""
+
+
+"""Phase-gradient state preparation and distillation rules."""
 
 import math
-from collections import defaultdict
+from collections import Counter, defaultdict
 from functools import lru_cache
 
-import pennylane2 as qp
-from pennylane2.decomposition import register_resources
-from pennylane2.typing import Wire
-from pennylane2.wires import WireError, Wires, validate_no_wire_overlaps
+from pennylane2 import capture, control_flow
+from pennylane2 import math as pl_math
+from pennylane2 import ops
+from pennylane2.decomposition import add_decomps, register_condition, register_resources
+from pennylane2.ops import (
+    PPR_2,
+    PPR_4,
+    PPR_8,
+    GlobalPhase,
+    Hadamard,
+    MidMeasure,
+    PauliMeasure,
+    S,
+    X,
+    Z,
+)
+from pennylane2.templates import SemiAdder
+from pennylane2.templates.state_preparations.phase_gradient import PhaseGradientStatePrep
+from pennylane2.typing import AbstractWires, Wire
+from pennylane2.wires import WireError, Wires, WiresLike, validate_no_wire_overlaps
+
+from .state_preparation_data import (
+    CLIFFORD_T_GLOBAL_PHASES,
+    CLIFFORD_T_SEQUENCES,
+    GLOBAL_PHASES,
+    INITIAL_PPRS,
+    PI_OVER_8_PPRS,
+)
+
+
+def _ppr_counts(num_wires):
+    counts = Counter()
+    for init, pprs in zip(INITIAL_PPRS[:num_wires], PI_OVER_8_PPRS[:num_wires], strict=True):
+        if init is not None:
+            counts[init] += 1
+        counts.update((8 if p.isupper() else -8, p.upper()) for p in pprs)
+    return counts
+
+
+def _ppr(denominator, pauli_word, wires):
+    op_class = {2: PPR_2, 4: PPR_4, 8: PPR_8}[abs(denominator)]
+    return op_class(1 if denominator > 0 else -1, pauli_word, wires=wires)
+
+
+def _phase_gradient_state_prep_to_ppr_resources(wires: AbstractWires):
+    resources = {
+        _ppr(denominator, pauli, wires=Wire[1]): count
+        for (denominator, pauli), count in _ppr_counts(len(wires)).items()
+    }
+    resources[GlobalPhase] = 1
+    return resources
+
+
+@register_condition(lambda wires: len(wires) <= len(PI_OVER_8_PPRS))
+@register_resources(_phase_gradient_state_prep_to_ppr_resources, name="to_ppr")
+def phase_gradient_state_prep_to_ppr(wires: WiresLike):
+    # Wire j is prepared in the state (|0> + exp(-i pi / 2**j)|1>) / sqrt(2) by the PPR
+    # ``INITIAL_PPRS[j]`` (angle denominator, Pauli word; no gate if ``None``), followed by the π/8
+    # PPRs in ``PI_OVER_8_PPRS[j]``, where upper (lower) case letters denote PPRs with angle π/8
+    # (-π/8). Together with the global phase given by summing ``GLOBAL_PHASES`` over the wires,
+    # the state prepared on 30 wires deviates from the phase gradient state by
+    # less than 1e-12 in the 2-norm.
+
+    """Decompose ``PhaseGradientStatePrep`` using the ``to_ppr`` strategy."""
+    num_wires = len(wires)
+    for wire, init, pprs in zip(
+        wires, INITIAL_PPRS[:num_wires], PI_OVER_8_PPRS[:num_wires], strict=True
+    ):
+        if init is not None:
+            _ppr(*init, wires=wire)
+        for p in pprs:
+            PPR_8(1 if p.isupper() else -1, p.upper(), wires=wire)
+    GlobalPhase(sum(GLOBAL_PHASES[: len(wires)]))
+
+
+def _phase_gradient_state_prep_to_clifford_t_resources(wires: AbstractWires):
+    counts = Counter("".join(CLIFFORD_T_SEQUENCES[: len(wires)]))
+    resources = {getattr(ops, gate): count for gate, count in counts.items()}
+    resources[GlobalPhase] = 1
+    return resources
+
+
+@register_condition(lambda wires: len(wires) <= len(CLIFFORD_T_SEQUENCES))
+@register_resources(_phase_gradient_state_prep_to_clifford_t_resources, name="to_clifford_t")
+def phase_gradient_state_prep_to_clifford_t(wires: WiresLike):
+    # Wire j is prepared by the gates in ``CLIFFORD_T_SEQUENCES[j]``, which are obtained from the
+    # PPR decomposition and contain one T gate per π/8 PPR. Together with the global phase
+    # given by summing ``CLIFFORD_T_GLOBAL_PHASES`` over the wires, the state prepared on 30 wires
+    # deviates from the phase gradient state by less than 1e-12 in the 2-norm.
+
+    """Decompose ``PhaseGradientStatePrep`` using the ``to_clifford_t`` strategy."""
+    num_wires = len(wires)
+    for wire, sequence in zip(wires, CLIFFORD_T_SEQUENCES[:num_wires], strict=True):
+        for gate in sequence:
+            getattr(ops, gate)(wire)
+    GlobalPhase(sum(CLIFFORD_T_GLOBAL_PHASES[:num_wires]))
+
+
+add_decomps(
+    PhaseGradientStatePrep,
+    phase_gradient_state_prep_to_ppr,
+    phase_gradient_state_prep_to_clifford_t,
+)
 
 
 def _jones_num_rounds(num_wires):
@@ -57,7 +158,7 @@ def _jones_success_probabilities(register_sizes):
     simulated.
     """
     dim = 2 ** register_sizes[0]
-    state = qp.math.exp(-2j * math.pi * qp.math.arange(dim, like="numpy") / dim) / math.sqrt(dim)
+    state = pl_math.exp(-2j * math.pi * pl_math.arange(dim, like="numpy") / dim) / math.sqrt(dim)
 
     probabilities = []
     for child_size, output_size in zip(register_sizes[:-1], register_sizes[1:], strict=True):
@@ -67,10 +168,10 @@ def _jones_success_probabilities(register_sizes):
 
         dim = 2**output_size
         tail_dim = 2 ** (output_size - child_size)
-        tail = qp.math.ones(tail_dim, like="numpy") / math.sqrt(tail_dim)
-        squared = (qp.math.fft.ifft(qp.math.kron(state, tail)) * math.sqrt(dim)) ** 2
-        probabilities.append(float(qp.math.sum(qp.math.abs(squared) ** 2)))
-        state = qp.math.fft.fft(squared / qp.math.linalg.norm(squared)) / math.sqrt(dim)
+        tail = pl_math.ones(tail_dim, like="numpy") / math.sqrt(tail_dim)
+        squared = (pl_math.fft.ifft(pl_math.kron(state, tail)) * math.sqrt(dim)) ** 2
+        probabilities.append(float(pl_math.sum(pl_math.abs(squared) ** 2)))
+        state = pl_math.fft.fft(squared / pl_math.linalg.norm(squared)) / math.sqrt(dim)
 
     return tuple(probabilities)
 
@@ -79,17 +180,17 @@ def _jones_seed(wires):
     """Prepare the Clifford seed from Jones, Eq. (4), conjugated to the negative-phase convention,
     i.e., with S replaced by S†."""
     for wire in wires:
-        qp.Hadamard(wire)
+        Hadamard(wire)
     if wires:
-        qp.Z(wires[0])
+        Z(wires[0])
     if len(wires) > 1:
-        qp.adjoint(qp.S(wires[1]))
+        ops.adjoint(S(wires[1]))
 
 
 def _reset(wires):
     """Reset a register with Z Pauli measurements and X corrections."""
     for wire in wires:
-        qp.cond(qp.pauli_measure("Z", wire), qp.X)(wire)
+        ops.cond(ops.pauli_measure("Z", wire), X)(wire)
 
 
 def _distillation_attempt(level, output_wires, scratch_wires, register_sizes, mode):
@@ -119,25 +220,25 @@ def _distillation_attempt(level, output_wires, scratch_wires, register_sizes, mo
     )
 
     for wire in output_tail + source_tail:
-        qp.Hadamard(wire)
+        Hadamard(wire)
 
-    qp.SemiAdder(source_wires, output_wires, work_wires)
+    SemiAdder(source_wires, output_wires, work_wires)
 
     if mode == "postselect":
         # Catalyst does not honour postselection on pauli_measure yet, and default.qubit cannot
         # execute pauli_measure, so the postselected branch uses standard mid-circuit measurements
         for wire in source_wires:
-            qp.Hadamard(wire)
-            qp.measure(wire, reset=True, postselect=0)
+            Hadamard(wire)
+            ops.measure(wire, reset=True, postselect=0)
         return True
 
-    measurements = [qp.pauli_measure("X", wire) for wire in source_wires]
+    measurements = [ops.pauli_measure("X", wire) for wire in source_wires]
     _reset(source_wires)
-    success = qp.math.sum(qp.math.array(measurements, like="jax")) == 0
+    success = pl_math.sum(pl_math.array(measurements, like="jax")) == 0
     success_probability = _jones_success_probabilities(register_sizes)[level - 1]
 
-    @qp.cond(qp.math.logical_not(success))
-    @qp.hint({"branch-prob": 1 - success_probability})
+    @ops.cond(pl_math.logical_not(success))
+    @capture.hint({"branch-prob": 1 - success_probability})
     def reset_output():
         _reset(output_wires)
 
@@ -152,7 +253,7 @@ def _prepare_distilled_state(level, output_wires, scratch_wires, register_sizes,
         return
 
     def not_success(success):
-        return qp.math.logical_not(success)
+        return pl_math.logical_not(success)
 
     expected_attempts = (
         1 / _jones_success_probabilities(register_sizes)[level - 1]
@@ -160,11 +261,11 @@ def _prepare_distilled_state(level, output_wires, scratch_wires, register_sizes,
         else 1
     )
 
-    @qp.hint({"num-iters": expected_attempts})
-    @qp.while_loop(not_success)
+    @capture.hint({"num-iters": expected_attempts})
+    @control_flow.while_loop(not_success)
     def retry(success):
         # Using the carry keeps MLIR canonicalization from rebuilding the loop and dropping the hint
-        return qp.math.logical_or(
+        return pl_math.logical_or(
             success,
             _distillation_attempt(level, output_wires, scratch_wires, register_sizes, mode),
         )
@@ -178,35 +279,35 @@ def _distillation_resources(num_wires, mode):
     resources = defaultdict(int)
 
     if len(register_sizes) == 1:
-        resources[qp.Hadamard] += num_wires
+        resources[Hadamard] += num_wires
         if num_wires:
-            resources[qp.Z] += 1
+            resources[Z] += 1
         if num_wires > 1:
-            resources[qp.adjoint(qp.S(Wire[1]))] += 1
+            resources[ops.adjoint(S(Wire[1]))] += 1
         return resources
 
     num_states = 2 ** (len(register_sizes) - 1)
     seed_size = register_sizes[0]
-    resources[qp.Hadamard] += num_states * seed_size
-    resources[qp.Z] += num_states
-    resources[qp.adjoint(qp.S(Wire[1]))] += num_states
+    resources[Hadamard] += num_states * seed_size
+    resources[Z] += num_states
+    resources[ops.adjoint(S(Wire[1]))] += num_states
 
     for level, (child_size, output_size) in enumerate(
         zip(register_sizes[:-1], register_sizes[1:], strict=True), start=1
     ):
         num_nodes = 2 ** (len(register_sizes) - level - 1)
-        adder = qp.SemiAdder(Wire[output_size], Wire[output_size], Wire[output_size - 1])
+        adder = SemiAdder(Wire[output_size], Wire[output_size], Wire[output_size - 1])
         resources[adder] += num_nodes
-        resources[qp.Hadamard] += num_nodes * 2 * (output_size - child_size)
+        resources[Hadamard] += num_nodes * 2 * (output_size - child_size)
         if mode == "postselect":
-            resources[qp.Hadamard] += num_nodes * output_size
-            mid_measure = qp.ops.MidMeasure(Wire[1], reset=True, postselect=0)
+            resources[Hadamard] += num_nodes * output_size
+            mid_measure = MidMeasure(Wire[1], reset=True, postselect=0)
             resources[mid_measure] += num_nodes * output_size
         else:
             # source measurements, then source and output resets
-            resources[qp.ops.PauliMeasure("X", Wire[1])] += num_nodes * output_size
-            resources[qp.ops.PauliMeasure("Z", Wire[1])] += 2 * num_nodes * output_size
-            resources[qp.X] += 2 * num_nodes * output_size
+            resources[PauliMeasure("X", Wire[1])] += num_nodes * output_size
+            resources[PauliMeasure("Z", Wire[1])] += 2 * num_nodes * output_size
+            resources[X] += 2 * num_nodes * output_size
 
     return resources
 
@@ -240,9 +341,10 @@ def make_phase_gradient_distillation_decomp(aux_wires, work_wires, mode="repeat-
     .. code-block:: python
 
         import pennylane2 as qp
+        from pennylane2.decomposition_rules import make_phase_gradient_distillation_decomp
 
         registers = qp.registers({"grad": 3, "aux": 3, "work": 2})
-        rule = qp.transforms.decompositions.make_phase_gradient_distillation_decomp(
+        rule = make_phase_gradient_distillation_decomp(
             registers["aux"], registers["work"]
         )
         gate_set = {

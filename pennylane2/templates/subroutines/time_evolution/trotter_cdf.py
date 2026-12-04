@@ -102,7 +102,7 @@ class TrotterCDF(Operator2):
     We can inspect the quantum resources required. Note that the order of the keys in
     the ``quantum_operations`` dictionary is not guaranteed, so we sort it before printing:
 
-    >>> specs = qp.specs(trotter_circuit)()["resources"].quantum_operations
+    >>> specs = qp.track(trotter_circuit)()[1]["resources"].quantum_operations
     >>> dict(sorted(specs.items()))
     {'GlobalPhase': 1, 'IsingZZ': 66, 'RZ': 40, 'SingleExcitation': 44}
 
@@ -114,24 +114,66 @@ class TrotterCDF(Operator2):
 
         .. decomposition-table:: qp.TrotterCDF
             :stacked:
-            :symbols: :math:`N` orbitals, :math:`L` two-body fragments and :math:`n` =
-                ``num_trotter_steps``
+            :symbols: :math:`N` orbitals, :math:`L` two-body fragments, :math:`n` =
+                ``num_trotter_steps`` and :math:`w` ``work_wires`` of :class:`~.TrotterCDF`
             :example: the Hamiltonian above, :math:`N=2`, :math:`L=1`, :math:`n=1`. Note that all expressions below assume :math:`n \gt 0`
 
             .. decomposition-rule:: double_factorized_steps
                 :image: /_static/decomposition_thumbnails/trotter_cdf_second_order.svg
-                :where: :math:`B = (2L-1)n + 1` two-body blocks and :math:`w` work wires. The
-                    counts are upper bounds, as basis rotations that are the identity are
-                    skipped. The circuit shows :math:`w = 0`
+                :where: :math:`B = (2L-1)n + 1` two-body blocks, and the
+                    :class:`~.BasisRotationPair` and :class:`~.RZLayer` gates receive the
+                    :math:`w` work wires. The counts are upper bounds, as basis rotations that are
+                    the identity are skipped. The circuit shows :math:`w = 1`
 
-                :class:`~.BasisRotation` on :math:`N` wires | :math:`4Ln + 4` | 8
-                :class:`~.IsingZZ` | :math:`BN(2N-1)` if :math:`w = 0` | 12
-                :class:`~.RZ` | :math:`2Nn` if :math:`w = 0`, :math:`2Nn + BN` if :math:`w \geq 1` | 4
-                :class:`~.CRZ` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 0
-                :class:`~.CNOT` | :math:`BN(N+1)` if :math:`w \geq 1` | 0
-                :class:`~.TemporaryAND` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 0
-                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 0
+                :class:`~.BasisRotationPair` on :math:`2N` wires | :math:`2Ln + 2` | 4
+                :class:`~.RZLayer` on two wires | :math:`Nn` | 2
+                :class:`~.IsingZZ` | :math:`BN(2N-1)` if :math:`w = 0` | 0
+                :class:`~.RZ` | :math:`BN` if :math:`w \geq 1` | 4
+                :class:`~.CRZ` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 2
+                :class:`~.CNOT` | :math:`BN(N+1)` if :math:`w \geq 1` | 12
+                :class:`~.TemporaryAND` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 2
+                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 2
                 :class:`~.GlobalPhase` | :math:`1` | 1
+
+            .. decomposition-rule:: controlled_double_factorized_steps
+                :image: /_static/decomposition_thumbnails/trotter_cdf_controlled.svg
+                :region: controlled
+                :requires: ``double_phase=False``
+                :where: :math:`B = (2L-1)n + 1` two-body blocks, for one control wire, whose
+                    control value :math:`0` adds two :class:`~.PauliX` gates, and the
+                    :class:`~.BasisRotationPair` and :class:`~.RZLayer` gates receive the
+                    :math:`w` work wires. The counts are upper bounds, as basis rotations that are
+                    the identity are skipped. The circuit shows :math:`w = 2`
+
+                :class:`~.BasisRotationPair` on :math:`2N` wires | :math:`2Ln + 2` | 4
+                :class:`~.RZLayer` on two wires | :math:`2Nn` | 4
+                :class:`~.MultiX` on :math:`2N` wires with one control | :math:`2n` | 2
+                :class:`~.IsingZZ` with one control | :math:`BN(2N-1)` if :math:`w < 2` | 0
+                :class:`~.CRZ` | :math:`BN(N+1)/2` if :math:`w \geq 2` | 6
+                :class:`~.CNOT` | :math:`BN(N+1)` if :math:`w \geq 2` | 12
+                :class:`~.TemporaryAND` | :math:`B(N-1)(N+2)/2` if :math:`w \geq 2` | 4
+                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`B(N-1)(N+2)/2` if :math:`w \geq 2` | 4
+                :class:`~.PhaseShift` | :math:`1` | 1
+
+            .. decomposition-rule:: controlled_double_factorized_steps
+                :image: /_static/decomposition_thumbnails/trotter_cdf_controlled_double_phase.svg
+                :region: controlled
+                :requires: ``double_phase=True``
+                :where: :math:`B = (2L-1)n + 1` two-body blocks, for one control wire, whose
+                    control value :math:`0` adds two :class:`~.PauliX` gates, and the
+                    :class:`~.BasisRotationPair` and :class:`~.RZLayer` gates receive the
+                    :math:`w` work wires. The counts are upper bounds, as basis rotations that are
+                    the identity are skipped. The circuit shows :math:`w = 1`
+
+                :class:`~.BasisRotationPair` on :math:`2N` wires | :math:`2Ln + 2` | 4
+                :class:`~.RZLayer` on two wires | :math:`Nn` | 2
+                :class:`~.MultiX` on :math:`2N` wires with one control | :math:`2n` | 2
+                :class:`~.IsingZZ` | :math:`BN(2N-1)` if :math:`w = 0`, :math:`BN` if :math:`w \geq 1` | 4
+                :class:`~.CNOT` | :math:`2B(2N-1)` if :math:`w = 0`, :math:`B(N^2+3N-2)` if :math:`w \geq 1` | 16
+                :class:`~.CRZ` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 2
+                :class:`~.TemporaryAND` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 2
+                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 2
+                :class:`~.RZ` | :math:`1` | 1
 
     .. details ::
         :title: Usage Details
@@ -164,6 +206,11 @@ class TrotterCDF(Operator2):
         This is not a true controlled operation, but can be used to reduce the cost in Hadamard test circuits instead of the controlled evolution.
         The two circuits above are not equal as unitaries; only the relative phase between the
         control-0 and control-1 branches -- which is what the Hadamard test reads out -- agrees.
+
+        The decompositions apply the basis rotations of both spin channels as one
+        :class:`~.BasisRotationPair` and the two equal one-body rotations of each orbital as one
+        :class:`~.RZLayer`. These operators receive the ``work_wires`` as well, so that their
+        decompositions can synergize between rotations.
 
     .. details::
         :title: Combining four IsingZZ gates into one CRZ

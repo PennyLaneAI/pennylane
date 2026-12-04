@@ -30,6 +30,7 @@ from pennylane2.decomposition_rules.templates.state_preparations.partial_unary i
     _partial_unary_dense_state,
     _partial_unary_state_prep_core,
     _partial_unary_state_prep_standard_resources,
+    _select_isometry,
 )
 from pennylane2.math import binary_matrix_rank, ceil_log2
 from pennylane2.templates.state_preparations.partial_unary import (
@@ -263,7 +264,7 @@ class TestPUIsometryFinder:
         circuit, fanout_bits, bijection = iso_finder.find_isometry()
 
         assert circuit == []
-        assert fanout_bits == []
+        assert fanout_bits.shape == (0, 1)
         assert bijection == {0: 2, 1: 0, 2: 1}
 
     def test_toffoli_may_use_subspace_control(self):
@@ -499,6 +500,58 @@ class TestPartialUnaryStatePreparation:
         target = np.zeros(32, dtype=complex)
         target[list(indices)] = coefficients
         assert np.allclose(circuit()[::4], target)
+
+    def test_isometry_is_cached(self):
+        """Test that the isometry is found only once when the decomposition of the same
+        operator is applied repeatedly, and found again for a different operator."""
+        coefficients, indices = np.ones(5) / np.sqrt(5), (0, 3, 7, 17, 25)
+        [rule] = list_decomps(PartialUnaryStatePreparation)
+        _select_isometry.cache_clear()
+
+        queues = []
+        for _ in range(2):
+            with qp.queuing.AnnotatedQueue() as q:
+                rule(coefficients, wires=range(5), indices=indices, work_wires=[5, 6])
+            queues.append(q.queue)
+
+        info = _select_isometry.cache_info()
+        assert info.misses == 1 and info.hits >= 1
+        assert len(queues[0]) == len(queues[1])
+        assert all(qp.equal(op0, op1) for op0, op1 in zip(*queues))
+
+        rule(coefficients, wires=range(5), indices=(0, 3, 7, 17, 26), work_wires=[5, 6])
+        assert _select_isometry.cache_info().misses == 2
+        # The same indices on a different number of wires require a different isometry
+        rule(coefficients, wires=range(6), indices=indices, work_wires=[6, 7])
+        assert _select_isometry.cache_info().misses == 3
+
+        for num_wires in [5, 6]:
+            cached = _select_isometry(indices, num_wires, 3)
+            fresh = _select_isometry.__wrapped__(indices, num_wires, 3)
+            assert all(np.array_equal(c, f) for c, f in zip(cached, fresh, strict=True))
+
+        circuit, fanout_bits, bijection, _ = _select_isometry(indices, 5, 3)
+        assert circuit.shape[1] == 5
+        assert not circuit.flags.writeable
+        assert not fanout_bits.flags.writeable
+        assert bijection.shape == (len(indices),)
+        assert not bijection.flags.writeable
+
+    @pytest.mark.catalyst
+    def test_on_demand_decomposition_with_list_indices(self):
+        """Test that on-demand rules accept indices reconstructed from MLIR as a list."""
+        indices = (0, 3, 7, 17, 25)
+        coefficients = np.arange(1, 6) / np.sqrt(55)
+
+        @qp.qjit(collect_decomp_rules=False)
+        @qp.qnode(qp.device("lightning.qubit", wires=7))
+        def circuit(values):
+            PartialUnaryStatePreparation(values, range(5), indices, work_wires=(5, 6))
+            return qp.state()
+
+        expected = np.zeros(128)
+        expected[np.array(indices) << 2] = coefficients
+        assert qp.math.allclose(circuit(coefficients), expected)
 
     @pytest.mark.parametrize(
         "coefficients, state_type",

@@ -11,7 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Tests for ``qp.transforms.decompositions.make_rzlayer_to_phase_gradient_decomp``."""
+"""Tests for ``qp.decomposition_rules.make_rzlayer_to_phase_gradient_decomp``."""
 
 from collections import Counter
 
@@ -20,9 +20,9 @@ import pytest
 from phase_gradient_helpers import bits_to_angles
 
 import pennylane2 as qp
+from pennylane2.decomposition_rules.phase_gradient import make_rzlayer_to_phase_gradient_decomp
 from pennylane2.testing import assert_valid_decomp_rule
 from pennylane2.transforms import _tape_decompose
-from pennylane2.transforms.decompositions import make_rzlayer_to_phase_gradient_decomp
 from pennylane2.typing import Float, Wire
 
 # Bits of the rotation angle, in units of 2π

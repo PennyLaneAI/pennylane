@@ -17,7 +17,13 @@
 
 from pennylane2 import capture, math
 from pennylane2.decomposition import add_decomps, register_condition, register_resources
-from pennylane2.decomposition_rules.templates.subroutines.qrom_load import (
+from pennylane2.ops import SWAP, ctrl
+from pennylane2.templates.subroutines.qrom_load import QROMLoad
+from pennylane2.templates.subroutines.select_swap import SelectSwap
+from pennylane2.typing import Bool, Wire
+from pennylane2.wires import Wires
+
+from .qrom_load import (
     _calculate_select_swap_sizes,
     _measure_and_reset,
     _measure_and_reset_resources,
@@ -27,11 +33,6 @@ from pennylane2.decomposition_rules.templates.subroutines.qrom_load import (
     _select_swap_table,
     _swap_ops,
 )
-from pennylane2.ops import SWAP, ctrl
-from pennylane2.templates.subroutines.qrom_load import QROMLoad
-from pennylane2.templates.subroutines.select_swap import SelectSwap
-from pennylane2.typing import Bool, Wire
-from pennylane2.wires import Wires
 
 
 def _select_swap_sizes(bitstrings, control_wires, target_wires, work_wires):

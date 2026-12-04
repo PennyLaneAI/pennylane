@@ -15,7 +15,7 @@
 Contains the MPSPrep template.
 """
 
-import pennylane2 as qp
+from pennylane2 import math
 from pennylane2.core.operator import Operator2
 from pennylane2.typing import Wire
 
@@ -28,43 +28,43 @@ def _validate_mps_shape(mps):
     """
 
     # Validate the shape and dimensions of the first tensor
-    assert qp.math.isclose(
-        len(qp.math.shape(mps[0])), 2
+    assert math.isclose(
+        len(math.shape(mps[0])), 2
     ), "The first tensor must have exactly 2 dimensions."
-    dj0, dj2 = qp.math.shape(mps[0])
-    assert qp.math.isclose(dj0, 2), "The first dimension of the first tensor must be exactly 2."
-    assert qp.math.log2(
+    dj0, dj2 = math.shape(mps[0])
+    assert math.isclose(dj0, 2), "The first dimension of the first tensor must be exactly 2."
+    assert math.log2(
         dj2
     ).is_integer(), "The second dimension of the first tensor must be a power of 2."
 
     # Validate the shapes of the intermediate tensors
     for i, array in enumerate(mps[1:-1], start=1):
-        shape = qp.math.shape(array)
-        assert qp.math.isclose(len(shape), 3), f"Tensor {i} must have exactly 3 dimensions."
+        shape = math.shape(array)
+        assert math.isclose(len(shape), 3), f"Tensor {i} must have exactly 3 dimensions."
         new_dj0, new_dj1, new_dj2 = shape
-        assert qp.math.isclose(new_dj1, 2), f"The second dimension of tensor {i} must be exactly 2."
-        assert qp.math.log2(
+        assert math.isclose(new_dj1, 2), f"The second dimension of tensor {i} must be exactly 2."
+        assert math.log2(
             new_dj0
         ).is_integer(), f"The first dimension of tensor {i} must be a power of 2."
-        assert qp.math.isclose(new_dj1, 2), f"The second dimension of tensor {i} must be exactly 2."
-        assert qp.math.log2(
+        assert math.isclose(new_dj1, 2), f"The second dimension of tensor {i} must be exactly 2."
+        assert math.log2(
             new_dj2
         ).is_integer(), f"The third dimension of tensor {i} must be a power of 2."
-        assert qp.math.isclose(
+        assert math.isclose(
             new_dj0, dj2
         ), f"Dimension mismatch: tensor {i}'s first dimension does not match the previous third dimension."
         dj2 = new_dj2
 
     # Validate the shape and dimensions of the last tensor
-    assert qp.math.isclose(
-        len(qp.math.shape(mps[-1])), 2
+    assert math.isclose(
+        len(math.shape(mps[-1])), 2
     ), "The last tensor must have exactly 2 dimensions."
-    new_dj0, new_dj1 = qp.math.shape(mps[-1])
+    new_dj0, new_dj1 = math.shape(mps[-1])
     assert new_dj1 == 2, "The second dimension of the last tensor must be exactly 2."
-    assert qp.math.log2(
+    assert math.log2(
         new_dj0
     ).is_integer(), "The first dimension of the last tensor must be a power of 2."
-    assert qp.math.isclose(
+    assert math.isclose(
         new_dj0, dj2
     ), "Dimension mismatch: the last tensor's first dimension does not match the previous third dimension."
 
@@ -167,12 +167,12 @@ def right_canonicalize_mps(mps):
     mps[0] = mps[0].reshape((1, *mps[0].shape))
     mps[-1] = mps[-1].reshape((*mps[-1].shape, 1))
 
-    if not qp.math.is_tracer(mps[0]):
+    if not math.is_tracer(mps[0]):
         is_right_canonical = True
         for tensor in mps[1:-1]:
             # Right-canonical definition
-            input_matrix = qp.math.tensordot(tensor, tensor.conj(), axes=([1, 2], [1, 2]))
-            if not qp.math.allclose(input_matrix, qp.math.eye(tensor.shape[0])):
+            input_matrix = math.tensordot(tensor, tensor.conj(), axes=([1, 2], [1, 2]))
+            if not math.allclose(input_matrix, math.eye(tensor.shape[0])):
                 is_right_canonical = False
                 break
 
@@ -185,7 +185,7 @@ def right_canonicalize_mps(mps):
     for tensor in mps[1:-1]:
         d_shapes += tensor.shape
 
-    max_bond_dim = qp.math.max(d_shapes)
+    max_bond_dim = math.max(d_shapes)
 
     n_sites = len(mps)
     output_mps = [None] * n_sites
@@ -196,7 +196,7 @@ def right_canonicalize_mps(mps):
         chi_left, d, chi_right = mps[i].shape
         input_matrix = mps[i].reshape(chi_left, d * chi_right)
 
-        u_matrix, s_diag, vd_matrix = qp.math.linalg.svd(input_matrix, full_matrices=False)
+        u_matrix, s_diag, vd_matrix = math.linalg.svd(input_matrix, full_matrices=False)
 
         # Truncate SVD components if needed
         chi_new = min(int(max_bond_dim), len(s_diag))
@@ -208,7 +208,7 @@ def right_canonicalize_mps(mps):
         output_mps[i] = vd_matrix.reshape(chi_new, d, chi_right)
 
         # Contract U with diag(S) and merge it with the preceding MPS tensor, preserving the canonical structure
-        mps[i - 1] = qp.math.tensordot(mps[i - 1], u_matrix @ qp.math.diag(s_diag), axes=([2], [0]))
+        mps[i - 1] = math.tensordot(mps[i - 1], u_matrix @ math.diag(s_diag), axes=([2], [0]))
 
     output_mps[0] = mps[0][0]
     output_mps[-1] = output_mps[-1][:, :, 0]
@@ -352,7 +352,7 @@ class MPSPrep(Operator2):
         _validate_mps_shape(mps)
 
         # Cast each tensor to an array so that every tensor is treated as a single pytree
-        mps = [tensor if hasattr(tensor, "shape") else qp.math.asarray(tensor) for tensor in mps]
+        mps = [tensor if hasattr(tensor, "shape") else math.asarray(tensor) for tensor in mps]
 
         work_wires = () if work_wires is None else work_wires
 
