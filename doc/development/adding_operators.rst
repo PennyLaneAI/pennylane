@@ -111,8 +111,8 @@ Its call signature will be ``FlipAndRotate(angle, rot_axes, wires)``, so the
 * ``wires`` : the wires the operator acts on. The first wire gets flipped, the
   other is rotated. This can go in ``wire_argnames``.
 
-Using the qp.subcircuit function
---------------------------------
+Using the qp.subcircuit decorator
+---------------------------------
 
 We can define ``FlipAndRotate`` as a quantum function and turn it into a proper
 quantum operator by decorating with :func:`~pennylane2.subcircuit`. Before
