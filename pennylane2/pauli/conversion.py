@@ -252,7 +252,10 @@ def _generalized_pauli_decompose(
             coeffs.append(coefficient)
             obs.append(observables)
 
-    coeffs = math.stack(coeffs)
+    if coeffs:
+        coeffs = math.stack(coeffs)
+    else:
+        coeffs = math.convert_like(math.array([], dtype=complex), matrix)
 
     if not pauli:
         with QueuingManager.stop_recording():
