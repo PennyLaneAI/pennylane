@@ -2907,6 +2907,10 @@ Bug fixes 🐛
 * Fixed :func:`~.ctrl` to return the original operator or callable when the control wires are empty.
   `(#10595) <https://github.com/PennyLaneAI/pennylane/pull/10595>`__
 
+* :func:`~.metric_tensor` with ``approx=None`` now returns the correct off block-diagonal entries
+  for gates whose generator has a different wire order than the gate, such as :class:`~.CRX`.
+  `(#10686) <https://github.com/PennyLaneAI/pennylane/pull/10686>`__
+
 * Resource analysis of qjit-compiled circuits now reports :func:`~.pauli_measure` operations
   as ``PPM-w<n>`` when Catalyst captures them as generic measurements.
   `(#10598) <https://github.com/PennyLaneAI/pennylane/pull/10598>`__
@@ -3297,6 +3301,7 @@ Austin Huang,
 Harshal Janjani,
 Jacob Kitchen,
 Korbinian Kottmann,
+Artem Larionov,
 Isabel Nha Minh Le,
 Christina Lee,
 Joseph Lee,
