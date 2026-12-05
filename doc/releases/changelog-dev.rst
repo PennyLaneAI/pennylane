@@ -2909,7 +2909,7 @@ Bug fixes 🐛
 
 * :func:`~.metric_tensor` with ``approx=None`` now returns the correct off block-diagonal entries
   for gates whose generator has a different wire order than the gate, such as :class:`~.CRX`.
-  `(#XXXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXXX>`__
+  `(#10686) <https://github.com/PennyLaneAI/pennylane/pull/10686>`__
 
 * Resource analysis of qjit-compiled circuits now reports :func:`~.pauli_measure` operations
   as ``PPM-w<n>`` when Catalyst captures them as generic measurements.
