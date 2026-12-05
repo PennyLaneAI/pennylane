@@ -221,5 +221,5 @@ def test_lower_to_mlir():
         qp.IQP([0.1, 0.2], wires=[0, 1], pattern=[[[0]], [[1]]], spin_sym=False)
         return qp.state()
 
-    resources = qp.specs(circuit, level=0)()["resources"]
+    resources = qp.analyze(circuit, level=0)()["resources"]
     assert resources.counts == {"IQP": 1}

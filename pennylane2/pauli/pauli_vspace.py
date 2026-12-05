@@ -19,9 +19,10 @@ from functools import reduce
 import numpy as np
 import scipy
 
-import pennylane2 as qp
 from pennylane2.core.operator import Operator
-from pennylane2.core.pauli import PauliSentence
+from pennylane2.core.pauli import PauliSentence, PauliWord
+
+from . import conversion
 
 
 class PauliVSpace:
@@ -108,7 +109,7 @@ class PauliVSpace:
 
         if any(not isinstance(g, PauliSentence) for g in generators):
             generators = [
-                qp.pauli.pauli_sentence(g) if not isinstance(g, PauliSentence) else g
+                conversion.pauli_sentence(g) if not isinstance(g, PauliSentence) else g
                 for g in generators
             ]
 
@@ -177,11 +178,11 @@ class PauliVSpace:
         if tol is None:
             tol = self.tol
 
-        if isinstance(other, (qp.pauli.PauliWord, qp.pauli.PauliSentence, Operator)):
+        if isinstance(other, (PauliWord, PauliSentence, Operator)):
             other = [other]
 
         other = [
-            qp.pauli.pauli_sentence(op) if not isinstance(op, qp.pauli.PauliSentence) else op
+            conversion.pauli_sentence(op) if not isinstance(op, PauliSentence) else op
             for op in other
         ]
 
