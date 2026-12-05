@@ -2904,6 +2904,11 @@ Bug fixes 🐛
   takes it as an argument that defaults to ``True``.
   `(#10497) <https://github.com/PennyLaneAI/pennylane/pull/10497>`__
 
+* :class:`~.ops.op_math.Controlled` now orders its eigenvalues according to ``control_values``.
+  Previously, expectation values of controlled observables with a control value of zero, such as
+  ``qp.ctrl(2 * qp.Z(0), 1, control_values=[0])``, could be wrong.
+  `(#10685) <https://github.com/PennyLaneAI/pennylane/pull/10685>`__
+
 * Fixed :func:`~.ctrl` to return the original operator or callable when the control wires are empty.
   `(#10595) <https://github.com/PennyLaneAI/pennylane/pull/10595>`__
 
@@ -3297,6 +3302,7 @@ Austin Huang,
 Harshal Janjani,
 Jacob Kitchen,
 Korbinian Kottmann,
+Artem Larionov,
 Isabel Nha Minh Le,
 Christina Lee,
 Joseph Lee,
