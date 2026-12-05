@@ -2898,7 +2898,7 @@ Bug fixes 🐛
 
 * :func:`~pennylane.pauli_decompose` no longer raises a ``ValueError`` for a dense all-zero matrix.
   It now returns an empty linear combination, as it already did for sparse input.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10683) <https://github.com/PennyLaneAI/pennylane/pull/10683>`__
 
 * Fixed a bug where :func:`~pennylane.backline.decode` returned a wrong correction, with no error,
   from coprocessor functions that do not take bit-packed syndromes, such as Catalyst's built-in
