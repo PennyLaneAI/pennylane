@@ -2896,6 +2896,10 @@ Bug fixes 🐛
   through them, for example with ``qp.qjit(static_argnums=...)`` and :func:`~.transforms.decompose`.
   `(#10674) <https://github.com/PennyLaneAI/pennylane/pull/10674>`__
 
+* :func:`~pennylane.pauli_decompose` no longer raises a ``ValueError`` for a dense all-zero matrix.
+  It now returns an empty linear combination, as it already did for sparse input.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * Fixed a bug where :func:`~pennylane.backline.decode` returned a wrong correction, with no error,
   from coprocessor functions that do not take bit-packed syndromes, such as Catalyst's built-in
   Steane decoders. ``decode`` now sends the syndrome's bytes as they are, unless the coprocessor
@@ -3297,6 +3301,7 @@ Austin Huang,
 Harshal Janjani,
 Jacob Kitchen,
 Korbinian Kottmann,
+Artem Larionov,
 Isabel Nha Minh Le,
 Christina Lee,
 Joseph Lee,
