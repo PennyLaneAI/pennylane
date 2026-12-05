@@ -2891,6 +2891,10 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
 
+* :func:`~pennylane.math.min_entropy` now returns one value per state for a batch of density
+  matrices, instead of a single scalar for the whole batch.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
   when transforms are applied to the QNode, so compile-time operator arguments can be passed
   through them, for example with ``qp.qjit(static_argnums=...)`` and :func:`~.transforms.decompose`.
@@ -3297,6 +3301,7 @@ Austin Huang,
 Harshal Janjani,
 Jacob Kitchen,
 Korbinian Kottmann,
+Artem Larionov,
 Isabel Nha Minh Le,
 Christina Lee,
 Joseph Lee,
