@@ -22,10 +22,10 @@ PennyLane object.
 import os
 import sys
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2 import qchem
 
 openfermion = pytest.importorskip("openfermion")

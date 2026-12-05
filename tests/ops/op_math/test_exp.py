@@ -770,63 +770,6 @@ class TestIntegration:
         res.backward()
         assert qp.math.allclose(phi.grad, -torch.sin(phi))
 
-    @pytest.mark.autograd
-    def test_autograd_qnode(self):
-        """Test execution and gradient with pennylane2 numpy array."""
-        phi = qp.numpy.array(1.2)
-
-        dev = qp.device("default.qubit", wires=1)
-
-        @qp.qnode(dev)
-        def circuit(phi):
-            Exp(qp.PauliX(0), -0.5j * phi)
-            return qp.expval(qp.PauliZ(0))
-
-        res = circuit(phi)
-        assert qp.math.allclose(res, qp.numpy.cos(phi))
-
-        grad = qp.grad(circuit)(phi)
-        assert qp.math.allclose(grad, -qp.numpy.sin(phi))
-
-    @pytest.mark.xfail  # related to #6333
-    @pytest.mark.autograd
-    def test_autograd_param_shift_qnode(self):
-        """Test execution and gradient with pennylane2 numpy array."""
-
-        phi = qp.numpy.array(1.2)
-
-        dev = qp.device("default.qubit", wires=1)
-
-        @qp.qnode(dev, diff_method=qp.gradients.param_shift)
-        def circuit(phi):
-            Exp(qp.PauliX(0), -0.5j * phi)
-            return qp.expval(qp.PauliZ(0))
-
-        res = circuit(phi)
-        assert qp.math.allclose(res, qp.numpy.cos(phi))
-
-        grad = qp.grad(circuit)(phi)
-        assert qp.math.allclose(grad, -qp.numpy.sin(phi))
-
-    @pytest.mark.autograd
-    def test_autograd_measurement(self):
-        """Test exp in a measurement with gradient and autograd."""
-
-        x = qp.numpy.array(2.0)
-
-        @qp.qnode(qp.device("default.qubit", wires=1))
-        def circuit(x):
-            qp.Hadamard(0)
-            return qp.expval(Exp(qp.PauliZ(0), x))
-
-        res = circuit(x)
-        expected = 0.5 * (np.exp(x) + np.exp(-x))
-        assert qp.math.allclose(res, expected)
-
-        grad = qp.grad(circuit)(x)
-        expected_grad = 0.5 * (np.exp(x) - np.exp(-x))
-        assert qp.math.allclose(grad, expected_grad)
-
     @pytest.mark.torch
     def test_torch_measurement(self):
         """Test Exp in a measurement with gradient and torch."""
@@ -891,7 +834,7 @@ class TestIntegration:
             Exp(qp.PauliX(0), 0.5j * x)
             return qp.expval(qp.PauliY(0))
 
-        x = qp.numpy.array([1.234, 2.34, 3.456])
+        x = qp.math.asarray([1.234, 2.34, 3.456], like="numpy")
         res = circuit(x)
 
         expected = np.sin(x)
@@ -965,8 +908,11 @@ class TestDifferentiation:
 
         assert parameter_frequencies(op2) == [(4.0,)]
 
+    @pytest.mark.torch
     def test_params_can_be_considered_trainable(self):
         """Tests that the parameters of an Exp are considered trainable."""
+        import torch
+
         dev = qp.device("default.qubit", wires=1)
 
         @qp.qnode(dev)
@@ -974,8 +920,8 @@ class TestDifferentiation:
             Exp(qp.RX(x, 0), coeff)
             return qp.expval(qp.PauliZ(0))
 
-        with pytest.warns(UserWarning):
-            circuit(np.array(2.0), np.array(0.5))
+        args = (torch.tensor(2.0, requires_grad=True), torch.tensor(0.5, requires_grad=True))
+        circuit(*args)
 
-        tape = qp.workflow.construct_tape(circuit)(np.array(2.0), np.array(0.5))
+        tape = qp.workflow.construct_tape(circuit)(*args)
         assert tape.trainable_params == [0, 1]
