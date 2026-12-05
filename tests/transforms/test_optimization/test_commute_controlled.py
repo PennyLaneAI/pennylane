@@ -522,3 +522,25 @@ class TestTransformDispatch:
         res = transformed_qnode()
         expected = qnode_circuit()
         assert np.allclose(res, expected)
+
+    @pytest.mark.parametrize("direction", ["right", "left"])
+    def test_does_not_mutate_input_tape(self, direction):
+        """Test that commute_controlled does not mutate the input tape's operations."""
+        ops = [qp.RZ(0.2, wires=0), qp.CNOT(wires=[0, 1]), qp.RZ(0.3, wires=0)]
+        tape = qp.tape.QuantumScript(ops)
+        original_ops = list(tape.operations)
+
+        [transformed_tape], _ = commute_controlled(tape, direction=direction)
+
+        assert tape.operations == original_ops
+        assert transformed_tape.operations != original_ops
+        expected_names = ["CNOT", "RZ", "RZ"] if direction == "right" else ["RZ", "RZ", "CNOT"]
+        compare_operation_lists(
+            transformed_tape.operations,
+            expected_names,
+            (
+                [Wires([0, 1]), Wires(0), Wires(0)]
+                if direction == "right"
+                else [Wires(0), Wires(0), Wires([0, 1])]
+            ),
+        )

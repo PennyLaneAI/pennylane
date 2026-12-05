@@ -2891,6 +2891,12 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
 
+<<<<<<< HEAD
+=======
+* Fixed :func:`~pennylane2.transforms.commute_controlled` mutating the input tape's operation
+  list in place instead of copying it first.
+  `(#10673) <https://github.com/PennyLaneAI/pennylane/pull/10673>`__
+
 * With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
   when transforms are applied to the QNode, so compile-time operator arguments can be passed
   through them, for example with ``qp.qjit(static_argnums=...)`` and :func:`~.transforms.decompose`.
@@ -3284,6 +3290,7 @@ Joseph Bowles,
 Astral Cai,
 Daniel Casota,
 Miguel Cárdenas,
+Pengfei Chen,
 Yushao Chen,
 Diksha Dhawan,
 Marcus Edwards,
