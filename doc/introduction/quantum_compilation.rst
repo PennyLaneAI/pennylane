@@ -141,14 +141,11 @@ Gate decompositions
 When compiling a circuit, it is often beneficial to decompose the circuit into a
 set of gates. To do this, we can use the :func:`~pennylane2.transforms.decompose`
 function, which enables decomposition of circuits into a set of gates defined either
-by their name, type, or by a set of rules they must follow.
+It is often beneficial to decompose the circuit into a set of elementary gates. To do this, we can use the 
+:func:`~pennylane2.transforms.decompose` function, which uses a performant graph-based algorithm to
+find the most resource-efficient decomposition for all gates in the circuit given many possible
+decomposition pathways.
 
-.. note::
-
-    Using :func:`~pennylane2.decomposition.enable_graph` enables PennyLane's new
-    **experimental** decomposition algorithm (by default, this new system is *not*
-    enabled). This new system uses a graph-based approach, which provides better
-    overall versatility and resource efficiency.
 
 Using a gate set
 ****************
@@ -158,12 +155,12 @@ a pre-defined set of gates:
 
 .. code-block:: python
 
-    from pennylane2.transforms import decompose
+    import pennylane2 as qp
 
     dev = qp.device('default.qubit')
     allowed_gates = {qp.Toffoli, qp.RX, qp.RZ, qp.GlobalPhase}
 
-    @decompose(gate_set=allowed_gates)
+    @qp.transforms.decompose(gate_set=allowed_gates)
     @qp.qnode(dev)
     def circuit():
         qp.Hadamard(wires=[0])
@@ -178,82 +175,6 @@ gate operators.
 1: ───────────├GlobalPhase(-0.79)─────────────────────├GlobalPhase(-0.79)─├●─┤
 2: ───────────╰GlobalPhase(-0.79)─────────────────────╰GlobalPhase(-0.79)─╰X─┤
 
-Using a gate rule
-*****************
-
-The example below demonstrates how a three-wire circuit can be decomposed into single
-or two-qubit gates using a rule:
-
-.. code-block:: python
-
-    qp.decomposition.disable_graph()
-
-    @decompose(gate_set={"H", "T", "CNOT"}, stopping_condition=lambda op: len(op.wires) <= 2)
-    @qp.qnode(dev)
-    def circuit():
-        qp.Toffoli(wires=[0,1,2])
-        return qp.expval(qp.Z(0))
-
->>> print(qp.draw(circuit)())
-0: ───────────╭●───────────╭●────╭●──T──╭●─┤  <Z>
-1: ────╭●─────│─────╭●─────│───T─╰X──T†─╰X─┤
-2: ──H─╰X──T†─╰X──T─╰X──T†─╰X──T──H────────┤
-
-Decomposition in stages
-***********************
-
-You can use the ``max_expansion`` argument to control the number of decomposition
-stages applied to the circuit. By default, the function will decompose the circuit
-until the desired gate set is reached.
-
-The example below shows how the user can visualize the decomposition. We begin
-with creating a :class:`~pennylane2.QuantumPhaseEstimation` circuit:
-
-.. code-block:: python
-
-    phase = 1
-    unitary = qp.RX(phase, wires=0)
-    n_estimation_wires = 3
-    estimation_wires = range(1, n_estimation_wires + 1)
-
-    @qp.qnode(qp.device('default.qubit'))
-    def circuit():
-        # Start in the |+> eigenstate of the unitary
-        qp.Hadamard(0)
-        qp.QuantumPhaseEstimation(unitary, estimation_wires=estimation_wires)
-
-From here, we can iterate through the stages of decomposition:
-
->>> print(qp.draw(decompose(circuit, max_expansion=0))())
-0: ──H─╭QuantumPhaseEstimation─┤
-1: ────├QuantumPhaseEstimation─┤
-2: ────├QuantumPhaseEstimation─┤
-3: ────╰QuantumPhaseEstimation─┤
-
->>> print(qp.draw(decompose(circuit, max_expansion=1))())
-0: ──H─╭U(M0)⁴─╭U(M0)²─╭U(M0)¹───────┤
-1: ──H─╰●──────│───────│───────╭QFT†─┤
-2: ──H─────────╰●──────│───────├QFT†─┤
-3: ──H─────────────────╰●──────╰QFT†─┤
-M0 =
-[[0.87758256+0.j         0.        -0.47942554j]
- [0.        -0.47942554j 0.87758256+0.j        ]]
-
->>> print(qp.draw(decompose(circuit, max_expansion=2))())
-0: ──H──RZ(4.71)──RY(1.14)─╭X──RY(-1.14)──RZ(-3.14)─╭X──RZ(-1.57)──RZ(1.57)──RY(1.00)─╭X ···
-1: ──H─────────────────────╰●───────────────────────╰●────────────────────────────────│─ ···
-2: ──H────────────────────────────────────────────────────────────────────────────────╰● ···
-3: ──H────────────────────────────────────────────────────────────────────────────────── ···
-<BLANKLINE>
-0: ··· ──RY(-1.00)──RZ(-6.28)─╭X──RZ(4.71)──RZ(1.57)──RY(0.50)─╭X──RY(-0.50)──RZ(-6.28)─╭X ···
-1: ··· ───────────────────────│────────────────────────────────│────────────────────────│─ ···
-2: ··· ───────────────────────╰●───────────────────────────────│────────────────────────│─ ···
-3: ··· ────────────────────────────────────────────────────────╰●───────────────────────╰● ···
-<BLANKLINE>
-0: ··· ──RZ(4.71)────────────────────────────────────────────────────┤
-1: ··· ─╭SWAP†─────────────────────────╭(Rϕ(0.79))†─╭(Rϕ(1.57))†──H†─┤
-2: ··· ─│─────────────╭(Rϕ(1.57))†──H†─│────────────╰(Rϕ(1.57))†─────┤
-3: ··· ─╰SWAP†─────H†─╰(Rϕ(1.57))†─────╰(Rϕ(0.79))†──────────────────┤
 
 Custom Operator Decomposition
 -----------------------------
