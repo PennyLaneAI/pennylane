@@ -28,7 +28,6 @@ from pennylane2.core import queuing
 from pennylane2.core.apply import apply
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition import add_decomps, register_condition, register_resources
-from pennylane2.decomposition_rules.common import is_integer
 from pennylane2.exceptions import DecompositionUndefinedError
 from pennylane2.math.decomposition import (
     xyx_rotation_angles,
@@ -1187,7 +1186,7 @@ add_decomps("Adjoint(QubitUnitary)", adjoint_qubit_unitary_standard)
 def _matrix_pow(U, z):
     if sp.sparse.issparse(U):
         return sp.sparse.linalg.matrix_power(U, z)
-    if is_integer(z):
+    if math.is_integer(z):
         return math.linalg.matrix_power(U, z)
     eigs, vecs = math.linalg.eig(U)
     return vecs @ math.diag(eigs**z) @ math.linalg.inv(vecs)

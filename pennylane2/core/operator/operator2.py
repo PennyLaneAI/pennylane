@@ -1355,7 +1355,7 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
         cls = type(self)
         copied_op = cls.__new__(cls)
         for attr, value in vars(self).items():
-            setattr(copied_op, attr, value)
+            setattr(copied_op, attr, None if attr == "tracer" else value)
         return copied_op
 
     def __deepcopy__(self, memo) -> "Operator2":
@@ -1368,7 +1368,7 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
         memo[id(self)] = copied_op
 
         for attr, value in vars(self).items():
-            setattr(copied_op, attr, deepcopy(value, memo))
+            setattr(copied_op, attr, None if attr == "tracer" else deepcopy(value, memo))
         return copied_op
 
     def __getattr__(self, name):
