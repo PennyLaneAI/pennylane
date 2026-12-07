@@ -1023,6 +1023,11 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* The ``"measurement"`` decomposition of :class:`~.QROM` no longer pads the bitstrings with zeros
+  up to the next power of two. It now uses as many :class:`~.TemporaryAND` gates as the
+  ``"unary_iteration"`` decomposition, e.g., 9 instead of 13 for 9 bitstrings.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * Added a decomposition rule for :class:`Adjoint(SemiAdder) <~.SemiAdder>` that sandwiches a
   :class:`~.SemiAdder` with :class:`~.MultiX` on the ``y`` register, realizing
   :math:`y - x = \overline{(\overline{y}+x)}`. This lets adjoint addition reuse forward

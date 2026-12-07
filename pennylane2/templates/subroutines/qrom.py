@@ -164,11 +164,14 @@ class QROM(Operator2):
                 :image: /_static/decomposition_thumbnails/qrom_measurement_based.svg
                 :lightbox:
                 :requires: :math:`w \geq c - 1` work wires
-                :where: :math:`K = 2^{\lceil \log_2 L \rceil}`, :math:`e = c - \lceil \log_2 L \rceil`
-                    extra control wires, :math:`A = K - 3 + 2[e > 0]` temporary ANDs that are
-                    uncomputed with measurements, and :math:`[\cdot]` is 1 if the condition holds
-                    and 0 otherwise. Each X-type measurement acts on a work wire and on the target
-                    wires flipped by the XOR of two bitstrings, so its width depends on the data
+                :where: :math:`a = \lceil \log_2 L \rceil`, :math:`e = c - a` extra control wires,
+                    :math:`A = a + L - 3 - \mathrm{wt}(L - 1) + 2[e > 0]` temporary ANDs that are
+                    uncomputed with measurements, :math:`P = \lceil L / 2 \rceil`,
+                    :math:`C = P + a - 2 - \mathrm{wt}(P - 1)`, :math:`\mathrm{wt}(k)` is the number
+                    of ones in the binary representation of :math:`k`, and :math:`[\cdot]` is 1 if
+                    the condition holds and 0 otherwise. Each X-type measurement acts on a work wire
+                    and on the target wires flipped by the XOR of two bitstrings, so its width
+                    depends on the data
 
                 :class:`~.TemporaryAND` | :math:`A + \max(e - 1, 0)` | 5
                 :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`\max(e - 1, 0)` | 0
@@ -181,7 +184,7 @@ class QROM(Operator2):
                 :class:`~.MultiX` | :math:`[e = 0]` | 1
                 :class:`~.MultiX` with 1 control | :math:`1 + [e = 0]` | 2
                 :class:`~.MultiControlledX` with 1 control | :math:`[e = 0]` | 1
-                :class:`~.CNOT` | :math:`3 + \max(K/2 - 4, 0)` if :math:`e = 0`, :math:`K/2 - 1` if :math:`e > 0` | 3
+                :class:`~.CNOT` | :math:`\max(C, 3)` if :math:`e = 0`, :math:`C` if :math:`e > 0` | 3
                 :class:`~.PauliX` | :math:`[e = 1]` | 0
                 :class:`Adjoint(PauliX) <.PauliX>` | :math:`[e = 1]` | 0
 

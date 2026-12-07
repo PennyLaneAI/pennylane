@@ -87,31 +87,36 @@ def _measurement_qrom_inner(controls, targets, bitstrings):
     bits change, absorbing the XOR between each subtree's bases into its
     closing measurement.
 
+    The table may hold fewer rows than the ``2**num_bits`` addresses spanned by the controls.
+    Rows beyond the table are zero, so only the real rows are iterated over and the empty
+    subtrees on the path of the last row are closed with the base of their non-empty sibling.
+
     Args:
         controls: interleaved [flag, sel, work, sel2, work2, ...]
         targets: target register wires
-        bitstrings: XOR-relative table, padded to a power-of-two number of rows.
+        bitstrings: table of at least one row. The caller loads its first row onto the targets.
     """
-    if len(bitstrings) <= 1:
+    num_bits = (len(controls) - 1) // 2
+    if num_bits == 0:
         return
 
-    num_bits = ceil_log2(len(bitstrings))
-    controls = list(controls[:1]) + list(controls[-2 * num_bits :])
+    num_rows = len(bitstrings)
     triples = [controls[2 * i : 2 * i + 3] for i in range(num_bits)]
     if compiler.active() or capture.enabled():
         triples = math.array(triples, like="jax")
         bitstrings = math.array(bitstrings, like="jax")
 
-    def load_pair(k):
+    def load_leaf(bit_mask):
         TemporaryAND(triples[-1], control_values=[1, 1])
-        bit_mask = math.bitwise_xor(bitstrings[2 * k], bitstrings[2 * k + 1])
         _measurement_uncompute(triples[-1][2], triples[-1][:2], targets, bit_mask)
 
-    def close_level(i, k):
-        # Align the current row to the subtree rooted at level i, then compare its
-        # left and right base rows. The table shape stays fixed throughout the loop.
+    def subtree(i, k):
+        # Start row and half size of the subtree rooted at level i that contains pair k.
         half_size = 1 << (num_bits - i - 1)
-        start = (2 * k // (2 * half_size)) * (2 * half_size)
+        return (2 * k // (2 * half_size)) * (2 * half_size), half_size
+
+    def close_level(i, k):
+        start, half_size = subtree(i, k)
         bit_mask = math.bitwise_xor(bitstrings[start], bitstrings[start + half_size])
         _measurement_uncompute(triples[i][2], triples[i][:2], targets, bit_mask)
 
@@ -121,13 +126,14 @@ def _measurement_qrom_inner(controls, targets, bitstrings):
     for i in range(num_bits - 1):
         open_level(i)
 
-    num_pairs = len(bitstrings) // 2
+    num_pairs = -(-num_rows // 2)
     if num_pairs > 1:
-        # Exclude the initial/final ladders and the leaf AND for each pair.
-        average_ladder_len = (num_pairs - num_bits) / (num_pairs - 1)
+        # Exclude the initial ladder and the leaf AND for each pair.
+        num_ands = _unary_iteration_num_elbows(num_bits + 1, num_rows)
+        average_ladder_len = (num_ands - (num_bits - 1) - num_pairs) / (num_pairs - 1)
 
         def loop(k):
-            load_pair(k)
+            load_leaf(math.bitwise_xor(bitstrings[2 * k], bitstrings[2 * k + 1]))
             # MSB-first index of the ancestor bit that changes between pairs k and k+1.
             level = num_bits - 1 - math.bitwise_count(math.bitwise_xor(k, k + 1)).astype(int)
             uncompute = for_loop(num_bits - 2, level, -1)(partial(close_level, k=k))
@@ -138,21 +144,32 @@ def _measurement_qrom_inner(controls, targets, bitstrings):
 
         for_loop(num_pairs - 1)(loop)()
 
-    load_pair(num_pairs - 1)
+    last = num_pairs - 1
+    if 2 * last + 1 < num_rows:
+        load_leaf(math.bitwise_xor(bitstrings[2 * last], bitstrings[2 * last + 1]))
+    else:
+        load_leaf(bitstrings[2 * last])
+
     for i in range(num_bits - 2, -1, -1):
-        close_level(i, num_pairs - 1)
+        start, half_size = subtree(i, last)
+        if start + half_size < num_rows:
+            close_level(i, last)
+        else:
+            # The right half holds no rows: switch to it and undo the base of the left half.
+            CNOT(wires=triples[i][::2])
+            _measurement_uncompute(triples[i][2], triples[i][:2], targets, bitstrings[start])
 
 
 def _measurement_qrom_outer(controls, targets, bitstrings, k):
     """Outer 4-quarter split with measurement-based uncomputation.
 
-    Splits k items into quarters [Q0, Q1 | Q2, Q3] and processes each.
+    Splits k items into quarters [Q0, Q1 | Q2, Q3] of ``2**(ceil_log2(k) - 2)`` addresses each
+    and processes each. Q0 and Q1 are always full, Q2 holds at least one item, and Q3 may be
+    partial or empty.
     Base corrections absorbed into measurements where possible (CLOSE).
     Remaining corrections (diff_q1, diff_q2) are explicit CNOTs.
 
-    ``k`` is always a power of two (the caller pads the data up to the next
-    power of two), so the middle split reduces to merging the close+open of
-    the two halves into two CNOTs.
+    The middle split always merges the close+open of the two halves into two CNOTs.
     """
     a = ceil_log2(k)
     controls = list(controls[: 2 * a - 1])
@@ -160,11 +177,9 @@ def _measurement_qrom_outer(controls, targets, bitstrings, k):
     and_wires = controls[:3]
     child_controls = controls[2:]
 
-    k01 = 2 ** (a - 1)
-    k0 = k1 = 2 ** (a - 2)
-    l = k - k01
-    k2 = 2 ** (ceil_log2(l) - 1)
-    k3 = k - k01 - k2
+    k0 = 2 ** (a - 2)
+    k01 = 2 * k0
+    k012 = min(3 * k0, k)
 
     # --- OPEN ---
     TemporaryAND(and_wires, control_values=[0, 0])
@@ -177,8 +192,7 @@ def _measurement_qrom_outer(controls, targets, bitstrings, k):
     diff_q1 = math.bitwise_xor(bitstrings[0], bitstrings[k0])
 
     # --- Q1 ---
-    if k1 > 1:
-        _measurement_qrom_inner(child_controls, targets, bitstrings[k0:k01])
+    _measurement_qrom_inner(child_controls, targets, bitstrings[k0:k01])
 
     # --- MIDDLE: merge close+open into 2 CNOTs (no measurement here) ---
     ctrl(MultiX(diff_q1, wires=targets), control=controls[2])
@@ -192,29 +206,31 @@ def _measurement_qrom_outer(controls, targets, bitstrings, k):
     ctrl(MultiX(diff_q2, wires=targets), control=sec_wires[2])
 
     # --- Q2 ---
-    if k2 > 1:
-        _measurement_qrom_inner(sec_child, targets, bitstrings[k01 : k01 + k2])
+    _measurement_qrom_inner(sec_child, targets, bitstrings[k01:k012])
 
     # --- Q2 -> Q3 transition ---
     CNOT(wires=[sec_wires[0], sec_wires[2]])
 
     # --- Q3 ---
-    diff_q3 = math.bitwise_xor(bitstrings[0], bitstrings[k01 + k2])
-    if k3 > 1:
-        _measurement_qrom_inner(sec_child, targets, bitstrings[k01 + k2 :])
+    if k012 < k:
+        diff_q3 = math.bitwise_xor(bitstrings[0], bitstrings[k012])
+        _measurement_qrom_inner(sec_child, targets, bitstrings[k012:])
+    else:
+        # Q3 holds no items, so its addresses must undo the base load.
+        diff_q3 = bitstrings[0]
 
     # --- CLOSE: absorb diff_q3 into measurement ---
     _measurement_uncompute(sec_wires[2], [sec_wires[0], sec_wires[1]], targets, diff_q3)
 
 
-def _count_tempAND_in_measurement_qrom(k):
-    """Count TemporaryAND gates for the measurement-based decomposition."""
-
-    if k < 3:
+def _measurement_inner_num_cnots(num_rows, num_bits):
+    """Number of CNOTs queued by ``_measurement_qrom_inner`` for ``num_rows`` rows spread over
+    ``2**num_bits`` addresses: one per transition between pairs, and one per level of the
+    closing ladder whose right half holds no rows."""
+    if num_rows == 0 or num_bits == 0:
         return 0
-    if k > 3 / 4 * 2 ** ceil_log2(k):
-        return k - 3
-    return k - 2
+    last_pair = -(-num_rows // 2) - 1
+    return last_pair + (num_bits - 1) - last_pair.bit_count()
 
 
 def _qrom_measurement_resources(  # pylint: disable=unused-argument
@@ -241,18 +257,18 @@ def _qrom_measurement_resources(  # pylint: disable=unused-argument
         num_targets = len(target_wires)
         num_control_wires = len(control_wires)
 
+    L = num_bitstrings
+    num_control_wires_active = ceil_log2(L)
     num_control_wires_extra = (
-        0 if num_control_wires is None else num_control_wires - ceil_log2(num_bitstrings)
+        0 if num_control_wires is None else num_control_wires - num_control_wires_active
     )
-    # L = num_bitstrings
-    # TODO: allowing partial QROM will reduce this term
-    L = 2 ** ceil_log2(num_bitstrings)
     load = MultiX(Bool[num_targets], Wire[num_targets])
 
     if num_control_wires_extra > 0:
-        # Flag-gated load followed by the binary inner iterator over all ``L`` entries.
-        num_ands = L - 1
-        num_cnots = max(L // 2 - 1, 0)
+        # Flag-gated load followed by the inner iterator over all ``L`` entries. The flag acts
+        # as an additional, most-significant control wire of the iteration tree.
+        num_ands = _unary_iteration_num_elbows(num_control_wires_active + 1, L)
+        num_cnots = _measurement_inner_num_cnots(L, num_control_wires_active)
         resources = _flag_resources(num_control_wires_extra)
         resources[ctrl(load, Wire[1])] = 1
     elif L <= 1:
@@ -261,10 +277,15 @@ def _qrom_measurement_resources(  # pylint: disable=unused-argument
         return {load: 1, ctrl(load, Wire[1]): 1}
     else:
         # Base load followed by the 4-quarter outer iterator. Its CNOTs are 3 structural ones
-        # and one per inner-iterator split in the quarters. Two controlled loads apply the
+        # and those of the inner iterators over the quarters. Two controlled loads apply the
         # explicit base corrections.
-        num_ands = _count_tempAND_in_measurement_qrom(L)
-        num_cnots = 3 + max(L // 2 - 4, 0)
+        num_ands = _unary_iteration_num_elbows(num_control_wires_active, L)
+        quarter = 2 ** (num_control_wires_active - 2)
+        quarter_sizes = [quarter, quarter, min(quarter, L - 2 * quarter), max(L - 3 * quarter, 0)]
+        num_cnots = 3 + sum(
+            _measurement_inner_num_cnots(size, num_control_wires_active - 2)
+            for size in quarter_sizes
+        )
         resources = {
             load: 1,
             ctrl(load, Wire[1]): 2,
@@ -394,7 +415,8 @@ def qrom_measurement(
 ):
     """QROM decomposition using measurement-based uncomputation.
 
-    Uses L-3 (or L-2) TemporaryAND gates. All uncomputation is done via
+    Uses as many TemporaryAND gates as non-partial unary iteration over the L bitstrings, i.e.
+    L-3 for a power of two L. All uncomputation is done via
     PauliMeasure + conditional corrections instead of adjoint(TemporaryAND).
     Work wires are always left clean (via measurement-based uncomputation).
     Decomposition is based on Fig 18. https://arxiv.org/abs/2211.15465
@@ -410,7 +432,7 @@ def qrom_measurement(
 
     # Bitstrings are manipulated with integer bitwise operations (math.bitwise_xor)
     # below, but callers may pass float data (e.g. QROM(np.eye(b), ...)). Cast to
-    # int so the XOR-relative encoding works regardless of the input dtype.
+    # int so the XOR masks work regardless of the input dtype.
     bitstrings = math.cast(bitstrings, int)
 
     L = len(bitstrings)
@@ -420,7 +442,7 @@ def qrom_measurement(
     # is loaded only when they are all zero, otherwise the operation is the identity (matching
     # the non-partial ``Select``). We build a flag qubit that is 1 iff every extra wire is 0
     # and control the whole load on it, reusing the unary iterator ``_measurement_qrom_inner``
-    # over the real 2**num_control_wires_active table.
+    # over the table.
     #
     # ``num_control_wires_extra == 0`` is intentionally handled by the branches below (the 4-quarter outer
     # iterator), which is cheaper than the flag-gated inner iterator used here.
@@ -436,17 +458,9 @@ def qrom_measurement(
         # load conditioned on that flag; the flag is uncomputed afterwards so work wires stay clean.
         flag, core_work = _build_flag(extra_wires, work_wires)
 
-        # Gated base load, then the flag-gated unary iterator over the padded 2**num_control_wires_active table.
-        padded = math.concatenate(
-            [
-                bitstrings,
-                math.zeros((2**num_control_wires_active - L, len(bitstrings[0])), dtype=int),
-            ]
-        )
-        base = padded[0]
-        # Fanout the base bitstring onto the target register, controlled on the flag.
-        ctrl(MultiX(base, wires=target_wires), control=flag)
-        bitstrings = math.bitwise_xor(padded, base)
+        # Fanout the base bitstring onto the target register, controlled on the flag, then run
+        # the flag-gated unary iterator over the table.
+        ctrl(MultiX(bitstrings[0], wires=target_wires), control=flag)
         controls = _interleave_controls(
             active_wires[:num_control_wires_active], core_work, head=flag
         )
@@ -455,14 +469,6 @@ def qrom_measurement(
         # Uncompute the flag by inverting the exact gate sequence queued by ``_build_flag``.
         qp_ops.adjoint(_build_flag)(extra_wires, work_wires)
         return
-
-    # TODO: allowing partial qrom will remove this padding
-    # Pad data up to the next power of 2 with all-zero bitstrings
-    next_pow2 = 1 << ceil_log2(L)
-    if L < next_pow2:
-        width = len(bitstrings[0])
-        bitstrings = math.concatenate([bitstrings, math.zeros((next_pow2 - L, width), dtype=int)])
-        L = next_pow2
 
     if L == 1:
         MultiX(bitstrings[0], target_wires)
@@ -479,9 +485,6 @@ def qrom_measurement(
 
     # Build interleaved controls: [in[0], in[1], work[0], in[2], work[1], ...]
     controls = _interleave_controls(control_wires, work_wires)
-
-    # XOR-relative encoding: bitstrings[i] = bitstrings[i] XOR bitstrings[0]
-    bitstrings = math.bitwise_xor(bitstrings, bitstrings[0])
 
     _measurement_qrom_outer(controls, list(target_wires), bitstrings, L)
 
