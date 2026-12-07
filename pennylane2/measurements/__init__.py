@@ -373,17 +373,6 @@ def __getattr__(name):
         #    PennyLaneDeprecationWarning,
         # )
         return getattr(ops_measure, name)
-    if name == "find_post_processed_mcms":
-        # warnings.warn(
-        #    "find_post_processed_mcms has been moved from the measurements module to"
-        #    "qp.devices.qubit.simulate._find_post_processed_mcms"
-        #    "if you need this logic, we recommend code duplication, as it is being made private."
-        #    PennyLaneDeprecationWarning,
-        # )
-        # pylint: disable-next=import-outside-toplevel
-        from pennylane2.devices.qubit.simulate import _find_post_processed_mcms  # tach-ignore
-
-        return _find_post_processed_mcms
     if name == "get_mcm_predicates":
         # warnings.warn(
         #    f"{name} has been moved from the measurements module to pennylane2.ops.mid_measure.",
