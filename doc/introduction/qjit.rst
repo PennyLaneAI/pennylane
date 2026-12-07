@@ -27,7 +27,7 @@ programs being sent to the device executing the program plague industrial-scale
 utility.
 
 With :func:`~pennylane2.qjit`, you get software that enables seamless inspiration
-to implementation, is fast where it matters, scalable where it counts, and
+to implementation, and code is fast where it matters, scalable where it counts, and
 hardware-ready.
 
 In practice, this means PennyLane2 enables many key features, including:
@@ -42,7 +42,7 @@ In practice, this means PennyLane2 enables many key features, including:
 
 * Compile an entire quantum-classical workflow, including any optimization loops.
 
-* Support for PennyLane-Lightning high performance simulators, and Amazon Braket devices.
+* Support for PennyLane-Lightning high performance simulators.
 
 Using qjit in practice
 ----------------------
@@ -128,6 +128,8 @@ in quantum machine learning workflows.
 
 >>> optimization()
 Array([1.73811307, 3.91381022], dtype=float64)
+
+.. _static_dynamic_args:
 
 Static and dynamic arguments
 ----------------------------
