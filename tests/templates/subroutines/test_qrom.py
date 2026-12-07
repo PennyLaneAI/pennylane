@@ -511,9 +511,9 @@ class TestMeasurementQROM:
             (11, 1, 12),
         ],
     )
-    def test_gate_counts_without_padding(self, L, n_extra, expected_ands):
-        """Test that the decomposition does not pad the table to a power of two, and that the
-        resource estimate counts its TemporaryAND and CNOT gates exactly."""
+    def test_gate_counts(self, L, n_extra, expected_ands):
+        """Test the number of TemporaryAND gates, and that the resource estimate counts the
+        TemporaryAND and CNOT gates exactly."""
         bitstrings = np.ones((L, 2), dtype=int)
         n_control = math.ceil(math.log2(L)) + n_extra
         wires = qp.registers(
@@ -739,6 +739,8 @@ class TestMeasurementQROM:
             (16, 0, False, bool),
             (32, 0, False, bool),
             (8, 1, False, bool),
+            (9, 0, False, bool),
+            (13, 0, False, bool),
             (4, 0, True, float),
             (32, 0, True, bool),
         ],
@@ -750,6 +752,8 @@ class TestMeasurementQROM:
             "inner-loop",
             "nested-ladders",
             "nested-ladders-extra-control",
+            "empty-last-quarter",
+            "partial-last-quarter",
             "adjoint",
             "nested-ladders-adjoint",
         ],

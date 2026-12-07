@@ -88,8 +88,7 @@ def _measurement_qrom_inner(controls, targets, bitstrings):
     closing measurement.
 
     The table may hold fewer rows than the ``2**num_bits`` addresses spanned by the controls.
-    Rows beyond the table are zero, so only the real rows are iterated over and the empty
-    subtrees on the path of the last row are closed with the base of their non-empty sibling.
+    Addresses beyond the table are not iterated over and act as the identity.
 
     Args:
         controls: interleaved [flag, sel, work, sel2, work2, ...]
@@ -128,9 +127,8 @@ def _measurement_qrom_inner(controls, targets, bitstrings):
 
     num_pairs = -(-num_rows // 2)
     if num_pairs > 1:
-        # Exclude the initial ladder and the leaf AND for each pair.
-        num_ands = _unary_iteration_num_elbows(num_bits + 1, num_rows)
-        average_ladder_len = (num_ands - (num_bits - 1) - num_pairs) / (num_pairs - 1)
+        # The transition after pair k reopens one level per trailing one of k.
+        average_ladder_len = (num_pairs - 1 - (num_pairs - 1).bit_count()) / (num_pairs - 1)
 
         def loop(k):
             load_leaf(math.bitwise_xor(bitstrings[2 * k], bitstrings[2 * k + 1]))
@@ -243,9 +241,8 @@ def _qrom_measurement_resources(  # pylint: disable=unused-argument
       - 1 CZ and 1 Z (phase corrections conditioned on X measurement)
       - conditional X gates on work + targets
 
-    Only the shape of ``bitstrings`` is known, so counts that depend on the bitstring data are
-    estimated: CNOTs use the worst case, and the widths of the X-type measurements follow the
-    distribution expected for uniformly random data.
+    Only the shape of ``bitstrings`` is known, so the widths of the X-type measurements, which
+    depend on the bitstring data, follow the distribution expected for uniformly random data.
     """
     # When called for Adjoint(QROM), extract params from the base parameters
     if base is not None:
@@ -267,7 +264,7 @@ def _qrom_measurement_resources(  # pylint: disable=unused-argument
     if num_control_wires_extra > 0:
         # Flag-gated load followed by the inner iterator over all ``L`` entries. The flag acts
         # as an additional, most-significant control wire of the iteration tree.
-        num_ands = _unary_iteration_num_elbows(num_control_wires_active + 1, L)
+        num_ands = _unary_iteration_num_elbows(num_control_wires_active + 1, L) if L > 1 else 0
         num_cnots = _measurement_inner_num_cnots(L, num_control_wires_active)
         resources = _flag_resources(num_control_wires_extra)
         resources[ctrl(load, Wire[1])] = 1
@@ -415,8 +412,8 @@ def qrom_measurement(
 ):
     """QROM decomposition using measurement-based uncomputation.
 
-    Uses as many TemporaryAND gates as non-partial unary iteration over the L bitstrings, i.e.
-    L-3 for a power of two L. All uncomputation is done via
+    Uses as many TemporaryAND gates as non-partial unary iteration over the L bitstrings, e.g.,
+    L-3 for a power of two L without extra control wires. All uncomputation is done via
     PauliMeasure + conditional corrections instead of adjoint(TemporaryAND).
     Work wires are always left clean (via measurement-based uncomputation).
     Decomposition is based on Fig 18. https://arxiv.org/abs/2211.15465
