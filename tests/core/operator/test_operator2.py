@@ -1280,6 +1280,8 @@ class TestPytreeMethods:
             dynamic_argnames = ("phi",)
             static_argnames = ("label", "power")
 
+            # The explicit signature is the regression test condition.
+            # pylint: disable-next=useless-parent-delegation
             def __init__(self, label, phi, wires, /, *, power=2):
                 super().__init__(label, phi, wires, power=power)
 
@@ -1809,6 +1811,8 @@ class TestGeneralMethods:
             dynamic_argnames = ("phi",)
             static_argnames = ("label", "power")
 
+            # The explicit signature is the regression test condition.
+            # pylint: disable-next=useless-parent-delegation
             def __init__(self, label, phi, wires, /, *, power=2):
                 super().__init__(label, phi, wires, power=power)
 
