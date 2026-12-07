@@ -25,7 +25,9 @@ from typing import Literal
 import numpy as np
 import rustworkx as rx
 
-import pennylane2 as qp
+from pennylane2 import math
+from pennylane2.core.operator import Operator
+from pennylane2.core.queuing import QueuingManager
 from pennylane2.pauli.utils import (
     are_identical_pauli_words,
     binary_to_pauli,
@@ -438,7 +440,7 @@ def _compute_partition_indices_rlf(observables: list, grouping_type: str):
     This option is much less efficient so should be avoided.
     """
 
-    with qp.QueuingManager.stop_recording():
+    with QueuingManager.stop_recording():
         obs_groups = group_observables(observables, grouping_type=grouping_type, method="rlf")
 
     observables = copy(observables)
@@ -450,7 +452,7 @@ def _compute_partition_indices_rlf(observables: list, grouping_type: str):
         for pauli_word in partition:
             # find index of this pauli word in remaining original observables,
             for ind, observable in enumerate(observables):
-                if qp.pauli.are_identical_pauli_words(pauli_word, observable):
+                if are_identical_pauli_words(pauli_word, observable):
                     indices_this_group.append(available_indices[ind])
                     # delete this observable and its index, so it cannot be found again
                     observables.pop(ind)
@@ -462,7 +464,7 @@ def _compute_partition_indices_rlf(observables: list, grouping_type: str):
 
 
 def group_observables(
-    observables: list["qp.operation.Operator"],
+    observables: list[Operator],
     coefficients: TensorLike | None = None,
     grouping_type: Literal["qwc", "commuting", "anticommuting"] = "qwc",
     method: Literal["lf", "rlf", "dsatur", "gis"] = "lf",
@@ -514,7 +516,7 @@ def group_observables(
     [[np.float64(1.43), np.float64(4.21)], [np.float64(0.97)]]
     """
 
-    if coefficients is not None and qp.math.shape(coefficients)[0] != len(observables):
+    if coefficients is not None and math.shape(coefficients)[0] != len(observables):
         raise IndexError("The coefficients list must be the same length as the observables list.")
 
     # Separate observables based on whether they have wires or not.
@@ -558,12 +560,12 @@ def _partition_coeffs(partitioned_paulis, observables, coefficients):
     is recommended.
     """
 
-    partitioned_coeffs = [qp.math.cast_like([0] * len(g), coefficients) for g in partitioned_paulis]
+    partitioned_coeffs = [math.cast_like([0] * len(g), coefficients) for g in partitioned_paulis]
 
     observables = copy(observables)
     # we cannot delete elements from the coefficients tensor, so we
     # use a proxy list memorising the indices for this logic
-    coeff_indices = list(range(qp.math.shape(coefficients)[0]))
+    coeff_indices = list(range(math.shape(coefficients)[0]))
     for i, partition in enumerate(partitioned_paulis):
         indices = []
         for pauli_word in partition:
@@ -576,7 +578,7 @@ def _partition_coeffs(partitioned_paulis, observables, coefficients):
                     break
 
         # add a tensor of coefficients to the grouped coefficients
-        partitioned_coeffs[i] = qp.math.take(coefficients, indices, axis=0)
+        partitioned_coeffs[i] = math.take(coefficients, indices, axis=0)
 
     # make sure the output is of the same format as the input
     # for these two frequent cases

@@ -12,6 +12,15 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Decomposition rules for quantum chemistry subroutines."""
+"""Decomposition rules for qchem subroutines."""
 
-from . import givens_pair
+from . import (
+    all_singles_doubles,
+    basis_rotation,
+    basis_rotation_pair,
+    fermionic_double_excitation,
+    fermionic_single_excitation,
+    givens_pair,
+    kupccgsd,
+    uccsd,
+)
