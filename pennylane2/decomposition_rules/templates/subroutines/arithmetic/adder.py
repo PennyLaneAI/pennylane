@@ -16,9 +16,10 @@
 """Built-in decomposition rules for templates.subroutines.arithmetic.adder."""
 
 from collections import defaultdict
+from functools import partial
 
 from pennylane2.decomposition import add_decomps, register_resources
-from pennylane2.ops import CNOT, ChangeOpBasis2, MultiControlledX, PauliX
+from pennylane2.ops import CNOT, ChangeOpBasis2, MultiControlledX, PauliX, cond
 from pennylane2.ops.op_math import change_op_basis
 from pennylane2.ops.op_math.adjoint import adjoint
 from pennylane2.templates.subroutines.arithmetic.adder import Adder
@@ -61,8 +62,7 @@ def _add_constant(k, wires, control=()):
     n = len(wires)
     k %= 2**n
     for j in range(n):
-        if (k >> j) & 1:
-            _increment(wires[: n - j], control)
+        cond((k >> j) & 1, partial(_increment, wires[: n - j], control))()
 
 
 def _adder_fourier_resources(k: int, x_wires: WiresLike, mod: int, work_wires: WiresLike) -> dict:
