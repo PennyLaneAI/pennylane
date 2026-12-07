@@ -96,10 +96,11 @@ in quantum machine learning workflows.
 
 .. note::
 
-    Optimization of :func:`~pennylane2.qjit`'d workflows is supported with the
-    ``optax`` package, which does not come with PennyLane2 and must be installed
+    Optimization and gradients of :func:`~pennylane2.qjit`'d workflows are supported with JAX-compatible packages, like
+    ``optax`` and ``flax``, which do not come with PennyLane2 and must be installed
     separately. See the
-    `optax installation instructions <https://optax.readthedocs.io/en/latest/#installation>`_
+    `optax installation instructions <https://optax.readthedocs.io/en/latest/#installation>`_ and/or
+    `flax installation instructions <https://flax.readthedocs.io/en/v0.6.10/installation.html>`_
     for details.
 
 .. code-block:: python
