@@ -440,6 +440,11 @@ The following modules and features of PennyLane Classic are not supported in Pen
       - None
     * - ``default.mixed`` device and the ``qubit_mixed`` simulation tools
       - None
+    * - The differentiable Hartree-Fock solver and ``method="dhf"`` in
+        ``qp.qchem``, and automatic differentiation of molecular parameters
+      - ``qp.qchem.molecular_hamiltonian`` defaults to ``method="pyscf"``, and
+        ``qp.qchem.molecular_dipole`` to ``method="openfermion"``. Use
+        ``qp.qchem.molecular_integrals`` for molecular integrals.
     * - The ``"tree-traversal"`` mid-circuit measurement method
         (``MCM_METHOD.TREE_TRAVERSAL``), and ``mcm_method="device"`` on
         ``default.qubit``
