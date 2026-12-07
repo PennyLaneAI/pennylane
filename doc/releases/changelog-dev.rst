@@ -2893,7 +2893,7 @@ Bug fixes 🐛
 
 * :class:`~.PartialUnaryStatePreparation` with a single index now applies the phase of its
   coefficient, which was dropped by the decomposition before.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10695) <https://github.com/PennyLaneAI/pennylane/pull/10695>`__
 
 * With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
   when transforms are applied to the QNode, so compile-time operator arguments can be passed
