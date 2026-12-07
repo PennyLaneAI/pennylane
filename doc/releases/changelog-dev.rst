@@ -1025,7 +1025,7 @@ Improvements 🛠
 
 * The number ``k`` added by :class:`~.Adder` is now a dynamic argument, so it can be a runtime
   integer under program capture and :func:`~.qjit` without recompiling for every value.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10690) <https://github.com/PennyLaneAI/pennylane/pull/10690>`__
 
 * Added a decomposition rule for :class:`Adjoint(SemiAdder) <~.SemiAdder>` that sandwiches a
   :class:`~.SemiAdder` with :class:`~.MultiX` on the ``y`` register, realizing
