@@ -20,20 +20,9 @@ import scipy as sp
 from dummy_debugger import Debugger
 from stat_utils import fisher_exact_test
 
-import pennylane as qp
-from pennylane.devices.qubit import get_final_state, measure_final_state, simulate
-from pennylane.devices.qubit.simulate import (
-    TreeTraversalStack,
-    _find_post_processed_mcms,
-    _FlexShots,
-    branch_state,
-    combine_measurements_core,
-    counts_to_probs,
-    samples_to_counts,
-    simulate_one_shot_native_mcm,
-    simulate_tree_mcm,
-    split_circuit_at_mcms,
-)
+import pennylane2 as qp
+from pennylane2.devices.qubit import get_final_state, measure_final_state, simulate
+from pennylane2.devices.qubit.simulate import _FlexShots, simulate_one_shot_native_mcm
 
 ml_frameworks_list = [
     "numpy",
@@ -760,164 +749,6 @@ class TestSampleMeasurements:
 
             assert shot_res[2].shape == (s, 2)
 
-    def test_custom_wire_labels(self):
-        """Test that custom wire labels works as expected"""
-        x, y = np.array(0.732), np.array(0.488)
-        qs = qp.tape.QuantumScript(
-            [qp.RX(x, wires="b"), qp.CNOT(wires=["b", "a"]), qp.RY(y, wires="a")],
-            [
-                qp.expval(qp.PauliZ("b")),
-                qp.probs(wires=["a", "b"]),
-                qp.sample(wires=["b", "a"]),
-            ],
-            shots=10000,
-        )
-        result = simulate(qs)
-
-        assert isinstance(result, tuple)
-        assert len(result) == 3
-        assert isinstance(result[0], np.float64)
-        assert isinstance(result[1], np.ndarray)
-        assert isinstance(result[2], np.ndarray)
-
-        assert np.allclose(result[0], np.cos(x), atol=0.1)
-
-        assert result[1].shape == (4,)
-        assert np.allclose(
-            result[1],
-            [
-                np.cos(x / 2) ** 2 * np.cos(y / 2) ** 2,
-                np.sin(x / 2) ** 2 * np.sin(y / 2) ** 2,
-                np.cos(x / 2) ** 2 * np.sin(y / 2) ** 2,
-                np.sin(x / 2) ** 2 * np.cos(y / 2) ** 2,
-            ],
-            atol=0.1,
-        )
-
-        assert result[2].shape == (10000, 2)
-
-
-class TestOperatorArithmetic:
-    def test_numpy_op_arithmetic(self):
-        """Test an operator arithmetic circuit with non-integer wires with numpy."""
-        phi = 1.2
-        ops = [
-            qp.PauliX("a"),
-            qp.PauliX("b"),
-            qp.ctrl(qp.RX(phi, "target") ** 2, ("a", "b", -3), control_values=[1, 1, 0]),
-        ]
-
-        qs = qp.tape.QuantumScript(
-            ops,
-            [
-                qp.expval(qp.sum(qp.PauliY("target"), qp.PauliZ("b"))),
-                qp.expval(qp.s_prod(3, qp.PauliZ("target"))),
-            ],
-        )
-
-        results = simulate(qs)
-        assert qp.math.allclose(results[0], -np.sin(2 * phi) - 1)
-        assert qp.math.allclose(results[1], 3 * np.cos(2 * phi))
-
-    @pytest.mark.autograd
-    def test_autograd_op_arithmetic(self):
-        """Test operator arithmetic circuit with non-integer wires works with autograd."""
-
-        phi = qp.numpy.array(1.2)
-
-        def f(x):
-            ops = [
-                qp.PauliX("a"),
-                qp.PauliX("b"),
-                qp.ctrl(qp.RX(x, "target"), ("a", "b", -3), control_values=[1, 1, 0]),
-            ]
-
-            qs = qp.tape.QuantumScript(
-                ops,
-                [
-                    qp.expval(qp.sum(qp.PauliY("target"), qp.PauliZ("b"))),
-                    qp.expval(qp.s_prod(3, qp.PauliZ("target"))),
-                ],
-            )
-
-            return qp.numpy.array(simulate(qs))
-
-        results = f(phi)
-        assert qp.math.allclose(results[0], -np.sin(phi) - 1)
-        assert qp.math.allclose(results[1], 3 * np.cos(phi))
-
-        g = qp.jacobian(f)(phi)
-        assert qp.math.allclose(g[0], -np.cos(phi))
-        assert qp.math.allclose(g[1], -3 * np.sin(phi))
-
-    @pytest.mark.jax
-    @pytest.mark.parametrize("use_jit", (True, False))
-    def test_jax_op_arithmetic(self, use_jit):
-        """Test operator arithmetic circuit with non-integer wires works with jax."""
-        import jax
-
-        phi = jax.numpy.array(1.2)
-
-        def f(x):
-            ops = [
-                qp.PauliX("a"),
-                qp.PauliX("b"),
-                qp.ctrl(qp.RX(x, "target"), ("a", "b", -3), control_values=[1, 1, 0]),
-            ]
-
-            qs = qp.tape.QuantumScript(
-                ops,
-                [
-                    qp.expval(qp.sum(qp.PauliY("target"), qp.PauliZ("b"))),
-                    qp.expval(qp.s_prod(3, qp.PauliZ("target"))),
-                ],
-            )
-
-            return simulate(qs)
-
-        if use_jit:
-            f = jax.jit(f)
-
-        results = f(phi)
-        assert qp.math.allclose(results[0], -np.sin(phi) - 1)
-        assert qp.math.allclose(results[1], 3 * np.cos(phi))
-
-        g = jax.jacobian(f)(phi)
-        assert qp.math.allclose(g[0], -np.cos(phi))
-        assert qp.math.allclose(g[1], -3 * np.sin(phi))
-
-    @pytest.mark.torch
-    def test_torch_op_arithmetic(self):
-        """Test operator arithmetic circuit with non-integer wires works with torch."""
-        import torch
-
-        phi = torch.tensor(-0.7290, requires_grad=True)
-
-        def f(x):
-            ops = [
-                qp.PauliX("a"),
-                qp.PauliX("b"),
-                qp.ctrl(qp.RX(x, "target"), ("a", "b", -3), control_values=[1, 1, 0]),
-            ]
-
-            qs = qp.tape.QuantumScript(
-                ops,
-                [
-                    qp.expval(qp.sum(qp.PauliY("target"), qp.PauliZ("b"))),
-                    qp.expval(qp.s_prod(3, qp.PauliZ("target"))),
-                ],
-            )
-
-            return simulate(qs)
-
-        results = f(phi)
-        assert qp.math.allclose(results[0], -torch.sin(phi) - 1)
-        assert qp.math.allclose(results[1], 3 * torch.cos(phi))
-
-        g = torch.autograd.functional.jacobian(f, phi)
-        assert qp.math.allclose(g[0], -torch.cos(phi))
-        assert qp.math.allclose(g[1], -3 * torch.sin(phi))
-
 
 class TestQInfoMeasurements:
     measurements = [
@@ -1116,62 +947,8 @@ class TestQInfoMeasurements:
 
 
 @pytest.mark.unit
-class TestTreeTraversalStack:
-    """Unit tests for TreeTraversalStack"""
-
-    @pytest.mark.parametrize(
-        "max_depth",
-        [0, 1, 10, 100],
-    )
-    def test_init_with_depth(self, max_depth):
-        """Test that TreeTraversalStack is initialized correctly with given ``max_depth``"""
-        tree_stack = TreeTraversalStack(max_depth)
-
-        assert tree_stack.counts.count(None) == max_depth
-        assert tree_stack.probs.count(None) == max_depth
-        assert tree_stack.results_0.count(None) == max_depth
-        assert tree_stack.results_1.count(None) == max_depth
-        assert tree_stack.states.count(None) == max_depth
-
-    def test_full_prune_empty_methods(self):
-        """Test that TreeTraversalStack object's class methods work correctly."""
-
-        max_depth = 10
-        tree_stack = TreeTraversalStack(max_depth)
-
-        np.random.shuffle(r_depths := list(range(max_depth)))
-        for depth in r_depths:
-            counts_0 = np.random.randint(1, 9)
-            counts_1 = 10 - counts_0
-            tree_stack.counts[depth] = [counts_0, counts_1]
-            tree_stack.probs[depth] = [counts_0 / 10, counts_1 / 10]
-            tree_stack.results_0[depth] = [0] * counts_0
-            tree_stack.results_1[depth] = [1] * counts_1
-            tree_stack.states[depth] = [np.sqrt(counts_0), np.sqrt(counts_1)]
-            assert tree_stack.is_full(depth)
-
-            assert tree_stack.counts[depth] == list(
-                samples_to_counts(
-                    np.array(tree_stack.results_0[depth] + tree_stack.results_1[depth])
-                ).values()
-            )
-            assert tree_stack.probs[depth] == list(
-                counts_to_probs(dict(zip([0, 1], tree_stack.counts[depth]))).values()
-            )
-
-            state_vec = np.array(tree_stack.states[depth]).T
-            state_vec /= np.linalg.norm(tree_stack.states[depth])
-            meas, meas_r = qp.measure(0), qp.measure(0, reset=True)
-            assert np.allclose(branch_state(state_vec, 0, meas.measurements[0]), [1.0, 0.0])
-            assert np.allclose(branch_state(state_vec, 1, meas_r.measurements[0]), [1.0, 0.0])
-
-            tree_stack.prune(depth)
-            assert tree_stack.any_is_empty(depth)
-
-
-@pytest.mark.unit
 class TestMidMeasurements:
-    """Tests for simulating scripts with mid-circuit measurements using the ``simulate_tree_mcm``."""
+    """Tests for simulating scripts with mid-circuit measurements."""
 
     @pytest.mark.parametrize(
         "shots, postselect_mode, error",
@@ -1202,40 +979,14 @@ class TestMidMeasurements:
             # No error should be raised
             simulate(deferred_qs, mcm_method="deferred", postselect_mode=postselect_mode)
 
-    @pytest.mark.parametrize("val", [0, 1])
-    def test_basic_mid_meas_circuit(self, val):
-        """Test execution with a basic circuit with mid-circuit measurements."""
-        qs = qp.tape.QuantumScript(
-            [qp.Hadamard(0), qp.CNOT([0, 1]), qp.ops.MidMeasure(0, postselect=val)],
-            [qp.expval(qp.X(0)), qp.expval(qp.Z(0))],
-        )
-        result = simulate_tree_mcm(qs)
-        assert result == (0, (-1.0) ** val)
-
-    def test_basic_mid_meas_circuit_with_reset(self):
-        """Test execution with a basic circuit with mid-circuit measurements."""
-        qs = qp.tape.QuantumScript(
-            [
-                qp.Hadamard(0),
-                qp.Hadamard(1),
-                qp.CNOT([0, 1]),
-                (m0 := qp.measure(0, reset=True)).measurements[0],
-                qp.Hadamard(0),
-                qp.CNOT([1, 0]),
-            ],  # equivalent to a circuit that gives equiprobable basis states
-            [qp.probs(op=m0), qp.probs(op=qp.Z(0)), qp.probs(op=qp.Z(1))],
-        )
-        result = simulate_tree_mcm(qs)
-        assert qp.math.allclose(result, qp.math.array([0.5, 0.5]))
-
-    @pytest.mark.parametrize("shots", [None, 5500])
+    @pytest.mark.parametrize("shots", [5500])
     @pytest.mark.parametrize("postselect", [None, 0])
     @pytest.mark.parametrize("reset", [False, True])
     @pytest.mark.parametrize("measure_f", [qp.counts, qp.expval, qp.probs, qp.sample, qp.var])
     @pytest.mark.parametrize("meas_obj", [qp.Y(0), [1], [1, 0], "mcm", "composite_mcm", "mcm_list"])
     # pylint: disable-next=too-many-arguments
     def test_simple_dynamic_circuit(self, *, shots, measure_f, postselect, reset, meas_obj, seed):
-        """Tests that `simulate` can handles a simple dynamic circuit with the following measurements:
+        """Tests that `simulate` can handle a simple dynamic circuit with the following measurements:
 
             * qp.counts with obs (comp basis or not), single wire, multiple wires (ordered/unordered), MCM, f(MCM), MCM list
             * qp.expval with obs (comp basis or not), MCM, f(MCM), MCM list
@@ -1250,9 +1001,6 @@ class TestMidMeasurements:
             isinstance(meas_obj, list) or meas_obj == "mcm_list"
         ):
             pytest.skip("Can't use wires/mcm lists with var or expval")
-
-        if measure_f in (qp.counts, qp.sample) and shots is None:
-            pytest.skip("Can't measure counts/sample in analytic mode (`shots=None`)")
 
         if measure_f in (qp.probs,) and meas_obj in ["composite_mcm"]:
             pytest.skip(
@@ -1291,196 +1039,16 @@ class TestMidMeasurements:
         )
 
         rng = np.random.default_rng(seed)
-        results0 = simulate(qscript, mcm_method="tree-traversal", rng=rng)
-
         deferred_tapes, deferred_func = qp.defer_measurements(qscript)
         results1 = deferred_func(
             [simulate(tape, mcm_method="deferred", rng=rng) for tape in deferred_tapes]
         )
-        mcm_utils.validate_measurements(measure_f, shots, results1, results0)
 
-        if shots is not None:
-            one_shot_tapes, one_shot_func = qp.dynamic_one_shot(qscript)
-            results2 = one_shot_func(
-                [simulate(tape, mcm_method="one-shot", rng=rng) for tape in one_shot_tapes]
-            )
-            mcm_utils.validate_measurements(measure_f, shots, results2, results0)
-
-    @pytest.mark.parametrize("shots", [None, 5500, [5500, 5500]])
-    @pytest.mark.parametrize("angles", [(0.123, 0.015), (0.543, 0.057)])
-    @pytest.mark.parametrize("measure_f", [qp.probs, qp.sample])
-    def test_approx_dynamic_mid_meas_circuit(self, shots, angles, measure_f, seed):
-        """Test execution of a dynamic circuit with an equivalent static one."""
-
-        if measure_f in (qp.sample,) and shots is None:
-            pytest.skip("Can't measure samples in analytic mode (`shots=None`)")
-
-        qs_with_mid_meas = qp.tape.QuantumScript(
-            [
-                qp.Hadamard(0),
-                qp.Hadamard(1),
-                qp.CZ([0, 1]),
-                qp.CNOT([0, 2]),
-                qp.CNOT([2, 3]),
-                qp.CZ([1, 3]),
-                qp.Toffoli([3, 2, 0]),
-                (m0 := qp.measure(0)).measurements[0],
-                qp.ops.op_math.Conditional(m0, qp.RZ(angles[0], 1)),
-                qp.Hadamard(1),
-                qp.Z(1),
-                (m1 := qp.measure(1)).measurements[0],
-                qp.ops.op_math.Conditional(m1, qp.RX(angles[1], 3)),
-            ],
-            [measure_f(wires=[0, 1, 2, 3])],
-            shots=shots,
+        one_shot_tapes, one_shot_func = qp.dynamic_one_shot(qscript)
+        results2 = one_shot_func(
+            [simulate(tape, mcm_method="one-shot", rng=rng) for tape in one_shot_tapes]
         )
-        qs_without_mid_meas = qp.tape.QuantumScript(
-            [
-                qp.Hadamard(0),
-                qp.Hadamard(1),
-                qp.CZ([0, 1]),
-                qp.CNOT([0, 2]),
-                qp.CNOT([2, 3]),
-                qp.CZ([1, 3]),
-                qp.Toffoli([3, 2, 0]),
-                qp.Hadamard(1),
-                qp.Z(1),
-                qp.RX(angles[1], 3),
-            ],
-            [measure_f(wires=[0, 1, 2, 3])],
-            shots=shots,
-        )  # approximate compiled circuit of the above
-        res1 = simulate_tree_mcm(qs_with_mid_meas, rng=seed)
-        res2 = simulate(qs_without_mid_meas, rng=seed)
-
-        if not isinstance(shots, list):
-            res1, res2 = (res1,), (res2,)
-
-        for rs1, rs2 in zip(res1, res2):
-            prob_dist1, prob_dist2 = rs1, rs2
-            if measure_f in (qp.sample,):
-                n_wires = rs1.shape[1]
-                prob_dist1, prob_dist2 = np.zeros(2**n_wires), np.zeros(2**n_wires)
-                for prob, rs in zip([prob_dist1, prob_dist2], [rs1, rs2]):
-                    index, count = np.unique(
-                        np.packbits(rs, axis=1, bitorder="little").squeeze(), return_counts=True
-                    )
-                    prob[index] = count
-
-            assert qp.math.allclose(
-                sp.stats.entropy(prob_dist1 + 1e-12, prob_dist2 + 1e-12), 0.0, atol=5e-2
-            )
-
-    @pytest.mark.parametrize("ml_framework", ml_frameworks_list)
-    @pytest.mark.parametrize("postselect_mode", [None, "hw-like", "pad-invalid-samples"])
-    def test_tree_traversal_interface_mcm(self, ml_framework, postselect_mode, seed):
-        """Test that tree traversal works numerically with different interfaces"""
-
-        qscript = qp.tape.QuantumScript(
-            [
-                qp.RX(np.pi / 4, wires=0),
-                (m0 := qp.measure(0, reset=True)).measurements[0],
-                qp.RX(np.pi / 4, wires=0),
-            ],
-            [qp.sample(qp.Z(0)), qp.sample(m0)],
-            shots=5500,
-        )
-
-        rng = np.random.default_rng(seed)
-        res1, res2 = simulate_tree_mcm(qscript, interface=ml_framework, rng=rng)
-
-        p1 = [qp.math.mean(res1 == -1), qp.math.mean(res1 == 1)]
-        # pylint: disable-next=singleton-comparison
-        p2 = [qp.math.mean(res2 == True), qp.math.mean(res2 == False)]
-        assert qp.math.allclose(qp.math.sum(sp.special.rel_entr(p1, p2)), 0.0, atol=0.05)
-
-        qscript2 = qp.tape.QuantumScript(
-            [
-                qp.RX(np.pi / 4, wires=0),
-                (m0 := qp.measure(0, postselect=0)).measurements[0],
-                qp.RX(np.pi / 4, wires=0),
-            ],
-            [qp.sample(qp.Z(0))],
-            shots=5500,
-        )
-        qscript3 = qp.tape.QuantumScript(
-            [qp.RX(np.pi / 4, wires=0)], [qp.sample(qp.Z(0))], shots=5500
-        )
-
-        res3 = simulate_tree_mcm(qscript2, postselect_mode=postselect_mode, rng=rng)
-        res4 = simulate(qscript3, rng=rng)
-
-        p3 = [qp.math.mean(res3 == -1), qp.math.mean(res3 == 1)]
-        p4 = [qp.math.mean(res4 == -1), qp.math.mean(res4 == 1)]
-        assert qp.math.allclose(qp.math.sum(sp.special.rel_entr(p3, p4)), 0.0, atol=0.05)
-
-    def test_tree_traversal_postselect_mode(self):
-        """Test that invalid shots are discarded if requested"""
-
-        shots = 100
-        qscript = qp.tape.QuantumScript(
-            [
-                qp.RX(np.pi / 2, 0),
-                (m0 := qp.measure(0, postselect=1)).measurements[0],
-                qp.ops.op_math.Conditional(m0, qp.RZ(1.57, 1)),
-            ],
-            [qp.sample(wires=[0, 1])],
-            shots=shots,
-        )
-
-        res = simulate_tree_mcm(qscript, postselect_mode="hw-like")
-
-        assert len(res) < shots
-        assert np.all(res != np.iinfo(np.int32).min)
-
-    def test_tree_traversal_deep_circuit(self):
-        """Test that `simulate_tree_mcm` works with circuits with many mid-circuit measurements"""
-
-        n_circs = 500
-        operations = []
-        for _ in range(n_circs):
-            operations.extend(
-                [
-                    qp.RX(1.234, 0),
-                    (m0 := qp.measure(0, postselect=1)).measurements[0],
-                    qp.CNOT([0, 1]),
-                    qp.ops.op_math.Conditional(m0, qp.RZ(1.786, 1)),
-                ]
-            )
-
-        qscript = qp.tape.QuantumScript(
-            operations,
-            [qp.sample(wires=[0, 1]), qp.counts(wires=[0, 1])],
-            shots=20,
-        )
-
-        mcms = _find_post_processed_mcms(qscript)
-        assert len(mcms) == n_circs
-
-        split_circs = split_circuit_at_mcms(qscript)
-        assert len(split_circs) == n_circs + 1
-        for circ in split_circs:
-            assert not [o for o in circ.operations if isinstance(o, qp.ops.MidMeasure)]
-
-    @pytest.mark.parametrize(
-        "measurements, expected",
-        [
-            [(qp.counts(0), {"a": (1, {0: 42}), "b": (2, {1: 58})}), {0: 42, 1: 58}],
-            [
-                (qp.expval(qp.Z(0)), {"a": (1, (0.42, -1)), "b": (2, (0.58, 1))}),
-                [1.58 / 3, 1 / 3],
-            ],
-            [(qp.probs(wires=0), {"a": (1, (0.42, -1)), "b": (2, (0.58, 1))}), [1.58 / 3, 1 / 3]],
-            [(qp.sample(wires=0), {"a": (1, (0, 1, 0)), "b": (2, (1, 0, 1))}), [0, 1, 0, 1, 0, 1]],
-        ],
-    )
-    def test_tree_traversal_combine_measurements(self, measurements, expected):
-        """Test that the measurement value of a given type can be combined"""
-        combined_measurement = combine_measurements_core(*measurements)
-        if isinstance(combined_measurement, dict):
-            assert combined_measurement == expected
-        else:
-            assert qp.math.allclose(combined_measurement, expected)
+        mcm_utils.validate_measurements(measure_f, shots, results2, results1)
 
     @pytest.mark.parametrize("ml_framework", ml_frameworks_list)
     @pytest.mark.parametrize("postselect_mode", [None, "hw-like", "pad-invalid-samples"])
@@ -1527,43 +1095,3 @@ class TestMidMeasurements:
         )
         expected_sample = simulate(equivalent_tape, rng=rng)
         fisher_exact_test(subset, expected_sample, outcomes=(-1, 1), threshold=0.01)
-
-    def test_tree_traversal_non_standard_wire_order(self):
-        """Test that tree-traversal still works with a non-standard wire order."""
-
-        ops = [qp.H(0), qp.CNOT((0, 2)), qp.ops.MidMeasure(wires=0), qp.S(1)]
-
-        tape = qp.tape.QuantumScript(ops, [qp.expval(qp.Z(2))])
-        res = simulate_tree_mcm(tape)
-        assert qp.math.allclose(res, 0)
-
-    def test_tree_traversal_sample_dtype(self):
-        """Test that tree-traversal returns samples of the correct dtype (int)."""
-
-        dev = qp.device("default.qubit")
-
-        @qp.qnode(dev, mcm_method="tree-traversal", shots=10)
-        def circuit(phi):
-            qp.RX(phi, wires=0)
-            m_0 = qp.measure(wires=0)
-            return qp.sample([m_0])
-
-        res = circuit(1.23)
-        assert res.dtype == int
-        assert res.shape == (10, 1)
-
-    def test_measurement_on_non_op_wire(self):
-        """Test that we can measure wires not present in the circuit."""
-
-        ops = [qp.ops.MidMeasure(wires=0)]
-        tape = qp.tape.QuantumScript(ops, [qp.probs(wires=(0, 1, 2))])
-        res = simulate_tree_mcm(tape)
-        assert qp.math.allclose(res, np.array([1, 0, 0, 0, 0, 0, 0, 0]))
-
-    def test_measurement_on_non_op_wire_with_nonstandard_order(self):
-        """Test that we can measure wires not present in the circuit."""
-
-        ops = [qp.ops.MidMeasure(wires=1), qp.X(1)]
-        tape = qp.tape.QuantumScript(ops, [qp.probs(wires=(0, 1, 2))])
-        res = simulate_tree_mcm(tape)
-        assert qp.math.allclose(res, np.array([0, 0, 1, 0, 0, 0, 0, 0]))

@@ -18,8 +18,8 @@ Unit tests for the adjoint_metric_tensor function.
 import numpy as onp
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
+import pennylane2 as qp
+from pennylane2 import numpy as np
 
 fixed_pars = [-0.2, 0.2, 0.5, 0.3, 0.7]
 
@@ -263,7 +263,7 @@ class TestAdjointMetricTensorTape:
         expected = autodiff_metric_tensor(ansatz, 3)(*params)
         dev = qp.device("default.qubit")
 
-        wires = ("a", "b", "c")
+        wires = (6, 7, 8)
 
         @qp.qnode(dev, interface=interface)
         def circuit(*params):

@@ -11,7 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Unit tests for pennylane.math.single_dispatch"""
+"""Unit tests for pennylane2.math.single_dispatch"""
 
 import itertools
 from functools import partial
@@ -22,10 +22,10 @@ import pytest
 import scipy as sp
 from autograd.numpy.numpy_boxes import ArrayBox
 
-import pennylane as qp
-from pennylane import math as fn
-from pennylane import numpy as np
-from pennylane.math.single_dispatch import _sparse_matrix_power_bruteforce
+import pennylane2 as qp
+from pennylane2 import math as fn
+from pennylane2 import numpy as np
+from pennylane2.math.single_dispatch import _sparse_matrix_power_bruteforce
 
 pytestmark = pytest.mark.all_interfaces
 
@@ -2031,41 +2031,6 @@ class TestCovMatrix:
                 -np.cos(a) * np.cos(c) * np.sin(b) ** 2,
             ]
         )
-
-    def test_weird_wires(self, tol):
-        """Test that the covariance matrix computes the correct
-        result when weird wires are used"""
-        dev = qp.device("default.qubit", wires=["a", -1, "q"])
-        obs_list = [qp.PauliZ("a") @ qp.PauliZ(-1), qp.PauliY("q")]
-
-        @qp.qnode(dev, interface="autograd")
-        def circuit(weights):
-            """Returns the shared probability distribution of ansatz
-            in the joint basis for obs_list"""
-            self.ansatz(weights, wires=dev.wires)
-
-            for o in obs_list:
-                o.diagonalizing_gates()
-
-            return qp.probs(wires=dev.wires)
-
-        def cov(weights):
-            probs = circuit(weights)
-            return fn.cov_matrix(probs, obs_list, wires=dev.wires)
-
-        weights = np.array([0.1, 0.2, 0.3])
-        res = cov(weights)
-        expected = self.expected_cov(weights)
-        assert np.allclose(res, expected, atol=tol, rtol=0)
-
-        def grab_cov_entry(weights):
-            """Grab an entry of the cov output."""
-            return cov(weights)[0, 1]
-
-        grad_fn = qp.grad(grab_cov_entry)
-        res = grad_fn(weights)
-        expected = self.expected_grad(weights)
-        assert np.allclose(res, expected, atol=tol, rtol=0)
 
     def test_autograd(self, tol):
         """Test that the covariance matrix computes the correct

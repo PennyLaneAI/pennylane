@@ -21,20 +21,19 @@ import jax
 import numpy as np
 import pytest
 
-import pennylane as qp
+import pennylane2 as qp
 
 
 class TestIQPE:
     """Test to check that the iterative quantum phase estimation function works as expected."""
 
-    @pytest.mark.parametrize("mcm_method", ["deferred", "tree-traversal"])
     @pytest.mark.parametrize("phi", (1.0, 2.0, 3.0))
-    def test_compare_qpe(self, mcm_method, phi):
+    def test_compare_qpe(self, phi):
         """Test to check that the results obtained are equivalent to those of QuantumPhaseEstimation"""
 
         dev = qp.device("default.qubit")
 
-        @qp.qnode(dev, mcm_method=mcm_method)
+        @qp.qnode(dev, mcm_method="deferred")
         def circuit_iterative():
             # Initial state
             qp.PauliX(wires=[0])
@@ -133,15 +132,6 @@ class TestIQPE:
             return [qp.sample(op=meas) for meas in m]
 
         assert len(circuit()) == iters
-
-    @pytest.mark.parametrize("wire", (1, "a", "abc", 6))
-    def test_wires_args(self, wire):
-        """Test to check that all types of wires are working"""
-
-        with qp.tape.QuantumTape() as tape:
-            qp.iterative_qpe(qp.RZ(1.0, wires=[0]), wire, iters=3)
-
-        assert wire in tape.wires
 
     @pytest.mark.parametrize("phi", (1.2, 2.3, 3.4))
     def test_measurement_processes_probs(self, phi):
@@ -281,7 +271,8 @@ class TestCaptureIQPE:
     def test_legacy_op_can_be_used_as_base(self):
         """Ensure a legacy operator still works fine under capture."""
 
-        class DummyOp(qp.core.Operator):  # pylint: disable=too-few-public-methods
+        # pylint: disable=too-few-public-methods
+        class DummyOp(qp.core.Operator):
             pass
 
         def circuit(phi):
@@ -304,10 +295,10 @@ class TestCaptureIQPE:
         def c():
             return qp.sample(qp.iterative_qpe(qp.RX(0.5, 0), 1, num_iters))
 
-        specs = qp.specs(c, level="top")()
+        specs = qp.analyze(c, level="top")()
         # NOTE: PauliX comes from the aux_wire reset
         expected_operations = {
-            "C(Pow2)": num_iters,
+            "1C(Pow2)": num_iters,
             "Hadamard": 2 * num_iters,
             "MidCircuitMeasure": num_iters,
             "PhaseShift": num_iters * (num_iters - 1) // 2,

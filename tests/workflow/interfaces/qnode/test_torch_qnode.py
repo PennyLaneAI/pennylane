@@ -20,9 +20,9 @@ import numpy as np
 import pytest
 from param_shift_dev import ParamShiftDerivativesDevice
 
-import pennylane as qp
-from pennylane import qnode
-from pennylane.devices import DefaultQubit
+import pennylane2 as qp
+from pennylane2 import qnode
+from pennylane2.devices import DefaultQubit
 
 pytestmark = pytest.mark.torch
 
@@ -125,7 +125,7 @@ class TestQNode:
             qp.RX(0.2, wires=0)
             return qp.expval(qp.PauliZ(0))
 
-        from pennylane import numpy as anp
+        from pennylane2 import numpy as anp
 
         a = anp.array(0.1, requires_grad=True)
 
@@ -526,7 +526,7 @@ class TestQNode:
                     qp.PhaseShift(phi + lam, wires=wires),
                 ]
 
-        @qp.register_resources({qp.Rot: 1, qp.PhaseShift: 1})
+        @qp.register_resources({qp.Rot: 1, qp.PhaseShift: 1}, name="decomp")
         def _decomp(theta, phi, delta, wires):
             qp.Rot(delta, theta, -delta, wires)
             qp.PhaseShift(phi + delta, wires)
@@ -1259,9 +1259,9 @@ class TestTapeExpansion:
             def decomposition(self):
                 return [qp.RY(3 * self.data[0], wires=self.wires)]
 
-        @qp.register_resources({qp.RY: 1})
-        def custom_decomposition(param, wires):
-            qp.RY(3 * param, wires=wires)
+        @qp.register_resources({qp.RY: 1}, name="custom_decomposition")
+        def custom_decomposition(phi, wires):
+            qp.RY(3 * phi, wires=wires)
 
         qp.add_decomps(PhaseShift, custom_decomposition)
 

@@ -17,11 +17,11 @@ Tests for the 'label' functionality.
 
 import pytest
 
-import pennylane as qp
-from pennylane.core import Operator
-from pennylane.decomposition.resources import resource_rep
-from pennylane.drawer.label import LabelledOp, label
-from pennylane.typing import Float, Wire
+import pennylane2 as qp
+from pennylane2.core import Operator
+from pennylane2.decomposition.resources import resource_rep
+from pennylane2.drawer.label import LabelledOp, label
+from pennylane2.typing import Float, Wire
 from tests.core.operator.operator2_utils import DynOp
 
 
@@ -77,7 +77,6 @@ class TestLabelledOp:
 
 
 @pytest.mark.integration
-@pytest.mark.usefixtures("enable_and_disable_graph_decomp")
 @pytest.mark.parametrize("op", [CustomOp(0), DynOp(0.5, wires=[0])])
 def test_decomposition(op):
     """Tests that the decomposition of label op works."""

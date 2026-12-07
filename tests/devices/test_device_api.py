@@ -19,18 +19,18 @@ Tests for the basic default behavior of the Device API.
 
 import pytest
 
-import pennylane as qp
-from pennylane.core.qscript import QuantumScript, QuantumScriptOrBatch
-from pennylane.core.transforms import CompilePipeline
-from pennylane.devices import Device, ExecutionConfig, MCMConfig
-from pennylane.devices.capabilities import (
+import pennylane2 as qp
+from pennylane2.core.qscript import QuantumScript, QuantumScriptOrBatch
+from pennylane2.core.transforms import CompilePipeline
+from pennylane2.devices import Device, ExecutionConfig, MCMConfig
+from pennylane2.devices.capabilities import (
     DeviceCapabilities,
     ExecutionCondition,
     OperatorProperties,
 )
-from pennylane.exceptions import DeviceError, QuantumFunctionError
-from pennylane.typing import Result, ResultBatch
-from pennylane.wires import Wires
+from pennylane2.exceptions import DeviceError, QuantumFunctionError
+from pennylane2.typing import Result, ResultBatch
+from pennylane2.wires import Wires
 
 
 def test_execute_method_abstract():
@@ -162,10 +162,10 @@ class TestSetupExecutionConfig:
             ),
             (
                 EXAMPLE_TOML_FILE_ALL_SUPPORT,
-                "tree-traversal",
+                "single-branch-statistics",
                 10,
                 None,
-                'Requested MCM method "tree-traversal" unsupported by the device.',
+                'Requested MCM method "single-branch-statistics" unsupported by the device.',
             ),
         ],
         indirect=("create_temporary_toml_file",),
@@ -563,6 +563,41 @@ class TestPreprocessTransforms:
                 if transform_container._transform is qp.transforms.diagonalize_measurements:
                     # pylint: disable-next=protected-access
                     assert transform_container._kwargs["supported_base_obs"] == {qp.Z, qp.X, qp.Y}
+
+
+class TestApplyTransformToDevice:
+    """Tests applying a transform to a device."""
+
+    def test_device_implements_preprocess(self):
+        """Test that a transform is appended to the pipeline of a device that overrides
+        ``preprocess``."""
+
+        class CustomDevice(Device):
+
+            def preprocess(self, execution_config=None):
+                program = CompilePipeline()
+                program.add_transform(qp.defer_measurements)
+                return program, execution_config
+
+            def execute(self, circuits, execution_config=None):  # pylint: disable=unused-argument
+                return tuple(0.0 for _ in circuits)
+
+        dev = CustomDevice()
+        new_dev = qp.transforms.merge_rotations(dev)
+
+        assert new_dev.original_device is dev
+        assert repr(new_dev).startswith("Transformed Device")
+
+        program, _ = new_dev.preprocess()
+        assert len(program) == 2
+        assert program[-1].tape_transform is qp.transforms.merge_rotations.tape_transform
+
+        @qp.qnode(new_dev)
+        def circuit():
+            qp.RX(0.1, 0)
+            return qp.expval(qp.Z(0))
+
+        assert circuit() == 0.0
 
 
 class TestMinimalDevice:

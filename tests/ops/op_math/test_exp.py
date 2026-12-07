@@ -18,15 +18,15 @@ import re
 
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.exceptions import (
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.exceptions import (
     DecompositionUndefinedError,
     GeneratorUndefinedError,
     ParameterFrequenciesUndefinedError,
 )
-from pennylane.gradients import parameter_frequencies
-from pennylane.ops.op_math import Evolution, Exp
+from pennylane2.gradients import parameter_frequencies
+from pennylane2.ops.op_math import Evolution, Exp
 
 
 @pytest.mark.parametrize("constructor", (qp.exp, Exp))
@@ -35,7 +35,7 @@ class TestInitialization:
 
     def test_pauli_base(self, constructor):
         """Test initialization with no coeff and a simple base."""
-        base = qp.PauliX("a")
+        base = qp.PauliX(4)
 
         op = constructor(base)
 
@@ -47,13 +47,13 @@ class TestInitialization:
         assert op.parameters == [1]
         assert op.data == (1,)
 
-        assert op.wires == qp.wires.Wires("a")
+        assert op.wires == qp.wires.Wires(4)
 
         assert op.control_wires == qp.wires.Wires([])
 
     def test_provided_coeff(self, constructor):
         """Test initialization with a provided coefficient and a Tensor base."""
-        base = qp.PauliZ("b") @ qp.PauliZ("c")
+        base = qp.PauliZ(7) @ qp.PauliZ(8)
         coeff = np.array(1.234)
 
         op = constructor(base, coeff)
@@ -66,7 +66,7 @@ class TestInitialization:
         assert op.parameters == [coeff]
         assert op.data == (coeff,)
 
-        assert op.wires == qp.wires.Wires(("b", "c"))
+        assert op.wires == qp.wires.Wires((7, 8))
 
     def test_parametric_base(self, constructor):
         """Test initialization with a coefficient and a parametric operation base."""
@@ -545,7 +545,6 @@ class TestDecomposition:
             op.decomposition()
 
     @pytest.mark.integration
-    @pytest.mark.usefixtures("enable_graph_decomposition")
     @pytest.mark.parametrize(
         "coeff, hamiltonian",
         [
@@ -773,7 +772,7 @@ class TestIntegration:
 
     @pytest.mark.autograd
     def test_autograd_qnode(self):
-        """Test execution and gradient with pennylane numpy array."""
+        """Test execution and gradient with pennylane2 numpy array."""
         phi = qp.numpy.array(1.2)
 
         dev = qp.device("default.qubit", wires=1)
@@ -792,7 +791,7 @@ class TestIntegration:
     @pytest.mark.xfail  # related to #6333
     @pytest.mark.autograd
     def test_autograd_param_shift_qnode(self):
-        """Test execution and gradient with pennylane numpy array."""
+        """Test execution and gradient with pennylane2 numpy array."""
 
         phi = qp.numpy.array(1.2)
 

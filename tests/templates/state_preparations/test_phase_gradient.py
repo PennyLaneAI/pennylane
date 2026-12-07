@@ -18,13 +18,13 @@ Unit tests for the PhaseGradientStatePrep template.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.exceptions import WireError
-from pennylane.templates.state_preparations.phase_gradient import (
-    _phase_gradient_state_prep_clifford_t_decomposition,
-    _phase_gradient_state_prep_ppr_decomposition,
+import pennylane2 as qp
+from pennylane2.decomposition_rules.phase_gradient.state_preparation import (
+    phase_gradient_state_prep_to_clifford_t,
+    phase_gradient_state_prep_to_ppr,
 )
-from pennylane.templates.state_preparations.phase_gradient_decomp_data import PI_OVER_8_PPRS
+from pennylane2.decomposition_rules.phase_gradient.state_preparation_data import PI_OVER_8_PPRS
+from pennylane2.exceptions import WireError
 
 
 def _expected_state(num_wires):
@@ -48,13 +48,13 @@ def test_label():
 
 
 RULES = [
-    pytest.param(_phase_gradient_state_prep_ppr_decomposition, id="ppr"),
-    pytest.param(_phase_gradient_state_prep_clifford_t_decomposition, id="clifford_t"),
+    pytest.param(phase_gradient_state_prep_to_ppr, id="ppr"),
+    pytest.param(phase_gradient_state_prep_to_clifford_t, id="clifford_t"),
 ]
 
 GATE_SETS = {
-    _phase_gradient_state_prep_ppr_decomposition: {"PPR_2", "PPR_4", "PPR_8", "GlobalPhase"},
-    _phase_gradient_state_prep_clifford_t_decomposition: {
+    phase_gradient_state_prep_to_ppr: {"PPR_2", "PPR_4", "PPR_8", "GlobalPhase"},
+    phase_gradient_state_prep_to_clifford_t: {
         "Hadamard",
         "S",
         "T",
@@ -66,52 +66,33 @@ GATE_SETS = {
 }
 
 
-class TestDecomposition:
-    """Tests that the template defines the correct decomposition."""
+@pytest.mark.parametrize("use_qjit", [False, pytest.param(True, marks=pytest.mark.catalyst)])
+@pytest.mark.parametrize("rule", RULES)
+@pytest.mark.parametrize("num_wires", [1, 2, 3, 4, 7, 14])
+def test_decomposition_prepares_state(rule, num_wires, use_qjit):
+    """Test that executing the decomposition prepares the phase gradient state."""
 
-    @pytest.mark.parametrize("use_qjit", [False, pytest.param(True, marks=pytest.mark.catalyst)])
-    @pytest.mark.parametrize("rule", RULES)
-    @pytest.mark.parametrize("num_wires", [1, 2, 3, 4, 7, 14])
-    @pytest.mark.usefixtures("enable_graph_decomposition")
-    def test_decomposition_prepares_state(self, rule, num_wires, use_qjit):
-        """Test that executing the decomposition prepares the phase gradient state."""
+    gate_set = GATE_SETS[rule]
+    decompose_kwargs = {
+        "gate_set": gate_set,
+        "fixed_decomps": {qp.PhaseGradientStatePrep: rule},
+    }
 
-        gate_set = GATE_SETS[rule]
-        decompose_kwargs = {
-            "gate_set": gate_set,
-            "fixed_decomps": {qp.PhaseGradientStatePrep: rule},
-        }
+    @qp.qnode(qp.device("lightning.qubit", wires=num_wires))
+    def circuit():
+        qp.PhaseGradientStatePrep(wires=range(num_wires))
+        return qp.state()
 
-        @qp.qnode(qp.device("lightning.qubit", wires=num_wires))
-        def circuit():
-            qp.PhaseGradientStatePrep(wires=range(num_wires))
-            return qp.state()
+    if use_qjit:
+        circuit = qp.transforms.to_ppr(qp.decompose(circuit, **decompose_kwargs))
+        circuit = qp.qjit(circuit, capture=True)
 
-        if use_qjit:
-            circuit = qp.transforms.to_ppr(qp.decompose(circuit, **decompose_kwargs))
-            circuit = qp.qjit(circuit, capture=True)
-
-        else:
-            # pylint: disable-next=protected-access
-            circuit = qp.transforms._tape_decompose(circuit, **decompose_kwargs)
-            tape = qp.workflow.construct_tape(circuit)()
-            assert all(op.name in gate_set for op in tape.operations)
-        assert np.allclose(circuit(), _expected_state(num_wires), atol=1e-12, rtol=0)
-
-    def test_custom_wire_labels(self):
-        """Test that template can deal with non-numeric, nonconsecutive wire labels."""
-
-        @qp.qnode(qp.device("default.qubit", wires=3))
-        def circuit():
-            qp.PhaseGradientStatePrep(wires=range(3))
-            return qp.state()
-
-        @qp.qnode(qp.device("default.qubit", wires=["z", "a", "k"]))
-        def circuit2():
-            qp.PhaseGradientStatePrep(wires=["z", "a", "k"])
-            return qp.state()
-
-        assert np.allclose(circuit(), circuit2())
+    else:
+        # pylint: disable-next=protected-access
+        circuit = qp.transforms._tape_decompose(circuit, **decompose_kwargs)
+        tape = qp.workflow.construct_tape(circuit)()
+        assert all(op.name in gate_set for op in tape.operations)
+    assert np.allclose(circuit(), _expected_state(num_wires), atol=1e-12, rtol=0)
 
 
 class TestHardcodedDecompositions:
@@ -143,7 +124,7 @@ class TestHardcodedDecompositions:
         """Test that the PPR decomposition consists of pi/8 PPRs, at most one other PPR per wire,
         and a global phase."""
         with qp.queuing.AnnotatedQueue() as q:
-            _phase_gradient_state_prep_ppr_decomposition(wires=range(num_wires))
+            phase_gradient_state_prep_to_ppr(wires=range(num_wires))
 
         assert all(isinstance(op, (qp.PPR_2, qp.PPR_4, qp.PPR_8)) for op in q.queue[:-1])
         assert isinstance(q.queue[-1], qp.GlobalPhase)
@@ -156,7 +137,7 @@ class TestHardcodedDecompositions:
         """Test that the Clifford+T decomposition consists of Clifford+T gates and a global phase,
         with as many T gates on each wire as there are pi/8 PPRs in the PPR decomposition."""
         with qp.queuing.AnnotatedQueue() as q:
-            _phase_gradient_state_prep_clifford_t_decomposition(wires=range(num_wires))
+            phase_gradient_state_prep_to_clifford_t(wires=range(num_wires))
 
         assert all(
             isinstance(op, (qp.Hadamard, qp.S, qp.T, qp.X, qp.Y, qp.Z)) for op in q.queue[:-1]
@@ -216,45 +197,20 @@ class TestStateVector:
         assert np.allclose(np.reshape(op.state_vector(), (-1,)), state)
 
 
-class TestPhaseGradientConsistency:
-    """Test that the prepared state is consistent with the phase gradient features of PennyLane."""
+@pytest.mark.parametrize("num_wires, value", [(1, 1), (2, 1), (3, 5), (4, 11)])
+def test_addition_imprints_phase(num_wires, value):
+    """Test that adding an integer M with SemiAdder imprints the phase exp(2πiM/B)."""
+    x_wires = list(range(100, 100 + num_wires))
+    grad_wires = list(range(100 + num_wires, 100 + 2 * num_wires))
+    work_wires = list(range(100 + 2 * num_wires, 100 + 3 * num_wires - 1))
 
-    @pytest.mark.parametrize("num_wires, value", [(1, 1), (2, 1), (3, 5), (4, 11)])
-    def test_addition_imprints_phase(self, num_wires, value):
-        """Test that adding an integer M with SemiAdder imprints the phase exp(2πiM/B)."""
-        x_wires = [f"x{i}" for i in range(num_wires)]
-        grad_wires = [f"g{i}" for i in range(num_wires)]
-        work_wires = [f"w{i}" for i in range(num_wires - 1)]
+    @qp.qnode(qp.device("default.qubit", wires=x_wires + grad_wires + work_wires))
+    def circuit(add):
+        qp.BasisState(qp.math.int_to_binary(value, num_wires), wires=x_wires)
+        qp.PhaseGradientStatePrep(wires=grad_wires)
+        if add:
+            qp.SemiAdder(x_wires, grad_wires, work_wires)
+        return qp.state()
 
-        @qp.qnode(qp.device("default.qubit", wires=x_wires + grad_wires + work_wires))
-        def circuit(add):
-            qp.BasisState(qp.math.int_to_binary(value, num_wires), wires=x_wires)
-            qp.PhaseGradientStatePrep(wires=grad_wires)
-            if add:
-                qp.SemiAdder(x_wires, grad_wires, work_wires)
-            return qp.state()
-
-        phase = np.exp(2j * np.pi * value / 2**num_wires)
-        assert np.allclose(circuit(True), phase * circuit(False))
-
-    def test_rz_phase_gradient_transform(self):
-        """Test that the template can be used as resource state for ``rz_phase_gradient``."""
-        precision = 3
-        phi = (1 / 2 + 1 / 8) * 2 * np.pi
-        angle_wires = [f"ang_{i}" for i in range(precision)]
-        phase_grad_wires = [f"phg_{i}" for i in range(precision)]
-        work_wires = [f"work_{i}" for i in range(precision - 1)]
-
-        @qp.transforms.rz_phase_gradient(
-            angle_wires=angle_wires, phase_grad_wires=phase_grad_wires, work_wires=work_wires
-        )
-        @qp.qnode(qp.device("default.qubit"))
-        def circuit():
-            qp.PhaseGradientStatePrep(wires=phase_grad_wires)
-            qp.H("targ")
-            qp.RZ(phi, "targ")
-            qp.H("targ")
-            return qp.probs("targ")
-
-        expected = np.abs(qp.RX(phi, 0).matrix()[:, 0]) ** 2
-        assert np.allclose(circuit(), expected)
+    phase = np.exp(2j * np.pi * value / 2**num_wires)
+    assert np.allclose(circuit(True), phase * circuit(False))

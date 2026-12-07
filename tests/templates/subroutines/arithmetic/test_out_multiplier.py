@@ -17,21 +17,21 @@ Tests for the OutMultiplier template.
 
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.core.operator import abstractify
-from pennylane.ops import adjoint
-from pennylane.templates.subroutines.arithmetic.out_multiplier import (
-    OutMultiplier,
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.core.operator import abstractify
+from pennylane2.decomposition_rules.templates.subroutines.arithmetic.out_multiplier import (
     _add_plus_one,
     _caddsub_multiplication,
     _out_multiplier_with_cache_resources,
-    _out_multiplier_with_caddsub,
-    _out_multiplier_with_qft,
+    out_multiplier_with_caddsub,
+    out_multiplier_with_qft,
 )
-from pennylane.templates.subroutines.arithmetic.semi_adder import SemiAdder
-from pennylane.testing import assert_valid_decomp_rule
-from pennylane.typing import Wire
+from pennylane2.ops import adjoint
+from pennylane2.templates.subroutines.arithmetic.out_multiplier import OutMultiplier
+from pennylane2.templates.subroutines.arithmetic.semi_adder import SemiAdder
+from pennylane2.testing import assert_valid_decomp_rule
+from pennylane2.typing import Wire
 
 
 class TestBuildingBlocks:
@@ -75,7 +75,6 @@ class TestBuildingBlocks:
                 else:
                     assert output == (x, (x + y + 1) % num_y)
 
-    @pytest.mark.usefixtures("enable_graph_decomposition")
     @pytest.mark.parametrize("decompose_right_elbow", [False, True])
     def test_add_plus_one_phase(self, decompose_right_elbow, seed):
         """Test that the subroutine _add_plus_one does not incur any phases."""
@@ -407,7 +406,7 @@ class TestOutMultiplier:
     def test_operation_result(self, x_wires, y_wires, output_wires, mod, work_wires, seed):
         """Test the correctness of the OutMultiplier template output."""
         all_wires = (x_wires, y_wires, output_wires, work_wires)
-        _test_mult_correctness(all_wires, mod, _out_multiplier_with_qft, seed)
+        _test_mult_correctness(all_wires, mod, out_multiplier_with_qft, seed)
 
     @pytest.mark.parametrize(
         ("x_wires", "y_wires", "output_wires", "mod", "work_wires", "msg_match"),
@@ -537,6 +536,29 @@ class TestOutMultiplier:
             qp.assert_equal(op1, op2)
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
+    @pytest.mark.parametrize("num_output_wires", [1, 2])
+    def test_qft_rule_zeroed_output_with_concrete_wires(self, num_output_wires):
+        """Test that capture with concrete wires preserves multiplication on the
+        zero-output subspace."""
+        output_wires = [8, 3][:num_output_wires]
+        modulus = 2**num_output_wires
+        with qp.queuing.AnnotatedQueue() as queue:
+            out_multiplier_with_qft([5], [1], output_wires, modulus, [], True)
+
+        with qp.capture.pause():
+            tape = qp.tape.QuantumScript.from_queue(queue)
+            compute = tape.operations[0].operands[-1]
+            assert not isinstance(compute, qp.ops.Prod2)
+            qp.testing.assert_valid(compute)
+            matrix = qp.matrix(tape, wire_order=[5, 1, *output_wires])
+        for x in range(2):
+            for y in range(2):
+                column = (2 * x + y) * modulus
+                expected = np.zeros(4 * modulus)
+                expected[column + x * y] = 1
+                assert np.allclose(matrix[:, column], expected)
+
+    @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize("mod", [4, 3])
     @pytest.mark.parametrize("output_wires_zeroed", [False, True])
     def test_decomposition_qft_rule(self, mod, output_wires_zeroed):
@@ -550,8 +572,8 @@ class TestOutMultiplier:
             output_wires_zeroed=output_wires_zeroed,
         )
 
-        assert _out_multiplier_with_qft.is_applicable(**op.arguments)
-        assert_valid_decomp_rule(op, _out_multiplier_with_qft)
+        assert out_multiplier_with_qft.is_applicable(**op.arguments)
+        assert_valid_decomp_rule(op, out_multiplier_with_qft)
 
     @pytest.mark.parametrize(
         ("x_wires", "y_wires", "output_wires", "mod", "work_wires", "applicable_rules"),
@@ -575,7 +597,7 @@ class TestOutMultiplier:
         for j, rule in enumerate(qp.list_decomps(qp.OutMultiplier)):
             applicable = rule.is_applicable(**op.arguments)
             # TODO: ControlledSequence doesn't take traced wires [sc-128372]
-            if rule.name != "_out_multiplier_with_qft":
+            if rule.name != "with_qft":
                 assert applicable is (j in applicable_rules)
             assert_valid_decomp_rule(op, rule)
 
@@ -603,7 +625,7 @@ class TestOutMultiplier:
         for j, rule in enumerate(qp.list_decomps(qp.OutMultiplier)):
             applicable = rule.is_applicable(**op.arguments)
             # TODO: ControlledSequence doesn't take traced wires [sc-128372]
-            if rule.name != "_out_multiplier_with_qft":
+            if rule.name != "with_qft":
                 assert applicable is (j in applicable_rules)
             assert_valid_decomp_rule(op, rule)
 
@@ -629,15 +651,15 @@ class TestOutMultiplier:
     def test_decomposition_caddsub_rule(  # pylint: disable=too-many-arguments
         self, x_wires, y_wires, output_wires, mod, work_wires, output_wires_zeroed
     ):
-        """Regression test (#10065): ``_out_multiplier_with_caddsub`` relies internally on
+        """Regression test (#10065): ``out_multiplier_with_caddsub`` relies internally on
         ``_adder_flipped_first_work_wire``, whose collect-reorder-replay strategy used to be
         capture-unsafe. Verify the rule still decomposes correctly with program capture
         enabled."""
         op = OutMultiplier(
             x_wires, y_wires, output_wires, mod, work_wires, output_wires_zeroed=output_wires_zeroed
         )
-        assert _out_multiplier_with_caddsub.is_applicable(**op.arguments)
-        assert_valid_decomp_rule(op, _out_multiplier_with_caddsub)
+        assert out_multiplier_with_caddsub.is_applicable(**op.arguments)
+        assert_valid_decomp_rule(op, out_multiplier_with_caddsub)
 
     def test_work_wires_added_correctly(self):
         """Test that no work wires are added if work_wire = None"""
@@ -645,7 +667,6 @@ class TestOutMultiplier:
         assert wires == qp.wires.Wires([1, 2, 3, 4, 5, 6])
 
     @pytest.mark.catalyst
-    @pytest.mark.usefixtures("enable_graph_decomposition")
     @pytest.mark.parametrize("mod", [16, 12])
     def test_qjit_compatible(self, mod):
         """Test that the template is compatible with the QJIT compiler."""
