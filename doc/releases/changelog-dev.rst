@@ -1937,6 +1937,9 @@ Improvements 🛠
 Documentation 📝
 ~~~~~~~~~~~~~~~~~~~~~~
 
+* Removed ``qp.estimator`` from the public API documentation toctree.
+  `(#10644) <https://github.com/PennyLaneAI/pennylane/pull/10644>`__
+
 * Operator docstrings have an "Available decompositions" table listing each of the
   operator's decomposition rules, with a circuit diagram and the resources the rule uses.
   This change only applies to operators that are subclasses of ``Operator2``.
@@ -2250,8 +2253,33 @@ in the process of creating PennyLane2, including the following:
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
+* Tach now checks ``pennylane2.templates`` and ``pennylane2.pauli`` in the auxiliary layer
+  and ``pennylane2.ftqc`` in the tertiary layer.
+  `(#10672) <https://github.com/PennyLaneAI/pennylane/pull/10672>`__
+  `(#10679) <https://github.com/PennyLaneAI/pennylane/pull/10679>`__
+
+* Widen the ``autoray`` dependency to ``>=0.8.4,<=0.8.10`` so ``pennylane2`` can co-install with
+  Classic PennyLane (``autoray==0.8.4``).
+  `(#10666) <https://github.com/PennyLaneAI/pennylane/pull/10666>`__
+
+* CI selects Catalyst and Lightning through the ``ci-ecosystem`` dependency group and retains
+  them when installing the PennyLane branch under test. The editable-install metadata test now
+  isolates its PennyLane mock.
+  `(#10547) <https://github.com/PennyLaneAI/pennylane/pull/10547>`__
+
+* Removed ``tomli`` from the ``docs`` dependency group. It was only needed for Python 3.10, and
+  PennyLane now uses the standard library ``tomllib``.
+  `(#10637) <https://github.com/PennyLaneAI/pennylane/pull/10637>`__
+
+* The workflow that triggers the benchmarks of ``!benchmark`` comments runs on the static IP runners,
+  since the IP allow list of the organization blocks the GitHub-hosted ones.
+  `(#10636) <https://github.com/PennyLaneAI/pennylane/pull/10636>`__
+
 * Decomposition rules have been migrated to the new ``pennylane.decomposition_rules`` module.
   `(#10596) <https://github.com/PennyLaneAI/pennylane/pull/10596>`__
+  `(#10610) <https://github.com/PennyLaneAI/pennylane/pull/10610>`__
+  `(#10627) <https://github.com/PennyLaneAI/pennylane/pull/10627>`__
+  `(#10634) <https://github.com/PennyLaneAI/pennylane/pull/10634>`__
 
 * The helper that inserts the resource analysis passes for :func:`~.analyze` and
   :func:`~pennylane.estimate` now inserts the requested analysis pass at every level, instead of
