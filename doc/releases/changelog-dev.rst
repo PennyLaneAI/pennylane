@@ -469,6 +469,7 @@ New features since last release
   `(#10053) <https://github.com/PennyLaneAI/pennylane/pull/10053>`__
   `(#10414) <https://github.com/PennyLaneAI/pennylane/pull/10414>`__
   `(#10623) <https://github.com/PennyLaneAI/pennylane/pull/10623>`__
+  `(#10695) <https://github.com/PennyLaneAI/pennylane/pull/10695>`__
 
   Given the ``amplitudes`` and the computational basis state ``indices`` of the sparse state we
   want to prepare, the template is simple to call. Consider the following example:
@@ -2890,10 +2891,6 @@ Documentation 📝
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
-
-* :class:`~.PartialUnaryStatePreparation` with a single index now applies the phase of its
-  coefficient, which was dropped by the decomposition before.
-  `(#10695) <https://github.com/PennyLaneAI/pennylane/pull/10695>`__
 
 * With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
   when transforms are applied to the QNode, so compile-time operator arguments can be passed

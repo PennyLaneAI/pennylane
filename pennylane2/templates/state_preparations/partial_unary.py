@@ -594,8 +594,9 @@ class PartialUnaryStatePreparation(Operator2):
         work_wires (qp.wires.WiresLike): Work wires used for the state preparation. For
             :math:`|L|` entries in the state, :math:`\max(\lceil \log_2(|L|)\rceil-1, 1)` work wires
             are needed, unless :math:`|L|=1` or the indices form an affine subspace, in which case
-            no work wires are needed. Missing work wires are allocated dynamically with
-            :func:`~.allocate`. Any work wires beyond the needed ones are used as additional
+            no work wires are needed. Missing work wires require dynamic allocation with
+            :func:`~.allocate`, making the operation incompatible with ``qjit``.
+            Conversely, any provided work wires beyond the needed ones are used as additional
             system wires by the isometry circuit, which reduces its depth and gate count.
 
     .. warning::
@@ -677,8 +678,7 @@ class PartialUnaryStatePreparation(Operator2):
     followed by the isometry circuit consisting of partial unary iteration circuits and ``CNOT``
     blocks. The ``MultiX`` layers on the subspace register around each ``QROM`` are simple
     ``PauliX`` bit flips that allow us to shift the range of the partial unary iterations to start
-    from ``0``, and thus to reuse generic :class:`~.Select` subroutines, independent of the actual
-    iteration range.
+    from ``0``, and thus to reuse generic decompositions.
 
     For more complex examples, the circuit may also contain :class:`~.SWAP` and/or Toffoli
     gates (in the form of :class:`~.MultiControlledX`):
