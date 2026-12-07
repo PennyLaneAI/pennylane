@@ -471,7 +471,7 @@ New features since last release
   `(#10623) <https://github.com/PennyLaneAI/pennylane/pull/10623>`__
   `(#10695) <https://github.com/PennyLaneAI/pennylane/pull/10695>`__
 
-  Given the ``amplitudes`` and the computational basis state ``indices`` of the sparse state we
+  Given the ``coefficients`` and the computational basis state ``indices`` of the sparse state we
   want to prepare, the template is simple to call. Consider the following example:
 
   .. code-block:: python
