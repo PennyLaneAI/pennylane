@@ -500,7 +500,7 @@ New features since last release
 
       prepared_state = circuit()[::8] # Slice out three work wires
 
-  We can check that the correct basis states are populated with the correct amplitudes:
+  We can check that the correct basis states are populated with the correct coefficients:
 
   .. code-block:: pycon
 
