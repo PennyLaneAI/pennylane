@@ -179,6 +179,8 @@ you to create sophisticated workflows with building blocks suited for inspiratio
   `(#10529) <https://github.com/PennyLaneAI/pennylane/pull/10529>`__
   `(#10558) <https://github.com/PennyLaneAI/pennylane/pull/10558>`__
   `(#10587) <https://github.com/PennyLaneAI/pennylane/pull/10587>`__
+  `(#10623) <https://github.com/PennyLaneAI/pennylane/pull/10623>`__
+  `(#10635) <https://github.com/PennyLaneAI/pennylane/pull/10635>`__
 
   Many legacy operators from PennyLane Classic (v0.45.1 and lower) have been migrated
   to PennyLane2's new operator infrastructure. A complete list of all supported
@@ -1933,6 +1935,13 @@ Improvements 🛠
 * :func:`~.math.binary_is_independent` also accepts multiple vectors, stacked as the columns
   of a two-dimensional array, and returns a boolean array with one entry per vector.
   `(#10055) <https://github.com/PennyLaneAI/pennylane/pull/10055>`__
+
+* The new :func:`~.qchem.molecular_integrals` computes molecular integrals with PySCF for Hamiltonian
+  construction and factorization. :func:`~.qchem.molecular_hamiltonian` now defaults to
+  ``method="pyscf"`` (requires ``pyscf``), and :func:`~.qchem.molecular_dipole` to
+  ``method="openfermion"`` (requires ``openfermionpyscf``). PySCF active-space truncation also works
+  when no core orbitals are frozen.
+  `(#10581) <https://github.com/PennyLaneAI/pennylane/pull/10581>`__
 
 Documentation 📝
 ~~~~~~~~~~~~~~~~~~~~~~
