@@ -297,7 +297,6 @@ errors may occur. Currently, this includes:
 * :func:`~.pennylane2.transforms.single_qubit_fusion`
 * :func:`~.pennylane2.transforms.transpile`
 * :func:`~.pennylane2.transforms.unitary_to_rot`
-* :func:`~.pennylane2.transforms.rz_phase_gradient`
 * :func:`~.pennylane2.transforms.zx.optimize_t_count`
 * :func:`~.pennylane2.transforms.zx.push_hadamards`
 * :func:`~.pennylane2.transforms.zx.reduce_non_clifford`

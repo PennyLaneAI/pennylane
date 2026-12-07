@@ -18,9 +18,10 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.decomposition.gate_sets import ROTATIONS_PLUS_CNOT
-from pennylane2.templates.subroutines.alias_sampling import _build_alias_tables
-from pennylane2.templates.subroutines.alias_sampling_thc import _build_thc_pairs, _lcu_signs
-from pennylane2.templates.subroutines.qubitization_thc import _THCPrepare
+from pennylane2.decomposition_rules.templates.subroutines.alias_sampling import _build_alias_tables
+from pennylane2.decomposition_rules.templates.subroutines.alias_sampling_thc import _lcu_signs
+from pennylane2.decomposition_rules.templates.subroutines.qubitization_thc import _THCPrepare
+from pennylane2.templates.subroutines.alias_sampling_thc import _build_thc_pairs
 from pennylane2.testing import assert_valid
 
 

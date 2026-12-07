@@ -58,7 +58,7 @@ def gridsynth_setup_inputs(
         With ``method="mixed-fallback"``, each rotation uses a temporary ancilla qubit and a
         mid-circuit measurement.
 
-        Resource estimates from :func:`~.specs` report the expected gate counts, since the actual
+        Resource estimates from :func:`~.analyze` report the expected gate counts, since the actual
         sequences are only known at execution time. With ``method="mixed-fallback"``, they also
         report one additional wire per rotation for its temporary ancilla.
 
@@ -94,7 +94,7 @@ def gridsynth_setup_inputs(
                 qp.RZ(x, 0)
                 return qp.expval(qp.Z(0))
 
-            return qp.specs(circuit, level="user")(1.1).resources.quantum_operations["T"]
+            return qp.analyze(circuit, level="user")(1.1).resources.quantum_operations["T"]
 
     >>> t_count("deterministic"), t_count("mixed"), t_count("mixed-fallback")
     (63, 31, 16)
