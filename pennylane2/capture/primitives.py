@@ -24,7 +24,7 @@ from pennylane2._grad.value_and_grad import value_and_grad_prim
 from pennylane2._grad.vjp import vjp_prim
 from pennylane2.control_flow.for_loop import for_loop_prim
 from pennylane2.control_flow.while_loop import while_loop_prim
-from pennylane2.core._capture_measurements import AbstractMeasurement  # tach-ignore
+from pennylane2.core._capture_measurements import AbstractMeasurement
 from pennylane2.core.operator.base import AbstractOperator  # tach-ignore
 from pennylane2.core.operator.operator2 import operator_p  # tach-ignore
 from pennylane2.core.transforms.transform import transform_prim  # tach-ignore

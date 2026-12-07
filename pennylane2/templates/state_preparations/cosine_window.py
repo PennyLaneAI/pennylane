@@ -17,14 +17,9 @@ Contains the CosineWindow template.
 
 import numpy as np
 
-import pennylane2 as qp
-from pennylane2 import capture, math, register_resources
-from pennylane2.control_flow import for_loop
+from pennylane2 import math, ops, templates
 from pennylane2.core.operator import StatePrepBase
-from pennylane2.decomposition import add_decomps
 from pennylane2.exceptions import WireError
-from pennylane2.ops.op_math.adjoint2 import _adjoint_abstract
-from pennylane2.typing import Wire
 from pennylane2.wires import Wires
 
 
@@ -82,12 +77,12 @@ class CosineWindow(StatePrepBase):
 
         decomp_ops = []
 
-        decomp_ops.append(qp.Hadamard(wires=wires[-1]))
-        decomp_ops.append(qp.RZ(np.pi, wires=wires[-1]))
-        decomp_ops.append(qp.adjoint(qp.QFT)(wires=wires))
+        decomp_ops.append(ops.Hadamard(wires=wires[-1]))
+        decomp_ops.append(ops.RZ(np.pi, wires=wires[-1]))
+        decomp_ops.append(ops.adjoint(templates.QFT)(wires=wires))
 
         for ind, wire in enumerate(wires):
-            decomp_ops.append(qp.PhaseShift(np.pi * 2 ** (-ind - 1), wires=wire))
+            decomp_ops.append(ops.PhaseShift(np.pi * 2 ** (-ind - 1), wires=wire))
 
         return decomp_ops
 
@@ -145,32 +140,3 @@ class CosineWindow(StatePrepBase):
             ket = ket.transpose(desired_order)
 
         return math.convert_like(ket, op_vector)
-
-
-def _cosine_window_standard_resources(num_wires):
-    return {
-        qp.Hadamard: 1,
-        qp.RZ: 1,
-        _adjoint_abstract(qp.QFT(Wire[num_wires])): 1,
-        qp.PhaseShift: num_wires,
-    }
-
-
-@register_resources(_cosine_window_standard_resources, name="inverse_qft")
-def _cosine_window_standard(wires, **_):
-    qp.Hadamard(wires=wires[-1])
-    qp.RZ(np.pi, wires=wires[-1])
-    qp.adjoint(qp.QFT)(wires=wires)
-
-    if capture.enabled():
-        wires = qp.math.array(wires, like="jax")
-
-    @for_loop(len(wires))
-    def wires_loop(ind):
-        wire = wires[ind]
-        qp.PhaseShift(np.pi * 2 ** (-ind - 1), wires=wire)
-
-    wires_loop()  # pylint: disable=no-value-for-parameter
-
-
-add_decomps(CosineWindow, _cosine_window_standard)
