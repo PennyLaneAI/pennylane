@@ -340,6 +340,7 @@ you to create sophisticated workflows with building blocks suited for inspiratio
     `(#10008) <https://github.com/PennyLaneAI/pennylane/pull/10008>`__
     `(#10053) <https://github.com/PennyLaneAI/pennylane/pull/10053>`__
     `(#10414) <https://github.com/PennyLaneAI/pennylane/pull/10414>`__
+    `(#10623) <https://github.com/PennyLaneAI/pennylane/pull/10623>`__
 
     The template takes the ``amplitudes`` and the computational basis state ``indices`` of the
     sparse state to prepare:
@@ -601,10 +602,11 @@ you to create sophisticated workflows with building blocks suited for inspiratio
     decomposed recursively into :class:`~.FermionicSWAP` and :class:`~.TwoWireFFT` operations
     (two-site Fermionic Fourier transforms).
 
-  - :class:`~.GivensPair` applies the same :class:`~.SingleExcitation` to two pairs of
-    wires, such as a spin-up and a spin-down pair. Its decomposition can apply the shared angle with
-    one :class:`~.RZLayer`.
+  - :class:`~.GivensPair` and :class:`~.BasisRotationPair` apply the same
+    :class:`~.SingleExcitation` or :class:`~.BasisRotation` to the spin-up and spin-down wires.
+    Their decompositions apply the shared angles together, using :class:`~.RZLayer`.
     `(#10578) <https://github.com/PennyLaneAI/pennylane/pull/10578>`__
+    `(#10579) <https://github.com/PennyLaneAI/pennylane/pull/10579>`__
 
   - :class:`pennylane2.CDFHamiltonian <pennylane.CDFHamiltonian>` (based on
     `arXiv:2506.15784, Sec. III A <https://arxiv.org/abs/2506.15784>`__),
@@ -716,7 +718,10 @@ you to create sophisticated workflows with building blocks suited for inspiratio
     work wires are supplied to :func:`~.ctrl` with ``work_wire_type="zeroed"``.
     The reduction in rotations comes at the cost of additional ``TemporaryAND`` and CNOT gates.
     The original decomposition is used when fewer work wires are supplied.
+    The decompositions apply the rotations of both spin channels together, as
+    :class:`~.BasisRotationPair` and :class:`~.RZLayer` operations, which receive the work wires.
     `(#10380) <https://github.com/PennyLaneAI/pennylane/pull/10380>`__
+    `(#10580) <https://github.com/PennyLaneAI/pennylane/pull/10580>`__
 
   - :class:`~.TrotterVibronic` accepts a ``branch_probs`` argument, a dictionary with the
     probabilities for the Hamiltonian terms to be applied rather than skipped for vanishing
@@ -1329,6 +1334,8 @@ of performant compilation passes.
   attaching the rule to the operator with :func:`~pennylane.add_decomps`. When decomposing a circuit with
   :func:`~pennylane.decompose`, the most resource-efficient combination of available decomposition rules is chosen.
   A decomposition rule keeps the signature and docstring of the quantum function it wraps.
+  Generic rules for controlled operators are registered under ``"ControlledOp"``, and rules added to
+  it with :func:`~.decomposition.add_decomps` apply to every controlled operator.
   `(#9406) <https://github.com/PennyLaneAI/pennylane/pull/9406>`__
   `(#9460) <https://github.com/PennyLaneAI/pennylane/pull/9460>`__
   `(#9492) <https://github.com/PennyLaneAI/pennylane/pull/9492>`__
@@ -1373,6 +1380,7 @@ of performant compilation passes.
   `(#10568) <https://github.com/PennyLaneAI/pennylane/pull/10568>`__
   `(#10575) <https://github.com/PennyLaneAI/pennylane/pull/10575>`__
   `(#10599) <https://github.com/PennyLaneAI/pennylane/pull/10599>`__
+  `(#10627) <https://github.com/PennyLaneAI/pennylane/pull/10627>`__
 
   For example, the following toy rule implements :class:`~.RZ` with an auxiliary qubit and a mid-circuit
   measurement:
@@ -1676,6 +1684,11 @@ simulator, and are experimental.
 
 * ``qp.backline.decode`` offloads one syndrome to a coprocessor from inside a captured QNode and returns its correction, driving a single transport round: stage the syndrome, post it, collect the reply.
   `(#9970) <https://github.com/PennyLaneAI/pennylane/pull/9970>`__
+  `(#10497) <https://github.com/PennyLaneAI/pennylane/pull/10497>`__
+
+  ``decode`` sends the syndrome's bytes as they are, unless the coprocessor function has
+  ``bitpack=True``, a new argument of :class:`~.CoprocessorFunction` that
+  :func:`~pennylane.backline.css_bp_decoder` sets.
 
   The nodes are taken from the placement of the device being traced, so a round on a built backline is just ``correction = qp.backline.decode(syndrome)``:
 
@@ -1755,7 +1768,11 @@ simulator, and are experimental.
 * A Backline placement accepts any transport that a backend in Catalyst's transport backend
   registry implements, so a backend package can add a transport without a PennyLane change. A
   :class:`~.Controller` or :class:`~.Coprocessor` names the backend to run on with ``backend=``.
+  A node's ``config`` also takes ``frame=``, which chooses the layout of its messages (``frame=cuqr``
+  selects cudaq-realtime's format for talking to a cudaq-realtime peer over RDMA), and ``frame_slots=``,
+  which sets each ring's slot count.
   `(#10353) <https://github.com/PennyLaneAI/pennylane/pull/10353>`__
+  `(#10379) <https://github.com/PennyLaneAI/pennylane/pull/10379>`__
 
 * A Backline placement over ``transport="rdma"`` doesn't limit messages to 8 bytes. Which sizes
   are supported depends on the transport backend Catalyst selects, and Catalyst reports a size no
@@ -2116,6 +2133,11 @@ Bug fixes 🐛
 
 PennyLane2 wouldn't be anything without PennyLane Classic (v0.45.1 and lower). Many PennyLane Classic bugs were fixed
 in the process of creating PennyLane2, including the following:
+
+* With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
+  when transforms are applied to the QNode, so compile-time operator arguments can be passed
+  through them, for example with ``qp.qjit(static_argnums=...)`` and :func:`~.transforms.decompose`.
+  `(#10674) <https://github.com/PennyLaneAI/pennylane/pull/10674>`__
 
 * Accessing ``Operation.control_wires`` is now guarded, preventing errors on operators that do not
   define it.
