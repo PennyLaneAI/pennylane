@@ -58,7 +58,7 @@ def execute(  # pylint: disable=too-many-arguments
     max_diff: int = 1,
     device_vjp: bool | None = False,
     postselect_mode: Literal["hw-like", "fill-shots"] | None = None,
-    mcm_method: Literal["deferred", "one-shot", "tree-traversal"] | None = None,
+    mcm_method: Literal["deferred", "one-shot"] | None = None,
     gradient_kwargs: dict | None = None,
     transform_program: CompilePipeline | None = None,
     executor_backend: ExecBackends | str | None = None,
@@ -101,8 +101,7 @@ def execute(  # pylint: disable=too-many-arguments
             keep the same number of shots. Default is ``None``.
         mcm_method (Optional[str]): Strategy to use when executing circuits with mid-circuit measurements.
             ``"deferred"`` is ignored. If mid-circuit measurements are found in the circuit,
-            the device will use ``"tree-traversal"`` if specified and the ``"one-shot"`` method
-            otherwise. For usage details, please refer to the
+            the device will use the ``"one-shot"`` method. For usage details, please refer to the
             :doc:`dynamic quantum circuits page </introduction/dynamic_quantum_circuits>`.
         gradient_kwargs (Optional[dict]): dictionary of keyword arguments to pass when
             determining the gradients of tapes.
