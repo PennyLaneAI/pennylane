@@ -45,6 +45,8 @@ with :func:`~pennylane2.qjit`:
 
 .. code-block:: python
 
+    import pennylane2 as qp
+
     dev = qp.device("lightning.qubit", wires=1)
 
     @qp.qjit
