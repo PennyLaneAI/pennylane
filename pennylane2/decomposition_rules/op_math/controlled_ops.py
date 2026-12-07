@@ -21,9 +21,6 @@ import numpy as np
 
 from pennylane2 import allocation, ops, templates
 from pennylane2.decomposition import add_decomps, register_resources
-from pennylane2.decomposition_rules.op_math.adjoint2 import adjoint_negate_angle
-from pennylane2.decomposition_rules.op_math.pow2 import pow_involutory, pow_scale_angle
-from pennylane2.decomposition_rules.op_math.symbolicop2 import self_adjoint
 from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
 from pennylane2.ops.op_math.controlled import _resolve_ctrl_values
 from pennylane2.ops.op_math.controlled_ops import (
@@ -42,6 +39,10 @@ from pennylane2.ops.op_math.controlled_ops import (
 )
 from pennylane2.typing import AbstractWires, Float, TensorLike, Wire
 from pennylane2.wires import WiresLike, concatenate_wires
+
+from .adjoint2 import adjoint_negate_angle
+from .pow2 import pow_involutory, pow_scale_angle
+from .symbolicop2 import self_adjoint
 
 
 @register_resources({ops.RY: 2, CZ: 1}, name="to_ry_cz_ry")

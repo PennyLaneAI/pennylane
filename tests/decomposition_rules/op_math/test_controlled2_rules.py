@@ -172,7 +172,7 @@ class TestControlledDecomposition:
             )
             return qp.probs()
 
-        specs = qp.specs(circuit, level="device")([1, 1, 0])
+        specs = qp.track(circuit)([1, 1, 0])[1]
         assert specs.resources.quantum_operations == {"CNOT": 3, "Hadamard": 2, "PauliX": 2}
 
     @pytest.mark.capture
