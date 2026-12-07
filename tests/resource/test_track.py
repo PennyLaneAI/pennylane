@@ -64,7 +64,7 @@ class TestTrack:
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     def test_with_and_without_capture(self):
-        """Test that track matches device-level specs with program capture enabled and disabled."""
+        """Test track with program capture enabled and disabled."""
 
         @qp.qjit(capture="global")
         @qp.qnode(qp.device("null.qubit", wires=2))
@@ -77,7 +77,6 @@ class TestTrack:
 
         assert results.shape == ()
         assert specs.resources.quantum_operations == {"RX": 1, "CNOT": 1}
-        assert specs == qp.specs(circuit, level="device")(0.1)
 
     def test_with_catalyst_passes_and_capture(self):
         """Test that track counts resources after a pipeline of Catalyst passes is applied to a
@@ -103,7 +102,6 @@ class TestTrack:
         assert results.shape == ()
         assert specs.resources.quantum_operations == {"RX": 1, "CNOT": 1}
         assert specs.resources.circuit_depth == 2
-        assert specs == qp.specs(circuit, level="device")(0.5)
 
     def test_pbc_pipeline(self):
         """Test that track counts device-level resources after a Clifford+T → PPR → PPM

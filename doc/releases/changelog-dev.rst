@@ -26,7 +26,7 @@ New features since last release
 
 * :class:`~.QROM` has been divided by splitting off two new operators, :class:`~.QROMLoad` and
   :class:`~.SelectSwap`, for the specific scenario of zeroed target wires, i.e., for data
-  loading rather than XORing. The latter is now done by :class:`~.QROM`. 
+  loading rather than XORing. The latter is now done by :class:`~.QROM`.
   Use the three operators as follows:
 
   .. list-table::
@@ -47,12 +47,12 @@ New features since last release
   leave the work wires in a garbage state. When using :class:`~.SelectSwap` for data loading, it
   can only be unloaded with ``Adjoint(SelectSwap)`` and the work wires are dirty between loading
   and unloading.
-  The promise of zeroed target wires and the permission to leave a garbage state behind lead to 
+  The promise of zeroed target wires and the permission to leave a garbage state behind lead to
   reduced quantum resources, so that ``SelectSwap`` is cheaper than ``QROMLoad``, which is cheaper
   than ``QROM``.
-  In addition, ``Adjoint(QROMLoad)`` and ``Adjoint(SelectSwap)`` have new decompositions based on 
+  In addition, ``Adjoint(QROMLoad)`` and ``Adjoint(SelectSwap)`` have new decompositions based on
   measurement-based uncomputation from
-  Appendix C of `arXiv:1902.02134 <https://arxiv.org/abs/1902.02134>`__, which reduces their Toffoli 
+  Appendix C of `arXiv:1902.02134 <https://arxiv.org/abs/1902.02134>`__, which reduces their Toffoli
   cost to roughly :math:`2\sqrt{L}` for :math:`L` bitstrings, given enough work wires.
   The same technique gives ``QROMLoad`` a new decomposition, which loads with ``SelectSwap`` and
   then cleans up the garbage on the work wires with ``Adjoint(QROMLoad)``, instead of repeating
@@ -145,7 +145,7 @@ New features since last release
 
   .. code-block:: pycon
 
-      >>> qp.specs(circuit, level="user")(1.1).resources.quantum_operations["T"]
+      >>> qp.analyze(circuit, level="user")(1.1).resources.quantum_operations["T"]
       31
 
 * Added a decomposition of ``Adjoint(TemporaryAND)`` to PPMs (:func:`~.pauli_measure`)
@@ -599,8 +599,8 @@ New features since last release
 
 * A new function called :func:`~.track` is available, which executes a ``qjit``-compiled QNode while
   tracking the resources it uses, returning both the result of the execution and the corresponding
-  :class:`~.resource.CircuitSpecs`. This is the same device-level tracking that :func:`~.specs`
-  performs with ``level="device"``, but the result of the circuit execution is no longer discarded.
+  :class:`~.resource.CircuitSpecs`. This is the same device-level tracking that the now removed ``qp.specs``
+performed with ``level="device"``, but the result of the circuit execution is no longer discarded.
   `(#10228) <https://github.com/PennyLaneAI/pennylane/pull/10228>`__
 
   .. code-block:: python
@@ -624,8 +624,8 @@ New features since last release
 
 * A new function called :func:`~.analyze` is available, which estimates the resources of a
   ``qjit``-compiled QNode by compiling it up to the given ``level`` and analyzing the resulting
-  program, without executing it. This is the same pass-by-pass analysis that :func:`~.specs`
-  performs for ``qjit``-compiled QNodes, with further support for device-specific transformations
+  program, without executing it. This is the same pass-by-pass analysis that  the removed ``qp.specs``
+performed for ``qjit``-compiled QNodes, with further support for device-specific transformations
   in ``level``.
   `(#10237) <https://github.com/PennyLaneAI/pennylane/pull/10237>`__
   `(#10285) <https://github.com/PennyLaneAI/pennylane/pull/10285>`__
@@ -714,7 +714,7 @@ New features since last release
   declare, so the resources can also differ from those of :func:`~.analyze`.
   `(#10541) <https://github.com/PennyLaneAI/pennylane/pull/10541>`__
 
-* :func:`~.specs` will now output symbolic resource information when it encounters a loop that uses dynamic control-flow
+* :func:`~.analyze` will now output symbolic resource information when it encounters a loop that uses dynamic control-flow
   that can't be resolved at compile time.
   In such cases the returned :class:`~.resource.CircuitSpecs` will contain :class:`~.resource.Expression` instances where ``int`` values would normally appear.
 
@@ -731,7 +731,7 @@ New features since last release
 
   .. code-block:: pycon
 
-      >>> specs_result = qp.specs(circuit, level=0)(5)
+      >>> specs_result = qp.analyze(circuit, level=0)(5)
       >>> print(specs_result)
       Device: lightning.qubit
       Device wires: 1
@@ -1074,7 +1074,7 @@ Improvements 🛠
   traced work wires.
   `(#10418) <https://github.com/PennyLaneAI/pennylane/pull/10418>`__
   `(#10491) <https://github.com/PennyLaneAI/pennylane/pull/10491>`__
-  
+
 * Efficient decomposition rules for :class:`~.ControlledPhaseShift`, :class:`~.OutMultiplier`, and :class:`Adjoint(Incrementer) <~.Incrementer>` have been added.
   `(#10409) <https://github.com/PennyLaneAI/pennylane/pull/10409>`__
 
@@ -1087,7 +1087,7 @@ Improvements 🛠
   :class:`~.MultiX` gates, realizing the identity :math:`x-1 = \overline{(\overline{x}+1)}`.
 
 * :class:`~.TrotterVibronic` has a new ``branch_probs`` argument, a dictionary with the
-  probabilities for the Hamiltonian terms to be applied rather than skipped for vanishing 
+  probabilities for the Hamiltonian terms to be applied rather than skipped for vanishing
   coefficients. The decomposition uses them as resource hints.
   If ``branch_probs`` is not provided, it is computed from the ``hamiltonian``
   data and the ``evolution_time`` at construction, as long as both are concrete.
@@ -1126,7 +1126,7 @@ Improvements 🛠
   :class:`~.BasisRotationPair` and :class:`~.RZLayer` operations, which receive the work wires.
   `(#10380) <https://github.com/PennyLaneAI/pennylane/pull/10380>`__
   `(#10580) <https://github.com/PennyLaneAI/pennylane/pull/10580>`__
-  
+
 * Added a new decomposition rule, ``_single_excitation_to_ppr_crz``, to :class:`~.SingleExcitation`, that
   realizes the Givens rotation with a single arbitrary-angle ``CRZ`` gate and four Clifford operations.
   `(#10358) <https://github.com/PennyLaneAI/pennylane/pull/10358>`__
@@ -1203,9 +1203,9 @@ Improvements 🛠
 * The Select-SWAP decomposition previously attributed to :class:`~.QROM`
   (``qp.list_decomps(qp.QROM)["_qrom_decomposition"]``) is now attributed to :class:`~.QROMLoad`
   (``qp.list_decomps(qp.QROMLoad)["select_swap"]``), and its ``clean=False`` variant has been
-  split off into the operator :class:`~.SelectSwap`. 
+  split off into the operator :class:`~.SelectSwap`.
   Additionally, this decomposition rule no longer uses :class:`~.Select`, but
-  a :class:`~.QROM` with fewer controls and more target qubits instead. This allows for 
+  a :class:`~.QROM` with fewer controls and more target qubits instead. This allows for
   scalable compilation of this decomposition rule.
   `(#10207) <https://github.com/PennyLaneAI/pennylane/pull/10207>`__
   `(#10443) <https://github.com/PennyLaneAI/pennylane/pull/10443>`__
@@ -1385,7 +1385,7 @@ Improvements 🛠
 * ``qp.draw`` now has improved drawing for dynamic wire allocation with ``qp.allocate``.
   `(#9545) <https://github.com/PennyLaneAI/pennylane/pull/9545>`__
 
-* Data from :func:`~.specs` now have markdown formatting for IPython, improving their readability;
+* Data from :func:`~.analyze`, :func:`~pennylane.estimate`, and :func:`~.track` now have markdown formatting for IPython, improving their readability;
   particularly :class:`~.resource.CircuitSpecs` and :class:`~.resource.SpecsResources`.
   `(#9679) <https://github.com/PennyLaneAI/pennylane/pull/9679>`__
   `(#9585) <https://github.com/PennyLaneAI/pennylane/pull/9585>`__
@@ -1419,7 +1419,7 @@ Improvements 🛠
       >>> print(tracker)
       Tracker(active=False, totals={'a': 2, 'c': 1}, history={'a': [2], 'b': ['b2'], 'c': [1]}, latest={'a': 2, 'b': 'b2', 'c': 1}, persistent=False, callback=None)
 
-* :func:`~pennylane2.draw`, :func:`~pennylane2.draw_mpl`, and :func:`~.specs` now support
+* :func:`~pennylane2.draw`, :func:`~pennylane2.draw_mpl`, and ``qp.specs`` now support
   ``functools.partial`` wrappers around supported circuit callables.
   `(#9595) <https://github.com/PennyLaneAI/pennylane/pull/9595>`__
 
@@ -1732,6 +1732,23 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
+* ``qp.specs`` has been removed. Use :func:`~.track` to execute a ``qjit``-compiled QNode and obtain
+  its device-level resources, or :func:`~.analyze` to estimate its resources at any ``level``
+  without executing it. The ``compute_depth`` option has no replacement; :func:`~.track` always
+  computes the circuit depth.
+  `(#10640) <https://github.com/PennyLaneAI/pennylane/pull/10640>`__
+
+  .. code-block:: pycon
+
+      # before
+      >>> qp.specs(circuit)(x)  # doctest: +SKIP
+      >>> qp.specs(circuit, level=1)(x)  # doctest: +SKIP
+
+      # after
+      >>> _, circuit_specs = qp.track(circuit)(x)  # doctest: +SKIP
+      >>> qp.analyze(circuit, level=1)(x)  # doctest: +SKIP
+
+
 * The ``"tree-traversal"`` mid-circuit measurement method (``MCM_METHOD.TREE_TRAVERSAL``) has been
   removed, along with ``mcm_method="device"`` support on ``default.qubit``. Use
   ``mcm_method="deferred"`` or ``mcm_method="one-shot"`` instead.
@@ -1798,7 +1815,7 @@ Breaking changes 💔
   ``pennylane2.core.queuing``; ``qp.queuing`` now refers to that module.
   Use ``qp.apply`` instead of ``qp.queuing.apply``.
   `(#10582) <https://github.com/PennyLaneAI/pennylane/pull/10582>`__
-  
+
 * :class:`~.QROM` no longer takes a ``clean`` argument and no longer has a Select-SWAP
   decomposition, which is available for :class:`~.QROMLoad` and :class:`~.SelectSwap` instead.
   See the corresponding entry under "New features" for when to use which of the three operators.
@@ -2048,7 +2065,7 @@ Breaking changes 💔
 * The :class:`pennylane2.resource.Resources`, :class:`~.ResourceOperator`, and :class:`~.ErrorOperator` classes as well as the entire :mod:`pennylane2.resource.error` module have been removed.
   `(#9786) <https://github.com/PennyLaneAI/pennylane/pull/9786>`__
 
-* Support for tapes and tape transforms has been removed from :func:`~.specs`.
+* Support for tapes and tape transforms has been removed from ``qp.specs``.
   This means that the options ``level="gradient"`` and ``level="all-mlir"`` are no longer supported.
   To continue collecting resources from non-``qjit``'d qnodes, please see the :func:`~.resource.resources_from_tape` function.
   The :meth:`QuantumScript.specs` function has also been removed.
@@ -2236,6 +2253,9 @@ Breaking changes 💔
   `torch.optim <https://pytorch.org/docs/stable/optim.html>`__ with PyTorch.
   `(#10626) <https://github.com/PennyLaneAI/pennylane/pull/10626>`__
 
+* ``Operation.basis`` has been removed.
+  `(#10671) <https://github.com/PennyLaneAI/pennylane/pull/10671>`__
+
 * The phase-gradient decomposition rule factories ``make_rz_to_phase_gradient_decomp``,
   ``make_crz_to_phase_gradient_decomp``, ``make_selectpaulirot_to_phase_gradient_decomp``,
   ``make_phase_gradient_distillation_decomp``, ``make_rzlayer_to_phase_gradient_decomp``, and the
@@ -2277,6 +2297,10 @@ Deprecations 👋
 
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
+
+* Operator consumers now use ``Operator2.has_tracer`` when program capture is enabled to check
+  whether an operator's  ``tracer`` is valid.
+  `(#10590) <https://github.com/PennyLaneAI/pennylane/pull/10590>`__
 
 * Tach now checks ``pennylane2.templates`` and ``pennylane2.pauli`` in the auxiliary layer
   and ``pennylane2.ftqc`` in the tertiary layer.
@@ -2338,7 +2362,7 @@ Internal changes ⚙️
   suppressions fail lint. Labs tests now consistently use the test lint configuration.
   `(#10462) <https://github.com/PennyLaneAI/pennylane/pull/10462>`__
 
-* :func:`~.specs`, :func:`~.analyze` and :func:`~pennylane2.estimate` now compile QJIT-compiled
+* ``qp.specs``, :func:`~.analyze` and :func:`~pennylane2.estimate` now compile QJIT-compiled
   QNodes up to the MLIR passes with Catalyst's ``target="mlir_opt"``, instead of reproducing part
   of ``QJIT.jit_compile``.
   `(#10389) <https://github.com/PennyLaneAI/pennylane/pull/10389>`__
@@ -2390,7 +2414,7 @@ Internal changes ⚙️
 * Updated :mod:`pennylane2.pytrees` to consider ``None`` a Pytree. This makes PennyLane Pytrees more consistent with JAX Pytrees.
   `(#10045) <https://github.com/PennyLaneAI/pennylane/pull/10045>`__
 
-* The resource module JSON parser used by :func:`~.specs` to read Catalyst data has been revamped to match the new JSON structure produced by Catalyst.
+* The resource module JSON parser used by ``qp.specs`` to read Catalyst data has been revamped to match the new JSON structure produced by Catalyst.
   `(#9942) <https://github.com/PennyLaneAI/pennylane/pull/9942>`__
   `(#9969) <https://github.com/PennyLaneAI/pennylane/pull/9969>`__
   `(#10011) <https://github.com/PennyLaneAI/pennylane/pull/10011>`__
@@ -2604,7 +2628,7 @@ Internal changes ⚙️
   `(#10150) <https://github.com/PennyLaneAI/pennylane/pull/10150>`__
   `(#10298) <https://github.com/PennyLaneAI/pennylane/pull/10298>`__
   `(#10531) <https://github.com/PennyLaneAI/pennylane/pull/10531>`__
-  
+
 
   This is an internal, work-in-progress effort that is being incrementally integrated into the PennyLane
   ecosystem. Supported functionality so far:
@@ -2945,7 +2969,7 @@ Bug fixes 🐛
   their existing behaviour.
   `(#10418) <https://github.com/PennyLaneAI/pennylane/pull/10418>`__
   `(#10491) <https://github.com/PennyLaneAI/pennylane/pull/10491>`__
-  
+
 * Fixed a bug where AutoGraph raised an error for empty ``for`` loops.
   `(#10448) <https://github.com/PennyLaneAI/pennylane/pull/10448>`__
 
