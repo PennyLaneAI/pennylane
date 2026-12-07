@@ -643,8 +643,6 @@ class DefaultQubit(Device):
             name=self.name,
         )
         compile_pipeline.add_transform(_conditional_broadcast_expand)
-        if config.mcm_config.mcm_method == "tree-traversal":
-            compile_pipeline.add_transform(broadcast_expand)
 
         if config.mcm_config.mcm_method == "one-shot":
             compile_pipeline.add_transform(
@@ -730,10 +728,8 @@ class DefaultQubit(Device):
         final_mcm_method = mcm_config.mcm_method
         if mcm_config.mcm_method is None:
             final_mcm_method = "one-shot" if getattr(tape, "shots", None) else "deferred"
-        elif mcm_config.mcm_method == "device":
-            final_mcm_method = "tree-traversal"
 
-        supported_methods = {"one-shot", "deferred", "tree-traversal"}
+        supported_methods = {"one-shot", "deferred"}
         if final_mcm_method not in supported_methods:
             raise DeviceError(
                 f"mcm_method {final_mcm_method} not supported on default.qubit. "

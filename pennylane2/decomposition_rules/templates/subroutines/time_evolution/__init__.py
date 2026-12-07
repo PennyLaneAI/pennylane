@@ -14,4 +14,11 @@
 
 """Decomposition rules for time-evolution subroutines."""
 
-from . import trotter_cdf, trotter_cgf
+from . import (
+    approx_time_evolution,
+    commuting_evolution,
+    trotter,
+    trotter_cdf,
+    trotter_cgf,
+    trotter_vibronic,
+)

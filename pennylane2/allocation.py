@@ -317,7 +317,8 @@ def allocate(
 
         .. code-block:: python
 
-            @qp.qnode(qp.device("default.qubit"), mcm_method="tree-traversal")
+            @qp.set_shots(10)
+            @qp.qnode(qp.device("default.qubit"), mcm_method="one-shot")
             def circuit():
                 qp.H(0)
 
@@ -348,7 +349,8 @@ def allocate(
         0: ──H───────────╭●──────────────╭●─┤  <Z>
         1: ──┤↗│  │0⟩────│───┤↗│  │0⟩────│──┤
         2: ───║────────Z─╰X───║────────Z─╰X─┤
-              ╚════════╝      ╚════════╝
+              ╚════════╩══════║════════║════╡  Sample[MCM]
+                              ╚════════╩════╡  Sample[MCM]
 
         Additionally, in circuits that deallocate a wire in `"any"` state, this wire can be reused
         as a `"zero"`. The arbitrary-state wire is reset back to a zero state by introducing a
@@ -358,7 +360,8 @@ def allocate(
 
         .. code-block:: python
 
-            @qp.qnode(qp.device("default.qubit"), mcm_method="device")
+            @qp.set_shots(10)
+            @qp.qnode(qp.device("default.qubit"), mcm_method="one-shot")
             def circuit():
                 with qp.allocate(1, state="zero", restored=False) as [wire]:
                     qp.H(wire)
@@ -375,6 +378,7 @@ def allocate(
         >>> print(qp.draw(circuit, level="device")())
         0: ─────────────────┤  <Z>
         1: ──H──┤↗│  │0⟩──X─┤
+                 ╚══════════╡  Sample[MCM]
     """
     state = AllocateState(state)
     if state in _MAGIC_STATES and restored:

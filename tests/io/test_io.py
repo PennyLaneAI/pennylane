@@ -237,7 +237,7 @@ class TestOpenQasm:
             from_qasm3(circuit)(t=1.1)
 
         # assertions
-        assert q.queue == [RX(1.1, Wires(["q0"]))]
+        assert q.queue == [RX(1.1, Wires([0]))]
 
     @pytest.mark.skipif(not has_openqasm, reason="requires openqasm3")
     def test_invalid_qasm3(self):

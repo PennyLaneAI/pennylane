@@ -531,7 +531,7 @@ def test_wire_order_dense_vector(method, num_orbitals):
 class TestMCMs:
     """Test that default.tensor can handle mid circuit measurements."""
 
-    @pytest.mark.parametrize("mcm_method", ("one-shot", "tree-traversal"))
+    @pytest.mark.parametrize("mcm_method", ("one-shot", "device"))
     def test_error_on_unsupported_mcm_method(self, mcm_method):
         """Test that an error is raised on unsupported mcm methods."""
 

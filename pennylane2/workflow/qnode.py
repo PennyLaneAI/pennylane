@@ -286,10 +286,8 @@ class QNode:  # pylint: disable=too-many-instance-attributes
             default is ``None``, in which case the device will automatically choose the best configuration.
         mcm_method (str | None): The strategy for applying mid-circuit measurements.
             Available methods include ``"deferred"`` (to use the deferred
-            measurement principle), ``"one-shot"`` (to execute the circuit
-            for each shot separately when using finite shots), and
-            ``"tree-traversal"`` (visits the tree of possible MCM sequences,
-            only supported on ``default.qubit`` and ``lightning.qubit``).
+            measurement principle) and ``"one-shot"`` (to execute the circuit
+            for each shot separately when using finite shots).
             If not provided, the device will select the method automatically.
         gradient_kwargs (dict): A dictionary of keyword arguments that are passed to the differentiation
             method. Please refer to the :mod:`qp.gradients <.gradients>` module for details
