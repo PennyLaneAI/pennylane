@@ -195,7 +195,7 @@ class TrotterCGF(Operator2):
                     \tilde{n}^{(\nu)}_{lp} \tilde{n}^{(\nu)}_{mq}
             \quad (\nu \ge 1) ,
 
-        with :math:`\tilde{n}^{(\nu)}_{lp} = \mathcal{U}^{(\nu,l)} n_{lp} \mathcal{U}^{(\nu,l)\dagger}`
+        with :math:`\tilde{n}^{(\nu)}_{lp} = \mathcal{U}^{(\nu,l)\dagger} n_{lp} \mathcal{U}^{(\nu,l)}`
         and the scalar :math:`C =` ``nuc_constant`` (handled in step 5). With
         :math:`n =` ``num_trotter_steps`` and step duration :math:`\Delta t = t/n`, :math:`e^{-iHt}` is
         approximated by :math:`n` repetitions of the second-order (Strang) step

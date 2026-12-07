@@ -470,7 +470,7 @@ class CGFHamiltonian(NumericHamiltonian):
     >>> L, M, N = 2, 2, 3
     >>> ham = qp.CGFHamiltonian(
     ...     core_tensors=np.random.rand(L + 1, M, M, N, N),
-    ...     leaf_tensors=np.random.rand(L + 1, M, N, N),
+    ...     leaf_tensors=np.tile(np.eye(N), (L + 1, M, 1, 1)),
     ...     nuc_constant=0.5,
     ... )
     >>> ham.num_modes, ham.num_modals, ham.num_fragments
