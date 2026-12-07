@@ -1365,7 +1365,7 @@ class TestPPMTotal:
 
         assert "PPM" not in res.counts
         assert "  - PPM: 4\n    - PPM-w1: 3\n    - PPM-w2: 1\n  - X: 1\n" in str(res)
-        assert "| PPM | 4 |\n| PPM-w1 | 3 |\n| PPM-w2 | 1 |\n| X | 1 |" in res._repr_markdown_()
+        assert "| *PPM* | 4 |\n| PPM-w1 | 3 |\n| PPM-w2 | 1 |\n| X | 1 |" in res._repr_markdown_()
 
     def test_multi_level(self):
         """Test that weighted PPMs appearing at different levels are grouped under their total."""
@@ -1389,7 +1389,7 @@ class TestPPMTotal:
               - X                  |  1 |  0
         """)
         assert expected in str(specs)
-        assert "| PPM | 1 | 4 |\n| PPM-w2 | 1 | 1 |\n| PPM-w1 | 0 | 3 |\n| X | 1 | 0 |" in (
+        assert "| *PPM* | 1 | 4 |\n| PPM-w2 | 1 | 1 |\n| PPM-w1 | 0 | 3 |\n| X | 1 | 0 |" in (
             specs._repr_markdown_()
         )
 

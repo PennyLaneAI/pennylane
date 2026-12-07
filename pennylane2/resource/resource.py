@@ -633,7 +633,8 @@ class SpecsResources(Resources):
                 f"| *Total* | {_count_to_str(self.total_quantum_operations, markdown_safe=True)} |"
             )
             for gate, count in _with_ppm_total(_flatten_dict(self.quantum_operations)).items():
-                lines.append(f"| {gate} | {_count_to_str(count, markdown_safe=True)} |")
+                label = "*PPM*" if gate == "PPM" else gate
+                lines.append(f"| {label} | {_count_to_str(count, markdown_safe=True)} |")
 
         lines.append("| **Measurement processes:** | |")
         if not self.measurement_processes:
@@ -1134,7 +1135,7 @@ class CircuitSpecs:
         for gate in _with_ppm_total(all_quantum_operations):
             lines.append(
                 data_row(
-                    gate,
+                    "*PPM*" if gate == "PPM" else gate,
                     [
                         _count_to_str(
                             _with_ppm_total(_flatten_dict(r.quantum_operations)).get(gate, 0),
