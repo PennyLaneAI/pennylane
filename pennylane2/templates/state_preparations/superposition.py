@@ -15,15 +15,9 @@ r"""
 Contains the Superposition template.
 """
 
-from collections import Counter
-from functools import reduce
-
-import pennylane2 as qp
-from pennylane2.control_flow import for_loop
+from pennylane2 import math, ops
 from pennylane2.core.operator import Operation
-from pennylane2.decomposition import add_decomps, register_resources, resource_rep
-from pennylane2.typing import Bool, Wire
-from pennylane2.wires import concatenate_wires
+from pennylane2.wires import Wires, concatenate_wires
 
 
 def order_states(basis_states: list[list[int]]) -> dict[tuple[int], tuple[int]]:
@@ -105,43 +99,20 @@ def _permutation_operator(basis1, basis2, wires, work_wire):
         list: A list of operators that map :math:`|\text{basis1}\rangle` to :math:`|\text{basis2}\rangle`.
     """
 
-    ops = []
-    ops.append(qp.MultiControlledX(concatenate_wires(wires, work_wire), control_values=basis1))
+    operations = []
+    operations.append(
+        ops.MultiControlledX(concatenate_wires(wires, work_wire), control_values=basis1)
+    )
 
     for i, b in enumerate(basis1):
         if b != basis2[i]:
-            ops.append(qp.CNOT(wires=work_wire + wires[i]))
+            operations.append(ops.CNOT(wires=work_wire + wires[i]))
 
-    ops.append(qp.MultiControlledX(concatenate_wires(wires, work_wire), control_values=basis2))
+    operations.append(
+        ops.MultiControlledX(concatenate_wires(wires, work_wire), control_values=basis2)
+    )
 
-    return ops
-
-
-def _permutation_operator_qfunc(basis1, basis2, wires, work_wire):
-    r"""
-    Creates operations that map an initial basis state to a target basis state using an auxiliary qubit.
-
-    Args:
-        basis1 (List): The initial basis state, represented as a list of binary digits.
-        basis2 (List): The target basis state, represented as a list of binary digits.
-        wires (Sequence[int]): The list of wires that the operator acts on.
-        work_wire (Wires or int): The auxiliary wire used for the permutation.
-    """
-
-    qp.MultiControlledX(concatenate_wires(wires, work_wire), control_values=basis1)
-
-    @for_loop(len(basis1))
-    def apply_cnots(i):
-        b = basis1[i]
-
-        def apply_cnot():
-            qp.CNOT(wires=work_wire + wires[i])
-
-        qp.cond(b != basis2[i], apply_cnot)()
-
-    apply_cnots()  # pylint: disable=no-value-for-parameter
-
-    qp.MultiControlledX(concatenate_wires(wires, work_wire), control_values=basis2)
+    return operations
 
 
 class Superposition(Operation):
@@ -236,28 +207,26 @@ class Superposition(Operation):
 
     def __init__(self, coeffs, bases, wires, work_wire):
 
-        if not all(
-            all(qp.math.isclose(i, 0.0) or qp.math.isclose(i, 1.0) for i in b) for b in bases
-        ):
+        if not all(all(math.isclose(i, 0.0) or math.isclose(i, 1.0) for i in b) for b in bases):
             raise ValueError("The elements of the basis states must be either 0 or 1.")
 
         basis_lengths = {len(b) for b in bases}
         if len(basis_lengths) > 1:
             raise ValueError("All basis states must have the same length.")
 
-        if not qp.math.is_tracer(coeffs):
-            coeffs_norm = qp.math.linalg.norm(coeffs)
-            if not qp.math.allclose(coeffs_norm, qp.math.array(1.0)):
+        if not math.is_tracer(coeffs):
+            coeffs_norm = math.linalg.norm(coeffs)
+            if not math.allclose(coeffs_norm, math.array(1.0)):
                 raise ValueError("The input superposition must be normalized.")
 
-        unique_basis = qp.math.unique(qp.math.array([tuple(b) for b in bases]), axis=0)
+        unique_basis = math.unique(math.array([tuple(b) for b in bases]), axis=0)
 
         if len(unique_basis) != len(bases):
             raise ValueError("The basis states must be unique.")
 
         self.hyperparameters["bases"] = tuple(tuple(int(i) for i in b) for b in bases)
-        self.hyperparameters["target_wires"] = qp.wires.Wires(wires)
-        self.hyperparameters["work_wire"] = qp.wires.Wires(work_wire)
+        self.hyperparameters["target_wires"] = Wires(wires)
+        self.hyperparameters["work_wire"] = Wires(work_wire)
 
         all_wires = self.hyperparameters["target_wires"] + self.hyperparameters["work_wire"]
 
@@ -336,15 +305,15 @@ class Superposition(Operation):
 
         op_list = []
         op_list.append(
-            qp.StatePrep(
-                qp.math.stack(sorted_coefficients),
-                wires=wires[-qp.math.ceil_log2(len(coeffs)) :],
+            ops.StatePrep(
+                math.stack(sorted_coefficients),
+                wires=wires[-math.ceil_log2(len(coeffs)) :],
                 pad_with=0,
             )
         )
 
         for basis2, basis1 in perms.items():
-            if not qp.math.allclose(basis1, basis2):
+            if not math.allclose(basis1, basis2):
                 op_list += _permutation_operator(basis1, basis2, wires, work_wire)
 
         return op_list
@@ -376,58 +345,3 @@ class Superposition(Operation):
             wires=new_dict["target_wires"],
             work_wire=new_dict["work_wire"],
         )
-
-
-def _superposition_standard_resources(num_wires, num_coeffs, bases):
-    perms = order_states(bases)
-
-    resources = Counter()
-
-    resources[resource_rep(qp.StatePrep, num_wires=qp.math.ceil_log2(num_coeffs))] += 1
-
-    for basis2, basis1 in perms.items():
-        if not qp.math.allclose(basis1, basis2):
-            resources[qp.MultiControlledX(Wire[num_wires + 1], control_values=Bool[num_wires])] += 2
-
-            resources[qp.CNOT] += reduce(
-                lambda acc, ib: acc
-                + int(ib[1] != basis2[ib[0]]),  # pylint: disable=cell-var-from-loop
-                enumerate(basis1),
-                0,
-            )
-
-    return dict(resources)
-
-
-@register_resources(_superposition_standard_resources, name="state_prep_permutations")
-# pylint: disable-next=unused-argument
-def _superposition_standard(coeffs, bases, wires, target_wires, work_wire):
-    dic_state = dict(zip(bases, coeffs, strict=True))
-    perms = order_states(bases)
-    new_dic_state = {perms[key]: dic_state[key] for key in dic_state if key in perms}
-
-    sorted_coefficients = [
-        value
-        for key, value in sorted(
-            new_dic_state.items(), key=lambda item: int("".join(map(str, item[0])), 2)
-        )
-    ]
-
-    qp.StatePrep(
-        qp.math.stack(sorted_coefficients),
-        wires=target_wires[-qp.math.ceil_log2(len(coeffs)) :],
-        pad_with=0,
-    )
-
-    bas = list(perms.items())
-
-    @for_loop(len(list(perms.keys())))
-    def apply_permutations(i):
-        basis2, basis1 = bas[i][0], bas[i][1]
-        if not qp.math.allclose(basis1, basis2):
-            _permutation_operator_qfunc(basis1, basis2, target_wires, work_wire)
-
-    apply_permutations()  # pylint: disable=no-value-for-parameter
-
-
-add_decomps(Superposition, _superposition_standard)

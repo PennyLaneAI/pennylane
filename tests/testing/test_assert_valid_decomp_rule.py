@@ -380,7 +380,7 @@ class TestAssertValidDecompositionRule:
         def hadamard(wires):
             qp.H(wires)
 
-        resource = qp.templates.subroutine_resource_rep(hadamard, wires=Wire[1])
+        resource = qp.decomposition.subroutine_resource_rep(hadamard, wires=Wire[1])
 
         @qp.register_resources({resource: 1})
         def rule(wires):

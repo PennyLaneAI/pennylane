@@ -16,14 +16,9 @@ Contains the ArbitraryStatePreparation template.
 """
 
 import functools
-from collections import Counter
 
-import pennylane2 as qp
-from pennylane2 import register_resources
-from pennylane2.control_flow import for_loop
+from pennylane2 import math, ops
 from pennylane2.core.operator import Operation
-from pennylane2.decomposition import add_decomps
-from pennylane2.typing import Float, Wire
 
 
 @functools.lru_cache
@@ -90,7 +85,7 @@ class ArbitraryStatePreparation(Operation):
     resource_keys = {"num_wires"}
 
     def __init__(self, weights, wires):
-        shape = qp.math.shape(weights)
+        shape = math.shape(weights)
         if shape != (2 ** (len(wires) + 1) - 2,):
             raise ValueError(
                 f"Weights tensor must be of shape {(2 ** (len(wires) + 1) - 2,)}; got {shape}."
@@ -113,7 +108,6 @@ class ArbitraryStatePreparation(Operation):
         r"""Representation of the operator as a product of other operators.
 
         .. math:: O = O_1 O_2 \dots O_n.
-
 
 
         .. seealso:: :meth:`~.ArbitraryStatePreparation.decomposition`.
@@ -142,7 +136,7 @@ class ArbitraryStatePreparation(Operation):
         """
         op_list = []
         for i, pauli_word in enumerate(_state_preparation_pauli_words(len(wires))):
-            op_list.append(qp.PauliRot(weights[i], pauli_word, wires=wires))
+            op_list.append(ops.PauliRot(weights[i], pauli_word, wires=wires))
 
         return op_list
 
@@ -157,27 +151,3 @@ class ArbitraryStatePreparation(Operation):
             tuple[int]: shape
         """
         return (2 ** (n_wires + 1) - 2,)
-
-
-def _arbitrary_state_preparation_standard_resources(num_wires):
-    return dict(
-        Counter(
-            qp.PauliRot(Float, pauli_word=pauli_word, wires=Wire[len(pauli_word)])
-            for pauli_word in _state_preparation_pauli_words(num_wires)
-        )
-    )
-
-
-@register_resources(_arbitrary_state_preparation_standard_resources, name="pauli_rotations")
-def _arbitrary_state_preparation_standard(weights, wires, **_):
-    pauli_words = _state_preparation_pauli_words(len(wires))
-
-    @for_loop(len(pauli_words))
-    def pauli_loop(i):
-        pauli_word = pauli_words[i]
-        qp.PauliRot(weights[i], pauli_word, wires=wires)
-
-    pauli_loop()  # pylint: disable=no-value-for-parameter
-
-
-add_decomps(ArbitraryStatePreparation, _arbitrary_state_preparation_standard)
