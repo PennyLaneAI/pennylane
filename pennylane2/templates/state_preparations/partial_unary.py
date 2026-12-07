@@ -595,9 +595,9 @@ class PartialUnaryStatePreparation(Operator2):
             :math:`|L|` entries in the state, :math:`\max(\lceil \log_2(|L|)\rceil-1, 1)` work wires
             are needed, unless :math:`|L|=1` or the indices form an affine subspace, in which case
             no work wires are needed. Missing work wires require dynamic allocation with
-            :func:`~.allocate`, making the operation incompatible with ``qjit``.
+            :func:`~.allocate`, which is currently not supported with ``qjit``.
             Conversely, any provided work wires beyond the needed ones are used as additional
-            system wires by the isometry circuit, which reduces its depth and gate count.
+            system wires by the isometry circuit, which may reduce its depth and gate count.
 
     .. warning::
 
