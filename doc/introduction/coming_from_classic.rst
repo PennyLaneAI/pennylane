@@ -440,6 +440,10 @@ The following modules and features of PennyLane Classic are not supported in Pen
       - None
     * - ``default.mixed`` device and the ``qubit_mixed`` simulation tools
       - None
+    * - The ``"tree-traversal"`` mid-circuit measurement method
+        (``MCM_METHOD.TREE_TRAVERSAL``), and ``mcm_method="device"`` on
+        ``default.qubit``
+      - ``mcm_method="deferred"`` or ``mcm_method="one-shot"``
     * - ``qp.kernels`` module, including ``kernel_matrix`` and
         ``target_alignment``, and the ``kernels`` installation extra
       - None
@@ -610,6 +614,10 @@ Execution and workflows
       - ``BoundTransform.tape_transform``
     * - Tape support in ``qp.specs``, and ``QuantumScript.specs``
       - :func:`~.resource.resources_from_tape`
+    * - ``qp.CircuitGraph``, the ``circuit_graph`` module, and
+        ``QuantumScript.graph``
+      - None. Metric tensors, gradient transforms, and resource depth
+        calculations remain available.
     * - ``qp.gradients.hadamard_grad(..., aux_wire=None)`` assigns an
         auxiliary wire automatically
       - ``aux_wire`` must be given for ``mode="reversed"`` and
