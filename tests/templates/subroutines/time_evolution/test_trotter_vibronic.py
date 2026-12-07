@@ -24,6 +24,14 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.allocation import Allocate, Deallocate
+from pennylane2.decomposition_rules.phase_gradient import make_rz_to_phase_gradient_decomp
+from pennylane2.decomposition_rules.templates.subroutines.time_evolution.trotter_vibronic import (
+    _diagonalize_probs,
+    _diagonalize_vibronic_circuit,
+    _half_signed_out_multiplier,
+    _num_applied_terms,
+    _validate_registers,
+)
 from pennylane2.templates.subroutines import AQFT, QROM, SemiAdder
 from pennylane2.templates.subroutines.arithmetic import (
     OutMultiplier,
@@ -32,16 +40,10 @@ from pennylane2.templates.subroutines.arithmetic import (
 )
 from pennylane2.templates.subroutines.time_evolution.trotter_vibronic import (
     _diagonalization_matrix,
-    _diagonalize_probs,
-    _diagonalize_vibronic_circuit,
-    _half_signed_out_multiplier,
     _momentum_coefficients,
-    _num_applied_terms,
     _position_coefficients,
-    _validate_registers,
     _wires_are_concrete,
 )
-from pennylane2.transforms.decompositions import make_rz_to_phase_gradient_decomp
 from pennylane2.typing import AbstractWires
 
 # ---------------------------------------------------------------------------

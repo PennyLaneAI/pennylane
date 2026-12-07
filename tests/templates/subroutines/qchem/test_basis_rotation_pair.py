@@ -20,7 +20,7 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.core.operator import abstractify
-from pennylane2.templates.subroutines.qchem.basis_rotation_pair import (
+from pennylane2.decomposition_rules.templates.subroutines.qchem.basis_rotation_pair import (
     _basis_rotation_pair_two_basis_rotations,
     _complex_basis_rotation_pair_givens_pairs,
     _real_basis_rotation_pair_givens_pairs,

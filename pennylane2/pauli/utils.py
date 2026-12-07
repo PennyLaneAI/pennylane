@@ -26,7 +26,8 @@ from itertools import product
 
 import numpy as np
 
-import pennylane2 as qp
+from pennylane2 import math, ops
+from pennylane2.core.queuing import QueuingManager
 from pennylane2.ops import Identity, PauliX, PauliY, PauliZ, Prod, SProd, Sum
 from pennylane2.wires import Wires
 
@@ -115,8 +116,8 @@ def _is_pw_pauli(
 
 @_is_pauli_word.register(Sum)
 def _is_pw_ham(observable: Sum):
-    ops = observable.terms()[1]
-    return False if len(ops) != 1 else is_pauli_word(ops[0])
+    terms = observable.terms()[1]
+    return len(terms) == 1 and is_pauli_word(terms[0])
 
 
 @_is_pauli_word.register
@@ -348,7 +349,7 @@ def binary_to_pauli(binary_vector, wire_map=None):
     if len(pauli_word) == 0:
         return Identity(wires=list(label_map.values())[0])
 
-    return qp.prod(*pauli_word)
+    return ops.prod(*pauli_word)
 
 
 def pauli_word_to_string(pauli_word, wire_map=None):
@@ -475,7 +476,7 @@ def string_to_pauli_word(pauli_string, wire_map=None):
         if pauli_string[wire_idx] != "I"
     )
 
-    return qp.prod(*pauli_word)
+    return ops.prod(*pauli_word)
 
 
 def pauli_word_to_matrix(pauli_word, wire_map=None):
@@ -971,24 +972,24 @@ def qwc_rotation(pauli_operators):
     >>> qwc_rotation(pauli_operators)
     [RY(-1.5707963267948966, wires=[0]), RX(1.5707963267948966, wires=[1])]
     """
-    paulis_with_identity = (qp.Identity, qp.X, qp.Y, qp.Z)
+    paulis_with_identity = (Identity, PauliX, PauliY, PauliZ)
     if not all(isinstance(element, paulis_with_identity) for element in pauli_operators):
         raise TypeError(
             f"All values of input pauli_operators must be either Identity, PauliX, PauliY, or PauliZ instances,"
             f" instead got pauli_operators = {pauli_operators}."
         )
-    ops = []
-    with qp.QueuingManager.stop_recording():
+    rotations = []
+    with QueuingManager.stop_recording():
         for pauli in pauli_operators:
-            if isinstance(pauli, qp.X):
-                ops.append(qp.RY(-np.pi / 2, wires=pauli.wires))
+            if isinstance(pauli, PauliX):
+                rotations.append(ops.RY(-np.pi / 2, wires=pauli.wires))
 
-            elif isinstance(pauli, qp.Y):
-                ops.append(qp.RX(np.pi / 2, wires=pauli.wires))
-    return ops
+            elif isinstance(pauli, PauliY):
+                rotations.append(ops.RX(np.pi / 2, wires=pauli.wires))
+    return rotations
 
 
-@qp.QueuingManager.stop_recording()
+@QueuingManager.stop_recording()
 def diagonalize_pauli_word(pauli_word):
     """Transforms the Pauli word to diagonal form in the computational basis.
 
@@ -1014,16 +1015,16 @@ def diagonalize_pauli_word(pauli_word):
     pw = next(iter(pauli_word.pauli_rep))
 
     # ordered as pauli_word, with identities eliminated
-    components = [qp.Z(w) for w in pauli_word.wires if w in pw]
+    components = [PauliZ(w) for w in pauli_word.wires if w in pw]
     if not components:
-        return qp.Identity(wires=pauli_word.wires)
+        return Identity(wires=pauli_word.wires)
 
-    prod = qp.prod(*components)
+    prod = ops.prod(*components)
     coeff = pauli_word.pauli_rep[pw]
-    return prod if qp.math.allclose(coeff, 1) else coeff * prod
+    return prod if math.allclose(coeff, 1) else coeff * prod
 
 
-@qp.QueuingManager.stop_recording()
+@QueuingManager.stop_recording()
 def diagonalize_qwc_pauli_words(
     qwc_grouping,
 ):
@@ -1075,9 +1076,9 @@ def diagonalize_qwc_pauli_words(
     diag_gates = []
     for w, pauli_type in full_pauli_word.items():
         if pauli_type == "X":
-            diag_gates.append(qp.RY(-np.pi / 2, wires=w))
+            diag_gates.append(ops.RY(-np.pi / 2, wires=w))
         elif pauli_type == "Y":
-            diag_gates.append(qp.RX(np.pi / 2, wires=w))
+            diag_gates.append(ops.RX(np.pi / 2, wires=w))
     return diag_gates, new_ops
 
 
@@ -1190,7 +1191,7 @@ def _binary_matrix_from_pws(terms, num_qubits, wire_map=None):
            [0, 0, 0, 1, 1, 0, 0, 1]])
     """
     if wire_map is None:
-        all_wires = qp.wires.Wires.all_wires([term.wires for term in terms], sort=True)
+        all_wires = Wires.all_wires([term.wires for term in terms], sort=True)
         wire_map = {i: c for c, i in enumerate(all_wires)}
 
     binary_matrix = np.zeros((len(terms), 2 * num_qubits), dtype=int)

@@ -191,5 +191,5 @@ def test_catalyst_integration():
 
         return qp.expval(qp.Z(0))
 
-    specs = qp.specs(circuit)()
+    specs = qp.analyze(circuit, level="device")()
     assert specs.resources.quantum_operations["GlobalPhase"] == 1
