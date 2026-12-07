@@ -42,7 +42,10 @@ class SignedOutMultiplier(Operator2):
         work_wires (Sequence[int]): auxiliary wires to use for the multiplication. The needed
             number of work wires depends on the decomposition, the register sizes and
             ``output_wires_zeroed``. If the output wires are zeroed, we only need 2 work wires.
-            Otherwise, we need ``2*len(output_wires) + 1`` work wires.
+            Otherwise, we need ``2*len(output_wires) + 1`` work wires. The work wires
+            must start in :math:`|0\rangle`. With zeroed output, they return to
+            :math:`|0\rangle`; otherwise, ``work_wires[2:len(output_wires)+2]``
+            retains the product modulo :math:`2^{|z|}`.
         output_wires_zeroed (bool): Whether the ``output_wires`` are guaranteed to be in state
             :math:`|0\rangle` initially. Setting this argument to ``True`` reduces the cost of
             the operation.
@@ -87,24 +90,6 @@ class SignedOutMultiplier(Operator2):
     Then we can find the magnitude by flipping the bits and adding 1. This gives us :math:`[[0 0 1 0 0 1]]`.
     The sum of these bits is :math:`2^3 + 2^0 = 9` for :math:`k=6`.
 
-    >>> print(qp.draw(qp.transforms._tape_decompose(circuit, gate_set=qp.gate_sets.ROTATIONS_PLUS_CNOT, max_expansion=1), max_length=170)())
-     0: ──X─╭●────╭X───────╭Incrementer───────────────────────╭OutMultiplier───────────────────────────────────╭X───────╭Incrementer───────────────────────╭●────┤
-     1: ────│─────│──╭X────├Incrementer───────────────────────├OutMultiplier───────────────────────────────────│──╭X────├Incrementer───────────────────────│─────┤
-     2: ──X─│─────│──│──╭X─├Incrementer───────────────────────├OutMultiplier───────────────────────────────────│──│──╭X─├Incrementer───────────────────────│─────┤
-     3: ────│──╭●─│──│──│──│────────────╭X───────╭Incrementer─├OutMultiplier───────────────────────────────────│──│──│──│────────────╭X───────╭Incrementer─│──╭●─┤
-     4: ──X─│──│──│──│──│──│────────────│──╭X────├Incrementer─├OutMultiplier───────────────────────────────────│──│──│──│────────────│──╭X────├Incrementer─│──│──┤
-     5: ──X─│──│──│──│──│──│────────────│──│──╭X─├Incrementer─├OutMultiplier───────────────────────────────────│──│──│──│────────────│──│──╭X─├Incrementer─│──│──┤
-     6: ────│──│──│──│──│──│────────────│──│──│──│────────────│──────────────╭X─╭X─╭●─╭●─╭●─╭●─╭●─╭●───────────│──│──│──│────────────│──│──│──│────────────│──│──┤ ╭Sample
-     7: ────│──│──│──│──│──│────────────│──│──│──│────────────├OutMultiplier─│──│──╰X─│──│──│──│──├Incrementer─│──│──│──│────────────│──│──│──│────────────│──│──┤ ├Sample
-     8: ────│──│──│──│──│──│────────────│──│──│──│────────────├OutMultiplier─│──│─────╰X─│──│──│──├Incrementer─│──│──│──│────────────│──│──│──│────────────│──│──┤ ├Sample
-     9: ────│──│──│──│──│──│────────────│──│──│──│────────────├OutMultiplier─│──│────────╰X─│──│──├Incrementer─│──│──│──│────────────│──│──│──│────────────│──│──┤ ├Sample
-    10: ────│──│──│──│──│──│────────────│──│──│──│────────────├OutMultiplier─│──│───────────╰X─│──├Incrementer─│──│──│──│────────────│──│──│──│────────────│──│──┤ ├Sample
-    11: ────│──│──│──│──│──│────────────│──│──│──│────────────├OutMultiplier─│──│──────────────╰X─├Incrementer─│──│──│──│────────────│──│──│──│────────────│──│──┤ ╰Sample
-    12: ────╰X─│──╰●─╰●─╰●─├●───────────│──│──│──│────────────│──────────────╰●─│─────────────────│────────────╰●─╰●─╰●─├●───────────│──│──│──│────────────╰X─│──┤
-    13: ───────╰X──────────│────────────╰●─╰●─╰●─├●───────────│─────────────────╰●────────────────│─────────────────────│────────────╰●─╰●─╰●─├●──────────────╰X─┤
-    14: ───────────────────├Incrementer──────────├Incrementer─├OutMultiplier──────────────────────├Incrementer──────────├Incrementer──────────├Incrementer───────┤
-    15: ───────────────────╰Incrementer──────────╰Incrementer─╰OutMultiplier──────────────────────╰Incrementer──────────╰Incrementer──────────╰Incrementer───────┤
-
     .. details::
         :title: Available decompositions
 
@@ -122,10 +107,9 @@ class SignedOutMultiplier(Operator2):
                 :class:`~.SemiAdder` | :math:`1` | 1
 
             .. decomposition-rule:: zeroed
-                :image: /_static/decomposition_thumbnails/signed_out_multiplier_zeroed.svg
                 :requires: ``output_wires_zeroed=True`` and :math:`w \geq 2` work wires
 
-                :class:`~.CNOT` | :math:`2(n + m) + k + 5` | 11
+                :class:`~.CNOT` | :math:`2(n + m) + k + 6` | 12
                 :class:`~.Incrementer` with 1 control | :math:`5` | 5
                 :class:`~.OutMultiplier` | :math:`1` | 1
 
@@ -146,145 +130,29 @@ class SignedOutMultiplier(Operator2):
                 z &= - 2^{k-1} z_0 + \sum_{j=1}^{k-1} z_j 2^{k-1-j}.
             \end{align}
 
-        The first bit of each encoded bitstring gives the sign of the encoded number. :math:`1 \mapsto -`, :math:`0 \mapsto +`.
-        This is however not a sign-magnitude encoding. Iff the encoded number is negative, the rest of the bits do not give the
-        magnitude. Instead, the magnitude can be found by calculating e.g. :math:`\bar{x}=(-1)^{x_0}x`. This is done by flipping the bits of
-        :math:`x` and adding 1. E.g., :math:`6=(0110)_2` but :math:`-6 = (1010)_2` because :math:`-(1010)_2 \oplus 1 = (0101)_2 \oplus 1 = (0110)_2`.
+        For a negative input, flipping every bit and adding one modulo the input
+        register size gives its unsigned magnitude. For example,
+        :math:`-6=(1010)_2` in four-bit two's complement, and
+        :math:`\overline{(1010)_2}+1=(0101)_2+1=(0110)_2=6`.
 
-        Therefore, to get the magnitude of the signed integers, we do the following.
-        Both steps controlled on the sign bit (:math:`x_0` for :math:`x` and :math:`y_0` for :math:`y`). For :math:`x`,
-
-        .. math::
-            \begin{align}
-                \bar{x}&=(1-x_0)x+x_0\left(1 + \sum_{j=0}^{n-1} (1-x_j) 2^{n-1-j}\right)\\
-                % &=2^n-x_u\\
-                &=(x-x_0 x) + x_0 (1 + \sum_{j=0}^{n-1} 2^{n-1-j} - \sum_{j=0}^{n-1} x_j 2^{n-1-j}) \\
-                &=(x-x_0 x) + x_0 (1 + \sum_{j=0}^{n-1} 2^{n-1-j} - (2^{n-1}x_0 + \sum_{j=1}^{n-1} x_j 2^{n-1-j})) \\
-                &=(x-x_0 x) + x_0 (1 + \sum_{j=0}^{n-1} 2^{n-1-j} - (2^n x_0 - 2^{n-1}x_0 + \sum_{j=1}^{n-1} x_j 2^{n-1-j})) \\
-                &=(x-x_0 x) + x_0 (1 + (2^n - 1) - (x + 2^n x_0)) \\
-                &=(x-x_0 x)+x_02^n-x_0(x+2^nx_0)\\
-                &=x-2x_0x+2^nx_0(1-x_0)\\
-                &=(1-2x_0)x + 2^n x_0 - 2^n x_0^2 \\
-                &=(1-2x_0)x\\
-                &=(-1)^{x_0}x.
-            \end{align}
-
-        The first step is to copy the sign bit of :math:`x` and :math:`y` to one auxiliary qubit each, and to compute the magnitude of the respective integer, as just described.
-
-        .. code-block::
-
-                           |-Cache Signs-| |--- Compute Absolute Magnitude (In-Place) --|
-                                                                      ┌───────┐
-            |x_bits⟩ [n-1] ──────────────────────X────────────────────┤       ├─────────  --> |x_abs⟩
-                                                 │                    │  +1   │
-            |x_sign⟩ [1]   ──────●───────────────X────────────────────┤       ├─────────
-                                 │               │                    └───┬───┘
-            |0⟩            ──────X───────────────●────────────────────────●─────────────  --> |cache_x⟩
-                                                                      ┌───────┐
-            |y_bits⟩ [m-1] ─────────────────────────────X─────────────┤       ├─────────  --> |y_abs⟩
-                                                        │             │  +1   │
-            |y_sign⟩ [1]   ──────●──────────────────────X─────────────┤       ├─────────
-                                 │                      │             └───┬───┘
-            |0⟩            ──────X──────────────────────●─────────────────●─────────────  --> |cache_y⟩
-
-
-        At this point we have the state:
+        The zeroed-output decomposition first caches the two input signs in clean
+        work wires and converts the inputs to unsigned magnitudes. It multiplies
+        these magnitudes into all :math:`k` output bits:
 
         .. math::
-            \begin{align}
-                |\bar{x}\rangle |x_0\rangle |\bar{y}\rangle |y_0\rangle |0\rangle_s |0\rangle,
-            \end{align}
+            p = |x|\,|y| \bmod 2^k.
 
-        where we interleaved the two auxiliary qubits with the input registers and the output register, and wrote the sign bit of the output register as a separate qubit, marked with an :math:`s` for clarity.
-
-        Next, we multiply the magnitude registers into the output register, obtaining
+        The XOR of the cached signs, :math:`s=x_0\oplus y_0`, temporarily replaces
+        the second cached sign. If :math:`s=1`, the decomposition takes the two's
+        complement of the entire output register. The resulting output is
 
         .. math::
-            \begin{align}
-                |\bar{x}\rangle |x_0\rangle |\bar{y}\rangle |y_0\rangle |0\rangle_s |\bar{x}\bar{y}\rangle.
-            \end{align}
+            (-1)^s p \bmod 2^k = xy \bmod 2^k.
 
-        .. code-block::
-
-            |x̄⟩   ─────────────[n]───────────■───────────
-                                             │
-            |x_0⟩ ───────────────────────────┼───────────
-                                             │
-            |ȳ⟩   ─────────────[m]───────────■───────────
-                                             │
-            |y_0⟩ ───────────────────────────┼───────────
-                                             │
-            |0⟩_s ───────────────────────────┼───────────
-                                        ┌────┴────┐
-            |0⟩  ──────────────[k-1]────┤ Unsigned├──────
-                                        │ Mult x*y│
-                                        └─────────┘
-
-        Then, we flip the sign bit of the output register controlled on the (cached) sign bits of each input, respectively:
-
-        .. math::
-            \begin{align}
-                |\bar{x}\rangle |x_0\rangle |\bar{y}\rangle |y_0\rangle |x_0+y_0 \rangle_s |\bar{x}\bar{y}\rangle.
-            \end{align}
-
-        .. code-block::
-
-            |x̄⟩       ─────────────────────────────────
-
-            |x_0⟩     ───────────────●─────────────────
-                                     │
-            |ȳ⟩       ───────────────┼─────────────────
-                                     │
-            |y_0⟩     ───────────────┼────────●────────
-                                     │        │
-            |0⟩_s     ───────────────X────────X────────  --> Becomes |z_s⟩_s
-
-            |x̄ȳ⟩      ─────────────────────────────────
-
-        From here on we write :math:`z_s = z_0 = x_0+y_0`.
-        Then, we flip and increment the (non-sign) bits of the output register controlled on the output sign bit to get (where :math:`k` is the size of the output register including the sign bit):
-
-        .. math::
-            \begin{align}
-                |\bar{x}\rangle |x_0\rangle |\bar{y}\rangle |y_0\rangle |z_s \rangle_s |(-1)^{z_s}\bar{x}\bar{y}+2^{k - 1} z_s\rangle.
-            \end{align}
-
-        Arrived at by the following arithmetic.
-
-        .. math::
-            \begin{align}
-                &(1 - z_s) \bar{x}\bar{y} + z_s (1 + \sum_{j=0}^{k-2} (1 - \bar{x}\bar{y}_j)2^{k-2-j}) \\
-                &=(1 - z_s) \bar{x}\bar{y} + z_s(1 + \sum_{j=0}^{k-2}2^{k-2-j} - \sum_{j=0}^{k-2} \bar{x}\bar{y}_j2^{k-2-j}) \\
-                &=(1 - z_s) \bar{x}\bar{y} + z_s(1 + 2^{k-1} - 1 - \bar{x}\bar{y}) \\
-                &=(1 - z_s) \bar{x}\bar{y} + z_s (2^{k-1} - \bar{x}\bar{y}) \\\
-                &=(-1)^{z_s}\bar{x}\bar{y}+2^{k - 1} z_s
-            \end{align}
-
-        .. code-block::
-
-            |z_s⟩_s   ───────────────●────────●────────
-                                   ┌─┴─┐   ┌──┴──┐
-            |x̄ȳ⟩      ─────────────┤NOT├───┤ +1  ├─────
-                                   └───┘   └─────┘
-
-        Then we uncompute the magnitudes and the copied sign bits of the input registers, arriving at
-
-        .. math::
-            \begin{align}
-                |x\rangle |0\rangle |y\rangle |0\rangle |z_s \rangle_s |(-1)^{z_s}\bar{x}\bar{y}+2^{k-1} z_s\rangle.
-            \end{align}
-
-        Interpreting the output register as signed integer, we find that we computed
-
-        .. math::
-            \begin{align}
-                z &= (-1)^{z_0}\bar{x}\bar{y}+2^{k-1}z_0 - 2^{k-1} z_0\\
-                &=(-1)^{z_0} \bar{x}\bar{y} \\
-                &=(-1)^{x_0}\bar{x} (-1)^{y_0}\bar{y}\\
-                &= x y.
-            \end{align}
-
-        So we correctly arrive at the product of :math:`x` and :math:`y`.
+        This also holds when the product is zero or exceeds the signed output
+        range. The top output bit is part of the modular product; it is not set
+        independently from the input signs. The decomposition then restores the
+        second cached sign, both input registers, and the two clean sign work wires.
 
         **Non-zero initial state of output wires**
 
