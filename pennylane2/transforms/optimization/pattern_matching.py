@@ -190,12 +190,6 @@ def pattern_matching_optimization(
         In our case, it is possible to find three CNOTs and replace this pattern with only two CNOTs and therefore
         optimizing the circuit. The number of CNOTs in the circuit is reduced by one.
 
-        >>> qp.specs(qp.qjit(qnode, capture=False))().resources.quantum_operations["CNOT"]
-        4
-
-        >>> qp.specs(qp.qjit(optimized_qnode, capture=False))().resources.quantum_operations["CNOT"]
-        3
-
         >>> print(qp.draw(qnode)())
         0: ─╭X──────────╭X────┤  <X>
         1: ─│──╭●─╭X──Z─│──╭●─┤

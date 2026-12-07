@@ -14,4 +14,21 @@
 
 """Decomposition rules for arithmetic subroutines."""
 
-from . import incrementer, semi_adder
+from . import (
+    adder,
+    hamming_weight,
+    incrementer,
+    left_classical_comparator,
+    left_quantum_comparator,
+    mod_exp,
+    multiplier,
+    out_adder,
+    out_multiplier,
+    out_poly,
+    out_square,
+    phase_adder,
+    semi_adder,
+    signed_out_multiplier,
+    signed_out_square,
+    temporary_and,
+)

@@ -898,21 +898,6 @@ class TestDecompositionExpand:
             qp.assert_equal(applied_op, base)
 
 
-@pytest.mark.parametrize("power_method", [Pow, pow_using_dunder_method, qp.pow])
-class TestOperationProperties:
-    """Test Operation specific properties."""
-
-    def test_basis(self, power_method):
-        """Test that the basis attribute is the same as the base op's basis attribute."""
-        base = qp.RX(1.2, wires=0)
-        op: Pow = power_method(base, 2.1)
-
-        with pytest.warns(
-            qp.exceptions.PennyLaneDeprecationWarning, match="Operation.basis is deprecated"
-        ):
-            assert base.basis == op.basis
-
-
 class TestIntegration:
     """Test the execution of power gates in a QNode."""
 
