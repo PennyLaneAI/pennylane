@@ -2805,7 +2805,7 @@ Documentation 📝
 
 * Documented :class:`~.Operator2` argument categories in the operator contributor guide
   and clarified wire ordering, category compatibility, and the MLIR examples.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10692) <https://github.com/PennyLaneAI/pennylane/pull/10692>`__
 
 * Removed ``qp.estimator`` from the public API documentation toctree.
   `(#10644) <https://github.com/PennyLaneAI/pennylane/pull/10644>`__
