@@ -588,13 +588,15 @@ class PartialUnaryStatePreparation(Operator2):
     Args:
         coefficients (tensor_like): Coefficients of the sparse state to prepare. The ordering should
             match that in ``indices``.
-        wires (qp.wires.WiresLike): Wires on which to prepare the state. All work wires will be
-            allocated dynamically with :func:`~.allocate`.
+        wires (qp.wires.WiresLike): Wires on which to prepare the state.
         indices (tuple[int]): Indices of the sparse state to prepare. The ordering should match
             that in ``coefficients``.
         work_wires (qp.wires.WiresLike): Work wires used for the state preparation. For
             :math:`|L|` entries in the state, :math:`\max(\lceil \log_2(|L|)\rceil-1, 1)` work wires
-            are needed. Adding more work wires reduces the depth and gate count of the circuit.
+            are needed, unless :math:`|L|=1` or the indices form an affine subspace, in which case
+            no work wires are needed. Missing work wires are allocated dynamically with
+            :func:`~.allocate`. Any work wires beyond the needed ones are used as additional
+            system wires by the isometry circuit, which reduces its depth and gate count.
 
     .. warning::
 
@@ -647,7 +649,8 @@ class PartialUnaryStatePreparation(Operator2):
     supports, the isometry uses only ``X``, ``CNOT``, and ``SWAP`` gates, avoiding the
     ``QROM`` and Toffoli operations needed by the generic path.
 
-    The preparation circuit looks like this:
+    For the general example with ten indices from above, the preparation circuit uses ``QROM``
+    lookups and looks like this:
 
     >>> print(qp.draw(qp.transforms._tape_decompose(circuit, gate_set=qp.gate_sets.ROTATIONS_PLUS_CNOT, max_expansion=1), max_length=200, show_matrices=False)())
     0: ─╭MultiplexerStatePreparation(M0)─╭MultiX(M1)─╭◑────────╭MultiX(M1)─╭MultiX(M3)─╭MultiX(M4)─╭MultiX(M5)─╭◑────────╭MultiX(M5)─╭MultiX(M6)─╭MultiX(M7)─╭MultiX(M8)─╭◑────────╭MultiX(M8) ···
@@ -672,9 +675,10 @@ class PartialUnaryStatePreparation(Operator2):
 
     We can make out the dense state preparation on the *subspace register* ``0`` through ``3``,
     followed by the isometry circuit consisting of partial unary iteration circuits and ``CNOT``
-    blocks. The basis state preparations denoted as ``|Ψ⟩`` are layers of simple ``PauliX`` bit
-    flips that allow us to shift the range of the partial unary iterations to start from ``0``, and
-    thus to reuse generic :class:`~.Select` subroutines, independent of the actual iteration range.
+    blocks. The ``MultiX`` layers on the subspace register around each ``QROM`` are simple
+    ``PauliX`` bit flips that allow us to shift the range of the partial unary iterations to start
+    from ``0``, and thus to reuse generic :class:`~.Select` subroutines, independent of the actual
+    iteration range.
 
     For more complex examples, the circuit may also contain :class:`~.SWAP` and/or Toffoli
     gates (in the form of :class:`~.MultiControlledX`):
