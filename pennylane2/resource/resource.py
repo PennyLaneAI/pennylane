@@ -99,6 +99,19 @@ def _flatten_dict(data: dict, prefix: str = "", sep: str = ".") -> dict:
     return flattened
 
 
+def _with_ppm_total(operations: dict) -> dict:
+    """Add a ``PPM`` entry counting all weighted PPMs (``PPM-w<n>``), followed by the weighted
+    PPMs, in place of the first weighted PPM in ``operations``."""
+    ppms = {op: count for op, count in operations.items() if op.startswith("PPM-w")}
+    rows = {}
+    for op, count in operations.items():
+        if op not in ppms:
+            rows[op] = count
+        elif "PPM" not in rows:
+            rows |= {"PPM": sum(ppms.values()), **ppms}
+    return rows
+
+
 def _extra_resource_rows(resources):
     """Align registered display rows across resource columns, retaining group headings."""
     groups = {}
@@ -566,8 +579,9 @@ class SpecsResources(Resources):
             lines.append(prefix + "- No operations.")
         else:
             lines.append(f"{prefix}- Total: {_count_to_str(self.total_quantum_operations)}")
-            for gate, count in _flatten_dict(self.quantum_operations).items():
-                lines.append(f"{prefix}  - {gate}: {_count_to_str(count)}")
+            for gate, count in _with_ppm_total(_flatten_dict(self.quantum_operations)).items():
+                indent = "    " if gate.startswith("PPM-w") else "  "
+                lines.append(f"{prefix}{indent}- {gate}: {_count_to_str(count)}")
 
         lines.append(f"{prefix}Measurement processes:")
         if not self.measurement_processes:
@@ -618,7 +632,7 @@ class SpecsResources(Resources):
             lines.append(
                 f"| *Total* | {_count_to_str(self.total_quantum_operations, markdown_safe=True)} |"
             )
-            for gate, count in _flatten_dict(self.quantum_operations).items():
+            for gate, count in _with_ppm_total(_flatten_dict(self.quantum_operations)).items():
                 lines.append(f"| {gate} | {_count_to_str(count, markdown_safe=True)} |")
 
         lines.append("| **Measurement processes:** | |")
@@ -962,13 +976,14 @@ class CircuitSpecs:
                 for res in flat_resources.values()
             )
         )
-        for gate in all_quantum_operations:
+        for gate in _with_ppm_total(all_quantum_operations):
             lines.append(
-                f"  - {gate}".ljust(max_metric_length)
+                f"{'    ' if gate.startswith('PPM-w') else '  '}- {gate}".ljust(max_metric_length)
                 + " |"
                 + " |".join(
                     _count_to_str(
-                        _flatten_dict(res.quantum_operations).get(gate, 0), extra_compact=True
+                        _with_ppm_total(_flatten_dict(res.quantum_operations)).get(gate, 0),
+                        extra_compact=True,
                     ).rjust(max_column_size)
                     for res in flat_resources.values()
                 )
@@ -1091,12 +1106,12 @@ class CircuitSpecs:
         flat_resources = self._flattened_resources()
         levels = list(flat_resources.keys())
 
-        all_quantum_operations: dict[str, None] = {}
+        all_quantum_operations: dict[str, bool] = {}
         all_meas_types: dict[str, None] = {}
         for res in flat_resources.values():
             # Flatten nested operation/measurement dicts into dotted keys of arbitrary depth
             for gate in _flatten_dict(res.quantum_operations):
-                all_quantum_operations[gate] = None
+                all_quantum_operations[gate] = True
             for meas in _flatten_dict(res.measurement_processes):
                 all_meas_types[meas] = None
 
@@ -1116,13 +1131,14 @@ class CircuitSpecs:
                 ],
             )
         )
-        for gate in all_quantum_operations:
+        for gate in _with_ppm_total(all_quantum_operations):
             lines.append(
                 data_row(
                     gate,
                     [
                         _count_to_str(
-                            _flatten_dict(r.quantum_operations).get(gate, 0), markdown_safe=True
+                            _with_ppm_total(_flatten_dict(r.quantum_operations)).get(gate, 0),
+                            markdown_safe=True,
                         )
                         for r in flat_resources.values()
                     ],

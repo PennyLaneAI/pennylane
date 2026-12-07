@@ -1355,6 +1355,45 @@ class TestPBCSpecsResources:
         assert s1 != s3
 
 
+class TestPPMTotal:
+    """Test that reports show the total number of PPMs above the PPMs of each weight."""
+
+    def test_single_level(self):
+        res = SpecsResources(
+            counts={"PPM-w1": 3, "PPM-w2": 1, "X": 1}, measurement_processes={}, num_wires=2
+        )
+
+        assert "PPM" not in res.counts
+        assert "  - PPM: 4\n    - PPM-w1: 3\n    - PPM-w2: 1\n  - X: 1\n" in str(res)
+        assert "| PPM | 4 |\n| PPM-w1 | 3 |\n| PPM-w2 | 1 |\n| X | 1 |" in res._repr_markdown_()
+
+    def test_multi_level(self):
+        """Test that weighted PPMs appearing at different levels are grouped under their total."""
+        specs = CircuitSpecs(
+            level={1: "l1", 2: "l2"},
+            resources={
+                1: SpecsResources(
+                    counts={"PPM-w2": 1, "X": 1}, measurement_processes={}, num_wires=2
+                ),
+                2: SpecsResources(
+                    counts={"PPM-w1": 3, "PPM-w2": 1}, measurement_processes={}, num_wires=2
+                ),
+            },
+        )
+
+        expected = textwrap.dedent("""\
+            - Total                |  2 |  4
+              - PPM                |  1 |  4
+                - PPM-w2           |  1 |  1
+                - PPM-w1           |  0 |  3
+              - X                  |  1 |  0
+        """)
+        assert expected in str(specs)
+        assert "| PPM | 1 | 4 |\n| PPM-w2 | 1 | 1 |\n| PPM-w1 | 0 | 3 |\n| X | 1 | 0 |" in (
+            specs._repr_markdown_()
+        )
+
+
 class TestSymbolicSpecsResources:
     @pytest.fixture
     def example_resource(self) -> SpecsResources:

@@ -183,7 +183,8 @@ def pauli_measure(pauli_word: str, wires: WiresLike, postselect: int | None = No
     Quantum operations:
     - Total: 4
       - Hadamard: 2
-      - PPM-w2: 1
+      - PPM: 1
+        - PPM-w2: 1
       - PauliX: 1
     Measurement processes:
     - expval(PauliZ): 1
