@@ -590,14 +590,14 @@ Execution and workflows
     * - PennyLane Classic
       - PennyLane2
     * - Setting shots when calling a QNode, as in ``circuit(x, shots=100)``
-      - Set shots when creating the QNode, or with :func:`~pennylane.set_shots`
+      - Set shots when creating the QNode, or with :func:`~pennylane2.set_shots`
     * - ``qp.Configuration`` and ``qp.device(..., config=...)``
       - Removed
     * - Executing a captured program (PLxPR) without :func:`~.qjit`, and
         PLxPR transforms
       - Compile with :func:`~.qjit`
     * - ``qp.tape.plxpr_to_tape``
-      - :func:`qp.testing.plxpr_to_tape <pennylane.testing.plxpr_to_tape>`
+      - :func:`qp.testing.plxpr_to_tape <pennylane2.testing.plxpr_to_tape>`
     * - ``qp.tape.QuantumTape``, as in ``with qp.tape.QuantumTape() as tape:``
       - ``qp.core.QuantumScript(ops, measurements)``, or
         ``qp.core.QuantumScript.from_queue(queue)`` with an
@@ -606,10 +606,10 @@ Execution and workflows
       - :class:`~.AnnotatedQueue`
     * - ``QuantumScript.expand``, ``qp.tape.expand_tape`` and related
         expansion functions
-      - :func:`qp.transforms.decompose <pennylane.transforms.decompose>`
+      - :func:`qp.transforms.decompose <pennylane2.transforms.decompose>`
     * - ``qnode.transform_program`` and ``qp.workflow.get_transform_program``
       - ``qnode.compile_pipeline`` and
-        :func:`~pennylane.workflow.get_compile_pipeline`
+        :func:`~pennylane2.workflow.get_compile_pipeline`
     * - ``get_compile_pipeline(qnode, level)(*args, **kwargs)``
       - ``get_compile_pipeline(qnode, level)``, for :func:`~.qjit`-compiled
         QNodes only. ``level="gradient"`` is no longer supported, and the
@@ -641,13 +641,13 @@ Decompositions
     * - ``qp.decomposition.enable_graph``, ``disable_graph``,
         ``enabled_graph`` and ``toggle_graph_ctx``
       - Graph-based decomposition is always enabled.
-    * - Tape-based :func:`qp.transforms.decompose <pennylane.transforms.decompose>` with an optional ``gate_set``
+    * - Tape-based :func:`qp.transforms.decompose <pennylane2.transforms.decompose>` with an optional ``gate_set``
       - A compilation pass that runs under :func:`~.qjit` and requires a
         ``gate_set``
     * - Decomposing a captured program (PLxPR) without :func:`~.qjit`, with
         ``qp.transforms.decompose.DecomposeInterpreter``
       - Removed. Decompose with :func:`qp.transforms.decompose
-        <pennylane.transforms.decompose>` under :func:`~.qjit`
+        <pennylane2.transforms.decompose>` under :func:`~.qjit`
     * - ``alt_decomps`` argument of :func:`~.transforms.decompose`
       - ``exclude_decomps`` to exclude decomposition rules
     * - ``qp.decomposition.reconstruct``
@@ -655,12 +655,12 @@ Decompositions
     * - ``one_qubit_decomposition``, ``two_qubit_decomposition``,
         ``multi_qubit_decomposition``, ``ctrl_decomp_bisect`` and
         ``ctrl_decomp_zyz`` in ``pennylane.ops``
-      - The same functions in ``pennylane.decomposition_rules``
+      - The same functions in ``pennylane2.decomposition_rules``
     * - Built-in decomposition rules with private function names
       - Short strategy names, such as ``"to_cnot"`` for :class:`~.SWAP`.
         Pass them to ``fixed_decomps`` or look them up with
         ``qp.list_decomps(qp.SWAP)["to_cnot"]``. Custom rule names, set
-        with the ``name`` argument of :func:`~pennylane.register_resources`,
+        with the ``name`` argument of :func:`~pennylane2.register_resources`,
         cannot start with an underscore.
     * - ``compute_decomposition`` of :class:`~.AmplitudeAmplification`,
         :class:`~.Multiplier`, :class:`~.OutAdder` and
@@ -668,7 +668,7 @@ Decompositions
       - ``op.decomposition()`` uses their registered decomposition rules
     * - Phase gradient decomposition rules for ``RZ``, ``CRZ`` and
         ``SelectPauliRot`` in ``qp.labs``
-      - ``pennylane.transforms.decompositions``
+      - ``pennylane2.transforms.decompositions``
 
 Operators and templates
 ^^^^^^^^^^^^^^^^^^^^^^^
@@ -746,7 +746,7 @@ Operators and templates
         operator inputs
       - ``qp.commutator(pauli_value, operator, pauli=True)``
     * - ``qp.ops.functions.assert_valid``
-      - :func:`qp.testing.assert_valid <pennylane.testing.assert_valid>`
+      - :func:`qp.testing.assert_valid <pennylane2.testing.assert_valid>`
     * - ``__repr__`` of :class:`~.MultiControlledX` shows ``wires`` and
         ``control_values``
       - Also shows ``work_wires`` and ``work_wire_type`` when work wires are
@@ -766,7 +766,7 @@ release.
     * - Deprecated
       - Use instead
     * - ``Operation.basis``
-      - :func:`~pennylane.is_commuting`, as in
+      - :func:`~pennylane2.is_commuting`, as in
         ``qp.is_commuting(op, qp.X(op.wires[0]))``
     * - ``Operation.single_qubit_rot_angles()``
       - ``qp.single_qubit_zyz_angles(op)``
