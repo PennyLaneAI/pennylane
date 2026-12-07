@@ -17,13 +17,15 @@ Pytest helper functions for testing phase gradient decomposition rules.
 
 import numpy as np
 
-import pennylane as qp
-from pennylane.ops.op_math.composite2 import CompositeOp2
-from pennylane.templates.subroutines.select_pauli_rot import _SelectPauliRotYBasis
-from pennylane.transforms.decompositions.crz_phase_gradient import _CRZPhaseGradientCompute
-from pennylane.transforms.decompositions.select_pauli_rot_phase_gradient import (
+import pennylane2 as qp
+from pennylane2.decomposition_rules.phase_gradient.crz import _CRZPhaseGradientCompute
+from pennylane2.decomposition_rules.phase_gradient.select_pauli_rot import (
     _SelectPauliRotPhaseGradientCompute,
 )
+from pennylane2.decomposition_rules.templates.subroutines.select_pauli_rot import (
+    _SelectPauliRotYBasis,
+)
+from pennylane2.ops.op_math.composite2 import CompositeOp2
 
 
 def bits_to_angles(bits, unit):

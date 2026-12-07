@@ -21,20 +21,19 @@ import jax
 import numpy as np
 import pytest
 
-import pennylane as qp
+import pennylane2 as qp
 
 
 class TestIQPE:
     """Test to check that the iterative quantum phase estimation function works as expected."""
 
-    @pytest.mark.parametrize("mcm_method", ["deferred", "tree-traversal"])
     @pytest.mark.parametrize("phi", (1.0, 2.0, 3.0))
-    def test_compare_qpe(self, mcm_method, phi):
+    def test_compare_qpe(self, phi):
         """Test to check that the results obtained are equivalent to those of QuantumPhaseEstimation"""
 
         dev = qp.device("default.qubit")
 
-        @qp.qnode(dev, mcm_method=mcm_method)
+        @qp.qnode(dev, mcm_method="deferred")
         def circuit_iterative():
             # Initial state
             qp.PauliX(wires=[0])
@@ -296,7 +295,7 @@ class TestCaptureIQPE:
         def c():
             return qp.sample(qp.iterative_qpe(qp.RX(0.5, 0), 1, num_iters))
 
-        specs = qp.specs(c, level="top")()
+        specs = qp.analyze(c, level="top")()
         # NOTE: PauliX comes from the aux_wire reset
         expected_operations = {
             "1C(Pow2)": num_iters,

@@ -20,12 +20,12 @@ import pickle
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.core.operator.base import Operator
-from pennylane.gradients import parameter_frequencies
-from pennylane.ops.functions import single_qubit_zyz_angles
-from pennylane.ops.op_math.adjoint import Adjoint, AdjointOperation, adjoint
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.core.operator.base import Operator
+from pennylane2.gradients import parameter_frequencies
+from pennylane2.ops.functions import single_qubit_zyz_angles
+from pennylane2.ops.op_math.adjoint import Adjoint, AdjointOperation, adjoint
 
 
 class PlainOperator(qp.operation.Operator):
@@ -423,22 +423,6 @@ class TestAdjointOperation:
         assert base_phase == phase
         for angle1, angle2 in zip(angles, reversed(base_angles)):
             assert angle1 == -angle2
-
-    @pytest.mark.parametrize(
-        "base, basis",
-        (
-            (qp.RX(1.234, wires=0), "X"),
-            (qp.PauliY(5), "Y"),
-            (qp.PhaseShift(4.56, wires=7), "Z"),
-            (qp.SX(1), "X"),
-        ),
-    )
-    def test_basis_property(self, base, basis):
-        op = Adjoint(base)
-        with pytest.warns(
-            qp.exceptions.PennyLaneDeprecationWarning, match="Operation.basis is deprecated"
-        ):
-            assert op.basis == basis
 
     def test_control_wires(self):
         """Test the control_wires of an adjoint are the same as the base op."""

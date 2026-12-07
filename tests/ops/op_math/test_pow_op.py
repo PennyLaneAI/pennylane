@@ -24,12 +24,12 @@ import jax.numpy as jnp
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.exceptions import AdjointUndefinedError, DecompositionUndefinedError
-from pennylane.ops.op_math.controlled import ControlledOp
-from pennylane.ops.op_math.pow import Pow, PowOperation
-from pennylane.ops.op_math.pow2 import Pow2
+import pennylane2 as qp
+from pennylane2 import numpy as pnp
+from pennylane2.exceptions import AdjointUndefinedError, DecompositionUndefinedError
+from pennylane2.ops.op_math.controlled import ControlledOp
+from pennylane2.ops.op_math.pow import Pow, PowOperation
+from pennylane2.ops.op_math.pow2 import Pow2
 
 
 class TempOperator(qp.operation.Operator):
@@ -722,7 +722,7 @@ class TestMatrix:
     @pytest.mark.autograd
     @pytest.mark.parametrize("z", (2, -2, 1.23, -0.5))
     def test_matrix_against_shortcut_autograd(self, z):
-        """Test the matrix using a pennylane numpy array/ autograd numpy."""
+        """Test the matrix using a pennylane2 numpy array/ autograd numpy."""
         param = qp.numpy.array(2.34)
         assert self.check_matrix(param, z)
 
@@ -896,21 +896,6 @@ class TestDecompositionExpand:
         assert len(q.queue) == z
         for applied_op in q.queue:
             qp.assert_equal(applied_op, base)
-
-
-@pytest.mark.parametrize("power_method", [Pow, pow_using_dunder_method, qp.pow])
-class TestOperationProperties:
-    """Test Operation specific properties."""
-
-    def test_basis(self, power_method):
-        """Test that the basis attribute is the same as the base op's basis attribute."""
-        base = qp.RX(1.2, wires=0)
-        op: Pow = power_method(base, 2.1)
-
-        with pytest.warns(
-            qp.exceptions.PennyLaneDeprecationWarning, match="Operation.basis is deprecated"
-        ):
-            assert base.basis == op.basis
 
 
 class TestIntegration:

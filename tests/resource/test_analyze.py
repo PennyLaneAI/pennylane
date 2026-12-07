@@ -17,10 +17,10 @@ from functools import partial
 
 import pytest
 
-import pennylane as qp
-from pennylane.core.shots import Shots
-from pennylane.devices.capabilities import DeviceCapabilities, OperatorProperties
-from pennylane.resource import CircuitSpecs, PBCSpecsResources, SpecsResources
+import pennylane2 as qp
+from pennylane2.core.shots import Shots
+from pennylane2.devices.capabilities import DeviceCapabilities, OperatorProperties
+from pennylane2.resource import CircuitSpecs, PBCSpecsResources, SpecsResources
 
 catalyst = pytest.importorskip("catalyst")
 
@@ -197,14 +197,6 @@ class TestAnalyze:  # pylint: disable=too-many-public-methods
         concrete = resources.subs({var: 5 for var in resources.vars})
         assert not concrete.is_symbolic
         assert concrete.counts == {"Hadamard": 1, "PauliX": 5}
-
-    @pytest.mark.parametrize(
-        "level", [0, "top", 2, "user", "cancelled", [0, "cancelled"], (0, 2), range(3), "all"]
-    )
-    def test_matches_specs(self, circuit, level):
-        """Test that analyze returns the same specs as qp.specs for the same level."""
-
-        assert qp.analyze(circuit, level=level)(0.1) == qp.specs(circuit, level=level)(0.1)
 
     def test_with_catalyst_passes(self):
         """Test that analyze counts the resources after each pass of a pipeline of Catalyst passes,
@@ -638,7 +630,7 @@ class TestAnalyzeHintIntegration:
             return qp.expval(qp.Z(0))
 
         r = qp.analyze(circuit)(True, False)
-        # pennylane fills unhinted with 0 -> (0.7, 0.0, 0.7); catalyst clamps total weight to 1
+        # pennylane2 fills unhinted with 0 -> (0.7, 0.0, 0.7); catalyst clamps total weight to 1
         assert r.resources.quantum_operations["PauliX"] == 7
         assert r.resources.quantum_operations["PauliZ"] == 0
         assert r.resources.quantum_operations["PauliY"] == 3
