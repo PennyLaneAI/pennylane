@@ -1026,7 +1026,7 @@ Improvements 🛠
 * The ``"measurement"`` decomposition of :class:`~.QROM` no longer pads the bitstrings with zeros
   up to the next power of two. It now uses as many :class:`~.TemporaryAND` gates as the
   ``"unary_iteration"`` decomposition, e.g., 9 instead of 13 for 9 bitstrings.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10688) <https://github.com/PennyLaneAI/pennylane/pull/10688>`__
 
 * Added a decomposition rule for :class:`Adjoint(SemiAdder) <~.SemiAdder>` that sandwiches a
   :class:`~.SemiAdder` with :class:`~.MultiX` on the ``y`` register, realizing
