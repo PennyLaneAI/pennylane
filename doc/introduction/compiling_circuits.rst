@@ -392,14 +392,14 @@ More details on resource functions and conditional decomposition rules can be fo
 usage details for :func:`~.pennylane2.register_resources`.
 
 Alternatively, new decomposition rules can be added to operators *globally* with 
-the :func:`~.pennylane2.add_decomps` function. This negates having to specify ``alt_decomps``
+the :func:`~pennylane2.decomposition.add_decomps` function. This negates having to specify ``alt_decomps``
 in every instance of the ``_tape_decompose`` transform. The following example globally
 adds the ``my_cnot1`` and ``my_cnot2`` decomposition rules to the ``qp.CNOT`` gate:
 
 >>> qp.add_decomps(qp.CNOT, my_cnot1, my_cnot2)
 
 The newly added rules for the ``qp.CNOT`` operator can be verified or inspected
-with the :func:`~.pennylane2.list_decomps` function:
+with the :func:`~pennylane2.decomposition.list_decomps` function:
 
 >>> my_new_rules = qp.list_decomps(qp.CNOT)[-2:]
 >>> print(qp.draw(my_new_rules[1])(wires=[0, 1]))

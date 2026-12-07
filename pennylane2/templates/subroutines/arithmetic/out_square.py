@@ -15,28 +15,9 @@
 Contains the OutSquare template.
 """
 
-from collections import defaultdict
-
 from pennylane2.core.operator import Operator2
-from pennylane2.decomposition import (
-    add_decomps,
-    register_condition,
-    register_resources,
-)
-from pennylane2.ops import CNOT
-from pennylane2.typing import Bool, Wire
+from pennylane2.typing import Wire
 from pennylane2.wires import Wires, WiresLike, validate_no_wire_overlaps
-
-from ..multix import MultiX
-from .out_multiplier import _c_add_sub, _c_add_sub_resources
-from .semi_adder import (
-    SemiAdder,
-    _self_ctrl_one_sparse_add,
-    _self_ctrl_one_sparse_add_resources,
-    _semi_adder_standard,
-    _semi_adder_standard_resources,
-)
-from .temporary_and import TemporaryAND
 
 
 class _SquareArithmeticOp(Operator2, is_baseclass=True):
@@ -192,262 +173,72 @@ class OutSquare(_SquareArithmeticOp):
 
             dev = qp.device("lightning.qubit", wires=20, seed=295)
 
-            @qp.transforms._tape_decompose(gate_set=qp.gate_sets.ROTATIONS_PLUS_CNOT, max_expansion=1) # To see resources easily
-            @qp.qnode(dev, shots=1_000)
+            @qp.qjit(static_argnums=0)
+            @qp.decompose(gate_set=qp.gate_sets.ROTATIONS_PLUS_CNOT)
+            @qp.qnode(dev, shots=1)
             def circuit(zeroed):
                 qp.BasisState(qp.math.int_to_binary(13, len(x_wires)), wires=x_wires)
                 qp.OutSquare(x_wires, output_wires, work_wires, output_wires_zeroed=zeroed)
-                return qp.counts(wires=output_wires)
+                return qp.sample(wires=output_wires)
 
         We can compute the required resources with ``zeroed=False``, i.e., when not passing
         the information to the template:
 
-        >>> specs_false = qp.specs(circuit)(False).resources.quantum_operations  # doctest: +SKIP
-        >>> print(specs_false)  # doctest: +SKIP
-        {'BasisState': 1, 'C(MultiX)': 4, 'MultiControlledX': 12, 'TemporaryAND': 19, 'CNOT': 49, 'Adjoint(TemporaryAND)': 19, 'MultiX': 4, 'SemiAdder': 2}
+        >>> print(qp.analyze(circuit)(False).resources.quantum_operations)
+        {'CNOT': 238, 'GlobalPhase': 442, 'MidCircuitMeasure': 28, 'RX': 302, 'RY': 84, 'RZ': 308}
 
         When we do pass the information, we reduce the required resources by a lot:
 
-        >>> specs_true = qp.specs(circuit)(True).resources.quantum_operations  # doctest: +SKIP
-        >>> print(specs_true)  # doctest: +SKIP
-        {'BasisState': 1, 'TemporaryAND': 10, 'CNOT': 24, 'MultiControlledX': 8, 'Adjoint(TemporaryAND)': 7}
+        >>> print(qp.analyze(circuit)(True).resources.quantum_operations)
+        {'CNOT': 116, 'GlobalPhase': 203, 'MidCircuitMeasure': 7, 'RX': 111, 'RY': 43, 'RZ': 170}
 
         Of course, both decompositions are correctly implementing the squaring operation:
 
         >>> print(circuit(False))
-        {np.str_('10101001'): np.int64(1000)}
+        [[1 0 1 0 1 0 0 1]]
         >>> print(circuit(True))
-        {np.str_('10101001'): np.int64(1000)}
+        [[1 0 1 0 1 0 0 1]]
 
         Here, :math:`(10101001)_2=128 + 32 + 8 + 1=169` is the expected result of :math:`13^2`.
-        To conclude, we draw the more efficient circuit variant:
+        To conclude, we draw the decomposition used by the more efficient variant:
 
-        >>> print(qp.draw(circuit)(True))
-         0: ──X───────╭●─────────────╭X────╭●───────────●╮─╭●────╭X─────────────────────────────────── ···
-         1: ──X────╭●─│──╭X────╭●────│─────│─────────────│─│─────│──────●╮─╭●────╭X──────────────╭●─── ···
-         2: ────╭●─│──│──│─────│─────│─────│─────╭●──────│─├●────│───────│─├●────│──────╭●────╭●─│──── ···
-         3: ──X─├●─├●─├●─│─────│─────│─────│─────│───────│─│─────│───────│─│─────│──────│─────│──│──── ···
-         4: ────│──│──│──│─────│─────│─────│─────│───────│─│─────│───────│─│─────│──────│─────│──│──── ···
-         5: ────│──│──│──│─────│─────│─────│─────├X──────│─│─────│───────│─│─────│──────│─────│──│──── ···
-         6: ────│──│──│──│─────│─────│──╭X─├●────│──────●┤─╰X─╭X─│───────│─│─────│──────│─────│──│──╭● ···
-         7: ────│──│──╰⊕─│──╭X─├●────│──│──│─────│───────│────│──│──────●┤─╰X─╭X─│──────│─────│──├●─│─ ···
-         8: ────│──╰⊕─╭●─│──│──│─────│──│──│─────│───────│────│──│───────│────│──│───●╮─├X────│──│──│─ ···
-         9: ────╰⊕─╭●─│──│──│──│─────│──│──│─────│───────│────│──│───────│────│──│────│─│──╭●─╰X─│──│─ ···
-        10: ───────│──│──│──│──│─────│──│──│─────│───────│────│──│───────│────│──│────│─│──│─────│──│─ ···
-        11: ───────│──│──│──│──│─────│──│──│─────│───────│────│──│───────│────│──│────│─│──│─────│──│─ ···
-        12: ───────╰X─├●─│──│──│─────│──│──│─────│───────│────│──│───────│────│──│───●┤─╰●─╰X────╰⊕─├● ···
-        13: ──────────╰⊕─╰●─╰●─│──╭●─│──│──│─────│───────│────│──│──╭●───│────╰●─╰●──⊕╯─────────────╰⊕ ···
-        14: ───────────────────╰⊕─╰X─╰●─╰●─│──╭●─│──╭●───│────╰●─╰●─╰X──⊕╯──────────────────────────── ···
-        15: ───────────────────────────────╰⊕─╰X─╰●─╰X──⊕╯──────────────────────────────────────────── ···
+        >>> op = qp.OutSquare(x_wires, output_wires, work_wires, output_wires_zeroed=True)
+        >>> qp.inspect_decomps(op, "with_adder_zeroed")
+        Decomposition 0 (name: with_adder_zeroed)
+         0: ───────╭●─────────────╭X────╭●───────────●╮─╭●────╭X────────────────────────────────────╭X ···
+         1: ────╭●─│──╭X────╭●────│─────│─────────────│─│─────│──────●╮─╭●────╭X──────────────╭●────│─ ···
+         2: ─╭●─│──│──│─────│─────│─────│─────╭●──────│─├●────│───────│─├●────│──────╭●────╭●─│─────│─ ···
+         3: ─├●─├●─├●─│─────│─────│─────│─────│───────│─│─────│───────│─│─────│──────│─────│──│─────│─ ···
+         4: ─│──│──│──│─────│─────│─────│─────│───────│─│─────│───────│─│─────│──────│─────│──│─────│─ ···
+         5: ─│──│──│──│─────│─────│─────│─────├X──────│─│─────│───────│─│─────│──────│─────│──│─────│─ ···
+         6: ─│──│──│──│─────│─────│──╭X─├●────│──────●┤─╰X─╭X─│───────│─│─────│──────│─────│──│──╭●─│─ ···
+         7: ─│──│──╰⊕─│──╭X─├●────│──│──│─────│───────│────│──│──────●┤─╰X─╭X─│──────│─────│──├●─│──│─ ···
+         8: ─│──╰⊕─╭●─│──│──│─────│──│──│─────│───────│────│──│───────│────│──│───●╮─├X────│──│──│──│─ ···
+         9: ─╰⊕─╭●─│──│──│──│─────│──│──│─────│───────│────│──│───────│────│──│────│─│──╭●─╰X─│──│──│─ ···
+        11: ────│──│──│──│──│─────│──│──│─────│───────│────│──│───────│────│──│────│─│──│─────│──│──│─ ···
+        12: ────╰X─├●─│──│──│─────│──│──│─────│───────│────│──│───────│────│──│───●┤─╰●─╰X────╰⊕─├●─│─ ···
+        13: ───────╰⊕─╰●─╰●─│──╭●─│──│──│─────│───────│────│──│──╭●───│────╰●─╰●──⊕╯─────────────╰⊕─╰● ···
+        14: ────────────────╰⊕─╰X─╰●─╰●─│──╭●─│──╭●───│────╰●─╰●─╰X──⊕╯─────────────────────────────── ···
+        15: ────────────────────────────╰⊕─╰X─╰●─╰X──⊕╯─────────────────────────────────────────────── ···
         <BLANKLINE>
-         0: ··· ─╭X────╭●───────────●╮─╭●────╭X───────────────╭●─╭●──●╮─╭●────┤
-         1: ··· ─│─────│─────╭●──────│─├●────│──────╭●──●╮─╭●─│──│────│─│─────┤
-         2: ··· ─│─────│─────│───────│─│─────│──────│────│─│──│──│────│─│─────┤
-         3: ··· ─│─────│─────│───────│─│─────│──────│────│─│──│──│────│─│──╭●─┤
-         4: ··· ─│─────│─────├X──────│─│─────│──────│────│─│──│──├X───│─│──│──┤ ╭Counts
-         5: ··· ─│──╭X─├●────│──────●┤─╰X─╭X─│──────│────│─│──├●─│───●┤─╰X─│──┤ ├Counts
-         6: ··· ─│──│──│─────│───────│────│──│───●╮─├X───│─│──│──│────│────│──┤ ├Counts
-         7: ··· ─│──│──│─────│───────│────│──│────│─│───●┤─╰X─│──│────│────│──┤ ├Counts
-         8: ··· ─│──│──│─────│───────│────│──│────│─│────│────│──│────│────│──┤ ├Counts
-         9: ··· ─│──│──│─────│───────│────│──│────│─│────│────│──│────│────│──┤ ├Counts
-        10: ··· ─│──│──│─────│───────│────│──│────│─│────│────│──│────│────│──┤ ├Counts
-        11: ··· ─│──│──│─────│───────│────│──│────│─│────│────│──│────│────╰X─┤ ╰Counts
-        12: ··· ─│──│──│─────│───────│────│──│───●┤─╰●──⊕╯────╰⊕─╰●──⊕╯───────┤
-        13: ··· ─╰●─╰●─│──╭●─│──╭●───│────╰●─╰●──⊕╯───────────────────────────┤
-        14: ··· ───────╰⊕─╰X─╰●─╰X──⊕╯────────────────────────────────────────┤
-        15: ··· ──────────────────────────────────────────────────────────────┤
-
+         0: ··· ────╭●───────────●╮─╭●────╭X───────────────╭●─╭●──●╮─╭●────┤
+         1: ··· ────│─────╭●──────│─├●────│──────╭●──●╮─╭●─│──│────│─│─────┤
+         2: ··· ────│─────│───────│─│─────│──────│────│─│──│──│────│─│─────┤
+         3: ··· ────│─────│───────│─│─────│──────│────│─│──│──│────│─│──╭●─┤
+         4: ··· ────│─────├X──────│─│─────│──────│────│─│──│──├X───│─│──│──┤
+         5: ··· ─╭X─├●────│──────●┤─╰X─╭X─│──────│────│─│──├●─│───●┤─╰X─│──┤
+         6: ··· ─│──│─────│───────│────│──│───●╮─├X───│─│──│──│────│────│──┤
+         7: ··· ─│──│─────│───────│────│──│────│─│───●┤─╰X─│──│────│────│──┤
+         8: ··· ─│──│─────│───────│────│──│────│─│────│────│──│────│────│──┤
+         9: ··· ─│──│─────│───────│────│──│────│─│────│────│──│────│────│──┤
+        11: ··· ─│──│─────│───────│────│──│────│─│────│────│──│────│────╰X─┤
+        12: ··· ─│──│─────│───────│────│──│───●┤─╰●──⊕╯────╰⊕─╰●──⊕╯───────┤
+        13: ··· ─╰●─│──╭●─│──╭●───│────╰●─╰●──⊕╯───────────────────────────┤
+        14: ··· ────╰⊕─╰X─╰●─╰X──⊕╯────────────────────────────────────────┤
+        15: ··· ───────────────────────────────────────────────────────────┤
+        Gate Count: {Adjoint(TemporaryAND): 7, CNOT: 24, ...}
     """
 
     @staticmethod
     def _min_work_wires(n, m, output_wires_zeroed):
         return min(n - 1, max(m - 4, 0)) if output_wires_zeroed else m - 1
-
-
-def _out_square_with_adder_zeroed_condition(
-    x_wires, output_wires, work_wires, output_wires_zeroed=False
-) -> bool:
-    if not output_wires_zeroed:
-        return False
-    n = len(x_wires)
-    m = len(output_wires)
-    # pylint: disable-next=protected-access
-    return len(work_wires) >= OutSquare._min_work_wires(n, m, output_wires_zeroed)
-
-
-def _out_square_with_adder_zeroed_resources(  # pylint: disable=unused-argument
-    x_wires, output_wires, work_wires, output_wires_zeroed=False
-) -> dict:
-    n = len(x_wires)
-    m = len(output_wires)
-    num_work_wires = len(work_wires)
-    resources = defaultdict(int)
-    # Copying of first bit is a CNOT, all other bits require a TemporaryAND
-    resources[CNOT] += 1
-    resources[TemporaryAND] = min(n - 1, m - 2)
-    num_work_wires += 2  # Using the 1s and 2s output bits as work wires
-    p = min(n, m // 2 + m % 2) - 1
-    for i in range(1, p + 1):
-        x_size = n - i
-        y_size = min(m - 2 * i, n + 2 - i)
-        # First self-controlled 1-sparse adder can copy the first input bit instead of recomputing
-        # a temporary AND (Improvement #4 from Sec IIIA).
-        for k, val in _self_ctrl_one_sparse_add_resources(
-            x_size, y_size, num_work_wires, i == 1
-        ).items():
-            resources[k] += val
-
-    return dict(resources)
-
-
-@register_condition(_out_square_with_adder_zeroed_condition)
-@register_resources(_out_square_with_adder_zeroed_resources, name="with_adder_zeroed")
-def _out_square_with_adder_zeroed(  # pylint: disable=unused-argument
-    x_wires: WiresLike,
-    output_wires: WiresLike,
-    work_wires: WiresLike,
-    output_wires_zeroed: bool = False,
-):
-    n = len(x_wires)
-    m = len(output_wires)
-    x_wires = x_wires[::-1]
-    output_wires = output_wires[::-1]
-    work_wires = Wires.all_wires([work_wires, output_wires[:2]])
-
-    # Copy x, controlled on the least significant bit (LSB) of x, to the output register,
-    # which is in |0>. This can be reduced to a CNOT for the LSB and TemporaryANDs for
-    # the other bits. The CNOT is performed at the very end, to use the 1s bit of the output as
-    # work wire until then.
-    num_elbows = min(n - 1, m - 2)
-    copy_input = x_wires[1 : num_elbows + 1]
-    copy_output = output_wires[2 : num_elbows + 2]
-    for x_wire, out_wire in zip(copy_input, copy_output, strict=True):
-        TemporaryAND([x_wires[0], x_wire, out_wire])
-
-    p = min(n, m // 2 + (m % 2)) - 1
-    for i in range(1, p + 1):
-        # Perform specialized "self"-controlled addition with zeroed 2s input bit, using
-        # sliced x_wires and output_wires.
-        # First self-controlled 1-sparse adder can copy the first input bit instead of recomputing
-        # a temporary AND (Improvement #4 from Sec IIIA).
-        _self_ctrl_one_sparse_add(
-            x_wires[i:], output_wires[2 * i : min(m, n + 2 + i)], work_wires, i == 1
-        )
-
-    CNOT([x_wires[0], output_wires[0]])  # First control-copy, delayed until end of decomp.
-
-
-def _out_square_with_caddsub_condition(
-    x_wires, output_wires, work_wires, output_wires_zeroed=False
-) -> bool:
-    n = len(x_wires)
-    m = len(output_wires)
-    if output_wires_zeroed and (n == 1 or m == 1):
-        # Just a single CNOT in the decomposition.
-        return True
-    return len(work_wires) >= m - 1
-
-
-def _out_square_with_caddsub_resources(
-    x_wires, output_wires, work_wires, output_wires_zeroed=False
-) -> dict:
-    n = len(x_wires)
-    m = len(output_wires)
-    num_work_wires = len(work_wires)
-    p = min(n - 1, m // 2)
-
-    resources = defaultdict(int)
-
-    # Controlled add-subtract loop
-    for i in range(p):
-        size = min(n - i, m - 2 * i - 1) if output_wires_zeroed else m - 2 * i - 1
-        for key, value in _c_add_sub_resources(n - i - 1, size).items():
-            resources[key] += value
-
-    if output_wires_zeroed and p == 0:
-        resources[CNOT] += 1
-    else:
-        skips = [1] + [2 * j for j in range(1, n)]
-        sparse_adder_res = _semi_adder_standard_resources(
-            x_wires, output_wires, skip_input_pos=skips
-        )
-        for key, value in sparse_adder_res.items():
-            resources[key] += value
-
-    if n > 1 and m > 1:
-        # Subtract 2 x_{[1:]}
-        resources[MultiX(Bool[m - 1], Wire[m - 1])] += 2
-        resources[SemiAdder(Wire[n - 1], Wire[m - 1], Wire[num_work_wires])] += 1
-
-        if m > n:
-            # Shifted addition: MultiX spans the respective output_wires (m-n) and x_wires (n-1)
-            resources[MultiX(Bool[m - 1], Wire[m - 1])] += 2
-            resources[SemiAdder(Wire[n - 1], Wire[m - n], Wire[num_work_wires])] += 1
-
-    return dict(resources)
-
-
-def _shifted_adder(x_wires, output_wires, work_wires):
-    """Perform shifted addition y -> y + x - 2^n + 1.
-
-    Wires are in PennyLane (big-endian) order.
-    """
-    all_ones = [True] * (len(x_wires) + len(output_wires))
-    all_target_wires = Wires(x_wires) + Wires(output_wires)
-    MultiX(all_ones, all_target_wires)
-    SemiAdder(x_wires, output_wires, work_wires)
-    MultiX(all_ones, all_target_wires)
-
-
-@register_condition(_out_square_with_caddsub_condition)
-@register_resources(_out_square_with_caddsub_resources, name="with_caddsub")
-def _out_square_with_caddsub(
-    x_wires: WiresLike,
-    output_wires: WiresLike,
-    work_wires: WiresLike,
-    output_wires_zeroed: bool = False,
-):
-    r"""This decomposition uses controlled add-subtract blocks, and three correction
-    steps. See Sec. II for details.
-    """
-    n = len(x_wires)
-    m = len(output_wires)
-    p = min(n - 1, m // 2)
-
-    for i in range(p):
-        # ``i`` indexes from the LSB. In big-endian layout the LSB is the last wire.
-        x_wire = x_wires[n - 1 - i]
-        x_rest = x_wires[: n - 1 - i]
-        if output_wires_zeroed:
-            # Equivalent to little-endian slice `[2*i+1 : n+1+i]`
-            _out_reg = output_wires[max(0, m - (n + 1 + i)) : m - (2 * i + 1)]
-        else:
-            _out_reg = output_wires[: m - (2 * i + 1)]
-        _c_add_sub(x_wire, x_rest, _out_reg, work_wires)
-
-    if output_wires_zeroed and p == 0:
-        # output register is still zeroed, no need for a full adder. p=0 holds for n=1 or m=1
-        # in both cases we just need a CNOT to copy the LSB of the input into the zeroed output.
-        CNOT([x_wires[-1], output_wires[-1]])
-    else:
-        zeroed = [1] + [2 * j for j in range(1, n)]
-        _semi_adder_standard(x_wires, output_wires, work_wires, skip_input_pos=zeroed)
-
-    if n > 1 and m > 1:
-        _output = output_wires[:-1]
-        output_ones = [True] * len(_output)
-
-        MultiX(output_ones, _output)
-        SemiAdder(x_wires[:-1], _output, work_wires)
-        MultiX(output_ones, _output)
-
-        # shifted addition
-        if m > n:
-            _shifted_adder(x_wires[1:], output_wires[: m - n], work_wires)
-
-
-add_decomps(
-    OutSquare,
-    _out_square_with_adder_zeroed,
-    _out_square_with_caddsub,
-)
