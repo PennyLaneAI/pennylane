@@ -320,7 +320,7 @@ class TestMCMConfig:
         config = MCMConfig(postselect_mode=postselect_mode)
         assert config.postselect_mode == postselect_mode
 
-    _INVALID_MCM_METHODS = ["foo", 123, True, "None", "none"]
+    _INVALID_MCM_METHODS = ["foo", "tree-traversal", 123, True, "None", "none"]
 
     @pytest.mark.parametrize(
         "mcm_method",

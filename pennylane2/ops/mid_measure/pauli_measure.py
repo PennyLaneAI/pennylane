@@ -177,9 +177,9 @@ def pauli_measure(pauli_word: str, wires: WiresLike, postselect: int | None = No
     2: ──H─╰┤↗Y├──║─┤
              ╚════╝
 
-    Additionally, the number of PPM operations in a circuit can be easily inspected with :func:`~.specs`:
+    Additionally, the number of PPM operations in a circuit can be easily inspected with :func:`~.analyze`:
 
-    >>> print(qp.specs(qp.qjit(circuit), level="top")()['resources'])
+    >>> print(qp.analyze(qp.qjit(circuit), level="top")()['resources'])
     Quantum operations:
     - Total: 4
       - Hadamard: 2

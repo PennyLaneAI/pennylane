@@ -38,6 +38,9 @@ Defining Decomposition Rules
     ~adjoint_resource_rep
     ~pow_resource_rep
     ~change_op_basis_resource_rep
+    ~subroutine_resource_rep
+    ~adjoint_subroutine_resource_rep
+    ~change_op_basis_subroutine_resource_rep
     ~DecompositionRule
     ~Resources
     ~CompressedResourceOp
@@ -148,11 +151,8 @@ among ``my_cnot1``, ``my_cnot2``, and all existing decomposition rules defined f
         qp.IsingXX(0.5, wires=[0, 1])
         return qp.state()
 
->>> qp.specs(qp.qjit(circuit, capture=False))()["resources"].quantum_operations
-{'GlobalPhase': 6, 'CZ': 3, 'RX': 7, 'RZ': 12}
-
 To register alternative decomposition rules under an operator to be used globally, use
-:func:`~pennylane2.add_decomps`. See :ref:`Inspecting and Managing Decomposition Rules <decomps_management>`
+:func:`~pennylane2.decomposition.add_decomps`. See :ref:`Inspecting and Managing Decomposition Rules <decomps_management>`
 for details.
 
 Graph-based Decomposition Solver
@@ -215,6 +215,9 @@ from .resources import (
     pow_resource_rep,
     CompressedResourceOp,
     change_op_basis_resource_rep,
+    subroutine_resource_rep,
+    adjoint_subroutine_resource_rep,
+    change_op_basis_subroutine_resource_rep,
 )
 from .decomposition_rule import (
     register_resources,

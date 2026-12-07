@@ -1351,3 +1351,7 @@ Completed deprecation cycles
 
   - Deprecated in v0.28
   - Un-deprecated in v0.29
+
+* ``Operation.basis`` has been removed. ``qp.is_commuting`` should be used instead to check commutivity.
+
+  - Removed in v2.0.0b1
