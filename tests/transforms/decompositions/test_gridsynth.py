@@ -71,7 +71,7 @@ def _specs_t_count(method):
         qp.RZ(x, 0)
         return qp.expval(qp.Z(0))
 
-    resources = qp.specs(circuit, level="user")(1.1).resources.quantum_operations
+    resources = qp.analyze(circuit, level="user")(1.1).resources.quantum_operations
     assert "RZ" not in resources
     return resources["T"]
 
