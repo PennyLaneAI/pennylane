@@ -107,6 +107,7 @@ class SignedOutMultiplier(Operator2):
                 :class:`~.SemiAdder` | :math:`1` | 1
 
             .. decomposition-rule:: zeroed
+                :image: /_static/decomposition_thumbnails/signed_out_multiplier_zeroed.svg
                 :requires: ``output_wires_zeroed=True`` and :math:`w \geq 2` work wires
 
                 :class:`~.CNOT` | :math:`2(n + m) + k + 6` | 12
