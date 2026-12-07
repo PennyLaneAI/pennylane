@@ -3268,7 +3268,7 @@ Bug fixes 🐛
   markdown reports no longer show ``Total wires``. The ``num_wires`` field is still available
   on the object. This removes the overcount of wires from the resource reports due to lack of handling
   of deallocation when calculating the max number of wires allocated.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10697) <https://github.com/PennyLaneAI/pennylane/pull/10697>`__
 
 Contributors ✍️
 ~~~~~~~~~~~~~~~
