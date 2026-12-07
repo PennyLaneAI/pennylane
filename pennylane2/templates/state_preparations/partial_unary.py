@@ -718,7 +718,6 @@ class PartialUnaryStatePreparation(Operator2):
       - SWAP: 1
     Measurement processes:
     - state(all wires): 1
-    Total wires: 48
     Circuit Depth: Not computed
 
     Note that passing more work wires than the needed :math:`\max(\lceil \log_2(|L|)\rceil-1, 1)`
@@ -737,7 +736,6 @@ class PartialUnaryStatePreparation(Operator2):
       - SWAP: 16
     Measurement processes:
     - state(all wires): 1
-    Total wires: 48
     Circuit Depth: Not computed
 
     We used just ``160`` ``QROM``\ s instead of ``1207``, and as their size is dictated only by the
