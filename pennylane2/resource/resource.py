@@ -99,17 +99,22 @@ def _flatten_dict(data: dict, prefix: str = "", sep: str = ".") -> dict:
     return flattened
 
 
-def _with_ppm_total(operations: dict) -> dict:
-    """Add a ``PPM`` entry counting all weighted PPMs (``PPM-w<n>``), followed by the weighted
-    PPMs, in place of the first weighted PPM in ``operations``."""
+def _with_ppm_total(operations: dict, min_weights: int = 2) -> dict:
+    """Move the weighted PPMs (``PPM-w<n>``) to the end, sorted by weight, below a ``PPM`` entry
+    with their total, if ``operations`` has PPMs of at least ``min_weights`` weights."""
     ppms = {op: count for op, count in operations.items() if op.startswith("PPM-w")}
-    rows = {}
-    for op, count in operations.items():
-        if op not in ppms:
-            rows[op] = count
-        elif "PPM" not in rows:
-            rows |= {"PPM": sum(ppms.values()), **ppms}
-    return rows
+    if len(ppms) < min_weights:
+        return operations
+    others = {op: count for op, count in operations.items() if op not in ppms}
+    by_weight = sorted(ppms.items(), key=lambda item: int(item[0].removeprefix("PPM-w")))
+    return others | {"PPM": sum(ppms.values())} | dict(by_weight)
+
+
+def _markdown_label(gate: str, rows: dict) -> str:
+    """Label of ``gate`` in Markdown reports, with branches for the weighted PPMs under ``PPM``."""
+    if "PPM" not in rows or not gate.startswith("PPM-w"):
+        return gate
+    return f"{'└─' if gate == next(reversed(rows)) else '├─'} {gate}"
 
 
 def _extra_resource_rows(resources):
@@ -579,8 +584,9 @@ class SpecsResources(Resources):
             lines.append(prefix + "- No operations.")
         else:
             lines.append(f"{prefix}- Total: {_count_to_str(self.total_quantum_operations)}")
-            for gate, count in _with_ppm_total(_flatten_dict(self.quantum_operations)).items():
-                indent = "    " if gate.startswith("PPM-w") else "  "
+            rows = _with_ppm_total(_flatten_dict(self.quantum_operations))
+            for gate, count in rows.items():
+                indent = "    " if "PPM" in rows and gate.startswith("PPM-w") else "  "
                 lines.append(f"{prefix}{indent}- {gate}: {_count_to_str(count)}")
 
         lines.append(f"{prefix}Measurement processes:")
@@ -632,8 +638,9 @@ class SpecsResources(Resources):
             lines.append(
                 f"| *Total* | {_count_to_str(self.total_quantum_operations, markdown_safe=True)} |"
             )
-            for gate, count in _with_ppm_total(_flatten_dict(self.quantum_operations)).items():
-                label = "*PPM*" if gate == "PPM" else gate
+            rows = _with_ppm_total(_flatten_dict(self.quantum_operations))
+            for gate, count in rows.items():
+                label = _markdown_label(gate, rows)
                 lines.append(f"| {label} | {_count_to_str(count, markdown_safe=True)} |")
 
         lines.append("| **Measurement processes:** | |")
@@ -977,13 +984,17 @@ class CircuitSpecs:
                 for res in flat_resources.values()
             )
         )
-        for gate in _with_ppm_total(all_quantum_operations):
+        rows = _with_ppm_total(all_quantum_operations)
+        for gate in rows:
+            indent = "    " if "PPM" in rows and gate.startswith("PPM-w") else "  "
             lines.append(
-                f"{'    ' if gate.startswith('PPM-w') else '  '}- {gate}".ljust(max_metric_length)
+                f"{indent}- {gate}".ljust(max_metric_length)
                 + " |"
                 + " |".join(
                     _count_to_str(
-                        _with_ppm_total(_flatten_dict(res.quantum_operations)).get(gate, 0),
+                        _with_ppm_total(_flatten_dict(res.quantum_operations), min_weights=1).get(
+                            gate, 0
+                        ),
                         extra_compact=True,
                     ).rjust(max_column_size)
                     for res in flat_resources.values()
@@ -1132,13 +1143,16 @@ class CircuitSpecs:
                 ],
             )
         )
-        for gate in _with_ppm_total(all_quantum_operations):
+        rows = _with_ppm_total(all_quantum_operations)
+        for gate in rows:
             lines.append(
                 data_row(
-                    "*PPM*" if gate == "PPM" else gate,
+                    _markdown_label(gate, rows),
                     [
                         _count_to_str(
-                            _with_ppm_total(_flatten_dict(r.quantum_operations)).get(gate, 0),
+                            _with_ppm_total(_flatten_dict(r.quantum_operations), min_weights=1).get(
+                                gate, 0
+                            ),
                             markdown_safe=True,
                         )
                         for r in flat_resources.values()

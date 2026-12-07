@@ -1024,7 +1024,8 @@ Improvements 🛠
 ~~~~~~~~~~~~~~
 
 * Resource reports from :func:`~.analyze` now show the total number of Pauli product
-  measurements as a ``PPM`` row, with the ``PPM-w<n>`` counts for each weight listed under it.
+  measurements of different weights as a ``PPM`` row, with the ``PPM-w<n>`` counts listed under
+  it, sorted by weight.
   `(#10689) <https://github.com/PennyLaneAI/pennylane/pull/10689>`__
 
 * Added a decomposition rule for :class:`Adjoint(SemiAdder) <~.SemiAdder>` that sandwiches a
