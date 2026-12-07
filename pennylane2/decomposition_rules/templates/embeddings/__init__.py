@@ -14,4 +14,4 @@
 
 """Decomposition rules for embeddings."""
 
-from . import amplitude
+from . import amplitude, angle, iqp, qaoaembedding

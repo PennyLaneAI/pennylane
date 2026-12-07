@@ -19,7 +19,6 @@ import copy
 import warnings
 from collections.abc import Hashable, Iterable, Set
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Union
-from warnings import warn
 
 import jax
 import numpy as np
@@ -1642,27 +1641,6 @@ class Operation(Operator):
     """
 
     # Attributes for compilation transforms
-    @property
-    def basis(self) -> Literal["X", "Y", "Z", None]:  # pylint: disable=useless-return
-        """str or None: The basis of an operation, or for controlled gates, of the
-        target operation. If not ``None``, should take a value of ``"X"``, ``"Y"``,
-        or ``"Z"``.
-
-        .. warning::
-
-            ``Operation.basis`` is deprecated in v0.46 and will be removed in v0.47.
-            To check commutivity, :func:`~.is_commuting` should be used instead.
-
-        For example, ``X`` and ``CNOT`` have ``basis = "X"``, whereas
-        ``ControlledPhaseShift`` and ``RZ`` have ``basis = "Z"``.
-        """
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return None
-
     @property
     def control_wires(self) -> Wires:  # pragma: no cover
         r"""Control wires of the operator.

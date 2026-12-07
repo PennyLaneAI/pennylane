@@ -17,14 +17,14 @@ import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2.templates.subroutines.alias_sampling_thc import (
-    _build_alias_tables,
+from pennylane2.decomposition_rules.templates.subroutines.alias_sampling import _build_alias_tables
+from pennylane2.decomposition_rules.templates.subroutines.alias_sampling_thc import (
     _build_qrom_data,
-    _build_thc_pairs,
     _compute_contiguous_register,
     _cswap_pair,
     _symmetrize,
 )
+from pennylane2.templates.subroutines.alias_sampling_thc import _build_thc_pairs
 from pennylane2.testing import assert_valid
 from pennylane2.typing import AbstractWires
 

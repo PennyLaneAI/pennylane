@@ -87,7 +87,6 @@ class MCM_METHOD(StrEnum):
 
     DEFERRED = "deferred"
     ONE_SHOT = "one-shot"
-    TREE_TRAVERSAL = "tree-traversal"
     SINGLE_BRANCH_STATISTICS = "single-branch-statistics"
     DEVICE = "device"
 
