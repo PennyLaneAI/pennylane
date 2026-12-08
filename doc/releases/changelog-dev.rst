@@ -2725,6 +2725,7 @@ Internal changes ⚙️
     `(#9973) <https://github.com/PennyLaneAI/pennylane/pull/9973>`__
     `(#10152) <https://github.com/PennyLaneAI/pennylane/pull/10152>`__
     `(#10167) <https://github.com/PennyLaneAI/pennylane/pull/10167>`__
+    `(#10709) <https://github.com/PennyLaneAI/pennylane/pull/10709>`__
 
   - The way that :class:`~.Wires` arguments in pytree leaves are read out of HDF5 was changed to be compatible with :class:`~.Operator2` in the data module.
     `(#10012) <https://github.com/PennyLaneAI/pennylane/pull/10012>`__
@@ -2808,10 +2809,6 @@ Internal changes ⚙️
 
 Documentation 📝
 ~~~~~~~~~~~~~~~~
-
-* Updated the decomposition documentation examples to use the current callback signatures
-  for the ``QubitUnitary`` condition and the ``Adjoint(RY)`` decomposition rule.
-  `(#10709) <https://github.com/PennyLaneAI/pennylane/pull/10709>`__
 
 * Removed ``qp.estimator`` from the public API documentation toctree.
   `(#10644) <https://github.com/PennyLaneAI/pennylane/pull/10644>`__
