@@ -1024,6 +1024,10 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* :func:`~.draw` and :func:`~.draw_mpl` now show the adjoint of a controlled gate with a dot
+  on each control wire and a dagger (†) on the target gate.
+  `(#10711) <https://github.com/PennyLaneAI/pennylane/pull/10711>`__
+
 * Added a decomposition rule for :class:`Adjoint(SemiAdder) <~.SemiAdder>` that sandwiches a
   :class:`~.SemiAdder` with :class:`~.MultiX` on the ``y`` register, realizing
   :math:`y - x = \overline{(\overline{y}+x)}`. This lets adjoint addition reuse forward
@@ -2686,7 +2690,6 @@ Internal changes ⚙️
     `(#9871) <https://github.com/PennyLaneAI/pennylane/pull/9871>`__
     `(#9966) <https://github.com/PennyLaneAI/pennylane/pull/9966>`__
     `(#10710) <https://github.com/PennyLaneAI/pennylane/pull/10710>`__
-    `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
 
   - Composite operators with :class:`~.Operator2` instances as the base.
     `(#10027) <https://github.com/PennyLaneAI/pennylane/pull/10027>`__
