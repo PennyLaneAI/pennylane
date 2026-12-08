@@ -2896,7 +2896,7 @@ Bug fixes 🐛
   Its documentation now clarifies the selected comparison, register ordering, and work-wire
   cleanup. The :class:`~.LeftClassicalComparator` documentation also distinguishes the always-true
   ``<`` comparison from the always-false ``>=`` comparison when ``value == 2**n``.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10702) <https://github.com/PennyLaneAI/pennylane/pull/10702>`__
 
 * With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
   when transforms are applied to the QNode, so compile-time operator arguments can be passed
