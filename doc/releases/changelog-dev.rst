@@ -2911,6 +2911,11 @@ Bug fixes 🐛
 * Fixed :func:`~.ctrl` to return the original operator or callable when the control wires are empty.
   `(#10595) <https://github.com/PennyLaneAI/pennylane/pull/10595>`__
 
+* Fixed ``_get_num_wire_groups_for_expval_H`` in ``pennylane2.devices.qubit.sampling`` to update
+  group wire sets when merging commuting terms, fixing under-reported execution counts in
+  device tracking.
+  `(#10715) <https://github.com/PennyLaneAI/pennylane/pull/10715>`__
+
 * Resource analysis of qjit-compiled circuits now reports :func:`~.pauli_measure` operations
   as ``PPM-w<n>`` when Catalyst captures them as generic measurements.
   `(#10598) <https://github.com/PennyLaneAI/pennylane/pull/10598>`__
@@ -3310,6 +3315,7 @@ Anton Naim Ibrahim,
 Mudit Pandey,
 Andrija Paurevic,
 Francesco Pernice Botta,
+Qingyun Qian,
 David D.W. Ren,
 Jay Soni,
 Jaume Villasante,
