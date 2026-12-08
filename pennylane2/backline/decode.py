@@ -179,7 +179,7 @@ def _pack(syndrome):
     packed = xp.packbits(syndrome, bitorder="little")
     # HACK: ``packbits`` returns the minimal byte width, but for bitpack=True transport payloads
     # are always exactly 8 bytes, so pad and slice to get the right size
-    packed = xp.pad(packed, (0, _PACKED_U64_BYTES))[:_PACKED_U64_BITS]
+    packed = xp.pad(packed, (0, _PACKED_U64_BYTES))[:_PACKED_U64_BYTES]
     return packed
 
 
