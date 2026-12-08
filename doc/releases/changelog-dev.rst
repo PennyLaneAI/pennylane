@@ -2930,6 +2930,11 @@ Bug fixes 🐛
   operators instead of keeping them unchanged.
   `(#10568) <https://github.com/PennyLaneAI/pennylane/pull/10568>`__
 
+* Fixed :meth:`~.QuantumScript.copy` to invalidate cached ``_batch_size``,
+  ``_obs_sharing_wires``, and ``_obs_sharing_wires_id`` when empty ``operations`` or
+  ``measurements`` are passed.
+  `(#10714) <https://github.com/PennyLaneAI/pennylane/pull/10714>`__
+
 * Fixed reconstruction of wire pytrees containing mixed Python and JAX scalars, allowing
   nested captured operators to reuse these wires.
   `(#10511) <https://github.com/PennyLaneAI/pennylane/pull/10511>`__
@@ -3310,6 +3315,7 @@ Anton Naim Ibrahim,
 Mudit Pandey,
 Andrija Paurevic,
 Francesco Pernice Botta,
+Qingyun Qian,
 David D.W. Ren,
 Jay Soni,
 Jaume Villasante,
