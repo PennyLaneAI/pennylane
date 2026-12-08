@@ -423,21 +423,23 @@ def _normalize_amplitudes(amplitudes):
     return amplitudes / math.reshape(norm, (*math.shape(amplitudes)[:-1], 1))
 
 
-def _ffqram_standard_resources(num_zero_bits, num_address_wires, num_entries):
+def _ffqram_standard_resources(wires, address, **_):
     """
     - One Hadamard gate per address wire to initialize the |+>^n state.
     - One "flip" and one "flop" for 0 bits.
     - One controlled RY for each entry.
     """
+    num_address_wires = len(wires) - 1
+    num_zero_bits = sum(bit == 0 for addr_bits in address for bit in addr_bits)
     return {
         Hadamard: num_address_wires,
         PauliX: 2 * num_zero_bits,
-        ctrl(RY(Float, Wire[1]), Wire[num_address_wires]): num_entries,
+        ctrl(RY(Float, Wire[1]), Wire[num_address_wires]): len(address),
     }
 
 
 @register_resources(_ffqram_standard_resources, name="controlled_amplitude_rotations")
-def ffqram_standard(amplitudes, wires, address, **_):
+def ffqram_standard(amplitudes, wires, address):
     """Decompose ``FFQRAM`` using the ``controlled_amplitude_rotations`` strategy."""
     address_wires = wires[:-1]
     reg_wire = wires[-1]
