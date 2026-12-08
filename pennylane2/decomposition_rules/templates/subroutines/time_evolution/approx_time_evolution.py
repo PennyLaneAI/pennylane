@@ -19,6 +19,7 @@ from collections import defaultdict
 
 from pennylane2.control_flow import for_loop
 from pennylane2.decomposition import add_decomps, register_resources
+from pennylane2.decomposition_rules.rulesets import PBC_RULESET, PPR_RULESET
 from pennylane2.ops import PauliRot
 from pennylane2.ops.op_math.linear_combination import Hamiltonian
 from pennylane2.pauli import PauliWord
@@ -41,6 +42,8 @@ def _approx_time_evolution_standard_resources(words: tuple[PauliWord], n: int):
     return resources
 
 
+@PBC_RULESET.add_decomps(ApproxTimeEvolution)
+@PPR_RULESET.add_decomps(ApproxTimeEvolution)
 @register_resources(_approx_time_evolution_standard_resources, name="pauli_rotations")
 def approx_time_evolution_standard(  # pylint: disable=unused-argument
     *coeffs_and_time: list,

@@ -44,6 +44,7 @@ Defining Decomposition Rules
     ~DecompositionRule
     ~Resources
     ~CompressedResourceOp
+    ~DecompRuleSet
 
 A decomposition rule must be defined as a quantum function that
 accepts ``(*op.parameters, op.wires, **op.hyperparameters)`` as arguments, where ``op`` is an
@@ -230,5 +231,6 @@ from .decomposition_rule import (
     has_decomp,
     local_decomps,
     DecompCollection,
+    DecompRuleSet,
 )
 from .all_decomps import all_decomps

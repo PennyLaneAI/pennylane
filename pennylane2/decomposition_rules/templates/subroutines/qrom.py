@@ -23,6 +23,7 @@ from pennylane2 import ops as qp_ops
 from pennylane2.capture import hint
 from pennylane2.control_flow import for_loop
 from pennylane2.decomposition import add_decomps, register_condition, register_resources
+from pennylane2.decomposition_rules.rulesets import PBC_RULESET
 from pennylane2.math import ceil_log2
 from pennylane2.ops import CNOT, CZ, MultiControlledX, X, Z, cond, ctrl, pauli_measure
 from pennylane2.ops.mid_measure.pauli_measure import PauliMeasure
@@ -387,6 +388,8 @@ def _build_flag(extra_wires, work_wires):
     return nodes[0][0], core_work
 
 
+@PBC_RULESET.add_decomps(QROM)
+@PBC_RULESET.add_decomps("Adjoint(QROM)")
 @register_condition(_qrom_measurement_condition)
 @register_resources(_qrom_measurement_resources, exact=False, name="measurement")
 def qrom_measurement(

@@ -24,6 +24,7 @@ from pennylane2.capture import hint
 from pennylane2.control_flow import for_loop
 from pennylane2.core.queuing import QueuingManager
 from pennylane2.decomposition import add_decomps, register_condition, register_resources
+from pennylane2.decomposition_rules.rulesets import PBC_RULESET
 from pennylane2.ops import CNOT, SWAP, H, X, cond, ctrl, pauli_measure
 from pennylane2.ops.mid_measure.pauli_measure import PauliMeasure
 from pennylane2.templates.subroutines.arithmetic import TemporaryAND
@@ -447,6 +448,7 @@ def _adjoint_qrom_load_measurement_resources(base):
     return resources
 
 
+@PBC_RULESET.add_decomps("Adjoint(QROMLoad)")
 @register_condition(lambda base: capture.enabled() and len(base.control_wires) > 0)
 @register_resources(_adjoint_qrom_load_measurement_resources, exact=False, name="measurement")
 def adjoint_qrom_load_measurement(base):

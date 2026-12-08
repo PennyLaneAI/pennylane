@@ -20,6 +20,7 @@ from collections import Counter
 from pennylane2 import ops
 from pennylane2.control_flow import for_loop
 from pennylane2.decomposition import add_decomps, register_resources
+from pennylane2.decomposition_rules.rulesets import PBC_RULESET, PPR_RULESET
 from pennylane2.templates.state_preparations.arbitrary_state_preparation import (
     ArbitraryStatePreparation,
     _state_preparation_pauli_words,
@@ -36,6 +37,8 @@ def _arbitrary_state_preparation_standard_resources(num_wires):
     )
 
 
+@PBC_RULESET.add_decomps(ArbitraryStatePreparation)
+@PPR_RULESET.add_decomps(ArbitraryStatePreparation)
 @register_resources(_arbitrary_state_preparation_standard_resources, name="pauli_rotations")
 def arbitrary_state_preparation_standard(weights, wires, **_):
     """Decompose ``ArbitraryStatePreparation`` using the ``pauli_rotations`` strategy."""

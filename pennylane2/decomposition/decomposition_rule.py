@@ -25,7 +25,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import singledispatch, update_wrapper
 from textwrap import dedent
-from typing import overload
+from typing import Literal, overload
 
 import pennylane2 as qp
 from pennylane2.core import QueuingManager, queuing
@@ -600,7 +600,124 @@ class DecompCollection:
         return self
 
 
-_decompositions_private = defaultdict(DecompCollection)
+class DecompRuleSet(dict):
+
+    def __init__(
+        self,
+        *args,
+        name: str | None = None,
+        fallback: None | DecompRuleSet | Literal["global"] = None,
+        **kwargs,
+    ):
+        super().__init__(*args, **kwargs)
+        self._name = name
+        self._fallback = _decompositions_private if fallback == "global" else fallback
+
+    @property
+    def fallback(self) -> None | DecompRuleSet:
+        return self._fallback
+
+    @property
+    def name(self) -> str | None:
+        return self._name
+
+    def update_fallback(
+        self, new_fallback: None | DecompRuleSet | Literal["global"]
+    ) -> DecompRuleSet:
+        if new_fallback == "global":
+            new_fallback = _decompositions_private
+        return DecompRuleSet(self, name=self.name, fallback=new_fallback)
+
+    def __repr__(self):
+        return f"<DecompRuleSet: {self._name}, fallback={self.fallback}>"
+
+    def __getitem__(self, key):
+        if key in self:
+            return super().__getitem__(key)
+        if self._fallback is not None:
+            return self._fallback[key]
+        return self.setdefault(key, DecompCollection())
+
+    def add_decomps(self, op_type: type[Operator] | str, *rules: tuple[DecompositionRule]):
+        collection = self.setdefault(to_name(op_type), DecompCollection())
+        if not rules:
+
+            def add_decomps_decorator(rule):
+                collection.append(rule)
+                return rule
+
+            return add_decomps_decorator
+        collection.extend(rules)
+
+    def remove_decomps(self, op_type: type[Operator] | str, *rules: DecompositionRule | str):
+        """Remove decomposition rules of an operator from this rule set, by rule or by name.
+
+        Rules the set only sees through its fallback are copied into the set without the removed
+        rules, so the fallback is left unchanged. An operator left with no rules is dropped, so it
+        falls back.
+
+        Raises:
+            TypeError: if a rule is neither a ``DecompositionRule`` nor a string.
+            ValueError: if no decomposition rule with a given name exists for ``op_type``.
+        """
+        op_name = to_name(op_type)
+        if invalid := [r for r in rules if not isinstance(r, (str, DecompositionRule))]:
+            raise TypeError(
+                "Decomposition rules must be removed by DecompositionRule or by name, "
+                f"got {invalid[0]!r}."
+            )
+        names = {r if isinstance(r, str) else r.name for r in rules}
+        current = self[op_name]
+        available = [rule.name for rule in current]
+        if missing := sorted(names - set(available)):
+            raise ValueError(
+                f"Cannot find a decomposition rule named '{missing[0]}' for {op_name}. "
+                f"Available decomposition rules: {available}."
+            )
+        remaining = [r for r in current if r.name not in names]
+        if remaining:
+            self[op_name] = DecompCollection(remaining)
+        else:
+            self.pop(op_name, None)
+
+    def _copy(self, name: str | None) -> DecompRuleSet:
+        """Copy the set and each of its own collections, keeping the fallback."""
+        new = DecompRuleSet(name=name, fallback=self.fallback)
+        for op_name, collection in self.items():
+            new[op_name] = collection.copy()
+        return new
+
+    def __add__(self, other: DecompRuleSet) -> DecompRuleSet:
+        """Return a new rule set with the rules of both sets, keeping this set's fallback.
+
+        Where both sets hold a rule with the same name for an operator, this set's rule is kept.
+        """
+        new = self._copy(name=f"{self.name}+{other.name}")
+        for op_name, collection in other.items():
+            current = new.setdefault(op_name, DecompCollection())
+            current.extend([rule for rule in collection if rule.name not in current])
+        return new
+
+    def __sub__(self, other: DecompRuleSet) -> DecompRuleSet:
+        """Return a new rule set without the rules, matched by name, held by ``other``.
+
+        Only operators this set holds itself are changed; operators it only sees through its
+        fallback are left unchanged. An operator left with no rules is dropped, so it falls back.
+        """
+        new = self._copy(name=f"{self.name}-{other.name}")
+        for op_name, collection in other.items():
+            if op_name not in new:
+                continue
+            names = {rule.name for rule in collection}
+            remaining = [r for r in new[op_name] if r.name not in names]
+            if remaining:
+                new[op_name] = DecompCollection(remaining)
+            else:
+                del new[op_name]
+        return new
+
+
+_decompositions_private = DecompRuleSet(name="global")
 """dict[str, DecompCollection]: A dictionary mapping operator names to decomposition rules."""
 
 _decompositions_var = ContextVar("_decompositions", default=_decompositions_private)

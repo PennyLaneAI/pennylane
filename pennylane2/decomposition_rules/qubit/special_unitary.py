@@ -17,6 +17,7 @@
 
 from pennylane2 import ops
 from pennylane2.decomposition import add_decomps, register_resources
+from pennylane2.decomposition_rules.rulesets import PBC_RULESET, PPR_RULESET
 from pennylane2.ops.qubit.special_unitary import SpecialUnitary, TmpPauliRot
 from pennylane2.typing import Float, TensorLike, Wire
 from pennylane2.wires import WiresLike
@@ -36,6 +37,8 @@ def _tmp_paulirot_resources(theta, wires, pauli_word: str):
     return {ops.PauliRot(Float, pauli_word=pauli_word, wires=Wire[len(pauli_word)]): 1}
 
 
+@PBC_RULESET.add_decomps(TmpPauliRot)
+@PPR_RULESET.add_decomps(TmpPauliRot)
 @register_resources(_tmp_paulirot_resources, name="to_pauli_rot")
 def tmp_paulirot_standard(theta: TensorLike, wires: WiresLike, pauli_word: str):
     """Decompose ``TmpPauliRot`` using the ``to_pauli_rot`` strategy."""
@@ -45,6 +48,8 @@ def tmp_paulirot_standard(theta: TensorLike, wires: WiresLike, pauli_word: str):
 add_decomps(TmpPauliRot, tmp_paulirot_standard)
 
 
+@PBC_RULESET.add_decomps("Adjoint(TmpPauliRot)")
+@PPR_RULESET.add_decomps("Adjoint(TmpPauliRot)")
 @register_resources(lambda base: _tmp_paulirot_resources(**base.arguments), name="negate_angle")
 def adjoint_tmp_paulirot_standard(base):
     """Decompose ``Adjoint(TmpPauliRot)`` using the ``negate_angle`` strategy."""

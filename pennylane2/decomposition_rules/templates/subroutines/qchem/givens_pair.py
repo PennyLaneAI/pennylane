@@ -18,6 +18,7 @@ from pennylane2 import capture, compiler, math
 from pennylane2.control_flow import for_loop
 from pennylane2.decomposition import add_decomps, register_resources
 from pennylane2.decomposition_rules.op_math.adjoint2 import adjoint_negate_angle
+from pennylane2.decomposition_rules.rulesets import PBC_RULESET
 from pennylane2.ops import PPR_4, PauliX, SingleExcitation, adjoint, change_op_basis
 from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
 from pennylane2.ops.subcircuit import subcircuit
@@ -58,6 +59,7 @@ def _givens_pair_rzlayer_resources(work_wires, **_):
     return {_change_op_basis_abstract(frame, rotations, adjoint(frame)): 1}
 
 
+@PBC_RULESET.add_decomps(GivensPair)
 @register_resources(_givens_pair_rzlayer_resources, name="to_rz_layer")
 def givens_pair_rzlayer(phi, wires, work_wires):
     r"""In the frame of the ``to_ppr_rz`` rule of SingleExcitation, a SingleExcitation on

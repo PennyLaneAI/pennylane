@@ -23,6 +23,7 @@ from pennylane2 import capture, control_flow
 from pennylane2 import math as pl_math
 from pennylane2 import ops
 from pennylane2.decomposition import add_decomps, register_condition, register_resources
+from pennylane2.decomposition_rules.rulesets import PBC_RULESET, PPR_RULESET
 from pennylane2.ops import (
     PPR_2,
     PPR_4,
@@ -72,6 +73,8 @@ def _phase_gradient_state_prep_to_ppr_resources(wires: AbstractWires):
     return resources
 
 
+@PBC_RULESET.add_decomps(PhaseGradientStatePrep)
+@PPR_RULESET.add_decomps(PhaseGradientStatePrep)
 @register_condition(lambda wires: len(wires) <= len(PI_OVER_8_PPRS))
 @register_resources(_phase_gradient_state_prep_to_ppr_resources, name="to_ppr")
 def phase_gradient_state_prep_to_ppr(wires: WiresLike):

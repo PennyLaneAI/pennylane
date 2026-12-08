@@ -21,6 +21,7 @@ import numpy as np
 
 from pennylane2 import allocation, ops, templates
 from pennylane2.decomposition import add_decomps, register_resources
+from pennylane2.decomposition_rules.rulesets import PBC_RULESET, PPR_RULESET
 from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
 from pennylane2.ops.op_math.controlled import _resolve_ctrl_values
 from pennylane2.ops.op_math.controlled_ops import (
@@ -89,6 +90,8 @@ def _pauli_ctrl_pauli_ppr(wires: AbstractWires, pauli0, pauli1):
 _cy_to_ppr_resources = partial(_pauli_ctrl_pauli_ppr_resources, pauli0=ops.Z, pauli1=ops.Y)
 
 
+@PBC_RULESET.add_decomps(CY)
+@PPR_RULESET.add_decomps(CY)
 @register_resources(_cy_to_ppr_resources, name="to_ppr")
 def cy_to_ppr(wires: AbstractWires):
     """Decompose ``CY`` using the ``to_ppr`` strategy."""
@@ -107,6 +110,7 @@ def _pauli_ctrl_pauli_ppm(wires, pauli0, pauli1):
         ops.cond(m2, ops.Z)(work_wires[0])  # Reset work wire (to |+>), achieving pure state
 
 
+@PBC_RULESET.add_decomps(CY)
 @register_resources(
     {
         ops.PauliMeasure("ZX", wires=Wire[2]): 1,
@@ -146,12 +150,15 @@ def cz_to_cnot(wires: WiresLike):
 _cz_to_ppr_resources = partial(_pauli_ctrl_pauli_ppr_resources, pauli0=ops.Z, pauli1=ops.Z)
 
 
+@PBC_RULESET.add_decomps(CZ)
+@PPR_RULESET.add_decomps(CZ)
 @register_resources(_cz_to_ppr_resources, name="to_ppr")
 def cz_to_ppr(wires: AbstractWires):
     """Decompose ``CZ`` using the ``to_ppr`` strategy."""
     _pauli_ctrl_pauli_ppr(wires, ops.Z, ops.Z)
 
 
+@PBC_RULESET.add_decomps(CZ)
 @register_resources(
     {
         ops.PauliMeasure("ZX", wires=Wire[2]): 1,
@@ -181,6 +188,8 @@ def cswap_to_cnot_toffoli(wires: WiresLike, **__):
     CNOT([wires[2], wires[1]])
 
 
+@PBC_RULESET.add_decomps(CSWAP)
+@PPR_RULESET.add_decomps(CSWAP)
 @register_resources(
     {
         ops.PPR_8(-1, pauli_word="ZZZ", wires=Wire[3]): 1,
@@ -263,12 +272,15 @@ def cnot_to_cz_h(wires: WiresLike):
 _cnot_to_ppr_resources = partial(_pauli_ctrl_pauli_ppr_resources, pauli0=ops.Z, pauli1=ops.X)
 
 
+@PBC_RULESET.add_decomps(CNOT)
+@PPR_RULESET.add_decomps(CNOT)
 @register_resources(_cnot_to_ppr_resources, name="to_ppr")
 def cnot_to_ppr(wires: AbstractWires):
     """Decompose ``CNOT`` using the ``to_ppr`` strategy."""
     _pauli_ctrl_pauli_ppr(wires, ops.Z, ops.X)
 
 
+@PBC_RULESET.add_decomps(CNOT)
 @register_resources(
     {
         ops.PauliMeasure("ZX", wires=Wire[2]): 2,
@@ -346,6 +358,8 @@ def toffoli_to_clifford_t(wires: WiresLike):
     CNOT(wires=[wires[0], wires[1]])
 
 
+@PBC_RULESET.add_decomps(Toffoli)
+@PPR_RULESET.add_decomps(Toffoli)
 @register_resources(
     {
         ops.PPR_8(-1, pauli_word="ZZ", wires=Wire[2]): 1,
@@ -446,6 +460,8 @@ def crx_to_h_crz(phi: TensorLike, wires: WiresLike):
     ops.Hadamard(wires=wires[1])
 
 
+@PBC_RULESET.add_decomps(CRX)
+@PPR_RULESET.add_decomps(CRX)
 @register_resources(
     {
         ops.PauliRot(Float, pauli_word="ZX", wires=Wire[2]): 1,
@@ -473,6 +489,8 @@ def cry_to_ry_cnot(phi: TensorLike, wires: WiresLike):
     CNOT(wires=wires)
 
 
+@PBC_RULESET.add_decomps(CRY)
+@PPR_RULESET.add_decomps(CRY)
 @register_resources(
     {
         ops.PauliRot(Float, pauli_word="ZY", wires=Wire[2]): 1,
@@ -500,6 +518,8 @@ def crz_to_rz_cnot(phi: TensorLike, wires: WiresLike):
     CNOT(wires=wires)
 
 
+@PBC_RULESET.add_decomps(CRZ)
+@PPR_RULESET.add_decomps(CRZ)
 @register_resources(
     {
         ops.PauliRot(Float, pauli_word="ZZ", wires=Wire[2]): 1,
@@ -553,6 +573,8 @@ def cphase_to_rz_cnot(phi: TensorLike, wires: WiresLike, **__):
     ops.GlobalPhase(-phi / 4)
 
 
+@PBC_RULESET.add_decomps(ControlledPhaseShift)
+@PPR_RULESET.add_decomps(ControlledPhaseShift)
 @register_resources(
     {
         ops.GlobalPhase: 1,

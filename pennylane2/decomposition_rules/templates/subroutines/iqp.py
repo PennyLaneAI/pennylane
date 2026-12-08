@@ -18,6 +18,7 @@
 from collections import defaultdict
 
 from pennylane2.decomposition import add_decomps, register_resources
+from pennylane2.decomposition_rules.rulesets import PBC_RULESET
 from pennylane2.ops import PPR_4, Hadamard, MultiRZ
 from pennylane2.templates.subroutines.iqp import IQP
 from pennylane2.typing import Float, Wire
@@ -39,6 +40,7 @@ def _instantaneous_quantum_polynomial_standard_resources(weights, wires, pattern
     return resources
 
 
+@PBC_RULESET.add_decomps(IQP)
 @register_resources(_instantaneous_quantum_polynomial_standard_resources, name="to_h_multirz")
 def instantaneous_quantum_polynomial_standard(weights, wires, pattern, spin_sym):
     """Decompose ``IQP`` using the ``to_h_multirz`` strategy."""
