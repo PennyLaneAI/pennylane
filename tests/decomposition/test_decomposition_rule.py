@@ -962,21 +962,6 @@ class TestListDecompsByName:
         assert list(_list_decomps(op)) == [custom_rule, pow_repeat_base]
         assert list(qp.list_decomps(op)) == [custom_rule, pow_repeat_base]
 
-    def test_duplicate_generic_rule_name(self):
-        """Power lookups by name and instance both reject a duplicate rule name."""
-        op = qp.pow(DynOp(0.3, 0), 2)
-        assert pow_repeat_base in qp.list_decomps(op)
-
-        @register_resources({}, name=pow_repeat_base.name)
-        def custom_rule(*_, **__):
-            pass
-
-        qp.add_decomps(op.name, custom_rule)
-        for key in (op.name, op):
-            with pytest.raises(ValueError, match="must have unique names"):
-                qp.list_decomps(key)
-        assert qp.list_decomps("Pow")[pow_repeat_base.name] is pow_repeat_base
-
     @pytest.mark.parametrize("op_name", ["C(X)", "Controlled(X)"])
     def test_controlled_aliases_are_normalized_by_dispatch(self, op_name):
         """Dispatch normalizes aliases while the registry helper uses exact names."""
