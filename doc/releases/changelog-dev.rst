@@ -469,8 +469,9 @@ New features since last release
   `(#10053) <https://github.com/PennyLaneAI/pennylane/pull/10053>`__
   `(#10414) <https://github.com/PennyLaneAI/pennylane/pull/10414>`__
   `(#10623) <https://github.com/PennyLaneAI/pennylane/pull/10623>`__
+  `(#10695) <https://github.com/PennyLaneAI/pennylane/pull/10695>`__
 
-  Given the ``amplitudes`` and the computational basis state ``indices`` of the sparse state we
+  Given the ``coefficients`` and the computational basis state ``indices`` of the sparse state we
   want to prepare, the template is simple to call. Consider the following example:
 
   .. code-block:: python
@@ -499,7 +500,7 @@ New features since last release
 
       prepared_state = circuit()[::8] # Slice out three work wires
 
-  We can check that the correct basis states are populated with the correct amplitudes:
+  We can check that the correct basis states are populated with the correct coefficients:
 
   .. code-block:: pycon
 
@@ -1929,15 +1930,6 @@ Breaking changes 💔
   available as :func:`~.transforms._tape_decompose`.
   `(#10304) <https://github.com/PennyLaneAI/pennylane/pull/10304>`__
 
-* Controlling a :class:`~.GlobalPhase` now returns a different operator. When all control values are
-  ``1``, ``qp.ctrl(qp.GlobalPhase(phi), control=...)`` is lowered in python to a :class:`~.PhaseShift`
-  (single control) or a controlled :class:`~.PhaseShift` (multiple controls), acting on a smaller
-  subspace. The result is therefore no longer a ``Controlled`` instance with a ``GlobalPhase`` base,
-  so attributes such as ``.base`` and ``.control_wires`` and the ``C(GlobalPhase)`` name no longer
-  apply in that case. A genuine controlled global phase is still produced when some control values
-  are ``0``.
-  `(#10279) <https://github.com/PennyLaneAI/pennylane/pull/10279>`__
-
 * Tensorflow and tensorflow-autograph interfaces are removed.
   `(#10229) <https://github.com/PennyLaneAI/pennylane/pull/10229>`__
 
@@ -2253,9 +2245,9 @@ Breaking changes 💔
   `torch.optim <https://pytorch.org/docs/stable/optim.html>`__ with PyTorch.
   `(#10626) <https://github.com/PennyLaneAI/pennylane/pull/10626>`__
 
-* ``Operation.basis`` has been removed. 
+* ``Operation.basis`` has been removed.
   `(#10671) <https://github.com/PennyLaneAI/pennylane/pull/10671>`__
-  
+
 * The phase-gradient decomposition rule factories ``make_rz_to_phase_gradient_decomp``,
   ``make_crz_to_phase_gradient_decomp``, ``make_selectpaulirot_to_phase_gradient_decomp``,
   ``make_phase_gradient_distillation_decomp``, ``make_rzlayer_to_phase_gradient_decomp``, and the
@@ -2297,6 +2289,10 @@ Deprecations 👋
 
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
+
+* Operator consumers now use ``Operator2.has_tracer`` when program capture is enabled to check
+  whether an operator's  ``tracer`` is valid.
+  `(#10590) <https://github.com/PennyLaneAI/pennylane/pull/10590>`__
 
 * Tach now checks ``pennylane2.templates`` and ``pennylane2.pauli`` in the auxiliary layer
   and ``pennylane2.ftqc`` in the tertiary layer.
@@ -2624,7 +2620,8 @@ Internal changes ⚙️
   `(#10150) <https://github.com/PennyLaneAI/pennylane/pull/10150>`__
   `(#10298) <https://github.com/PennyLaneAI/pennylane/pull/10298>`__
   `(#10531) <https://github.com/PennyLaneAI/pennylane/pull/10531>`__
-
+  `(#10692) <https://github.com/PennyLaneAI/pennylane/pull/10692>`__
+  `(#10691) <https://github.com/PennyLaneAI/pennylane/pull/10691>`__
 
   This is an internal, work-in-progress effort that is being incrementally integrated into the PennyLane
   ecosystem. Supported functionality so far:
@@ -2679,6 +2676,8 @@ Internal changes ⚙️
     `(#9876) <https://github.com/PennyLaneAI/pennylane/pull/9876>`__
     `(#9871) <https://github.com/PennyLaneAI/pennylane/pull/9871>`__
     `(#9966) <https://github.com/PennyLaneAI/pennylane/pull/9966>`__
+    `(#10710) <https://github.com/PennyLaneAI/pennylane/pull/10710>`__
+    `(#10693) <https://github.com/PennyLaneAI/pennylane/pull/10693>`__
 
   - Composite operators with :class:`~.Operator2` instances as the base.
     `(#10027) <https://github.com/PennyLaneAI/pennylane/pull/10027>`__
@@ -2719,6 +2718,7 @@ Internal changes ⚙️
     `(#9973) <https://github.com/PennyLaneAI/pennylane/pull/9973>`__
     `(#10152) <https://github.com/PennyLaneAI/pennylane/pull/10152>`__
     `(#10167) <https://github.com/PennyLaneAI/pennylane/pull/10167>`__
+    `(#10709) <https://github.com/PennyLaneAI/pennylane/pull/10709>`__
 
   - The way that :class:`~.Wires` arguments in pytree leaves are read out of HDF5 was changed to be compatible with :class:`~.Operator2` in the data module.
     `(#10012) <https://github.com/PennyLaneAI/pennylane/pull/10012>`__
@@ -2941,6 +2941,7 @@ Bug fixes 🐛
   bitstrings with ``qjit(capture=True)``, including padding for extra control wires.
   Its inner traversal now uses :func:`~.for_loop` instead of recursion.
   `(#10501) <https://github.com/PennyLaneAI/pennylane/pull/10501>`__
+
 * Fixed a precision loss in :func:`~pennylane2.math.decomposition.givens_decomposition` and
   the complex-valued decomposition of :class:`~.BasisRotation` for unitaries close to the identity.
   `(#10518) <https://github.com/PennyLaneAI/pennylane/pull/10518>`__
