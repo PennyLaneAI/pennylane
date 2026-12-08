@@ -86,7 +86,7 @@ class TestLeftQuantumComparator:
                 [3, 4, 5],
                 [6, 7],
                 "<=",
-                "None of the wires in work_wires should be the target wire.",
+                "target_wire and work_wires must not overlap",
             ),
             (
                 8,
@@ -94,7 +94,7 @@ class TestLeftQuantumComparator:
                 [3, 4, 5],
                 [1, 6],
                 ">=",
-                "None of the wires in work_wires should be included in x_wires.",
+                "x_wires and work_wires must not overlap",
             ),
             (
                 8,
@@ -102,7 +102,7 @@ class TestLeftQuantumComparator:
                 [3, 4, 5],
                 [3, 6],
                 ">",
-                "None of the wires in work_wires should be included in y_wires.",
+                "y_wires and work_wires must not overlap",
             ),
             (
                 1,
@@ -110,7 +110,7 @@ class TestLeftQuantumComparator:
                 [3, 4, 5],
                 [6, 7],
                 "<=",
-                "None of the wires in x_wires should be the target wire.",
+                "x_wires and target_wire must not overlap",
             ),
             (
                 9,
@@ -118,7 +118,7 @@ class TestLeftQuantumComparator:
                 [2, 3, 4],
                 [6, 7, 8],
                 ">=",
-                "None of the wires in y_wires should be included in x_wires.",
+                "x_wires and y_wires must not overlap",
             ),
             (
                 5,
@@ -126,7 +126,7 @@ class TestLeftQuantumComparator:
                 [3, 4, 5],
                 [6, 7],
                 "<=",
-                "None of the wires in y_wires should be the target wire.",
+                "y_wires and target_wire must not overlap",
             ),
             (
                 8,
@@ -202,12 +202,12 @@ class TestLeftQuantumComparator:
     @pytest.mark.parametrize(
         ("x_wires", "y_wires", "target_wire", "work_wires", "msg_match"),
         [
-            (Wire[2], (2, 3), 4, (4,), "work_wires should be the target wire"),
-            ((0, 1), Wire[2], 4, (1,), "work_wires should be included in x_wires"),
-            (Wire[2], (2, 3), 4, (2,), "work_wires should be included in y_wires"),
-            ((0, 1), Wire[2], 1, (5,), "x_wires should be the target wire"),
-            ((0, 1), (1, 2), Wire[1], (5,), "y_wires should be included in x_wires"),
-            (Wire[2], (2, 3), 3, (5,), "y_wires should be the target wire"),
+            (Wire[2], (2, 3), 4, (4,), "target_wire and work_wires must not overlap"),
+            ((0, 1), Wire[2], 4, (1,), "x_wires and work_wires must not overlap"),
+            (Wire[2], (2, 3), 4, (2,), "y_wires and work_wires must not overlap"),
+            ((0, 1), Wire[2], 1, (5,), "x_wires and target_wire must not overlap"),
+            ((0, 1), (1, 2), Wire[1], (5,), "x_wires and y_wires must not overlap"),
+            (Wire[2], (2, 3), 3, (5,), "y_wires and target_wire must not overlap"),
             (Wire[2], (2,), 4, (5,), "number of y_wires should be equal"),
             ((0, 1), Wire[1], 4, (5,), "number of y_wires should be equal"),
             (Wire[2], Wire[2], 4, Wire[0], "At least 1 work_wires should be provided"),

@@ -15,7 +15,7 @@
 
 from pennylane2.core.operator import Operator2
 from pennylane2.typing import AbstractWires, Wire
-from pennylane2.wires import Wires, WiresLike
+from pennylane2.wires import Wires, WiresLike, validate_no_wire_overlaps
 
 
 class LeftQuantumComparator(Operator2):
@@ -50,7 +50,8 @@ class LeftQuantumComparator(Operator2):
 
     In this example, we will use the ``LeftQuantumComparator``, generating the output on wire :math:`11`. After this,
     we will copy the result to wire :math:`12` using a ``CNOT`` gate, and then apply the ``adjoint(LeftQuantumComparator)``
-    to clean up the auxiliary qubits used.
+    to clean up the auxiliary qubits used. We choose :math:`x=5` and :math:`y=2` so that the
+    forward comparison leaves a nonzero work wire, illustrating why uncomputation is needed.
 
     .. code-block:: python
 
@@ -126,31 +127,13 @@ class LeftQuantumComparator(Operator2):
             raise ValueError("The number of y_wires should be equal to the number of x_wires")
         if -1 not in (num_y, num_work) and num_work < num_y - 1:
             raise ValueError(f"At least {num_y - 1} work_wires should be provided.")
-        for first, second, message in (
-            (
-                work_wires,
-                target_wire,
-                "None of the wires in work_wires should be the target wire.",
-            ),
-            (
-                work_wires,
-                x_wires,
-                "None of the wires in work_wires should be included in x_wires.",
-            ),
-            (
-                work_wires,
-                y_wires,
-                "None of the wires in work_wires should be included in y_wires.",
-            ),
-            (x_wires, target_wire, "None of the wires in x_wires should be the target wire."),
-            (x_wires, y_wires, "None of the wires in y_wires should be included in x_wires."),
-            (y_wires, target_wire, "None of the wires in y_wires should be the target wire."),
-        ):
-            if (
-                not isinstance(first, AbstractWires)
-                and not isinstance(second, AbstractWires)
-                and first.intersection(second)
-            ):
-                raise ValueError(message)
+        validate_no_wire_overlaps(
+            {
+                "x_wires": x_wires,
+                "y_wires": y_wires,
+                "target_wire": target_wire,
+                "work_wires": work_wires,
+            }
+        )
 
         super().__init__(x_wires, y_wires, target_wire, work_wires, comparator)
