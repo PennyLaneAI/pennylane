@@ -235,6 +235,8 @@ def allocate(
             dynamically allocated wires to their original state before being deallocated.
             ``restored=False`` indicates that the user does not promise to restore the dynamically
             allocated wires before being deallocated. The default value is ``False``.
+            ``restored=True`` is not supported if allocating a magic state (``state="magic-T"`` or
+            ``state="magic-T-adj"``) as magic states cannot be restored to their initial state.
 
     Returns:
         DynamicRegister: an object, behaving similarly to ``Wires``, that represents the dynamically
