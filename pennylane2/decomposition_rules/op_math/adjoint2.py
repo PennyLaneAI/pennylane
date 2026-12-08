@@ -80,11 +80,7 @@ def _list_adjoint_decomps(op: Adjoint2) -> DecompCollection:
         ]
     )
     fallbacks = generic_rules - {"cancel"}
-    return (
-        custom_rules
-        + wrapped_rules
-        + [rule for rule in fallbacks if rule.is_applicable(**abs_op.arguments)]
-    )
+    return custom_rules + wrapped_rules + fallbacks.applicable_to(abs_op)
 
 
 def make_adjoint_decomp(base_rule: DecompositionRule):

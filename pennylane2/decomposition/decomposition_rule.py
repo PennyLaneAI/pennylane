@@ -474,8 +474,10 @@ class DecompCollection:
     Individual rules can be accessed by integer index or by string name. The collection supports
     :func:`len`, iteration, membership checks (by name or by :class:`~.DecompositionRule`
     instance), :meth:`copy`, :meth:`append`, :meth:`extend`, ``+``, and ``+=``.  Duplicate names
-    within a collection are rejected with a ``ValueError``. Subtracting an iterable of rule names
-    returns a new collection in the original order. Names absent from the collection are ignored.
+    within a collection are rejected with a ``ValueError``.
+
+    ``rules - names`` returns a copy of ``rules`` without the named rules. The remaining rules
+    keep their order. Unknown names have no effect.
 
     .. important::
 
@@ -570,6 +572,23 @@ class DecompCollection:
         """Return a copy of the DecompCollection."""
         return DecompCollection(self._decomps)
 
+    def applicable_to(self, op: Operator) -> DecompCollection:
+        """Return the applicable rules in a new collection, preserving their original order.
+
+        Args:
+            op (Operator): operator instance to check against each rule's conditions
+
+        **Example**
+
+        >>> rules = qp.list_decomps("Pow")
+        >>> [rule.name for rule in rules.applicable_to(qp.pow(qp.RX(0.5, 0), 2))]
+        ['repeat_base']
+
+        """
+        params, _, _ = _get_decomp_args(op)
+        new_rules = {k: rule for k, rule in self._decomps.items() if rule.is_applicable(**params)}
+        return DecompCollection(new_rules)
+
     def __contains__(self, other) -> bool:
         if isinstance(other, str):
             return other in self._decomps
@@ -594,10 +613,8 @@ class DecompCollection:
         return DecompCollection(list(self) + list(other))
 
     def __sub__(self, names: Iterable[str]) -> DecompCollection:
-        remaining = self.copy()
-        for name in names:
-            remaining._decomps.pop(name, None)
-        return remaining
+        new_rules = {name: rule for name, rule in self._decomps.items() if name not in set(names)}
+        return DecompCollection(new_rules)
 
     def __radd__(self, other: DecompCollection | Sequence[DecompositionRule]) -> DecompCollection:
         return DecompCollection(list(other) + list(self))

@@ -1305,6 +1305,18 @@ class TestDecompCollection:
         assert "custom3" in collection
         assert len(collection) == 4
 
+    @pytest.mark.parametrize("base", [qp.RX(0.5, 0), qp.RX(Float, Wire[1])])
+    def test_applicable_to(self, base):
+        """Filtering concrete and abstract powers preserves rule order and the source collection."""
+        rules = qp.list_decomps("Pow")
+        nested = qp.pow(qp.pow(base, 2), 3)
+        applicable = rules.applicable_to(nested)
+
+        assert isinstance(applicable, DecompCollection)
+        assert list(applicable) == [pow_merge_powers, pow_repeat_base]
+        assert list(rules.applicable_to(qp.pow(base, 0.5))) == []
+        assert list(rules) == [pow_merge_powers, pow_flip_adjoint, pow_repeat_base]
+
     def test_subtract_rule_names(self):
         """Subtraction accepts an iterator of names and preserves the order of the other rules."""
         collection = qp.list_decomps(CustomOp)

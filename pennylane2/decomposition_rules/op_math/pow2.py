@@ -142,7 +142,7 @@ def _list_pow_decomps(op: Pow2) -> DecompCollection:
     custom_rules = _get_registered_decomps(to_name(abs_op))
 
     fallbacks = generic_rules - {"merge_powers", "flip_adjoint"}
-    return custom_rules + [rule for rule in fallbacks if rule.is_applicable(**abs_op.arguments)]
+    return custom_rules + fallbacks.applicable_to(abs_op)
 
 
 add_decomps("Pow", pow_merge_powers, pow_flip_adjoint, pow_repeat_base)
