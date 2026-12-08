@@ -281,7 +281,7 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
 
         In the example above with ``MyOp``, the ``pauli_string`` argument is part of
         ``compilable_argnames``. Its concrete (static) value will be accessible at compile time,
-        being represented at the MLIR level as follows, where the concrete value of
+        being represented in the initial MLIR level as follows, where the concrete value of
         ``pauli_string`` is captured in the ``static_data`` attribute in MLIR:
 
         >>> op = MyOp("XYZ", angle_array, wires=(0, 1, 2), rot_wire=(3,)) # doctest: +SKIP
