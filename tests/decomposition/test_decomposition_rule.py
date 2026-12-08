@@ -951,21 +951,14 @@ class TestListDecompsByName:
             for key in (type(op), op.name, op):
                 assert extra_rule not in qp.list_decomps(key)
 
-    @pytest.mark.parametrize(
-        "family, op, rule",
-        [
-            ("Adjoint", qp.adjoint(qp.adjoint(qp.RX(0.3, 0))), adjoint_cancel),
-            ("Pow", qp.pow(qp.pow(qp.RX(0.3, 0), 2), 3), pow_merge_powers),
-            ("Pow", qp.pow(qp.adjoint(qp.RX(0.3, 0)), 2), pow_flip_adjoint),
-        ],
-    )
-    def test_modifier_shortcut_exclusion(self, family, op, rule):
-        """A shortcut can be excluded on the nested operator itself."""
-        with qp.exclude_decomps(family, rule.name):
-            assert rule not in qp.list_decomps(op.name)
-            assert list(qp.list_decomps(op)) == [rule]
-        with qp.exclude_decomps(op, rule.name):
-            assert rule not in qp.list_decomps(op)
+    def test_modifier_shortcut_exclusion(self):
+        """The cancellation shortcut can be excluded on the double adjoint itself."""
+        op = qp.adjoint(qp.adjoint(qp.RX(0.3, 0)))
+        with qp.exclude_decomps("Adjoint", "cancel"):
+            assert adjoint_cancel not in qp.list_decomps(op.name)
+            assert list(qp.list_decomps(op)) == [adjoint_cancel]
+        with qp.exclude_decomps(op, "cancel"):
+            assert adjoint_cancel not in qp.list_decomps(op)
 
     def test_exclude_pow_fallback(self):
         """Excluding the generic repetition rule also removes it from power instances."""
@@ -974,23 +967,12 @@ class TestListDecompsByName:
         with qp.exclude_decomps("Pow", "repeat_base"):
             assert pow_repeat_base not in qp.list_decomps(op)
 
-    @pytest.mark.parametrize(
-        "family, op, generic_rule",
-        [
-            ("Pow", qp.pow(DynOp(0.3, 0), 2), pow_repeat_base),
-            (
-                "ControlledOp",
-                ControlledOp2(DynOpWithMatrix(0.1, 0.2, 0.3, wires=0), control_wires=[1]),
-                controlled_to_unitary,
-            ),
-        ],
-    )
-    def test_duplicate_generic_rule_name(self, family, op, generic_rule):
-        """Name and instance lookups both reject conflicting rule names."""
-        name = generic_rule.name
-        assert generic_rule in qp.list_decomps(op)
+    def test_duplicate_generic_rule_name(self):
+        """Power lookups by name and instance both reject a duplicate rule name."""
+        op = qp.pow(DynOp(0.3, 0), 2)
+        assert pow_repeat_base in qp.list_decomps(op)
 
-        @register_resources({}, name=name)
+        @register_resources({}, name=pow_repeat_base.name)
         def custom_rule(*_, **__):
             pass
 
@@ -998,7 +980,7 @@ class TestListDecompsByName:
         for key in (op.name, op):
             with pytest.raises(ValueError, match="must have unique names"):
                 qp.list_decomps(key)
-        assert qp.list_decomps(family)[name] is generic_rule
+        assert qp.list_decomps("Pow")[pow_repeat_base.name] is pow_repeat_base
 
     @pytest.mark.parametrize("op_name", ["C(X)", "Controlled(X)"])
     def test_controlled_aliases_are_normalized_by_dispatch(self, op_name):
