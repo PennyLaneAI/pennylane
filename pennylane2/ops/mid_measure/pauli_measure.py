@@ -150,8 +150,16 @@ def pauli_measure(pauli_word: str, wires: WiresLike, postselect: int | None = No
         MeasurementValue: A reference to the future result of the Pauli product measurement
 
     Raises:
-        ValueError: if the Pauli word has characters other than X, Y and Z.
+        ValueError: if the Pauli word has characters other than X, Y, Z, and I.
         ValueError: if the number of wires does not match the length of the Pauli word.
+
+    .. warning::
+
+        When not using :func:`pennylane.qjit`, ``I`` is not allowed in the Pauli word.
+
+    .. warning::
+
+        Postselection is not supported when using :func:`pennylane.qjit`.
 
     **Example:**
 
