@@ -770,6 +770,33 @@ class TestScriptCopying:
         assert new_tape.shots == new_tape2.shots == tape.shots == Shots(2500)
         assert new_tape.trainable_params == new_tape2.trainable_params == []
 
+    def test_copy_empty_operations_resets_batch_size(self):
+        """Test that copying with empty operations invalidates the cached batch_size."""
+        tape = QuantumScript([qp.RX(np.array([0.1, 0.2]), wires=0)])
+        assert tape.batch_size == 2
+
+        empty_ops_tape = tape.copy(operations=[])
+        empty_ops_alias_tape = tape.copy(ops=[])
+        preserved_ops_tape = tape.copy(operations=None)
+
+        assert empty_ops_tape.batch_size is None
+        assert empty_ops_alias_tape.batch_size is None
+        assert preserved_ops_tape.batch_size == 2
+
+    def test_copy_empty_measurements_resets_obs_sharing_wires(self):
+        """Test that copying with empty measurements invalidates cached obs_sharing_wires."""
+        tape = QuantumScript(
+            [qp.X(0)],
+            measurements=[qp.expval(qp.X(0)), qp.expval(qp.Z(0))],
+        )
+        assert len(tape.obs_sharing_wires) == 2
+        assert tape.obs_sharing_wires_id == [0, 1]
+
+        empty_meas_tape = tape.copy(measurements=[])
+
+        assert empty_meas_tape.obs_sharing_wires == []
+        assert empty_meas_tape.obs_sharing_wires_id == []
+
     def test_copy_update_trainable_params(self):
         """Test that copy with update dict behaves as expected for setting trainable parameters"""
 
