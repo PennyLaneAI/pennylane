@@ -2035,7 +2035,7 @@ class PPR_2(_FixedAnglePPR):
         sign (int): the sign :math:`s` of the rotation angle. Must be ``1`` or ``-1``.
         pauli_word (str): the Pauli word defining the rotation, consisting of the characters
             ``"X"``, ``"Y"``, ``"Z"``, and ``"I"``. Its length must match the length of ``wires``.
-        wires (WiresLike): the wires the operation acts on, one wire per character of
+        wires (WiresLike): the wires the operation acts on, one wire per character in
             ``pauli_word``.
 
     Raises:
@@ -2115,7 +2115,7 @@ class PPR_4(_FixedAnglePPR):
         sign (int): the sign :math:`s` of the rotation angle. Must be ``1`` or ``-1``.
         pauli_word (str): the Pauli word defining the rotation, consisting of the characters
             ``"X"``, ``"Y"``, ``"Z"``, and ``"I"``. Its length must match the length of ``wires``.
-        wires (WiresLike): the wires the operation acts on, one wire per character of
+        wires (WiresLike): the wires the operation acts on, one wire per character in
             ``pauli_word``.
 
     Raises:
@@ -2198,7 +2198,7 @@ class PPR_8(_FixedAnglePPR):
         sign (int): the sign :math:`s` of the rotation angle. Must be ``1`` or ``-1``.
         pauli_word (str): the Pauli word defining the rotation, consisting of the characters
             ``"X"``, ``"Y"``, ``"Z"``, and ``"I"``. Its length must match the length of ``wires``.
-        wires (WiresLike): the wires the operation acts on, one wire per character of
+        wires (WiresLike): the wires the operation acts on, one wire per character in
             ``pauli_word``.
 
     Raises:

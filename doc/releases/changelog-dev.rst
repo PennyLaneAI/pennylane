@@ -340,6 +340,7 @@ New features since last release
   `(#10107) <https://github.com/PennyLaneAI/pennylane/pull/10107>`__
   `(#10108) <https://github.com/PennyLaneAI/pennylane/pull/10108>`__
   `(#10287) <https://github.com/PennyLaneAI/pennylane/pull/10287>`__
+  `(#10713) <https://github.com/PennyLaneAI/pennylane/pull/10713>`__
 
   .. code-block:: pycon
 
@@ -2898,12 +2899,6 @@ Documentation 📝
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
-
-* :class:`~.PPR_2`, :class:`~.PPR_4` and :class:`~.PPR_8` now raise an error at construction
-  if ``sign`` is not the integer ``1`` or ``-1`` (e.g., ``1.0`` or ``True``), or if
-  ``pauli_word`` is not a string, instead of failing later during compilation.
-  Their docstrings now document ``wires`` as ``WiresLike``.
-  `(#10713) <https://github.com/PennyLaneAI/pennylane/pull/10713>`__
 
 * With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
   when transforms are applied to the QNode, so compile-time operator arguments can be passed
