@@ -329,6 +329,7 @@ New features since last release
   `(#10120) <https://github.com/PennyLaneAI/pennylane/pull/10120>`__
   `(#10340) <https://github.com/PennyLaneAI/pennylane/pull/10340>`__
   `(#10450) <https://github.com/PennyLaneAI/pennylane/pull/10450>`__
+  `(#10720) <https://github.com/PennyLaneAI/pennylane/pull/10720>`__
 
 * Three new operators called :class:`pennylane2.PPR_2`, :class:`pennylane2.PPR_4` and
   :class:`pennylane2.PPR_8` have been added, which represent the Pauli product rotations
