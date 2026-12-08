@@ -2492,7 +2492,7 @@ Internal changes ⚙️
       :class:`~.TrotterCGF`, :class:`~.OutSquare`, :class:`~.SignedOutSquare`, :class:`~.Incrementer`, :class:`~.TrotterVibronic`,
       :class:`~.PartialUnaryStatePreparation`, :class:`~.Select`, :class:`~.QuantumPhaseEstimation`, :class:`~.IQP`,
       :class:`~.QSVT`, :class:`~.BlockEncode`, :class:`~.MPSPrep`, :class:`~.IQPEmbedding`, :class:`~.ControlledSequence`,
-      :class:`~.PhaseAdder`, :class:`~.Adder`
+      :class:`~.PhaseAdder`, :class:`~.Adder`, :class:`~.FFQRAM`
 
     `(#9896) <https://github.com/PennyLaneAI/pennylane/pull/9896>`__
     `(#10164) <https://github.com/PennyLaneAI/pennylane/pull/10164>`__
@@ -2536,6 +2536,7 @@ Internal changes ⚙️
     `(#10459) <https://github.com/PennyLaneAI/pennylane/pull/10459>`__
     `(#10240) <https://github.com/PennyLaneAI/pennylane/pull/10240>`__
     `(#10587) <https://github.com/PennyLaneAI/pennylane/pull/10587>`__
+    `(#10701) <https://github.com/PennyLaneAI/pennylane/pull/10701>`__
 
   - Quantum chemistry operators are ported:
 
