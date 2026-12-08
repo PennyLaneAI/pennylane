@@ -1023,6 +1023,10 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* The number ``k`` added by :class:`~.Adder` is now a dynamic argument, so it can be a runtime
+  integer under program capture and :func:`~.qjit` without recompiling for every value.
+  `(#10690) <https://github.com/PennyLaneAI/pennylane/pull/10690>`__
+
 * Added a decomposition rule for :class:`Adjoint(SemiAdder) <~.SemiAdder>` that sandwiches a
   :class:`~.SemiAdder` with :class:`~.MultiX` on the ``y`` register, realizing
   :math:`y - x = \overline{(\overline{y}+x)}`. This lets adjoint addition reuse forward

@@ -16,7 +16,7 @@ Contains the Adder template.
 """
 
 from pennylane2.core.operator import Operator2
-from pennylane2.typing import Wire
+from pennylane2.typing import Int, Wire
 from pennylane2.wires import (
     Wires,
     WiresLike,
@@ -110,9 +110,10 @@ class Adder(Operator2):
         the modulo :math:`mod` to a large enough value to ensure that :math:`x+k < mod`.
     """
 
-    compilable_argnames = ("k", "mod")
+    dynamic_argnames = ("k",)
+    compilable_argnames = ("mod",)
     wire_argnames = ("x_wires", "work_wires")
-    arg_specs = {"x_wires": Wire[-1], "work_wires": Wire[-1]}
+    arg_specs = {"k": Int, "x_wires": Wire[-1], "work_wires": Wire[-1]}
 
     def __init__(self, k, x_wires: WiresLike, mod=None, work_wires: WiresLike = ()):
         x_wires = Wires(x_wires)
@@ -126,7 +127,7 @@ class Adder(Operator2):
             raise ValueError(
                 f"If mod is not 2^{len(x_wires)}, at least two work wires should be provided"
             )
-        if not isinstance(k, int) or not isinstance(mod, int):
+        if not isinstance(mod, int):
             raise ValueError("Both k and mod must be integers")
         if mod > 2 ** len(x_wires):
             raise ValueError(

@@ -15,19 +15,23 @@
 Tests for the Adder template.
 """
 
+from functools import partial
+
 import pytest
 
 import pennylane2 as qp
 from pennylane2 import numpy as np
+from pennylane2.core.operator import Operator2, abstractify
 from pennylane2.decomposition_rules.templates.subroutines.arithmetic.adder import adder_arithmetic
-from pennylane2.testing import assert_valid_decomp_rule
+from pennylane2.testing import assert_decomposable, assert_valid_decomp_rule
+from pennylane2.typing import Int, Wire
 
 
 @pytest.mark.usefixtures("enable_and_disable_capture")
 @pytest.mark.parametrize("mod, work_wires", [(11, [4, 5]), (16, [])])
 def test_standard_validity_Adder(mod, work_wires):
     """Check the operation using the assert_valid function."""
-    k = 6
+    k = qp.math.asarray(6, like="jax") if qp.capture.enabled() else 6
     x_wires = [0, 1, 2, 3]
     op = qp.Adder(k, x_wires=x_wires, mod=mod, work_wires=work_wires)
     qp.testing.assert_valid(op)
@@ -173,9 +177,9 @@ class TestAdder:
             (
                 2.3,
                 [0, 1, 2],
-                9,
+                7,
                 [3, 4],
-                ("Both k and mod must be integers"),
+                ("expected 'arg_specs' dtype"),
             ),
             (
                 2,
@@ -244,14 +248,47 @@ class TestAdder:
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize("rule", qp.list_decomps(qp.Adder), ids=lambda rule: rule.name)
     @pytest.mark.parametrize("mod", [7, 8])
-    def test_decomposition_new(self, rule, mod):
+    @pytest.mark.parametrize("k", [4, -3])
+    def test_decomposition_new(self, rule, mod, k):
         """Tests the decomposition rules implemented with the new system."""
 
-        k = 4
         x_wires = [2, 3, 4]
         work_wires = [0, 1]
         op = qp.Adder(k, x_wires, mod, work_wires)
         assert_valid_decomp_rule(op, rule)
+
+    @pytest.mark.parametrize("mod, num_work_wires", [(8, 0), (7, 2)])
+    def test_abstract_inputs(self, mod, num_work_wires):
+        """Abstract inputs retain the register sizes needed by decomposition resources."""
+        op = qp.Adder(Int, Wire[3], mod, Wire[num_work_wires])
+        assert isinstance(op, Operator2)
+        assert op.is_fully_abstract
+        assert len(op.x_wires) == 3
+        assert len(op.work_wires) == num_work_wires
+        concrete = qp.Adder(4, [0, 1, 2], mod, [3, 4][:num_work_wires])
+        qp.assert_equal(abstractify(concrete), op)
+        assert_decomposable(concrete)
+
+    @pytest.mark.capture
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.Adder), ids=lambda rule: rule.name)
+    @pytest.mark.parametrize("mod, work_wires", [(7, [3, 4]), (8, [])])
+    def test_runtime_k(self, rule, mod, work_wires):
+        """Test that a decomposition rule captured once adds new values of k on each evaluation."""
+
+        import jax.numpy as jnp
+
+        x_wires = [0, 1, 2]
+        num_work_wires = len(work_wires)
+        decomp = partial(rule, x_wires=x_wires, mod=mod, work_wires=work_wires)
+        program = qp.capture.make_plxpr(decomp)(jnp.array(0))
+
+        for k in [-3, 0, 1, 6]:
+            tape = qp.testing.plxpr_to_tape(program.jaxpr, program.consts, k)
+            with qp.capture.pause():
+                mat = qp.matrix(tape, wire_order=x_wires + work_wires)
+            for x in range(mod):
+                out = ((x + k) % mod) << num_work_wires
+                assert qp.math.isclose(abs(mat[out, x << num_work_wires]), 1.0)
 
     @pytest.mark.parametrize(
         ("k", "x_wires", "mod", "work_wires"),

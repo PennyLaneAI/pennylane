@@ -1332,10 +1332,12 @@ class TestModifiedTemplates:  # pylint: disable=too-many-public-methods
 
         eqn = jaxpr.eqns[0]
         assert_eqn_matches_op(eqn, qp.Adder)
+        assert [invar.val for invar in eqn.invars] == [3, 0, 1]
+        assert qp.pytrees.unflatten(*eqn.params["mod"]) == 4
 
         tape = plxpr_to_tape(jaxpr.jaxpr, jaxpr.consts)
         assert len(tape) == 1
-        qp.assert_equal(tape.operations[0], qp.Adder(**kwargs))
+        qp.assert_equal(tape.operations[0], qp.Adder(**kwargs), check_interface=False)
 
     def test_semiadder(self):
         """Test the primitive bind call of SemiAdder."""
