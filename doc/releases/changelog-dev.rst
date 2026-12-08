@@ -2624,6 +2624,7 @@ Internal changes ⚙️
   `(#10150) <https://github.com/PennyLaneAI/pennylane/pull/10150>`__
   `(#10298) <https://github.com/PennyLaneAI/pennylane/pull/10298>`__
   `(#10531) <https://github.com/PennyLaneAI/pennylane/pull/10531>`__
+  `(#10692) <https://github.com/PennyLaneAI/pennylane/pull/10692>`__
   
 
   This is an internal, work-in-progress effort that is being incrementally integrated into the PennyLane
@@ -2802,10 +2803,6 @@ Internal changes ⚙️
 
 Documentation 📝
 ~~~~~~~~~~~~~~~~
-
-* Documented :class:`~.Operator2` argument categories in the operator contributor guide
-  and clarified wire ordering, category compatibility, and the MLIR examples.
-  `(#10692) <https://github.com/PennyLaneAI/pennylane/pull/10692>`__
 
 * Removed ``qp.estimator`` from the public API documentation toctree.
   `(#10644) <https://github.com/PennyLaneAI/pennylane/pull/10644>`__
