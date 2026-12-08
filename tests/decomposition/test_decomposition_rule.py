@@ -952,6 +952,24 @@ class TestListDecompsByName:
                 assert extra_rule not in qp.list_decomps(key)
 
     @pytest.mark.parametrize(
+        "name, op",
+        [
+            ("Adjoint(CustomOp)", qp.adjoint(CustomOp(wires=0))),
+            ("Pow(CustomOp)", qp.pow(CustomOp(wires=0), 2)),
+        ],
+    )
+    def test_applicable_to_legacy_modifier(self, name, op):
+        """Named lookups retain the matching legacy rule when filtering generic candidates."""
+
+        @register_condition(lambda base_class, **_: base_class is CustomOp)
+        @register_resources({})
+        def legacy_rule(*_, **__):
+            pass
+
+        qp.add_decomps(name, legacy_rule)
+        assert list(qp.list_decomps(name).applicable_to(op)) == [legacy_rule]
+
+    @pytest.mark.parametrize(
         "family, op, rule",
         [
             ("Adjoint", qp.adjoint(qp.adjoint(qp.RX(0.3, 0))), adjoint_cancel),

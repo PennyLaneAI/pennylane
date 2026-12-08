@@ -39,7 +39,10 @@ def _is_integer_exponent(exponent) -> bool:
     return math.shape(exponent) == () and is_integer(exponent)
 
 
-@register_condition(lambda base, z, **_: _is_integer_exponent(z) and z >= 0)
+# Legacy power wrappers supply base_class and base_params instead of a base operator.
+@register_condition(
+    lambda base=None, z=None, **_: base is not None and _is_integer_exponent(z) and z >= 0
+)
 @register_resources(lambda base, z: {abstractify(base): z}, name="repeat_base")
 def pow_repeat_base(base, z):
     """Decompose the power of an operator by repeating the base operator. Assumes z
@@ -56,7 +59,9 @@ def _merge_power_resource(base, z):
     return {ops.pow(abstractify(base.base), z * base.z): 1}
 
 
-@register_condition(lambda base, z: isinstance(base, Pow2) and _is_integer_exponent(z))
+@register_condition(
+    lambda base=None, z=None, **_: isinstance(base, Pow2) and _is_integer_exponent(z)
+)
 @register_resources(_merge_power_resource, name="merge_powers")
 def pow_merge_powers(base, z):
     """Decompose nested powers by combining them."""
@@ -68,7 +73,9 @@ def _pow_flip_adjoint_resources(base, z):
     return {ops.adjoint(Pow2(base.base, z=z)): 1}
 
 
-@register_condition(lambda base, z: isinstance(base, Adjoint) and _is_integer_exponent(z))
+@register_condition(
+    lambda base=None, z=None, **_: isinstance(base, Adjoint) and _is_integer_exponent(z)
+)
 @register_resources(_pow_flip_adjoint_resources, name="flip_adjoint")
 def pow_flip_adjoint(base, z, **__):
     """Decompose the power of an adjoint by power to the base of the adjoint and

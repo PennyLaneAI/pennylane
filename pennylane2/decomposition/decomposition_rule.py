@@ -613,7 +613,8 @@ class DecompCollection:
         return DecompCollection(list(self) + list(other))
 
     def __sub__(self, names: Iterable[str]) -> DecompCollection:
-        new_rules = {name: rule for name, rule in self._decomps.items() if name not in set(names)}
+        excluded = set(names)
+        new_rules = {name: rule for name, rule in self._decomps.items() if name not in excluded}
         return DecompCollection(new_rules)
 
     def __radd__(self, other: DecompCollection | Sequence[DecompositionRule]) -> DecompCollection:

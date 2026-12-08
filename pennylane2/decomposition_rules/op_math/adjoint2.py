@@ -132,7 +132,7 @@ def _adjoint_cancel_resources(base):
     return {inner_base: 1}
 
 
-@register_condition(lambda base, **_: isinstance(base, Adjoint2))
+@register_condition(lambda base=None, **_: isinstance(base, Adjoint2))
 @register_resources(_adjoint_cancel_resources, name="cancel")
 def adjoint_cancel(base):
     """Decompose the adjoint of the adjoint of an operator."""
