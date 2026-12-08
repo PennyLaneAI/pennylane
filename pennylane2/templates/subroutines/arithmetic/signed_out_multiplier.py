@@ -42,10 +42,8 @@ class SignedOutMultiplier(Operator2):
         work_wires (Sequence[int]): auxiliary wires to use for the multiplication. The needed
             number of work wires depends on the decomposition, the register sizes and
             ``output_wires_zeroed``. If the output wires are zeroed, we only need 2 work wires.
-            Otherwise, we need ``2*len(output_wires) + 1`` work wires. The work wires
-            must start in :math:`|0\rangle`. With zeroed output, they return to
-            :math:`|0\rangle`; otherwise, ``work_wires[2:len(output_wires)+2]``
-            retains the product modulo :math:`2^{|z|}`.
+            Otherwise, we need ``2*len(output_wires) + 1`` work wires.
+            The work wires must start in :math:`|0\rangle`.
         output_wires_zeroed (bool): Whether the ``output_wires`` are guaranteed to be in state
             :math:`|0\rangle` initially. Setting this argument to ``True`` reduces the cost of
             the operation.
@@ -291,6 +289,7 @@ class SignedOutMultiplier(Operator2):
             \end{align}
 
         So we correctly arrive at the product of :math:`x` and :math:`y` modulo :math:`2^k`.
+        All work wires return to :math:`|0\rangle`.
 
         **Non-zero initial state of output wires**
 
@@ -300,6 +299,7 @@ class SignedOutMultiplier(Operator2):
         Basically, we use auxiliary registers to first 1) compute the multiplication of the operands into a zeroed register,
         2) use an Adder to add :math:`z_i` to this result.
 
+        The product cache, ``work_wires[2:len(output_wires)+2]``, is retained after the addition.
 
         .. code-block::
 
