@@ -2809,6 +2809,10 @@ Internal changes ⚙️
 Documentation 📝
 ~~~~~~~~~~~~~~~~
 
+* Updated the decomposition documentation examples to use the current callback signatures
+  for the ``QubitUnitary`` condition and the ``Adjoint(RY)`` decomposition rule.
+  `(#10709) <https://github.com/PennyLaneAI/pennylane/pull/10709>`__
+
 * Removed ``qp.estimator`` from the public API documentation toctree.
   `(#10644) <https://github.com/PennyLaneAI/pennylane/pull/10644>`__
 
