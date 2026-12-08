@@ -905,7 +905,8 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
             leaves = [l.map_wires(wire_map) if isinstance(l, Operator) else l for l in leaves]
             new_args[n] = unflatten(leaves, tree)
 
-        return type(self)(**new_args)
+        bound_args = BoundArguments(self._sig, new_args)
+        return type(self)(*bound_args.args, **bound_args.kwargs)
 
     def simplify(self) -> "Operator2":
         """Reduce the depth of nested operators to the minimum.
@@ -1532,7 +1533,8 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
             return _create_hollow_operator(cls, args)
 
         with QueuingManager.stop_recording(), pause():
-            return cls(**args)
+            bound_args = BoundArguments(cls._sig, args)
+            return cls(*bound_args.args, **bound_args.kwargs)
 
     def _check_batching(self):
         """Check if the expected numbers of dimensions of parameters coincides with the
@@ -2013,7 +2015,7 @@ def _create_hollow_operator(cls, args) -> Operator2:
     """
     # pylint: disable=protected-access
     op = object.__new__(cls)
-    op._bound_args = op._sig.bind(**args)
+    op._bound_args = BoundArguments(op._sig, args)
     op._pauli_rep = None
     op._wires = Wires([])
     op._batch_size = _UNSET_BATCH_SIZE
