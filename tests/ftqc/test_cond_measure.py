@@ -211,7 +211,7 @@ class TestValidation:
 @PARAMETRIC_MCM_XFAIL
 class TestWorkflows:
 
-    @pytest.mark.parametrize("mcm_method, shots", [("tree-traversal", None), ("one-shot", 10000)])
+    @pytest.mark.parametrize("mcm_method, shots", [("deferred", None), ("one-shot", 10000)])
     def test_execution_in_cond(self, mcm_method, shots):
         """Test that we can execute a QNode with a ParametricMidMeasure applied in a conditional,
         and produce an accurate result"""
@@ -241,7 +241,7 @@ class TestWorkflows:
         with pytest.warns(DecompositionWarning):
             assert not np.isclose(circ(), -np.sin(2.345), atol=0.2)
 
-    @pytest.mark.parametrize("mcm_method, shots", [("tree-traversal", None), ("one-shot", 10000)])
+    @pytest.mark.parametrize("mcm_method, shots", [("deferred", None), ("one-shot", 10000)])
     def test_cascading_conditional_measurements(self, mcm_method, shots):
         """Test a workflow that feeds measurement values from conditional measurements forward
         into subsequent measurements and operations applied in `cond_measure` and `cond`"""

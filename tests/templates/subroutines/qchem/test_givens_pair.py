@@ -18,10 +18,10 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.core.operator import abstractify
-from pennylane2.templates.subroutines.qchem.givens_pair import (
-    _givens_pair_rzlayer,
-    _givens_pair_two_single_excitations,
+from pennylane2.decomposition_rules.templates.subroutines.qchem.givens_pair import (
     _GivensPairFrame,
+    givens_pair_rzlayer,
+    givens_pair_two_single_excitations,
 )
 from pennylane2.typing import Float, Wire
 from pennylane2.wires import Wires
@@ -102,7 +102,7 @@ class TestDecomposition:
         wires, work_wires = [3, 1, 0, 2], [5, 4]
         op = qp.GivensPair(0.4, wires, work_wires)
 
-        [cob] = qp.testing.decomp_rule_to_tape(op, _givens_pair_rzlayer).operations
+        [cob] = qp.testing.decomp_rule_to_tape(op, givens_pair_rzlayer).operations
 
         qp.assert_equal(cob.compute_op, _GivensPairFrame(wires))
         qp.assert_equal(cob.target_op, qp.RZLayer(0.2, wires, work_wires))
@@ -113,11 +113,11 @@ class TestDecomposition:
         "rule, gate_set, expected_counts",
         [
             (
-                _givens_pair_two_single_excitations,
+                givens_pair_two_single_excitations,
                 {"PauliX", "SingleExcitation"},
                 {"PauliX": 2, "SingleExcitation": 2},
             ),
-            (_givens_pair_rzlayer, {"PauliX", "PPR_4", "RZ"}, {"PauliX": 6, "PPR_4": 4, "RZ": 4}),
+            (givens_pair_rzlayer, {"PauliX", "PPR_4", "RZ"}, {"PauliX": 6, "PPR_4": 4, "RZ": 4}),
         ],
     )
     def test_qjit(self, rule, gate_set, expected_counts):

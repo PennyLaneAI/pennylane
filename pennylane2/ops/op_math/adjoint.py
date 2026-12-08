@@ -18,7 +18,6 @@ This submodule defines the symbolic operation that indicates the adjoint of an o
 from collections.abc import Callable
 from functools import partial
 from typing import overload
-from warnings import warn
 
 import jax
 
@@ -31,7 +30,6 @@ from pennylane2.compiler import compiler
 from pennylane2.core.operator import Operation, Operator, Operator2
 from pennylane2.core.pauli import PauliSentence
 from pennylane2.core.queuing import QueuingManager
-from pennylane2.exceptions import PennyLaneDeprecationWarning
 from pennylane2.math import conj, moveaxis, transpose
 
 from .adjoint2 import Adjoint2
@@ -441,15 +439,6 @@ class AdjointOperation(Adjoint, Operation):
     @property
     def name(self):
         return self._name
-
-    @property
-    def basis(self):
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return self.base.basis
 
     @property
     def control_wires(self):

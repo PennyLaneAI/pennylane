@@ -215,7 +215,12 @@ class Node:
       takes ``sq_mem=``/``data_mem=``/``reply_mem=``). An RDMA coprocessor also takes ``peer=``,
       the kind of controller it answers: ``catalyst``, the default, for the controllers Catalyst
       ships (``cpu_verbs``, ``hwhs``, ``fpga_verbs``), ``hsb`` for ``hsb_hwhs``, and ``balboa``
-      for ``balboa_hwhs``. For more information about how to build and load the required FPGA
+      for ``balboa_hwhs``. Any node also takes ``frame=``, the layout every node's messages travel
+      in: ``bl16``, ``blv``, or ``cuqr``, cudaq-realtime's RPC format, which ``cpu_verbs`` and
+      ``gpu_verbs`` carry. Without it, the compiler picks ``bl16`` or ``blv`` from the message
+      sizes. ``frame_slots=`` sets each ring's slot count, a power of two (256 by default; FPGA
+      controllers support only 256). The compiler passes both keys to every node. For more
+      information about how to build and load the required FPGA
       images, please refer to the `backline <https://github.com/PennyLaneAI/backline>`__ and
       `backline-vpk120 <https://github.com/PennyLaneAI/backline-vpk120>`__ repositories.
 
