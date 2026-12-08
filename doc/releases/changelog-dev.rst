@@ -953,9 +953,13 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
       0.25
 
 * Added :class:`~.LeftQuantumComparator` for inequality tests between two quantum registers.
+  It supports mixed concrete and abstract wire arguments, with nonempty input registers of equal
+  size ordered from most-significant to least-significant bit. Apply its adjoint after using the
+  result to clean up the work wires.
   `(#9277) <https://github.com/PennyLaneAI/pennylane/pull/9277>`__
   `(#9544) <https://github.com/PennyLaneAI/pennylane/pull/9544>`__
   `(#10145) <https://github.com/PennyLaneAI/pennylane/pull/10145>`__
+  `(#10702) <https://github.com/PennyLaneAI/pennylane/pull/10702>`__
 
   .. code-block:: python
 
@@ -985,10 +989,13 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
       True
 
 * Added :class:`~.LeftClassicalComparator` for inequality tests between a quantum register and an integer.
+  For an :math:`n`-wire input register and ``value == 2**n``, the ``<`` comparison is always true
+  and the ``>=`` comparison is always false.
   `(#9308) <https://github.com/PennyLaneAI/pennylane/pull/9308>`__
   `(#9554) <https://github.com/PennyLaneAI/pennylane/pull/9554>`__
   `(#10145) <https://github.com/PennyLaneAI/pennylane/pull/10145>`__
   `(#10377) <https://github.com/PennyLaneAI/pennylane/pull/10377>`__
+  `(#10702) <https://github.com/PennyLaneAI/pennylane/pull/10702>`__
 
   .. code-block:: python
 
