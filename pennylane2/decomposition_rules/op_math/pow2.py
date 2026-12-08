@@ -22,7 +22,9 @@ from pennylane2.decomposition.decomposition_rule import (
     DecompositionRule,
     _get_registered_decomps,
     _list_decomps,
+    add_decomps,
     get_fixed_decomp,
+    list_decomps,
     register_condition,
     register_resources,
 )
@@ -30,11 +32,14 @@ from pennylane2.decomposition.utils import to_name
 from pennylane2.decomposition_rules.common import is_integer
 from pennylane2.ops.op_math import adjoint
 from pennylane2.ops.op_math.adjoint import Adjoint
-from pennylane2.ops.op_math.adjoint2 import Adjoint2
 from pennylane2.ops.op_math.pow2 import Pow2, _pow_abstract
 
 
-@register_condition(lambda base, z, **_: is_integer(z) and z >= 0)
+def _is_integer_exponent(exponent) -> bool:
+    return math.shape(exponent) == () and is_integer(exponent)
+
+
+@register_condition(lambda base, z, **_: _is_integer_exponent(z) and z >= 0)
 @register_resources(lambda base, z: {abstractify(base): z}, name="repeat_base")
 def pow_repeat_base(base, z):
     """Decompose the power of an operator by repeating the base operator. Assumes z
@@ -47,9 +52,13 @@ def pow_repeat_base(base, z):
     _loop()  # pylint: disable=no-value-for-parameter
 
 
-@register_resources(
-    lambda base, z: {ops.pow(abstractify(base.base), z * base.z): 1}, name="merge_powers"
-)
+def _merge_power_resource(base, z):
+    return {ops.pow(abstractify(base.base), z * base.z): 1}
+
+
+# A fractional outer power may select a different root after merging or moving an adjoint.
+@register_condition(lambda base, z: isinstance(base, Pow2) and _is_integer_exponent(z))
+@register_resources(_merge_power_resource, name="merge_powers")
 def pow_merge_powers(base, z):
     """Decompose nested powers by combining them."""
     ops.pow(base.base, z * base.z)
@@ -60,6 +69,7 @@ def _pow_flip_adjoint_resources(base, z):
     return {ops.adjoint(Pow2(base.base, z=z)): 1}
 
 
+@register_condition(lambda base, z: isinstance(base, Adjoint) and _is_integer_exponent(z))
 @register_resources(_pow_flip_adjoint_resources, name="flip_adjoint")
 def pow_flip_adjoint(base, z, **__):
     """Decompose the power of an adjoint by power to the base of the adjoint and
@@ -111,21 +121,28 @@ def pow_scale_angle(base, z):
 
 @_list_decomps.register
 def _list_pow_decomps(op: Pow2) -> DecompCollection:
+
     abs_op = abstractify(op)
 
     # fixed_decomps would override everything.
     if fixed_rule := get_fixed_decomp(op):
         return DecompCollection([fixed_rule])
 
+    generic_rules = list_decomps("Pow")
+
     # special case of merging nested powers.
-    if isinstance(abs_op.base, Pow2):
+    if pow_merge_powers in generic_rules and pow_merge_powers.is_applicable(**abs_op.arguments):
         return DecompCollection([pow_merge_powers])
 
     # special case that the base is an Adjoint.
-    if isinstance(abs_op.base, (Adjoint, Adjoint2)):
+    if pow_flip_adjoint in generic_rules and pow_flip_adjoint.is_applicable(**abs_op.arguments):
         return DecompCollection([pow_flip_adjoint])
 
     # Custom decomposition rules registered specifically to the pow operator
     custom_rules = _get_registered_decomps(to_name(abs_op))
 
-    return custom_rules + [pow_repeat_base] if is_integer(op.z) else custom_rules
+    fallbacks = generic_rules - {"merge_powers", "flip_adjoint"}
+    return custom_rules + [rule for rule in fallbacks if rule.is_applicable(**abs_op.arguments)]
+
+
+add_decomps("Pow", pow_merge_powers, pow_flip_adjoint, pow_repeat_base)

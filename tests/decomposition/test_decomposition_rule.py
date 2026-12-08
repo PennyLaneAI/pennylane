@@ -30,7 +30,6 @@ from pennylane2.decomposition.decomposition_rule import (
     WorkWireSpec,
     _fix_decomp,
     _get_registered_decomps,
-    _list_control_decomps,
     _list_decomps,
     _verify_is_abstract_and_fixed,
     register_condition,
@@ -38,6 +37,7 @@ from pennylane2.decomposition.decomposition_rule import (
 )
 from pennylane2.decomposition.resources import Resources
 from pennylane2.decomposition.utils import to_name
+from pennylane2.decomposition_rules.op_math.adjoint2 import adjoint_cancel
 from pennylane2.decomposition_rules.op_math.controlled2 import (
     controlled_to_unitary,
     many_zeroed_work_wires,
@@ -404,9 +404,13 @@ class TestDecompositionRule:  # pylint: disable=too-many-public-methods
 
         qp.add_decomps("Adjoint(NonParametricOp)", my_adjoint_custom_op)
         assert qp.decomposition.has_decomp("Adjoint(NonParametricOp)")
-        assert list(qp.list_decomps("Adjoint(NonParametricOp)")) == [my_adjoint_custom_op]
-        assert qp.decomposition.has_decomp(qp.adjoint(NonParametricOp(wires=[0, 1])))
-        assert list(qp.list_decomps("Adjoint(NonParametricOp)")) == [my_adjoint_custom_op]
+        assert list(qp.list_decomps("Adjoint(NonParametricOp)")) == [
+            my_adjoint_custom_op,
+            adjoint_cancel,
+        ]
+        op = qp.adjoint(NonParametricOp(wires=[0, 1]))
+        assert qp.decomposition.has_decomp(op)
+        assert list(qp.list_decomps(op)) == [my_adjoint_custom_op]
 
     def test_auto_wrap_in_resource_op(self):
         """Tests that simply classes can be auto-wrapped in a ``CompressionResourceOp``."""
@@ -897,7 +901,7 @@ class TestDecompDictionary:
 
 @pytest.mark.unit
 class TestListDecompsByName:
-    """Tests controlled fallback candidates retrieved by operator name."""
+    """Tests symbolic fallback candidates retrieved by operator name."""
 
     @pytest.mark.parametrize("op_name", ["C(DynOp)", "Controlled(DynOp)"])
     def test_custom_and_generic_rules(self, op_name):
@@ -915,13 +919,82 @@ class TestListDecompsByName:
             single_work_wire,
         ]
         assert list(qp.list_decomps(op_name)) == expected
-        assert list(_list_control_decomps(to_name(op_name))) == expected
         assert list(_get_registered_decomps(to_name(op_name))) == [custom_rule]
         assert list(_list_decomps(op_name)) == expected
 
         op = ControlledOp2(DynOp(Float, Wire[1]), control_wires=Wire[1])
         assert list(_list_decomps(op)) == [custom_rule]
         assert list(qp.list_decomps(op)) == [custom_rule]
+
+    @pytest.mark.parametrize(
+        "family, op, rules",
+        [
+            ("Adjoint", qp.adjoint(DynOp(0.3, 0)), [adjoint_cancel]),
+            (
+                "Pow",
+                qp.pow(DynOp(0.3, 0), 2),
+                [pow_merge_powers, pow_flip_adjoint, pow_repeat_base],
+            ),
+        ],
+    )
+    def test_generic_modifier_registry(self, family, op, rules):
+        """The family name, wrapper class and specialized name share the generic rules."""
+        assert list(qp.list_decomps(family)) == rules
+        assert list(qp.list_decomps(type(op))) == rules
+        assert list(qp.list_decomps(op.name)) == rules
+
+        @register_resources({}, name="extra_rule")
+        def extra_rule(*_, **__):
+            pass
+
+        with qp.decomposition.local_decomps():
+            qp.add_decomps(family, extra_rule)
+            for key in (type(op), op.name, op):
+                assert extra_rule in qp.list_decomps(key)
+            with qp.exclude_decomps(family, "extra_rule"):
+                for key in (type(op), op.name, op):
+                    assert extra_rule not in qp.list_decomps(key)
+
+    @pytest.mark.parametrize(
+        "family, op, rule_name",
+        [
+            ("Adjoint", qp.adjoint(qp.adjoint(qp.RX(0.3, 0))), "cancel"),
+            ("Pow", qp.pow(qp.pow(qp.RX(0.3, 0), 2), 3), "merge_powers"),
+            ("Pow", qp.pow(qp.adjoint(qp.RX(0.3, 0)), 2), "flip_adjoint"),
+            ("Pow", qp.pow(qp.RX(0.3, 0), 2), "repeat_base"),
+        ],
+    )
+    def test_exclude_modifier_rule(self, family, op, rule_name):
+        """Operator instances honour exclusions on their generic modifier."""
+        assert rule_name in qp.list_decomps(op)
+        with qp.exclude_decomps(family, rule_name):
+            assert rule_name not in qp.list_decomps(op)
+
+    @pytest.mark.parametrize(
+        "family, op, generic_rule",
+        [
+            ("Pow", qp.pow(DynOp(0.3, 0), 2), pow_repeat_base),
+            (
+                "ControlledOp",
+                ControlledOp2(DynOpWithMatrix(0.1, 0.2, 0.3, wires=0), control_wires=[1]),
+                controlled_to_unitary,
+            ),
+        ],
+    )
+    def test_duplicate_generic_rule_name(self, family, op, generic_rule):
+        """Name and instance lookups both reject conflicting rule names."""
+        name = generic_rule.name
+        assert generic_rule in qp.list_decomps(op)
+
+        @register_resources({}, name=name)
+        def custom_rule(*_, **__):
+            pass
+
+        qp.add_decomps(op.name, custom_rule)
+        for key in (op.name, op):
+            with pytest.raises(ValueError, match="must have unique names"):
+                qp.list_decomps(key)
+        assert qp.list_decomps(family)[name] is generic_rule
 
     @pytest.mark.parametrize("op_name", ["C(X)", "Controlled(X)"])
     def test_controlled_aliases_are_normalized_by_dispatch(self, op_name):
@@ -946,7 +1019,7 @@ class TestListDecompsByName:
             single_work_wire,
         ]
 
-    @pytest.mark.parametrize("op_name", ["RX", "X", "Adjoint(RX)", "Pow(RX)", "UnregisteredOp"])
+    @pytest.mark.parametrize("op_name", ["RX", "X", "UnregisteredOp"])
     def test_other_names(self, op_name):
         """Other names continue to retrieve only direct registrations."""
         assert list(qp.list_decomps(op_name)) == list(_get_registered_decomps(to_name(op_name)))
@@ -966,12 +1039,6 @@ class TestListDecompsByName:
         with qp.decomposition.exclude_decomps("C(DynOp)", "custom_rule"):
             _fix_decomp("C(DynOp)", fixed_rule)
             assert list(_get_registered_decomps("C(DynOp)")) == [custom_rule]
-            assert list(_list_control_decomps("C(DynOp)")) == [
-                custom_rule,
-                controlled_to_unitary,
-                many_zeroed_work_wires,
-                single_work_wire,
-            ]
             assert list(_list_decomps("C(DynOp)")) == [fixed_rule]
             assert list(qp.list_decomps("C(DynOp)")) == [fixed_rule]
 
@@ -1119,8 +1186,11 @@ class TestExcludeDecomps:
             qp.exclude_decomps(qp.CRX, "to_paulirot", "_crx_typo")
         assert [rule.name for rule in qp.list_decomps(qp.CRX)] == all_names
 
-        with pytest.raises(ValueError, match="Cannot find a decomposition rule named"):
-            qp.exclude_decomps("Pow(DynOp)", pow_repeat_base.name)
+    def test_exclude_generic_rule_from_one_power(self):
+        """A specialized exclusion leaves the generic rule available for other bases."""
+        with qp.exclude_decomps("Pow(DynOp)", pow_repeat_base.name):
+            assert pow_repeat_base not in qp.list_decomps("Pow(DynOp)")
+            assert pow_repeat_base in qp.list_decomps("Pow(RX)")
 
     def test_excluded_rules_can_be_excluded_again(self):
         """Tests that an already excluded rule is still recognized as an existing rule."""
@@ -1234,6 +1304,16 @@ class TestDecompCollection:
         collection.append(custom_decomp)
         assert "custom3" in collection
         assert len(collection) == 4
+
+    def test_subtract_rule_names(self):
+        """Subtraction accepts an iterator of names and preserves the order of the other rules."""
+        collection = qp.list_decomps(CustomOp)
+        first, second, third = collection
+        remaining = collection - iter([second.name, "unknown", second.name])
+
+        assert isinstance(remaining, DecompCollection)
+        assert list(remaining) == [first, third]
+        assert list(collection) == [first, second, third]
 
     def test_concatenate(self):
         """Tests adding DecompCollection objects."""

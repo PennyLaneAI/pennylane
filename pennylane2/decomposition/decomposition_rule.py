@@ -19,7 +19,7 @@ from __future__ import annotations
 import inspect
 import re
 from collections import Counter, defaultdict
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -474,7 +474,8 @@ class DecompCollection:
     Individual rules can be accessed by integer index or by string name. The collection supports
     :func:`len`, iteration, membership checks (by name or by :class:`~.DecompositionRule`
     instance), :meth:`copy`, :meth:`append`, :meth:`extend`, ``+``, and ``+=``.  Duplicate names
-    within a collection are rejected with a ``ValueError``.
+    within a collection are rejected with a ``ValueError``. Subtracting an iterable of rule names
+    returns a new collection in the original order. Names absent from the collection are ignored.
 
     .. important::
 
@@ -592,6 +593,12 @@ class DecompCollection:
     def __add__(self, other: DecompCollection | Sequence[DecompositionRule]) -> DecompCollection:
         return DecompCollection(list(self) + list(other))
 
+    def __sub__(self, names: Iterable[str]) -> DecompCollection:
+        remaining = self.copy()
+        for name in names:
+            remaining._decomps.pop(name, None)
+        return remaining
+
     def __radd__(self, other: DecompCollection | Sequence[DecompositionRule]) -> DecompCollection:
         return DecompCollection(list(other) + list(self))
 
@@ -694,31 +701,29 @@ def _get_registered_decomps(op_name: str) -> DecompCollection:
     return _decompositions_var.get()[op_name].copy()
 
 
+GENERIC_NAMES = {"C": "ControlledOp", "Adjoint": "Adjoint", "Pow": "Pow"}
+
+
 @singledispatch
 def _list_decomps(op: type[Operator] | Operator | str) -> DecompCollection:
     """Retrieves decomposition rules before exclusion filtering."""
     if fixed_rule := get_fixed_decomp(op):
         return DecompCollection([fixed_rule])
     op_name = to_name(op)
-    if isinstance(op, str) and re.fullmatch(r"C\(.*\)", op_name):
-        return _list_control_decomps(op_name)
-    return _get_registered_decomps(op_name)
-
-
-def _list_control_decomps(op_name: str) -> DecompCollection:
-    """Lists custom rules and generic fallback candidates for a controlled operator name.
-
-    The generic fallbacks registered under ``"ControlledOp"`` are included. Their applicability
-    conditions are checked using operator arguments rather than the name alone.
-
-    Args:
-        op_name (str): operator name, including symbolic names such as ``"C(RX)"``
-    """
-    return _get_registered_decomps(op_name) + list_decomps("ControlledOp")
+    registered_rules = _get_registered_decomps(op_name)
+    if isinstance(op, str) and (match := re.fullmatch(r"(C|Adjoint|Pow)\(.*\)", op_name)):
+        modifier = match.group(1)
+        return registered_rules + list_decomps(GENERIC_NAMES[modifier])
+    return registered_rules
 
 
 def list_decomps(op: type[Operator] | Operator | str) -> DecompCollection:
     """Lists decomposition rules for an operator.
+
+    Symbolic names such as ``"Pow(RX)"`` include rules registered for that specific name
+    followed by candidates registered under ``"Pow"``. The corresponding generic names
+    for adjoints and controls are ``"Adjoint"`` and ``"ControlledOp"``. Pass an operator
+    instance to filter generic candidates by its arguments.
 
     Args:
         op (type or Operator or str): the operator or operator type to retrieve decomposition
@@ -771,7 +776,7 @@ def list_decomps(op: type[Operator] | Operator | str) -> DecompCollection:
     decomps = _list_decomps(op)
     excluded_rules = _excluded_decomps_var.get()
     if excluded := excluded_rules.get(to_name(op)):
-        return DecompCollection([rule for rule in decomps if rule.name not in excluded])
+        return decomps - excluded
     return decomps
 
 

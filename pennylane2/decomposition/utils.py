@@ -27,6 +27,8 @@ from pennylane2.pytrees import flatten
 from pennylane2.typing import AbstractArray, AbstractWires
 
 OP_NAME_ALIASES = {
+    "Adjoint2": "Adjoint",
+    "Pow2": "Pow",
     "X": "PauliX",
     "Y": "PauliY",
     "Z": "PauliZ",
