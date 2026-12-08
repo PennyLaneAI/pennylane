@@ -99,9 +99,9 @@ def register_condition(
         import pennylane2 as qp
         from pennylane2.math.decomposition import zyz_rotation_angles
 
-        # The parameters must be consistent with ``qp.QubitUnitary.resource_keys``
-        def _zyz_condition(num_wires):
-            return num_wires == 1
+        # Conditions receive the operator's abstract constructor arguments.
+        def _zyz_condition(wires, **_):
+            return len(wires) == 1
 
         @qp.register_condition(_zyz_condition)
         @qp.register_resources({qp.RZ: 2, qp.RY: 1, qp.GlobalPhase: 1}, name="zyz_decomposition")
@@ -694,8 +694,8 @@ def add_decomps(op_type: type[Operator | Operator2] | str, *decomps: Decompositi
     .. code-block:: python
 
         @register_resources({qp.RY: 1}, name="adjoint_ry")
-        def adjoint_ry(phi, wires, **_):
-            qp.RY(-phi, wires=wires)
+        def adjoint_ry(base):
+            qp.RY(-base.phi, wires=base.wires)
 
         qp.add_decomps("Adjoint(RY)", adjoint_ry)
 
