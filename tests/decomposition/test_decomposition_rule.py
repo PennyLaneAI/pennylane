@@ -403,14 +403,11 @@ class TestDecompositionRule:  # pylint: disable=too-many-public-methods
             qp.RZ(theta, wires=wires[1])
 
         qp.add_decomps("Adjoint(NonParametricOp)", my_adjoint_custom_op)
-        assert qp.decomposition.has_decomp("Adjoint(NonParametricOp)")
-        assert list(qp.list_decomps("Adjoint(NonParametricOp)")) == [
-            my_adjoint_custom_op,
-            adjoint_cancel,
-        ]
         op = qp.adjoint(NonParametricOp(wires=[0, 1]))
         assert qp.decomposition.has_decomp(op)
         assert list(qp.list_decomps(op)) == [my_adjoint_custom_op]
+        assert qp.decomposition.has_decomp(op.name)
+        assert list(qp.list_decomps(op.name)) == [my_adjoint_custom_op, adjoint_cancel]
 
     def test_auto_wrap_in_resource_op(self):
         """Tests that simply classes can be auto-wrapped in a ``CompressionResourceOp``."""
@@ -956,19 +953,27 @@ class TestListDecompsByName:
                     assert extra_rule not in qp.list_decomps(key)
 
     @pytest.mark.parametrize(
-        "family, op, rule_name",
+        "family, op, rule",
         [
-            ("Adjoint", qp.adjoint(qp.adjoint(qp.RX(0.3, 0))), "cancel"),
-            ("Pow", qp.pow(qp.pow(qp.RX(0.3, 0), 2), 3), "merge_powers"),
-            ("Pow", qp.pow(qp.adjoint(qp.RX(0.3, 0)), 2), "flip_adjoint"),
-            ("Pow", qp.pow(qp.RX(0.3, 0), 2), "repeat_base"),
+            ("Adjoint", qp.adjoint(qp.adjoint(qp.RX(0.3, 0))), adjoint_cancel),
+            ("Pow", qp.pow(qp.pow(qp.RX(0.3, 0), 2), 3), pow_merge_powers),
+            ("Pow", qp.pow(qp.adjoint(qp.RX(0.3, 0)), 2), pow_flip_adjoint),
         ],
     )
-    def test_exclude_modifier_rule(self, family, op, rule_name):
-        """Operator instances honour exclusions on their generic modifier."""
-        assert rule_name in qp.list_decomps(op)
-        with qp.exclude_decomps(family, rule_name):
-            assert rule_name not in qp.list_decomps(op)
+    def test_modifier_shortcut_exclusion(self, family, op, rule):
+        """A shortcut can be excluded on the nested operator itself."""
+        with qp.exclude_decomps(family, rule.name):
+            assert rule not in qp.list_decomps(op.name)
+            assert list(qp.list_decomps(op)) == [rule]
+        with qp.exclude_decomps(op, rule.name):
+            assert rule not in qp.list_decomps(op)
+
+    def test_exclude_pow_fallback(self):
+        """Excluding the generic repetition rule also removes it from power instances."""
+        op = qp.pow(qp.RX(0.3, 0), 2)
+        assert pow_repeat_base in qp.list_decomps(op)
+        with qp.exclude_decomps("Pow", "repeat_base"):
+            assert pow_repeat_base not in qp.list_decomps(op)
 
     @pytest.mark.parametrize(
         "family, op, generic_rule",

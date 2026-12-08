@@ -55,10 +55,8 @@ def _list_adjoint_decomps(op: Adjoint2) -> DecompCollection:
     if fixed_rule := get_fixed_decomp(op):
         return DecompCollection([fixed_rule])
 
-    generic_rules = list_decomps("Adjoint")
-
     # special case of cancelling nested adjoints.
-    if isinstance(abs_op.base, Adjoint2) and adjoint_cancel in generic_rules:
+    if isinstance(abs_op.base, Adjoint2):
         return DecompCollection([adjoint_cancel])
 
     # Custom decomposition rules registered specifically to the adjoint operator
@@ -79,7 +77,7 @@ def _list_adjoint_decomps(op: Adjoint2) -> DecompCollection:
             and not _decomp_contains_mcm(rule, abs_op.base.arguments)
         ]
     )
-    fallbacks = generic_rules - {"cancel"}
+    fallbacks = list_decomps("Adjoint") - {"cancel"}
     return custom_rules + wrapped_rules + fallbacks.applicable_to(abs_op)
 
 

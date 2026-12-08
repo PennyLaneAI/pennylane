@@ -128,20 +128,16 @@ def _list_pow_decomps(op: Pow2) -> DecompCollection:
     if fixed_rule := get_fixed_decomp(op):
         return DecompCollection([fixed_rule])
 
-    generic_rules = list_decomps("Pow")
-
-    # special case of merging nested powers.
-    if pow_merge_powers in generic_rules and pow_merge_powers.is_applicable(**abs_op.arguments):
-        return DecompCollection([pow_merge_powers])
-
-    # special case that the base is an Adjoint.
-    if pow_flip_adjoint in generic_rules and pow_flip_adjoint.is_applicable(**abs_op.arguments):
-        return DecompCollection([pow_flip_adjoint])
+    if _is_integer_exponent(abs_op.z):
+        if isinstance(abs_op.base, Pow2):
+            return DecompCollection([pow_merge_powers])
+        if isinstance(abs_op.base, Adjoint):
+            return DecompCollection([pow_flip_adjoint])
 
     # Custom decomposition rules registered specifically to the pow operator
     custom_rules = _get_registered_decomps(to_name(abs_op))
 
-    fallbacks = generic_rules - {"merge_powers", "flip_adjoint"}
+    fallbacks = list_decomps("Pow") - {"merge_powers", "flip_adjoint"}
     return custom_rules + fallbacks.applicable_to(abs_op)
 
 
