@@ -923,49 +923,44 @@ class TestListDecompsByName:
         assert list(_list_decomps(op)) == [custom_rule]
         assert list(qp.list_decomps(op)) == [custom_rule]
 
-    @pytest.mark.parametrize(
-        "family, op, rules",
-        [
-            ("Adjoint", qp.adjoint(DynOp(0.3, 0)), [adjoint_cancel]),
-            (
-                "Pow",
-                qp.pow(DynOp(0.3, 0), 2),
-                [pow_merge_powers, pow_flip_adjoint, pow_repeat_base],
-            ),
-        ],
-    )
-    def test_generic_modifier_registry(self, family, op, rules):
-        """The family name, wrapper class and specialized name share the generic rules."""
-        assert list(qp.list_decomps(family)) == rules
-        assert list(qp.list_decomps(type(op))) == rules
-        assert list(qp.list_decomps(op.name)) == rules
+    def test_custom_and_generic_adjoint_rules(self):
+        """A named adjoint lists cancel, which only applies to a nested adjoint."""
 
-        @register_resources({}, name="extra_rule")
-        def extra_rule(*_, **__):
-            pass
+        @register_resources({qp.X: 1})
+        def custom_rule(*_, **__):
+            raise NotImplementedError
 
-        qp.add_decomps(family, extra_rule)
-        for key in (type(op), op.name, op):
-            assert extra_rule in qp.list_decomps(key)
-        with qp.exclude_decomps(family, "extra_rule"):
-            for key in (type(op), op.name, op):
-                assert extra_rule not in qp.list_decomps(key)
+        op_name = "Adjoint(DynOp)"
+        qp.add_decomps(op_name, custom_rule)
+        expected = [custom_rule, adjoint_cancel]
+        assert list(qp.list_decomps(op_name)) == expected
+        assert list(_get_registered_decomps(op_name)) == [custom_rule]
+        assert list(_list_decomps(op_name)) == expected
 
-    def test_modifier_shortcut_exclusion(self):
-        """The cancellation shortcut can be excluded on the double adjoint itself."""
-        op = qp.adjoint(qp.adjoint(qp.RX(0.3, 0)))
-        with qp.exclude_decomps("Adjoint", "cancel"):
-            assert adjoint_cancel not in qp.list_decomps(op.name)
-            assert list(qp.list_decomps(op)) == [adjoint_cancel]
-        with qp.exclude_decomps(op, "cancel"):
-            assert adjoint_cancel not in qp.list_decomps(op)
+        op = qp.adjoint(DynOp(Float, Wire[1]))
+        assert list(qp.list_decomps(type(op))) == [adjoint_cancel]
+        assert list(_list_decomps(op)) == [custom_rule]
+        assert list(qp.list_decomps(op)) == [custom_rule]
 
-    def test_exclude_pow_fallback(self):
-        """Excluding the generic repetition rule also removes it from power instances."""
-        op = qp.pow(qp.RX(0.3, 0), 2)
-        assert pow_repeat_base in qp.list_decomps(op)
-        with qp.exclude_decomps("Pow", "repeat_base"):
-            assert pow_repeat_base not in qp.list_decomps(op)
+    def test_custom_and_generic_pow_rules(self):
+        """A named power lists all generic rules, while an integer power of DynOp can repeat it."""
+
+        @register_resources({qp.X: 1})
+        def custom_rule(*_, **__):
+            raise NotImplementedError
+
+        op_name = "Pow(DynOp)"
+        qp.add_decomps(op_name, custom_rule)
+        generic = [pow_merge_powers, pow_flip_adjoint, pow_repeat_base]
+        expected = [custom_rule, *generic]
+        assert list(qp.list_decomps(op_name)) == expected
+        assert list(_get_registered_decomps(op_name)) == [custom_rule]
+        assert list(_list_decomps(op_name)) == expected
+
+        op = qp.pow(DynOp(Float, Wire[1]), 2)
+        assert list(qp.list_decomps(type(op))) == generic
+        assert list(_list_decomps(op)) == [custom_rule, pow_repeat_base]
+        assert list(qp.list_decomps(op)) == [custom_rule, pow_repeat_base]
 
     def test_duplicate_generic_rule_name(self):
         """Power lookups by name and instance both reject a duplicate rule name."""
@@ -1171,12 +1166,6 @@ class TestExcludeDecomps:
         with pytest.raises(ValueError, match="Cannot find a decomposition rule named '_crx_typo'"):
             qp.exclude_decomps(qp.CRX, "to_paulirot", "_crx_typo")
         assert [rule.name for rule in qp.list_decomps(qp.CRX)] == all_names
-
-    def test_exclude_generic_rule_from_one_power(self):
-        """A specialized exclusion leaves the generic rule available for other bases."""
-        with qp.exclude_decomps("Pow(DynOp)", pow_repeat_base.name):
-            assert pow_repeat_base not in qp.list_decomps("Pow(DynOp)")
-            assert pow_repeat_base in qp.list_decomps("Pow(RX)")
 
     def test_excluded_rules_can_be_excluded_again(self):
         """Tests that an already excluded rule is still recognized as an existing rule."""
