@@ -669,7 +669,7 @@ def add_decomps(op_type: type[Operator | Operator2] | str, *decomps: Decompositi
     .. code-block:: python
 
         @register_resources({qp.RY: 1}, name="adjoint_ry")
-        def adjoint_ry(base, **_):
+        def adjoint_ry(base):
             qp.RY(-base.phi, wires=base.wires)
 
         qp.add_decomps("Adjoint(RY)", adjoint_ry)
