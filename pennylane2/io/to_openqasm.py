@@ -115,10 +115,14 @@ def _conditional_str(op: Conditional, wires: Wires, bit_map: dict, precision: No
 
 
 def _tape_openqasm(
-    tape: QuantumScript, wires: Wires, rotations: bool, measure_all: bool, precision: None | int
+    tape: QuantumScript,
+    wires: WiresLike | None,
+    rotations: bool,
+    measure_all: bool,
+    precision: None | int,
 ) -> str:
     """Helper function to serialize a tape as an OpenQASM 2.0 program."""
-    wires = wires or tape.wires
+    wires = tape.wires if wires is None else Wires(wires)
 
     # add the QASM headers
     lines = ["OPENQASM 2.0;", 'include "qelib1.inc";']
@@ -180,7 +184,7 @@ def _tape_openqasm(
             lines.append(f"measure q[{wire}] -> c[{wire}];")
     else:
         for creg_indx, w in enumerate(terminally_measured_wires):
-            qreg_indx = tape.wires.index(w)
+            qreg_indx = wires.index(w)
             lines.append(f"measure q[{qreg_indx}] -> c[{creg_indx}];")
 
     return "\n".join(lines) + "\n"
@@ -204,7 +208,7 @@ def to_openqasm(
 ) -> Callable[[Any], str]: ...
 def to_openqasm(
     circuit,
-    wires: Wires | None = None,
+    wires: WiresLike | None = None,
     rotations: bool = True,
     measure_all: bool = True,
     precision: None | int = None,

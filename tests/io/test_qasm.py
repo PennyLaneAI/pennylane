@@ -291,6 +291,58 @@ class TestToQasmUnitTests:
 
         assert res == expected
 
+    def test_only_tape_measurements_reordered_wires(self):
+        """Test that ``measure_all=False`` maps terminal measurements using the custom
+        ``wires`` order rather than ``tape.wires``."""
+        tape = qp.tape.QuantumScript(
+            [qp.RX(0.5, wires=0), qp.RY(0.3, wires=1)],
+            [qp.expval(qp.PauliZ(0))],
+        )
+        res = qp.to_openqasm(tape, wires=[1, 0], measure_all=False)
+        expected = dedent("""\
+            OPENQASM 2.0;
+            include "qelib1.inc";
+            qreg q[2];
+            creg c[1];
+            rx(0.5) q[1];
+            ry(0.3) q[0];
+            measure q[1] -> c[0];
+            """)
+        assert res == expected
+
+        res_extra = qp.to_openqasm(tape, wires=[2, 0, 1], measure_all=False)
+        expected_extra = dedent("""\
+            OPENQASM 2.0;
+            include "qelib1.inc";
+            qreg q[3];
+            creg c[1];
+            rx(0.5) q[1];
+            ry(0.3) q[2];
+            measure q[1] -> c[0];
+            """)
+        assert res_extra == expected_extra
+
+    def test_wires_like_zero_and_array(self):
+        """Test that ``wires=0`` and NumPy array ``wires`` are accepted and not ignored."""
+        single_tape = qp.tape.QuantumScript([qp.X(0)], [qp.expval(qp.Z(0))])
+        res_zero = qp.to_openqasm(single_tape, wires=0, measure_all=False)
+        assert "qreg q[1];\ncreg c[1];\nx q[0];\nmeasure q[0] -> c[0];\n" in res_zero
+
+        two_tape = qp.tape.QuantumScript([qp.CNOT([0, 1])], [qp.expval(qp.Z(0))])
+        with pytest.raises(qp.exceptions.WireError):
+            qp.to_openqasm(two_tape, wires=0)
+
+        res_arr = qp.to_openqasm(two_tape, wires=np.array([1, 0]), measure_all=False)
+        expected_arr = dedent("""\
+            OPENQASM 2.0;
+            include "qelib1.inc";
+            qreg q[2];
+            creg c[1];
+            cx q[1],q[0];
+            measure q[1] -> c[0];
+            """)
+        assert res_arr == expected_arr
+
 
 class TestQNodeQasmIntegrationTests:
     """Test that the QASM serialization works correctly
