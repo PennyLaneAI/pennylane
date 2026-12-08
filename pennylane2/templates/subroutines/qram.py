@@ -682,10 +682,9 @@ class FFQRAM(Operator2):
         wires (WiresLike):
             The wires the template acts on. The first ``m`` wires are address wires and
             the last wire is the register qubit used for post-selection.
-        address (TensorLike | Sequence[str]):
-            The classical address bitstrings as a 2-D array with shape ``(L, m)`` or as
-            a sequence of unique bitstrings. The addresses are static data and are stored
-            as a tuple of tuples of bits.
+        address (tuple[tuple[int]] | Sequence[str]):
+            The ``L`` unique classical addresses, each given as a tuple of ``m`` bits or
+            as a bitstring.
 
     Raises:
         ValueError: if the number of entries indicated by ``amplitudes`` and ``address``
@@ -819,11 +818,8 @@ class FFQRAM(Operator2):
         self,
         amplitudes: TensorLike,
         wires: AbstractWires | WiresLike,
-        address: TensorLike | Sequence[str],
+        address: tuple[tuple[int]] | Sequence[str],
     ):
-        if isinstance(amplitudes, (list, tuple)):
-            amplitudes = math.stack(amplitudes)
-
         # ``address`` is compile-time static data and has to be hashable
         address = tuple(tuple(int(bit) for bit in addr_bits) for addr_bits in address)
 
