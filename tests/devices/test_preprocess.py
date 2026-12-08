@@ -453,6 +453,32 @@ class TestDecomposeTransformations:
         for op, exp in zip(expanded_tape.circuit, ops + measurements):
             qp.assert_equal(op, exp)
 
+    def test_decompose_skips_graph_when_all_ops_supported(self, mocker):
+        """Test that decompose does not build or solve a DecompositionGraph when no op needs
+        decomposition."""
+        spy = mocker.spy(qp.devices.preprocess, "_construct_and_solve_decomp_graph")
+        target_gates = {"Hadamard", "CNOT"}
+        device_wires = qp.wires.Wires([0, 1])
+
+        def stopping_condition(op):
+            return op.name in target_gates
+
+        tapes = [
+            QuantumScript([qp.Hadamard(0), qp.CNOT([0, 1])], [qp.expval(qp.Z(0))]),
+            QuantumScript([]),
+            QuantumScript([qp.BasisState([1], wires=0), qp.Hadamard(0)], [qp.expval(qp.Z(0))]),
+        ]
+        for tape in tapes:
+            batch, _ = decompose(
+                tape,
+                stopping_condition,
+                device_wires=device_wires,
+                target_gates=target_gates,
+            )
+            assert batch[0] is tape
+
+        spy.assert_not_called()
+
     @pytest.mark.parametrize("validation_transform", (validate_measurements, validate_observables))
     def test_valdiate_measurements_non_commuting_measurements(self, validation_transform):
         """Test that validate_measurements and validate_observables works when non commuting measurements exist in the circuit."""
