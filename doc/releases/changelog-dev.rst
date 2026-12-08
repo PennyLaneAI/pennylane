@@ -1023,6 +1023,10 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* Reduced peak memory usage and runtime of :meth:`~.PauliSentence.to_mat` for sparse matrices by
+  capping the intermediate buffer size to the number of unique sparse structures.
+  `(#10700) <https://github.com/PennyLaneAI/pennylane/pull/10700>`__
+
 * Added a decomposition rule for :class:`Adjoint(SemiAdder) <~.SemiAdder>` that sandwiches a
   :class:`~.SemiAdder` with :class:`~.MultiX` on the ``y`` register, realizing
   :math:`y - x = \overline{(\overline{y}+x)}`. This lets adjoint addition reuse forward
@@ -3306,6 +3310,7 @@ Anton Naim Ibrahim,
 Mudit Pandey,
 Andrija Paurevic,
 Francesco Pernice Botta,
+Qingyun Qian,
 David D.W. Ren,
 Jay Soni,
 Jaume Villasante,
