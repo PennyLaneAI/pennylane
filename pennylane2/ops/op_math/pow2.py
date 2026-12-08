@@ -110,6 +110,11 @@ class Pow2(SymbolicOp2):
 
     @property
     @override
+    def is_verified_hermitian(self) -> bool:
+        return math.is_integer(self.z) and self.base.is_verified_hermitian
+
+    @property
+    @override
     def ndim_params(self):
         return self.base.ndim_params
 

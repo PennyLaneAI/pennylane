@@ -1937,15 +1937,6 @@ Breaking changes 💔
   available as :func:`~.transforms._tape_decompose`.
   `(#10304) <https://github.com/PennyLaneAI/pennylane/pull/10304>`__
 
-* Controlling a :class:`~.GlobalPhase` now returns a different operator. When all control values are
-  ``1``, ``qp.ctrl(qp.GlobalPhase(phi), control=...)`` is lowered in python to a :class:`~.PhaseShift`
-  (single control) or a controlled :class:`~.PhaseShift` (multiple controls), acting on a smaller
-  subspace. The result is therefore no longer a ``Controlled`` instance with a ``GlobalPhase`` base,
-  so attributes such as ``.base`` and ``.control_wires`` and the ``C(GlobalPhase)`` name no longer
-  apply in that case. A genuine controlled global phase is still produced when some control values
-  are ``0``.
-  `(#10279) <https://github.com/PennyLaneAI/pennylane/pull/10279>`__
-
 * Tensorflow and tensorflow-autograph interfaces are removed.
   `(#10229) <https://github.com/PennyLaneAI/pennylane/pull/10229>`__
 
@@ -2636,8 +2627,8 @@ Internal changes ⚙️
   `(#10150) <https://github.com/PennyLaneAI/pennylane/pull/10150>`__
   `(#10298) <https://github.com/PennyLaneAI/pennylane/pull/10298>`__
   `(#10531) <https://github.com/PennyLaneAI/pennylane/pull/10531>`__
+  `(#10692) <https://github.com/PennyLaneAI/pennylane/pull/10692>`__
   `(#10691) <https://github.com/PennyLaneAI/pennylane/pull/10691>`__
-  
 
   This is an internal, work-in-progress effort that is being incrementally integrated into the PennyLane
   ecosystem. Supported functionality so far:
@@ -2692,6 +2683,8 @@ Internal changes ⚙️
     `(#9876) <https://github.com/PennyLaneAI/pennylane/pull/9876>`__
     `(#9871) <https://github.com/PennyLaneAI/pennylane/pull/9871>`__
     `(#9966) <https://github.com/PennyLaneAI/pennylane/pull/9966>`__
+    `(#10710) <https://github.com/PennyLaneAI/pennylane/pull/10710>`__
+    `(#10693) <https://github.com/PennyLaneAI/pennylane/pull/10693>`__
 
   - Composite operators with :class:`~.Operator2` instances as the base.
     `(#10027) <https://github.com/PennyLaneAI/pennylane/pull/10027>`__
@@ -2732,6 +2725,7 @@ Internal changes ⚙️
     `(#9973) <https://github.com/PennyLaneAI/pennylane/pull/9973>`__
     `(#10152) <https://github.com/PennyLaneAI/pennylane/pull/10152>`__
     `(#10167) <https://github.com/PennyLaneAI/pennylane/pull/10167>`__
+    `(#10709) <https://github.com/PennyLaneAI/pennylane/pull/10709>`__
 
   - The way that :class:`~.Wires` arguments in pytree leaves are read out of HDF5 was changed to be compatible with :class:`~.Operator2` in the data module.
     `(#10012) <https://github.com/PennyLaneAI/pennylane/pull/10012>`__
