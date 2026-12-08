@@ -309,6 +309,7 @@ class TestToQasmUnitTests:
             measure q[1] -> c[0];
             """)
         assert res == expected
+        assert qp.to_openqasm(tape, wires=iter([1, 0]), measure_all=False) == expected
 
         res_extra = qp.to_openqasm(tape, wires=[2, 0, 1], measure_all=False)
         expected_extra = dedent("""\
@@ -347,6 +348,19 @@ class TestToQasmUnitTests:
 class TestQNodeQasmIntegrationTests:
     """Test that the QASM serialization works correctly
     when circuits are created via QNodes."""
+
+    def test_reuse_wire_iterator(self):
+        """A QNode exporter retains its register order across calls."""
+
+        @qp.qnode(qp.device("default.qubit", wires=2))
+        def circuit():
+            qp.CNOT([0, 1])
+            return qp.sample(wires=0)
+
+        export = qp.to_openqasm(circuit, wires=iter([1, 0]), measure_all=False)
+        expected = qp.to_openqasm(circuit, wires=[1, 0], measure_all=False)()
+        assert export() == expected
+        assert export() == expected
 
     def test_empty_circuit(self):
         """Test that an empty tape is properly

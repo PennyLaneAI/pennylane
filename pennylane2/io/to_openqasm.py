@@ -116,13 +116,13 @@ def _conditional_str(op: Conditional, wires: Wires, bit_map: dict, precision: No
 
 def _tape_openqasm(
     tape: QuantumScript,
-    wires: WiresLike | None,
+    wires: Wires | None,
     rotations: bool,
     measure_all: bool,
     precision: None | int,
 ) -> str:
     """Helper function to serialize a tape as an OpenQASM 2.0 program."""
-    wires = tape.wires if wires is None else Wires(wires)
+    wires = tape.wires if wires is None else wires
 
     # add the QASM headers
     lines = ["OPENQASM 2.0;", 'include "qelib1.inc";']
@@ -222,7 +222,7 @@ def to_openqasm(
 
     Args:
         circuit (QNode or QuantumScript): the quantum circuit to be serialized.
-        wires (Wires or None): the wires to use when serializing the circuit.
+        wires (WiresLike or None): the wire labels in quantum register order.
             Default is ``None``, such that all the wires of the circuit are used for serialization.
         rotations (bool): if ``True``, add gates that rotate the quantum state into the eigenbasis
             of the circuit's observables. Default is ``True``.
@@ -290,10 +290,10 @@ def to_openqasm(
         OPENQASM 2.0;
         include "qelib1.inc";
         qreg q[2];
-        creg c[2];
+        creg c[1];
         h q[0];
         cx q[0],q[1];
-        measure q[1] -> c[1];
+        measure q[1] -> c[0];
 
         If the circuit returns an expectation value of a given observable and ``rotations=True``,
         the OpenQASM 2.0 program will also include the gates that rotate the quantum state into
@@ -323,6 +323,7 @@ def to_openqasm(
         measure q[0] -> c[0];
         measure q[1] -> c[1];
     """
+    wires = None if wires is None else Wires(wires)
     if isinstance(circuit, QuantumScript):
         return _tape_openqasm(
             circuit,
