@@ -830,7 +830,10 @@ class PauliSentence(dict):
         buffer_size = buffer_size or 2**30  # Default to 1GB of memory
         # Convert bytes to number of matrices:
         # complex128 (16) for each data entry and int64 (8) for each indices entry
-        buffer_size = max(1, buffer_size // ((16 + 8) * matrix_size))
+        buffer_size = min(
+            len(unique_sparse_structures),
+            max(1, buffer_size // ((16 + 8) * matrix_size)),
+        )
         mat_data = np.empty((matrix_size, buffer_size), dtype=np.complex128)
         mat_indices = np.empty((matrix_size, buffer_size), dtype=np.int64)
         n_matrices_in_buffer = 0
@@ -846,9 +849,10 @@ class PauliSentence(dict):
                 matrix += self._sum_different_structure_pws(mat_indices, mat_data)
                 n_matrices_in_buffer = 0
 
-        matrix += self._sum_different_structure_pws(
-            mat_indices[:, :n_matrices_in_buffer], mat_data[:, :n_matrices_in_buffer]
-        )
+        if n_matrices_in_buffer:
+            matrix += self._sum_different_structure_pws(
+                mat_indices[:, :n_matrices_in_buffer], mat_data[:, :n_matrices_in_buffer]
+            )
         matrix.eliminate_zeros()
         return matrix
 
