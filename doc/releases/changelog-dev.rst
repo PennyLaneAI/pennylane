@@ -2942,6 +2942,10 @@ Bug fixes 🐛
   the complex-valued decomposition of :class:`~.BasisRotation` for unitaries close to the identity.
   `(#10518) <https://github.com/PennyLaneAI/pennylane/pull/10518>`__
 
+* Fixed :meth:`~.DaskExec.shutdown` failing to close local ``_cluster`` instances due to an
+  attribute typo and guarded against missing ``_client`` during cleanup.
+  `(#10718) <https://github.com/PennyLaneAI/pennylane/pull/10718>`__
+
 * Fixed a bug where AutoGraph raised an error for ``for`` loops over static iterables
   that cannot be converted to arrays, such as lists of strings. These loops, including
   ``enumerate`` loops, are now unrolled during capture without a warning.
@@ -3310,6 +3314,7 @@ Anton Naim Ibrahim,
 Mudit Pandey,
 Andrija Paurevic,
 Francesco Pernice Botta,
+Qingyun Qian,
 David D.W. Ren,
 Jay Soni,
 Jaume Villasante,
