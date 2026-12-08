@@ -185,12 +185,12 @@ class OutSquare(_SquareArithmeticOp):
         the information to the template:
 
         >>> print(qp.analyze(circuit)(False).resources.quantum_operations)
-        {'CNOT': 238, 'GlobalPhase': 442, 'MidCircuitMeasure': 28, 'RX': 302, 'RY': 84, 'RZ': 308}
+        {'CNOT': 210, 'GlobalPhase': 470, 'MidCircuitMeasure': 28, 'RX': 302, 'RY': 140, 'RZ': 280}
 
         When we do pass the information, we reduce the required resources by a lot:
 
         >>> print(qp.analyze(circuit)(True).resources.quantum_operations)
-        {'CNOT': 116, 'GlobalPhase': 203, 'MidCircuitMeasure': 7, 'RX': 111, 'RY': 43, 'RZ': 170}
+        {'CNOT': 109, 'GlobalPhase': 210, 'MidCircuitMeasure': 7, 'RX': 111, 'RY': 57, 'RZ': 163}
 
         Of course, both decompositions are correctly implementing the squaring operation:
 
