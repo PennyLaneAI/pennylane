@@ -8,80 +8,18 @@ potentially add them to PennyLane.
 
 Note that in PennyLane, a circuit ansatz consisting of multiple gates is also an operator --- one whose
 action is defined by specifying a representation as a combination of other operators.
-For historical reasons, you find circuit ansaetze in the ``pennylane2/templates/`` folder,
+For historical reasons, you find circuit ansaetze in the ``pennylane2/template/`` folder,
 while all other operations are found in ``pennylane2/ops/``.
 
-The base classes to construct operators are found in ``pennylane2/core/operator/``.
-Use :class:`~.Operator2` to define operators with explicit argument categories for
-:func:`~.qjit`. The :ref:`legacy_operator_api` sections below describe the older
-:class:`~.Operator` and :class:`~.Operation` interfaces.
+The base classes to construct new operators, :class:`~.Operator` and
+corresponding subclasses, are found in ``pennylane2/operations.py``.
 
 .. note::
 
   Check :doc:`/code/qp_measurements` for documentation on how to create new measurements.
 
-Declaring operator arguments
-###########################
-
-An :class:`~.Operator2` subclass must classify every constructor argument using the
-following class attributes:
-
-* :attr:`~.Operator2.wire_argnames` names arguments containing wires. Values are wrapped
-  in :class:`~.Wires` objects. The default is ``("wires",)``.
-* :attr:`~.Operator2.dynamic_argnames` names numerical arguments, such as rotation angles
-  or matrices, whose values can vary at runtime. Their shapes and data types are known
-  at compile time.
-* :attr:`~.Operator2.hybrid_argnames` names pytrees containing dynamic data, such as a
-  list of operators. Dynamic leaves are forwarded to the compiler while the structure
-  is represented by a UID.
-* :attr:`~.Operator2.static_argnames` names compile-time constants, including arbitrary
-  Python objects, whose values are represented by a UID rather than exposed in MLIR.
-* :attr:`~.Operator2.compilable_argnames` names compile-time constants whose values are
-  exposed in MLIR, such as numbers, strings, and lists, tuples, or dictionaries thereof.
-
-An operator may declare static and hybrid arguments together, but cannot combine
-either category with compilable arguments, even when the argument names differ.
-Category names must otherwise be disjoint, except that a wire argument containing a
-pytree must also appear in ``hybrid_argnames``. Subclasses must wrap the wire leaves
-of such pytrees in :class:`~.Wires` before passing them to the parent constructor.
-
-Names within each category are automatically sorted into constructor-signature order.
-In particular, wire arguments contribute to ``op.wires`` in signature order,
-regardless of their order in the original ``wire_argnames`` declaration.
-
-For example, this operator declares a dynamic rotation angle and a compilable Pauli
-word, using the default wire argument:
-
-.. code-block:: python
-
-    import pennylane2 as qp
-
-    class DeclaredPauliRotation(qp.core.Operator2):
-        dynamic_argnames = ("angle",)
-        compilable_argnames = ("pauli_word",)
-
-        def __init__(self, angle, pauli_word, wires):
-            super().__init__(angle, pauli_word, wires=wires)
-
-        @staticmethod
-        def compute_matrix(angle, pauli_word, wires):
-            return qp.PauliRot.compute_matrix(angle, pauli_word, wires)
-
->>> op = DeclaredPauliRotation(0.5, "XY", wires=[0, 1])
->>> op.dynamic_argnames, op.compilable_argnames, op.wire_argnames
-(('angle',), ('pauli_word',), ('wires',))
->>> op.wires
-Wires([0, 1])
->>> bool(qp.math.allclose(op.matrix(), qp.PauliRot(0.5, "XY", wires=[0, 1]).matrix()))
-True
-
-See :class:`~.Operator2` for further examples of custom operators and decomposition
-rules.
-
-.. _legacy_operator_api:
-
-Legacy operator abstraction
-###########################
+Abstraction
+###########
 
 Operators in quantum mechanics are maps that act on vector spaces, and in differentiable quantum computing, these
 maps can depend on a set of trainable parameters. The :class:`~.Operator` class
@@ -185,8 +123,8 @@ specific subclasses.
   >>> qp.RX(1., wires=0).adjoint()
   RX(-1.0, wires=[0])
 
-Creating legacy custom operators
-################################
+Creating custom operators
+#########################
 
 A custom operator can be created by inheriting from :class:`~.Operator` or one of its subclasses.
 
