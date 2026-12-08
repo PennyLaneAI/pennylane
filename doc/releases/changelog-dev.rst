@@ -2624,6 +2624,7 @@ Internal changes ⚙️
   `(#10150) <https://github.com/PennyLaneAI/pennylane/pull/10150>`__
   `(#10298) <https://github.com/PennyLaneAI/pennylane/pull/10298>`__
   `(#10531) <https://github.com/PennyLaneAI/pennylane/pull/10531>`__
+  `(#10691) <https://github.com/PennyLaneAI/pennylane/pull/10691>`__
   
 
   This is an internal, work-in-progress effort that is being incrementally integrated into the PennyLane
@@ -2890,10 +2891,6 @@ Documentation 📝
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
-
-* Fixed pytree reconstruction and wire mapping for custom :class:`~.Operator2` operators
-  with positional-only constructor arguments.
-  `(#10691) <https://github.com/PennyLaneAI/pennylane/pull/10691>`__
 
 * With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
   when transforms are applied to the QNode, so compile-time operator arguments can be passed
