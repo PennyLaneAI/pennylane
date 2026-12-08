@@ -87,8 +87,24 @@ jobs:
             git add pyproject.toml pennylane2/compiler/compiler.py
           fi
 
-          git checkout main -- pennylane2/_version.py
-          git checkout main -- doc/development/release_notes.md doc/releases/changelog-dev.rst
+          excluded_paths=(':!pennylane2/_version.py' ':!doc/development/release_notes.md')
+
+          # Sync the development changelog while both branches target the same release.
+          # For example, 2.0.0-dev5 on main and 2.0.0-rc1 on RC both target 2.0.0.
+          changelog=doc/releases/changelog-dev.rst
+          release_pattern='s/^__version__ = "([0-9]+\.[0-9]+\.[0-9]+)(-?(dev|rc|a|b)[0-9]+)?"$/\1/p'
+          main_release=$(git show main:pennylane2/_version.py | sed -nE "$release_pattern")
+          rc_release=$(git show HEAD:pennylane2/_version.py | sed -nE "$release_pattern")
+          if [[ -z "$main_release" || "$main_release" != "$rc_release" ]] \
+            || ! git cat-file -e "main:$changelog" \
+            || ! git cat-file -e "HEAD:$changelog"; then
+            excluded_paths+=(":!$changelog")
+            if ! git diff --quiet main HEAD -- "$changelog"; then
+              git restore --source=main --staged --worktree -- "$changelog"
+            fi
+          fi
+
+          git checkout main -- pennylane2/_version.py doc/development/release_notes.md
           git config user.name "GitHub Actions Bot"
           git config user.email "<>"
           if ! git diff --cached --quiet; then
@@ -98,7 +114,7 @@ jobs:
           changed_files=()
           while IFS= read -r -d '' path; do
             changed_files+=("$path")
-          done < <(git diff --name-only -z main...HEAD -- . ':!pennylane2/_version.py' ':!doc/development/release_notes.md' ':!doc/releases/changelog-dev.rst')
+          done < <(git diff --name-only -z main...HEAD -- . "${excluded_paths[@]}")
           if (( ${#changed_files[@]} )) && ! git --literal-pathspecs diff main HEAD --quiet -- "${changed_files[@]}"; then
             echo "new_changes=true" >> $GITHUB_ENV
             git push --set-upstream origin "$BRANCH"
