@@ -2532,7 +2532,7 @@ Internal changes ⚙️
     `(#10459) <https://github.com/PennyLaneAI/pennylane/pull/10459>`__
     `(#10240) <https://github.com/PennyLaneAI/pennylane/pull/10240>`__
     `(#10587) <https://github.com/PennyLaneAI/pennylane/pull/10587>`__
-    `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+    `(#10701) <https://github.com/PennyLaneAI/pennylane/pull/10701>`__
 
   - Quantum chemistry operators are ported:
 
