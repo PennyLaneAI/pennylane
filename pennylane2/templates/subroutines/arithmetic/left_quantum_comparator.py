@@ -19,10 +19,10 @@ from pennylane2.wires import Wires, WiresLike
 
 
 class LeftQuantumComparator(Operator2):
-    r"""Perform an inequality test :math:`\lvert x\rangle\lvert y\rangle\lvert 0\rangle \mapsto \lvert x\rangle \lvert y\rangle\lvert x \leq y\rangle` between two states in separate quantum registers.
+    r"""Perform an inequality test :math:`\lvert x\rangle\lvert y\rangle\lvert 0\rangle \mapsto \lvert x\rangle \lvert y\rangle\lvert c(x, y)\rangle` between two quantum registers.
 
     This operator performs an inequality test between two quantum registers :math:`x` and
-    :math:`y`, storing the result in a zeroed target qubit. The
+    :math:`y`, storing the result of the predicate :math:`c(x, y)` in a zeroed target qubit. The
     ``comparator`` argument can be one of four possible string values ``"<", "<=", ">", ">="`` to determine the type of inequality test. For example, choosing ``comparator="<"`` we have the following operation:
 
     .. math::
@@ -30,17 +30,20 @@ class LeftQuantumComparator(Operator2):
         \text{LeftQuantumComparator}_{<} \lvert x\rangle \lvert y\rangle \lvert 0\rangle = \lvert x\rangle \lvert y\rangle \lvert x < y\rangle
 
     The decomposition is defined as the left block in Figure 6 in Appendix E
-    of `Su et al. (2021) <https://arxiv.org/abs/2105.12767>`_. Note that the decomposition uses auxiliary wires
-    and in order to clean them, we must apply the adjoint of this operator via ``Adjoint(LeftQuantumComparator)``
+    of `Su et al. (2021) <https://arxiv.org/abs/2105.12767>`_. The decomposition may leave auxiliary wires
+    in a nonzero state. To clean them, apply the adjoint of this operator via ``Adjoint(LeftQuantumComparator)``
     after using the target qubit, as shown in the example below.
 
     Args:
-        x_wires (WiresLike): The wires that store the integer :math:`x`.
-        y_wires (WiresLike): The wires that store the integer :math:`y`. The number of ``y_wires`` should be equal to
-            the number of ``x_wires``.
+        x_wires (WiresLike): The nonempty register that stores the integer :math:`x`,
+            ordered from most-significant to least-significant bit.
+        y_wires (WiresLike): The nonempty register that stores the integer :math:`y`,
+            ordered from most-significant to least-significant bit. It must have the same
+            number of wires as ``x_wires``.
         target_wire (WiresLike): The zeroed target wire that outputs the value of the inequality test.
-        work_wires (WiresLike): The auxiliary wires to use for the addition.
-            At least ``len(y_wires) - 1`` zeroed work wires should be provided. They are not returned in the zero state.
+        work_wires (WiresLike): The auxiliary wires to use for the comparison.
+            At least ``len(y_wires) - 1`` zeroed work wires should be provided.
+            They may be left in a nonzero state.
         comparator (str): The operator used in the inequality. The value could be '<', '<=', '>=' and '>'.
 
     **Example**
@@ -58,7 +61,7 @@ class LeftQuantumComparator(Operator2):
             x_wires = [0, 3, 6, 9]
             y_wires = [1, 4, 7, 10]
             work_wires = [2, 5, 8]
-            qp.BasisState(qp.math.int_to_binary(3, 4), wires=x_wires)
+            qp.BasisState(qp.math.int_to_binary(5, 4), wires=x_wires)
             qp.BasisState(qp.math.int_to_binary(2, 4), wires=y_wires)
             qp.LeftQuantumComparator(x_wires, y_wires, 11, work_wires, ">=")
             # Copy the comparator output onto wire 12.
@@ -108,30 +111,46 @@ class LeftQuantumComparator(Operator2):
         if comparator not in ["<", "<=", ">=", ">"]:
             raise ValueError("Allowed values for 'comparator' are: '<', '<=', '>=' and '>'.")
 
-        if isinstance(x_wires, AbstractWires):
-            super().__init__(x_wires, y_wires, target_wire, work_wires, comparator)
-            return
-
         x_wires = Wires(x_wires)
         y_wires = Wires(y_wires)
         target_wire = Wires(target_wire)
         work_wires = Wires(work_wires)
 
-        if len(work_wires) < len(y_wires) - 1:
-            raise ValueError(f"At least {len(y_wires)-1} work_wires should be provided.")
-        if len(x_wires) != len(y_wires):
+        num_x, num_y, num_work = (
+            wires.shape[0] if isinstance(wires, AbstractWires) else len(wires)
+            for wires in (x_wires, y_wires, work_wires)
+        )
+        if num_x == 0 or num_y == 0:
+            raise ValueError("x_wires and y_wires must be non-empty.")
+        if -1 not in (num_x, num_y) and num_x != num_y:
             raise ValueError("The number of y_wires should be equal to the number of x_wires")
-        if work_wires.intersection(target_wire):
-            raise ValueError("None of the wires in work_wires should be the target wire.")
-        if work_wires.intersection(x_wires):
-            raise ValueError("None of the wires in work_wires should be included in x_wires.")
-        if work_wires.intersection(y_wires):
-            raise ValueError("None of the wires in work_wires should be included in y_wires.")
-        if x_wires.intersection(target_wire):
-            raise ValueError("None of the wires in x_wires should be the target wire.")
-        if x_wires.intersection(y_wires):
-            raise ValueError("None of the wires in y_wires should be included in x_wires.")
-        if y_wires.intersection(target_wire):
-            raise ValueError("None of the wires in y_wires should be the target wire.")
+        if -1 not in (num_y, num_work) and num_work < num_y - 1:
+            raise ValueError(f"At least {num_y - 1} work_wires should be provided.")
+        for first, second, message in (
+            (
+                work_wires,
+                target_wire,
+                "None of the wires in work_wires should be the target wire.",
+            ),
+            (
+                work_wires,
+                x_wires,
+                "None of the wires in work_wires should be included in x_wires.",
+            ),
+            (
+                work_wires,
+                y_wires,
+                "None of the wires in work_wires should be included in y_wires.",
+            ),
+            (x_wires, target_wire, "None of the wires in x_wires should be the target wire."),
+            (x_wires, y_wires, "None of the wires in y_wires should be included in x_wires."),
+            (y_wires, target_wire, "None of the wires in y_wires should be the target wire."),
+        ):
+            if (
+                not isinstance(first, AbstractWires)
+                and not isinstance(second, AbstractWires)
+                and first.intersection(second)
+            ):
+                raise ValueError(message)
 
         super().__init__(x_wires, y_wires, target_wire, work_wires, comparator)

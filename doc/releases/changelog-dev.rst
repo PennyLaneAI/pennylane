@@ -2891,6 +2891,13 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
 
+* :class:`~.LeftQuantumComparator` now rejects empty input registers at construction and supports
+  mixed concrete and abstract wire arguments while preserving checks on concrete wire labels.
+  Its documentation now clarifies the selected comparison, register ordering, and work-wire
+  cleanup. The :class:`~.LeftClassicalComparator` documentation also distinguishes the always-true
+  ``<`` comparison from the always-false ``>=`` comparison when ``value == 2**n``.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
   when transforms are applied to the QNode, so compile-time operator arguments can be passed
   through them, for example with ``qp.qjit(static_argnums=...)`` and :func:`~.transforms.decompose`.
