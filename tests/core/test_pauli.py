@@ -1165,6 +1165,32 @@ class TestPauliSentenceMatrix:
         sparse_mat = ps.to_mat(wire_order, format="csr", buffer_size=buffer_size)
         assert np.allclose(sparse_mat.toarray(), true_matrix)
 
+    def test_to_mat_buffer_capped_to_unique_structures(self, mocker):
+        """Test that _to_sparse_mat caps its buffer allocation to the number of unique
+        sparse structures and avoids an empty trailing flush."""
+        ps = PauliSentence(
+            {
+                PauliWord({0: "X"}): 1.0,
+                PauliWord({0: "X", 1: "Z"}): 0.5,
+                PauliWord({2: "Y"}): -0.25,
+            }
+        )
+        wire_order = [0, 1, 2, 3]
+        empty_spy = mocker.spy(qp.core.pauli.np, "empty")
+        sum_spy = mocker.spy(PauliSentence, "_sum_different_structure_pws")
+
+        sparse_mat = ps.to_mat(wire_order, format="csr")
+        assert np.allclose(sparse_mat.toarray(), ps.to_mat(wire_order, format="dense"))
+
+        alloc_2d_shapes = [
+            call.args[0]
+            for call in empty_spy.call_args_list
+            if isinstance(call.args[0], tuple) and len(call.args[0]) == 2
+        ]
+        assert (16, 2) in alloc_2d_shapes
+        assert all(shape[1] == 2 for shape in alloc_2d_shapes)
+        assert sum_spy.call_count == 1
+
     @pytest.mark.torch
     def test_dense_matrix_torch(self):
         """Test calculating and differentiating the matrix with torch."""
