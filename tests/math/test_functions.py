@@ -1421,6 +1421,25 @@ def test_get_dtype_name(x, expected):
 
 
 @pytest.mark.parametrize(
+    "value, expected",
+    [
+        (2, True),
+        (2.0, False),
+        (True, True),
+        (onp.int32(-2), True),
+        (onp.array([1, 2], dtype=onp.uint8), True),
+        (onp.bool_(True), False),
+        (jnp.array(2), True),
+        (torch.tensor(2), True),
+        (torch.tensor(2.0), False),
+    ],
+)
+def test_is_integer(value, expected):
+    """Integer types are recognized independently of the numerical value."""
+    assert fn.is_integer(value) is expected
+
+
+@pytest.mark.parametrize(
     "obj, expected_is_complex",
     [
         (1.0, False),
