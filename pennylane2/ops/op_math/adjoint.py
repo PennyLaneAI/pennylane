@@ -67,22 +67,6 @@ def adjoint(fn):
         as well as the :doc:`sharp bits and debugging tips <catalyst:dev/sharp_bits>`
         page for an overview of the differences between Catalyst and PennyLane.
 
-    .. note::
-
-        This function supports a batched operator:
-
-        >>> op = qp.adjoint(qp.RX([1, 2, 3], wires=0))  # doctest: +SKIP
-        >>> qp.matrix(op).shape  # doctest: +SKIP
-        (3, 2, 2)
-
-        But it doesn't support batching of operators:
-
-        >>> op = qp.adjoint([qp.RX(1, wires=0), qp.RX(2, wires=0)])
-        Traceback (most recent call last):
-            ...
-        ValueError: The object [RX(1, wires=[0]), RX(2, wires=[0])] of type <class 'list'> is not callable.
-        This error might occur if you apply adjoint to a list of operations instead of a function or template.
-
     .. seealso:: :class:`~.ops.op_math.Adjoint` and :meth:`.Operator.adjoint`
 
     **Example**
