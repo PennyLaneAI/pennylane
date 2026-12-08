@@ -342,7 +342,9 @@ class AbstractArray:
     def T(self) -> AbstractArray:
         """Transpose view of the array."""
         new_shape = self.shape if self.shape is Ellipsis else self.shape[::-1]
-        return AbstractArray(new_shape, self.dtype)
+        result = AbstractArray(new_shape, self.dtype)
+        object.__setattr__(result, "_weak_type", self._weak_type)
+        return result
 
     @property
     def ndim(self) -> int:
@@ -700,6 +702,9 @@ class AbstractWires:
         """
         if isinstance(val, AbstractWires):
             num_wires = val.shape[0]
+        # using class name checks here because typing shouldn't import from wires
+        elif val.__class__.__name__ == "Wires":
+            num_wires = len(val)
         else:
             val = np.array(val) if isinstance(val, (Number, list, tuple)) else val
             shape = getattr(val, "shape", None)
