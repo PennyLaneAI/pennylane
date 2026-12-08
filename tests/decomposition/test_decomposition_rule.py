@@ -944,13 +944,12 @@ class TestListDecompsByName:
         def extra_rule(*_, **__):
             pass
 
-        with qp.decomposition.local_decomps():
-            qp.add_decomps(family, extra_rule)
+        qp.add_decomps(family, extra_rule)
+        for key in (type(op), op.name, op):
+            assert extra_rule in qp.list_decomps(key)
+        with qp.exclude_decomps(family, "extra_rule"):
             for key in (type(op), op.name, op):
-                assert extra_rule in qp.list_decomps(key)
-            with qp.exclude_decomps(family, "extra_rule"):
-                for key in (type(op), op.name, op):
-                    assert extra_rule not in qp.list_decomps(key)
+                assert extra_rule not in qp.list_decomps(key)
 
     @pytest.mark.parametrize(
         "family, op, rule",

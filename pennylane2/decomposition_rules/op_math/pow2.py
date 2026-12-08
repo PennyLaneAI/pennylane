@@ -56,7 +56,6 @@ def _merge_power_resource(base, z):
     return {ops.pow(abstractify(base.base), z * base.z): 1}
 
 
-# A fractional outer power may select a different root after merging or moving an adjoint.
 @register_condition(lambda base, z: isinstance(base, Pow2) and _is_integer_exponent(z))
 @register_resources(_merge_power_resource, name="merge_powers")
 def pow_merge_powers(base, z):
@@ -128,6 +127,7 @@ def _list_pow_decomps(op: Pow2) -> DecompCollection:
     if fixed_rule := get_fixed_decomp(op):
         return DecompCollection([fixed_rule])
 
+    # With a fractional outer exponent, either rewrite can change the selected matrix root.
     if _is_integer_exponent(abs_op.z):
         if isinstance(abs_op.base, Pow2):
             return DecompCollection([pow_merge_powers])

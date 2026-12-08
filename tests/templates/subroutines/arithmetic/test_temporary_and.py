@@ -261,12 +261,8 @@ class TestTemporaryAND:
     def test_all_adjoint_temporary_and_rules_are_tested(self):
         """Test that the test cases in `expected_adjoint_temporary_and_rule_ops` cover all
         implemented decomposition rules."""
-        base = qp.TemporaryAND([0, 1, 2])
-        applicable_rules = {
-            rule
-            for rule in qp.list_decomps("Adjoint(TemporaryAND)")
-            if rule.is_applicable(base=base)
-        }
+        op = qp.adjoint(qp.TemporaryAND([0, 1, 2]))
+        applicable_rules = set(qp.list_decomps(op.name).applicable_to(op))
         assert applicable_rules == {rule for rule, _ in expected_adjoint_temporary_and_rule_ops}
 
     @pytest.mark.parametrize(
