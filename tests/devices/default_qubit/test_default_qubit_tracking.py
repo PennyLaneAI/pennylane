@@ -228,6 +228,7 @@ shot_testing_combos = [
     ([qp.expval(qp.X(0)), qp.expval(qp.Y(0))], 2, 20),
     # Hamiltonian test cases
     ([qp.expval(qp.Hamiltonian([1, 0.5, 1], [qp.X(0), qp.Y(0), qp.X(1)]))], 2, 20),
+    ([qp.expval(qp.Hamiltonian([1, 1, 1], [qp.X(0), qp.Z(1), qp.X(1)]))], 2, 20),
     ([qp.expval(qp.Hamiltonian([1, 1], [qp.X(0), qp.X(1)], grouping_type="qwc"))], 1, 10),
     ([qp.expval(qp.Hamiltonian([1, 1], [qp.X(0), qp.Y(0)], grouping_type="qwc"))], 2, 20),
     # op arithmetic test cases

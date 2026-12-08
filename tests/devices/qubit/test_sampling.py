@@ -21,7 +21,7 @@ import pytest
 import pennylane2 as qp
 from pennylane2.core.shots import Shots
 from pennylane2.devices.qubit import measure_with_samples, sample_state, simulate
-from pennylane2.devices.qubit.sampling import sample_probs
+from pennylane2.devices.qubit.sampling import _get_num_wire_groups_for_expval_H, sample_probs
 from pennylane2.devices.qubit.simulate import _FlexShots
 
 two_qubit_state = np.array([[0, 1j], [-1, 0]], dtype=np.complex128) / np.sqrt(2)
@@ -1392,3 +1392,18 @@ class TestSampleProbs:
 
         # just testing it runs without error
         _ = qp.set_shots(circuit, 8)(inputs, params)
+
+
+@pytest.mark.parametrize(
+    "obs, expected",
+    [
+        (qp.Hamiltonian([1, 1, 1], [qp.X(0), qp.Z(1), qp.X(1)]), 2),
+        (qp.Hamiltonian([1, 1, 1, 1], [qp.X(0), qp.Z(1), qp.X(1), qp.Z(2)]), 2),
+        (qp.Hamiltonian([1, 1, 1], [qp.X(0), qp.X(1), qp.X(0)]), 1),
+        (qp.Hamiltonian([1, 1], [qp.Identity(0), qp.X(0)]), 1),
+        (qp.Hamiltonian([1], [qp.Identity(0)]), 0),
+    ],
+)
+def test_get_num_wire_groups_for_expval_H(obs, expected):
+    """Test that _get_num_wire_groups_for_expval_H updates group wires and counts correctly."""
+    assert _get_num_wire_groups_for_expval_H(obs) == expected

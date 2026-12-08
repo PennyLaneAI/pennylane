@@ -108,25 +108,20 @@ def _get_num_executions_for_expval_H(obs):
 
 def _get_num_wire_groups_for_expval_H(obs):
     _, obs_list = obs.terms()
-    wires_list = []
-    added_obs = []
-    num_groups = 0
+    wires_list: list[set] = []
+    added_obs = set()
     for o in obs_list:
-        if o in added_obs:
+        if isinstance(o, qp.Identity) or o in added_obs:
             continue
-        if isinstance(o, qp.Identity):
-            continue
-        added = False
+        o_wires = set(o.wires)
         for wires in wires_list:
-            if len(qp.wires.Wires.shared_wires([wires, o.wires])) == 0:
-                added_obs.append(o)
-                added = True
+            if wires.isdisjoint(o_wires):
+                wires.update(o_wires)
                 break
-        if not added:
-            added_obs.append(o)
-            wires_list.append(o.wires)
-            num_groups += 1
-    return num_groups
+        else:
+            wires_list.append(o_wires)
+        added_obs.add(o)
+    return len(wires_list)
 
 
 def _get_num_executions_for_sum(obs):
