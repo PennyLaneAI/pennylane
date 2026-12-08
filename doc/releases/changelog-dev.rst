@@ -2302,6 +2302,9 @@ Internal changes ⚙️
   whether an operator's  ``tracer`` is valid.
   `(#10590) <https://github.com/PennyLaneAI/pennylane/pull/10590>`__
 
+* Removed obsolete module dependencies and interface entries from the Tach configuration.
+  `(#10719) <https://github.com/PennyLaneAI/pennylane/pull/10719>`__
+
 * Tach now checks ``pennylane2.templates`` and ``pennylane2.pauli`` in the auxiliary layer
   and ``pennylane2.ftqc`` in the tertiary layer.
   `(#10672) <https://github.com/PennyLaneAI/pennylane/pull/10672>`__
@@ -3310,6 +3313,7 @@ Anton Naim Ibrahim,
 Mudit Pandey,
 Andrija Paurevic,
 Francesco Pernice Botta,
+Qingyun Qian,
 David D.W. Ren,
 Jay Soni,
 Jaume Villasante,
