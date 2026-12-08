@@ -298,7 +298,7 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
         be reduced to a Unique Identifier (UID) at the MLIR level.
 
         In the example above with ``MyOp``, if the ``pauli_string`` argument was part of
-        ``static_argnames``, ``MyOp`` would be represented in MLIR as follows, where the concrete
+        ``static_argnames``, initial MLIR would emit the following, where the concrete
         value of ``pauli_string`` is reduced to a UID in MLIR. The UID below is illustrative:
 
         .. code-block::
