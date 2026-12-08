@@ -2676,6 +2676,7 @@ Internal changes ⚙️
     `(#9876) <https://github.com/PennyLaneAI/pennylane/pull/9876>`__
     `(#9871) <https://github.com/PennyLaneAI/pennylane/pull/9871>`__
     `(#9966) <https://github.com/PennyLaneAI/pennylane/pull/9966>`__
+    `(#10693) <https://github.com/PennyLaneAI/pennylane/pull/10693>`__
 
   - Composite operators with :class:`~.Operator2` instances as the base.
     `(#10027) <https://github.com/PennyLaneAI/pennylane/pull/10027>`__
