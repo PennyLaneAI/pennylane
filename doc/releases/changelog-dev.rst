@@ -343,6 +343,7 @@ you to create sophisticated workflows with building blocks suited for inspiratio
     `(#10053) <https://github.com/PennyLaneAI/pennylane/pull/10053>`__
     `(#10414) <https://github.com/PennyLaneAI/pennylane/pull/10414>`__
     `(#10623) <https://github.com/PennyLaneAI/pennylane/pull/10623>`__
+    `(#10695) <https://github.com/PennyLaneAI/pennylane/pull/10695>`__
 
     The template takes the ``amplitudes`` and the computational basis state ``indices`` of the
     sparse state to prepare:
@@ -373,7 +374,7 @@ you to create sophisticated workflows with building blocks suited for inspiratio
 
         prepared_state = circuit()[::8] # Slice out three work wires
 
-    The correct basis states are populated with the correct amplitudes:
+    The correct basis states are populated with the correct coefficients:
 
     .. code-block:: pycon
 
@@ -834,6 +835,9 @@ you to create sophisticated workflows with building blocks suited for inspiratio
   `(#10221) <https://github.com/PennyLaneAI/pennylane/pull/10221>`__
   `(#10298) <https://github.com/PennyLaneAI/pennylane/pull/10298>`__
   `(#10531) <https://github.com/PennyLaneAI/pennylane/pull/10531>`__
+  `(#10692) <https://github.com/PennyLaneAI/pennylane/pull/10692>`__
+  `(#10691) <https://github.com/PennyLaneAI/pennylane/pull/10691>`__
+  `(#10590) <https://github.com/PennyLaneAI/pennylane/pull/10590>`__
 
   When defining operators, they must specify class variables described below
   (see :doc:`Adding new quantum operators </development/adding_operators>` for more details):
@@ -918,6 +922,8 @@ you to create sophisticated workflows with building blocks suited for inspiratio
     `(#9856) <https://github.com/PennyLaneAI/pennylane/pull/9856>`__
     `(#9871) <https://github.com/PennyLaneAI/pennylane/pull/9871>`__
     `(#9966) <https://github.com/PennyLaneAI/pennylane/pull/9966>`__
+    `(#10710) <https://github.com/PennyLaneAI/pennylane/pull/10710>`__
+    `(#10693) <https://github.com/PennyLaneAI/pennylane/pull/10693>`__
     `(#10139) <https://github.com/PennyLaneAI/pennylane/pull/10139>`__
     `(#10324) <https://github.com/PennyLaneAI/pennylane/pull/10324>`__
     `(#10355) <https://github.com/PennyLaneAI/pennylane/pull/10355>`__
@@ -1368,6 +1374,7 @@ of performant compilation passes.
   `(#10152) <https://github.com/PennyLaneAI/pennylane/pull/10152>`__
   `(#10161) <https://github.com/PennyLaneAI/pennylane/pull/10161>`__
   `(#10167) <https://github.com/PennyLaneAI/pennylane/pull/10167>`__
+  `(#10709) <https://github.com/PennyLaneAI/pennylane/pull/10709>`__
   `(#10241) <https://github.com/PennyLaneAI/pennylane/pull/10241>`__
   `(#10282) <https://github.com/PennyLaneAI/pennylane/pull/10282>`__
   `(#10288) <https://github.com/PennyLaneAI/pennylane/pull/10288>`__
