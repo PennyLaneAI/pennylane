@@ -51,7 +51,7 @@ Key Features
 - **Inspiration to implementation, quickly.**
   Quantum computing can be complex — PennyLane2 makes it natural.
   Leverage the world’s largest library of `research demos <https://pennylane.ai/demonstrations>`__, `interactive tutorials <https://pennylane.ai/codebook/>`__,
-  and state-of-the-art components to build algorithms in `quantum chemistry <https://docs.pennylane.ai/en/stable/introduction/chemistry.html>`__, quantum information,
+  and state-of-the-art components to build algorithms in `quantum chemistry <https://pennylane.ai/topics/hamiltonian-simulation>`__, quantum information,
   `optimization <https://pennylane.ai/demos/tutorial_dqi>`__, and `quantum machine learning <https://pennylane.ai/topics/quantum-machine-learning>`__.
 
 ..
@@ -72,35 +72,36 @@ Key Features
   getting your first taste at a `hackathon <https://pennylane.ai/challenges>`__, you’re backed by
   the `most responsive community <https://discuss.pennylane.ai>`__ in the field.
 
-For more details and additional features, please see the `PennyLane2 website <https://pennylane.ai/features/>`__
-and our most recent `release notes <https://docs.pennylane.ai/en/stable/development/release_notes.html>`__.
+For more details and resources, please see our most recent
+:doc:`release notes <development/release_notes>`
+and the `pennylane.ai <https://pennylane.ai/features/>`__ website.
 
 
 Installation
 -----------------------
 
-PennyLane2 requires Python version 3.11 and above. Installation of PennyLane2, as well as all
+PennyLane2 requires Python version 3.12 and above. Installation of PennyLane2, as well as all
 dependencies, can be done using pip:
 
 .. code-block:: bash
 
-    python -m pip install pennylane2
+    python -m pip install --pre pennylane2
 
 Docker support
 -----------------------
 
-Docker images are found on the `PennyLane2 Docker Hub page <https://hub.docker.com/u/pennylaneai>`__,
-where there is also a detailed description about PennyLane2 Docker support.
-`See description here <https://docs.pennylane.ai/projects/lightning/en/stable/dev/docker.html>`__
+Docker images are found on the `PennyLane2 Docker Hub page <https://hub.docker.com/u/pennylaneai>`__.
+See the description in the `Lightning documentation <https://docs.pennylane.ai/projects/lightning/en/stable/dev/docker.html>`__
 for more information.
 
 
 Getting started
 -----------------------
 
-Get up and running quickly with PennyLane2 by following our `interactive tutorials <https://pennylane.ai/codebook/pennylane-fundamentals>`__
-and `quickstart guide <https://pennylane.ai/features>`__,
+Get up and running quickly with PennyLane2 by following our
+:doc:`quantum circuits quickstart <introduction/circuits>`,
 designed to introduce key features and help you start building quantum circuits right away.
+If you are coming from PennyLane Classic, see :doc:`introduction/coming_from_classic`.
 
 Whether you're exploring quantum machine learning, quantum computing, or quantum chemistry,
 PennyLane2 offers a wide range of tools and resources to support your research.
@@ -115,15 +116,16 @@ Key Resources
 
 * `Library of research demos <https://pennylane.ai/demonstrations>`__
 * `Learn Quantum Programming <https://pennylane.ai/learn/>`__ with the `Codebook <https://pennylane.ai/codebook/>`__ and `Coding Challenges <https://pennylane.ai/challenges/>`__
-* `PennyLane2 Discussion Forum <https://discuss.pennylane.ai>`__
+* `PennyLane Discussion Forum <https://discuss.pennylane.ai>`__
 
-You can also check out our `documentation <https://pennylane.readthedocs.io>`__, and detailed `developer guides <https://docs.pennylane.ai/en/stable/development/guide.html>`__.
+You can also explore the rest of this documentation, including the :doc:`API reference <code/qp>`
+and the detailed :doc:`development guide <development/guide>` for contributors.
 
 Demos
 ------------------------
 
 Take a deeper dive into quantum computing by exploring quantum computing research with
-the `PennyLane2 Demos <https://pennylane.ai/demonstrations>`__—covering fundamental
+the `PennyLane Demos <https://pennylane.ai/demonstrations>`__—covering fundamental
 quantum concepts alongside the latest quantum algorithm research results.
 
 If you would like to contribute your own demo, see our `demo submission
@@ -135,19 +137,19 @@ guide <https://pennylane.ai/demos_submission>`__.
     :target: https://pennylane.ai/demonstrations
 
 
-Contributing to PennyLane
----------------------------------
+Contributing to PennyLane2
+----------------------------------
 
 We welcome contributions—simply fork the PennyLane2 repository, and then make a `pull
 request <https://help.github.com/articles/about-pull-requests/>`__ containing your contribution. All
 contributors to PennyLane2 will be listed as authors on the releases.
 
 We also encourage bug reports, suggestions for new features and enhancements, and even links to cool
-projects or applications built on PennyLane.
+projects or applications built on PennyLane2.
 
 See our `contributions
 page <https://github.com/PennyLaneAI/pennylane/blob/main/.github/CONTRIBUTING.md>`__ and our
-`Development guide <https://pennylane.readthedocs.io/en/stable/development/guide.html>`__ for more
+:doc:`Development guide <development/guide>` for more
 details.
 
 Support
@@ -184,7 +186,7 @@ PennyLane2 is **free** and **open source**, released under the Apache License, V
 
 .. toctree::
    :maxdepth: 1
-   :caption: Using PennyLane
+   :caption: Using PennyLane2
    :hidden:
 
    introduction/circuits
