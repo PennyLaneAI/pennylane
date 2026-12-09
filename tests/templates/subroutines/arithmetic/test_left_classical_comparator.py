@@ -244,7 +244,7 @@ def test_capture_dynamic_threshold(comparator):
     """A captured circuit returns the correct comparison result as the runtime threshold changes."""
     target = qp.gate_sets.CLIFFORD_T_PLUS_RZ
 
-    @qp.qjit(capture=True)
+    @qp.qjit
     @qp.decompose(gate_set=target)
     @qp.qnode(qp.device("lightning.qubit", wires=4))
     def circuit(threshold):
