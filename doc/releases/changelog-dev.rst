@@ -26,7 +26,7 @@ New features since last release
 
 * :class:`~.QROM` has been divided by splitting off two new operators, :class:`~.QROMLoad` and
   :class:`~.SelectSwap`, for the specific scenario of zeroed target wires, i.e., for data
-  loading rather than XORing. The latter is now done by :class:`~.QROM`. 
+  loading rather than XORing. The latter is now done by :class:`~.QROM`.
   Use the three operators as follows:
 
   .. list-table::
@@ -47,12 +47,12 @@ New features since last release
   leave the work wires in a garbage state. When using :class:`~.SelectSwap` for data loading, it
   can only be unloaded with ``Adjoint(SelectSwap)`` and the work wires are dirty between loading
   and unloading.
-  The promise of zeroed target wires and the permission to leave a garbage state behind lead to 
+  The promise of zeroed target wires and the permission to leave a garbage state behind lead to
   reduced quantum resources, so that ``SelectSwap`` is cheaper than ``QROMLoad``, which is cheaper
   than ``QROM``.
-  In addition, ``Adjoint(QROMLoad)`` and ``Adjoint(SelectSwap)`` have new decompositions based on 
+  In addition, ``Adjoint(QROMLoad)`` and ``Adjoint(SelectSwap)`` have new decompositions based on
   measurement-based uncomputation from
-  Appendix C of `arXiv:1902.02134 <https://arxiv.org/abs/1902.02134>`__, which reduces their Toffoli 
+  Appendix C of `arXiv:1902.02134 <https://arxiv.org/abs/1902.02134>`__, which reduces their Toffoli
   cost to roughly :math:`2\sqrt{L}` for :math:`L` bitstrings, given enough work wires.
   The same technique gives ``QROMLoad`` a new decomposition, which loads with ``SelectSwap`` and
   then cleans up the garbage on the work wires with ``Adjoint(QROMLoad)``, instead of repeating
@@ -1028,6 +1028,11 @@ Improvements 🛠
   it, sorted by weight.
   `(#10689) <https://github.com/PennyLaneAI/pennylane/pull/10689>`__
 
+* The ``"measurement"`` decomposition of :class:`~.QROM` no longer pads the bitstrings with zeros
+  up to the next power of two. It now uses as many :class:`~.TemporaryAND` gates as the
+  ``"unary_iteration"`` decomposition, e.g., 9 instead of 13 for 9 bitstrings.
+  `(#10688) <https://github.com/PennyLaneAI/pennylane/pull/10688>`__
+
 * Added a decomposition rule for :class:`Adjoint(SemiAdder) <~.SemiAdder>` that sandwiches a
   :class:`~.SemiAdder` with :class:`~.MultiX` on the ``y`` register, realizing
   :math:`y - x = \overline{(\overline{y}+x)}`. This lets adjoint addition reuse forward
@@ -1079,7 +1084,7 @@ Improvements 🛠
   traced work wires.
   `(#10418) <https://github.com/PennyLaneAI/pennylane/pull/10418>`__
   `(#10491) <https://github.com/PennyLaneAI/pennylane/pull/10491>`__
-  
+
 * Efficient decomposition rules for :class:`~.ControlledPhaseShift`, :class:`~.OutMultiplier`, and :class:`Adjoint(Incrementer) <~.Incrementer>` have been added.
   `(#10409) <https://github.com/PennyLaneAI/pennylane/pull/10409>`__
 
@@ -1092,7 +1097,7 @@ Improvements 🛠
   :class:`~.MultiX` gates, realizing the identity :math:`x-1 = \overline{(\overline{x}+1)}`.
 
 * :class:`~.TrotterVibronic` has a new ``branch_probs`` argument, a dictionary with the
-  probabilities for the Hamiltonian terms to be applied rather than skipped for vanishing 
+  probabilities for the Hamiltonian terms to be applied rather than skipped for vanishing
   coefficients. The decomposition uses them as resource hints.
   If ``branch_probs`` is not provided, it is computed from the ``hamiltonian``
   data and the ``evolution_time`` at construction, as long as both are concrete.
@@ -1131,7 +1136,7 @@ Improvements 🛠
   :class:`~.BasisRotationPair` and :class:`~.RZLayer` operations, which receive the work wires.
   `(#10380) <https://github.com/PennyLaneAI/pennylane/pull/10380>`__
   `(#10580) <https://github.com/PennyLaneAI/pennylane/pull/10580>`__
-  
+
 * Added a new decomposition rule, ``_single_excitation_to_ppr_crz``, to :class:`~.SingleExcitation`, that
   realizes the Givens rotation with a single arbitrary-angle ``CRZ`` gate and four Clifford operations.
   `(#10358) <https://github.com/PennyLaneAI/pennylane/pull/10358>`__
@@ -1208,9 +1213,9 @@ Improvements 🛠
 * The Select-SWAP decomposition previously attributed to :class:`~.QROM`
   (``qp.list_decomps(qp.QROM)["_qrom_decomposition"]``) is now attributed to :class:`~.QROMLoad`
   (``qp.list_decomps(qp.QROMLoad)["select_swap"]``), and its ``clean=False`` variant has been
-  split off into the operator :class:`~.SelectSwap`. 
+  split off into the operator :class:`~.SelectSwap`.
   Additionally, this decomposition rule no longer uses :class:`~.Select`, but
-  a :class:`~.QROM` with fewer controls and more target qubits instead. This allows for 
+  a :class:`~.QROM` with fewer controls and more target qubits instead. This allows for
   scalable compilation of this decomposition rule.
   `(#10207) <https://github.com/PennyLaneAI/pennylane/pull/10207>`__
   `(#10443) <https://github.com/PennyLaneAI/pennylane/pull/10443>`__
@@ -1820,7 +1825,7 @@ Breaking changes 💔
   ``pennylane2.core.queuing``; ``qp.queuing`` now refers to that module.
   Use ``qp.apply`` instead of ``qp.queuing.apply``.
   `(#10582) <https://github.com/PennyLaneAI/pennylane/pull/10582>`__
-  
+
 * :class:`~.QROM` no longer takes a ``clean`` argument and no longer has a Select-SWAP
   decomposition, which is available for :class:`~.QROMLoad` and :class:`~.SelectSwap` instead.
   See the corresponding entry under "New features" for when to use which of the three operators.
@@ -2258,9 +2263,9 @@ Breaking changes 💔
   `torch.optim <https://pytorch.org/docs/stable/optim.html>`__ with PyTorch.
   `(#10626) <https://github.com/PennyLaneAI/pennylane/pull/10626>`__
 
-* ``Operation.basis`` has been removed. 
+* ``Operation.basis`` has been removed.
   `(#10671) <https://github.com/PennyLaneAI/pennylane/pull/10671>`__
-  
+
 * The phase-gradient decomposition rule factories ``make_rz_to_phase_gradient_decomp``,
   ``make_crz_to_phase_gradient_decomp``, ``make_selectpaulirot_to_phase_gradient_decomp``,
   ``make_phase_gradient_distillation_decomp``, ``make_rzlayer_to_phase_gradient_decomp``, and the
@@ -2302,6 +2307,10 @@ Deprecations 👋
 
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
+
+* Operator consumers now use ``Operator2.has_tracer`` when program capture is enabled to check
+  whether an operator's  ``tracer`` is valid.
+  `(#10590) <https://github.com/PennyLaneAI/pennylane/pull/10590>`__
 
 * Tach now checks ``pennylane2.templates`` and ``pennylane2.pauli`` in the auxiliary layer
   and ``pennylane2.ftqc`` in the tertiary layer.
@@ -2629,7 +2638,7 @@ Internal changes ⚙️
   `(#10150) <https://github.com/PennyLaneAI/pennylane/pull/10150>`__
   `(#10298) <https://github.com/PennyLaneAI/pennylane/pull/10298>`__
   `(#10531) <https://github.com/PennyLaneAI/pennylane/pull/10531>`__
-  
+
 
   This is an internal, work-in-progress effort that is being incrementally integrated into the PennyLane
   ecosystem. Supported functionality so far:
@@ -2970,7 +2979,7 @@ Bug fixes 🐛
   their existing behaviour.
   `(#10418) <https://github.com/PennyLaneAI/pennylane/pull/10418>`__
   `(#10491) <https://github.com/PennyLaneAI/pennylane/pull/10491>`__
-  
+
 * Fixed a bug where AutoGraph raised an error for empty ``for`` loops.
   `(#10448) <https://github.com/PennyLaneAI/pennylane/pull/10448>`__
 
