@@ -1023,6 +1023,11 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* Resource reports from :func:`~.analyze` now show the total number of Pauli product
+  measurements of different weights as a ``PPM`` row, with the ``PPM-w<n>`` counts listed under
+  it, sorted by weight.
+  `(#10689) <https://github.com/PennyLaneAI/pennylane/pull/10689>`__
+
 * The ``"measurement"`` decomposition of :class:`~.QROM` no longer pads the bitstrings with zeros
   up to the next power of two. It now uses as many :class:`~.TemporaryAND` gates as the
   ``"unary_iteration"`` decomposition, e.g., 9 instead of 13 for 9 bitstrings.
