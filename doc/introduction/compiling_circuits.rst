@@ -6,7 +6,7 @@
 Compiling circuits
 ==================
 
-The :doc:`/introduction/qjit` page provides an overview of quantum
+The :doc:`/introduction/compiling_workflows` page provides an overview of quantum
 just-in-time compilation with :func:`~pennylane2.qjit`. Here, "compilation" means
 *quantum circuit transformations*, which can include pattern matching, gate
 cancellations, gate decomposition, and more.
@@ -199,6 +199,7 @@ ways, including:
 
       dev = qp.device("lightning.qubit", wires=3)
       gate_set = {qp.CNOT, qp.CZ, qp.GlobalPhase, qp.RX, qp.RY, qp.RZ}
+
       @qp.qjit
       @qp.decompose(
           gate_set=gate_set,
