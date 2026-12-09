@@ -206,11 +206,6 @@ Custom transforms
 quantum functions; such transformations can map a circuit to one or many new circuits alongside
 associated classical post-processing. See :ref:`custom_transforms` for more details.
 
-.. note::
-
-    The ``transform`` function is for defining tape-based transforms only, which are generally not
-    compatible with :func:`~.qjit`.
-
 .. autosummary::
     :toctree: api
 
