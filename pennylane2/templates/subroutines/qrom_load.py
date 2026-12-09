@@ -110,7 +110,7 @@ class QROMLoad(Operator2):
             args = (bitstrings, reg["control"], reg["target"], reg["work"])
 
             def t_count(op_type):
-                @qp.qjit(capture=True)
+                @qp.qjit
                 @qp.qnode(qp.device("null.qubit", wires=21))
                 def circuit():
                     op_type(*args)
@@ -211,7 +211,7 @@ class QROMLoad(Operator2):
             .. decomposition-rule:: select_swap_measure_garbage
                 :image: /_static/decomposition_thumbnails/qrom_load_select_swap_measure_garbage.svg
                 :lightbox:
-                :requires: program capture, as with :func:`qjit(capture=True) <.qjit>`,
+                :requires: program capture, enabled by default with :func:`~.qjit`,
                     and :math:`k > 1`
                 :where: :math:`k` is the number of bitstrings that :class:`~.SelectSwap` loads in
                     parallel. The :math:`n(k - 1)` work wires holding the bitstrings that were
@@ -227,7 +227,7 @@ class QROMLoad(Operator2):
                 :image: /_static/decomposition_thumbnails/qrom_load_adjoint_measurement.svg
                 :lightbox:
                 :region: adjoint
-                :requires: program capture, as with :func:`qjit(capture=True) <.qjit>`,
+                :requires: program capture, enabled by default with :func:`~.qjit`,
                     and :math:`c \geq 1` control wires
                 :where: the :math:`j` least-significant control wires are encoded into a one-hot
                     register of :math:`k = 2^j` auxiliary wires, taken from the target wires

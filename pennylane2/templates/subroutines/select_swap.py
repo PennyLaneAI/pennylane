@@ -129,7 +129,7 @@ class SelectSwap(Operator2):
                 :image: /_static/decomposition_thumbnails/select_swap_adjoint_measurement.svg
                 :lightbox:
                 :region: adjoint
-                :requires: program capture, as with :func:`qjit(capture=True) <.qjit>`,
+                :requires: program capture, enabled by default with :func:`~.qjit`,
                     and :math:`c \geq 1` control wires
                 :where: the :math:`nk` target and work wires holding the :math:`k` bitstrings
                     loaded in parallel, with :math:`k` as for ``select_swap``, are measured and

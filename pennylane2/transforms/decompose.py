@@ -102,7 +102,7 @@ Args:
 
 .. code-block:: python
 
-    @qp.qjit(capture=True)
+    @qp.qjit
     @qp.decompose(gate_set={"RX", "RY", "RZ", "CNOT", "GlobalPhase"})
     @qp.qnode(qp.device("lightning.qubit", wires=2))
     def circuit():

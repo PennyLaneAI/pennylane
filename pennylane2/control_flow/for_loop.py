@@ -167,7 +167,7 @@ def for_loop(
 
         When running resource analysis on a qjit workflow, loops may appear symbolically. Calling :func:`~.analyze` on the ``circuit`` above, we get
 
-        >>> s = qp.analyze(qp.qjit(circuit, capture=True))(3, 0.5)
+        >>> s = qp.analyze(qp.qjit(circuit))(3, 0.5)
         >>> print(s.resources)
         Symbolic Variables: a
         Quantum operations:
@@ -201,7 +201,7 @@ def for_loop(
 
                 return qp.expval(qp.Z(0))
 
-        >>> print(qp.analyze(qp.qjit(circuit, capture=True))(3, 0.5).resources)
+        >>> print(qp.analyze(qp.qjit(circuit))(3, 0.5).resources)
         Quantum operations:
         - Total: 10
           - RX: 10
@@ -227,8 +227,8 @@ def for_loop(
             >>> jaxpr = jax.make_jaxpr(workflow)(arg)
             >>> qp.capture.eval_jaxpr(jaxpr.jaxpr, jaxpr.consts, arg)
 
-        The following discussion applies to the experimental capture infrastructure, which can be
-        turned on with ``qp.qjit(capture=True)`` when using Catalyst.
+        The following discussion applies to program capture, which :func:`~.qjit`
+        enables by default when using Catalyst.
         See the ``capture`` module for more information.
 
         A dynamically shaped array is an array whose shape depends on an abstract value. This is

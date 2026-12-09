@@ -209,7 +209,7 @@ associated classical post-processing. See :ref:`custom_transforms` for more deta
 .. note::
 
     The ``transform`` function is for defining tape-based transforms only, which are generally not
-    compatible with :func:`~.qjit` and program capture (``@qjit(capture=True)``).
+    compatible with program capture, which :func:`~.qjit` enables by default with Catalyst.
 
 .. autosummary::
     :toctree: api
