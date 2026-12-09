@@ -1242,6 +1242,7 @@ Improvements 🛠
 * :func:`~.math.binary_is_independent` now also accepts multiple vectors, stacked as the columns
   of a two-dimensional array, and returns a boolean array with one entry per vector.
   `(#10055) <https://github.com/PennyLaneAI/pennylane/pull/10055>`__
+  `(#10727) <https://github.com/PennyLaneAI/pennylane/pull/10727>`__
 
 * :func:`~.iterative_qpe` is now captured as a single :func:`~.capture.subroutine` instead of
   falling back to an unrolled ``qp.for_loop``.
