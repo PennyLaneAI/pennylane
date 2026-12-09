@@ -567,6 +567,19 @@ class TestMiscMethods:
 
         assert qp.math.allclose(mat_eigvals, op.eigvals())
 
+    def test_eigvals_returned_as_list(self):
+        """Fractional powers support custom operators whose eigenvalues are lists."""
+
+        class ListZ(qp.PauliZ):
+            @staticmethod
+            def compute_eigvals(wires=None):
+                return [1, -1]
+
+        eigvals = qp.pow(ListZ(0), 0.5).eigvals()
+
+        assert qp.math.allclose(eigvals, [1, 1j])
+        assert qp.math.get_dtype_name(eigvals) == "complex128"
+
     def test_has_generator_true(self):
         """Test `has_generator` property carries over when base op defines generator."""
         base = qp.RX(0.5, 0)
