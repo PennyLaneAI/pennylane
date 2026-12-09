@@ -2069,64 +2069,11 @@ Labs
   `(#9500) <https://github.com/PennyLaneAI/pennylane/pull/9500>`__
   `(#9516) <https://github.com/PennyLaneAI/pennylane/pull/9516>`__
 
-  .. code-block:: pycon
-
-      >>> import pennylane2.labs.estimator_beta as qre
-      >>>
-      >>> qrom_op = qre.SelectCopyQROM(
-      ...     num_bitstrings = 10**8,
-      ...     size_bitstring = 8,
-      ...     available_dirty_aux = 300,
-      ... )
-      >>>
-      >>> print(qre.estimate(qrom_op))
-      --- Resources: ---
-      Total wires: 308
-        algorithmic wires: 35
-        allocated wires: 273
-          zero state: 273
-          any state: 0
-      Total gates : 4.781E+8
-        'Toffoli': 3.520E+6,
-        'CNOT': 4.570E+8,
-        'X': 7.036E+6,
-        'Hadamard': 1.055E+7
-
 * The :mod:`pennylane2.labs.profiler <pennylane2.labs.profiler>` module profiles the quantum resources required for
   quantum workflows. It contains core functions and classes such as
   :class:`~pennylane2.labs.profiler.ProfileNode`, :func:`~pennylane2.labs.profiler.profile`, and
   :func:`~pennylane2.labs.profiler.export_flame_graph_data`.
   `(#9546) <https://github.com/PennyLaneAI/pennylane/pull/9546>`__
-
-  .. code-block:: pycon
-
-      >>> import pennylane2.labs.estimator_beta as qre
-      >>> from pennylane2.labs.profiler import profile, export_flame_graph_data
-      >>> def circuit():
-      ...     for w in range(5):
-      ...         qre.Hadamard()
-      ...         qre.RZ(1e-9)
-      ...
-      ...     qre.QPE(qre.RX(precision=1e-3), 4)
-      ...     qre.QFT(4)
-      >>>
-      >>> gate_set = {"T", "Hadamard", "CNOT"}
-      >>> res_profile, resources = profile(circuit, gate_set)()
-      >>> print(resources)
-      --- Resources: ---
-       Total wires: 5
-         algorithmic wires: 5
-         allocated wires: 0
-           zero state: 0
-           any state: 0
-       Total gates : 2.041E+3
-         'T': 1.972E+3,
-         'CNOT': 44,
-         'Hadamard': 25
-      >>> extracted_info = export_flame_graph_data(res_profile)
-      >>> ids, names, values, parents = extracted_info
-      >>> print(names[:5])  # just the first 5 entries
-      ['circuit', 'Hadamard [x5]', 'RZ [x5]', 'T [x220]', 'QPE(RX, 4, adj_qft=None)']
 
 * Performance of the Trotter error module is improved by introducing a novel algorithm for
   computing the Baker-Campbell-Hausdorff formula.
