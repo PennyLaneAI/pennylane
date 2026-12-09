@@ -396,8 +396,11 @@ def binary_is_independent(vector: np.ndarray, basis: np.ndarray) -> np.ndarray |
     # Eliminate the pivot entries of each vector. A vector lies in the span of ``basis``
     # if and only if nothing is left after this elimination.
     pivot_cols = np.argmax(pivot_rows, axis=1)
-    # Cast to integers, because the matrix product of Boolean arrays combines terms with OR
-    residual = vectors ^ ((vectors[:, pivot_cols].astype(int) @ pivot_rows) % 2)
+    pivot_entries = vectors[:, pivot_cols]
+    if pivot_entries.dtype == bool and pivot_rows.dtype == bool:
+        # The matrix product of Boolean arrays combines terms with OR
+        pivot_entries = pivot_entries.astype(int)
+    residual = vectors ^ ((pivot_entries @ pivot_rows) % 2)
 
     independent = np.any(residual, axis=1)
     return independent if batched else independent[0]

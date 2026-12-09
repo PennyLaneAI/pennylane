@@ -490,12 +490,16 @@ class TestBinaryIsIndependent:
         is_indep = math.binary_is_independent(vectors, basis)
         assert np.array_equal(is_indep, [False, True, True])
 
-    def test_boolean_dtype(self):
-        """Test that Boolean inputs are treated as binary numbers, so that sums are taken
-        modulo 2."""
-        basis = np.array([[1, 0], [0, 1], [1, 1]], dtype=bool)
+    @pytest.mark.parametrize(
+        "vector_dtype, basis_dtype",
+        [(bool, bool), (np.uint64, np.uint64), (bool, np.uint64), (np.uint64, bool)],
+    )
+    def test_dtypes(self, vector_dtype, basis_dtype):
+        """Test that Boolean and unsigned integer inputs are treated as binary numbers, so that
+        sums are taken modulo 2."""
+        basis = np.array([[1, 0], [0, 1], [1, 1]], dtype=basis_dtype)
         # The first column is the sum of the basis columns, the second is independent
-        vectors = np.array([[1, 1], [1, 0], [0, 0]], dtype=bool)
+        vectors = np.array([[1, 1], [1, 0], [0, 0]], dtype=vector_dtype)
 
         assert math.binary_is_independent(vectors[:, 0], basis) is np.False_
         assert np.array_equal(math.binary_is_independent(vectors, basis), [False, True])
