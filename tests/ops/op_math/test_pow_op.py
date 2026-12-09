@@ -572,7 +572,7 @@ class TestMiscMethods:
 
         class ListZ(qp.PauliZ):
             @staticmethod
-            def compute_eigvals(wires=None):
+            def compute_eigvals(wires=None):  # pylint: disable=unused-argument
                 return [1, -1]
 
         eigvals = qp.pow(ListZ(0), 0.5).eigvals()
