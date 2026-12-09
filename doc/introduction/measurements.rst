@@ -80,6 +80,11 @@ measurement function.
      - ✓
      - ✗
 
+.. note::
+  
+  - PennyLane2 supports computational-basis :func:`~.probs` and :func:`~.state`. For probabilities in another basis, rotate the wires first and then call ``qp.probs(wires=...)``.
+  - :func:`~.counts` returns two integer arrays for outcomes and counts, including outcomes with zero counts.
+
 Analytic and finite-shots
 -------------------------
 
