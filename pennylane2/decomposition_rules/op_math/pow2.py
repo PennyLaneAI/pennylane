@@ -29,14 +29,13 @@ from pennylane2.decomposition.decomposition_rule import (
     register_resources,
 )
 from pennylane2.decomposition.utils import to_name
-from pennylane2.decomposition_rules.common import is_integer
 from pennylane2.ops.op_math import adjoint
 from pennylane2.ops.op_math.adjoint import Adjoint
 from pennylane2.ops.op_math.pow2 import Pow2, _pow_abstract
 
 
 def _is_integer_exponent(exponent) -> bool:
-    return math.shape(exponent) == () and is_integer(exponent)
+    return math.shape(exponent) == () and math.is_integer(exponent)
 
 
 @register_condition(lambda base, z, **_: _is_integer_exponent(z) and z >= 0)

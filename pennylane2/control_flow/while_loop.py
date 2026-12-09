@@ -138,7 +138,6 @@ def while_loop(cond_fn, allow_array_resizing: Literal["auto", True, False] = "au
           - RX: 1
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: Not computed
 
         In this case, :func:`~.hint` can be used indicate the likely number of iterations
@@ -170,7 +169,6 @@ def while_loop(cond_fn, allow_array_resizing: Literal["auto", True, False] = "au
           - RX: 15
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: Not computed
 
         **Dynamic Shape Support:**
