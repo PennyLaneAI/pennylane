@@ -368,6 +368,7 @@ New features since last release
   development of new operators without the need to create full-fledged operator classes
   manually.
   `(#10126) <https://github.com/PennyLaneAI/pennylane/pull/10126>`__
+  `(#10732) <https://github.com/PennyLaneAI/pennylane/pull/10732>`__
 
   .. code-block:: python
 
