@@ -172,7 +172,7 @@ def _failing_decomposition(
     so this is only done after a ``compile_error``."""
     for num_applied, bound_transform in enumerate(estimate_qnode.compile_pipeline, start=1):
         try:
-            resources_from_analysis_pass(func, estimate_qnode, num_applied, {}, {}, *args, **kwargs)
+            resources_from_analysis_pass(func, estimate_qnode, num_applied, {}, {}, args, kwargs)
         except compile_error as exc:
             if (op := _missing_rule_op(exc)) is not None:
                 return op, _decompose_kwargs(bound_transform)
@@ -262,7 +262,7 @@ def _estimate_qjit(func, level, target, *args, **kwargs) -> CircuitSpecs:
         post_device_pipeline=CompilePipeline(original_qnode.post_device_pipeline),
     )
     if decompose_kwargs is None:
-        resources = resources_from_analysis_pass(func, estimate_qnode, 0, {}, {}, *args, **kwargs)
+        resources = resources_from_analysis_pass(func, estimate_qnode, 0, {}, {}, args, kwargs)
     else:
         try:
             resources = resources_from_analysis_pass(
@@ -271,10 +271,10 @@ def _estimate_qjit(func, level, target, *args, **kwargs) -> CircuitSpecs:
                 len(decompositions),
                 {},
                 {},
-                *args,
+                args,
+                kwargs,
                 analysis_pass_name="resource-estimate",
                 analysis_pass_kwargs=decompose(**decompose_kwargs).kwargs,
-                **kwargs,
             )
         except CompileError as exc:
             if (op := _missing_rule_op(exc)) is None:
