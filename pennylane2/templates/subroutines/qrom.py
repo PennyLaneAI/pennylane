@@ -142,7 +142,7 @@ class QROM(Operator2):
             :stacked:
             :symbols: :math:`L > 2` bitstrings of length :math:`n`, :math:`c` control wires and
                 :math:`w` work wires
-            :example: :math:`L=8`, :math:`n=2`, :math:`c=3`, :math:`w=2`
+            :example: :math:`L=5`, :math:`n=2`, :math:`c=3`, :math:`w=2`
 
             .. decomposition-rule:: unary_iteration
                 :image: /_static/decomposition_thumbnails/qrom_unary_iteration.svg
@@ -154,11 +154,11 @@ class QROM(Operator2):
                     :math:`\mathrm{wt}(k)` is the number of ones in the binary representation of
                     :math:`k`, and :math:`[\cdot]` is 1 if the condition holds and 0 otherwise
 
-                :class:`~.TemporaryAND` | :math:`N` if :math:`w \geq 1` | 5
-                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`N` if :math:`w \geq 1` | 5
-                :class:`~.CNOT` | :math:`B - 1 + [B > 2^{c' - 1}]` if :math:`w \geq 1` | 8
+                :class:`~.TemporaryAND` | :math:`N` if :math:`w \geq 1` | 4
+                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`N` if :math:`w \geq 1` | 4
+                :class:`~.CNOT` | :math:`B - 1 + [B > 2^{c' - 1}]` if :math:`w \geq 1` | 5
                 :class:`~.PauliX` | :math:`2[B > 2^{c' - 2}]` if :math:`w \geq 1` | 2
-                :class:`~.MultiX` with :math:`e + 1` controls | :math:`L` | 8
+                :class:`~.MultiX` with :math:`e + 1` controls | :math:`L` | 5
 
             .. decomposition-rule:: measurement
                 :image: /_static/decomposition_thumbnails/qrom_measurement_based.svg
@@ -173,14 +173,14 @@ class QROM(Operator2):
                     and on the target wires flipped by the XOR of two bitstrings, so its width
                     depends on the data
 
-                :class:`~.TemporaryAND` | :math:`A + \max(e - 1, 0)` | 5
+                :class:`~.TemporaryAND` | :math:`A + \max(e - 1, 0)` | 4
                 :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`\max(e - 1, 0)` | 0
-                :func:`PauliMeasure("X...X") <.pauli_measure>` | :math:`A` | 5
-                :func:`PauliMeasure("Z") <.pauli_measure>` | :math:`A` | 5
-                :class:`~.CZ` (conditional) | :math:`A` | 5
-                :class:`~.PauliZ` (conditional) | :math:`A` | 5
-                :class:`~.PauliX` (conditional) | :math:`A` | 5
-                :class:`~.MultiX` (conditional) | :math:`A` | 5
+                :func:`PauliMeasure("X...X") <.pauli_measure>` | :math:`A` | 4
+                :func:`PauliMeasure("Z") <.pauli_measure>` | :math:`A` | 4
+                :class:`~.CZ` (conditional) | :math:`A` | 4
+                :class:`~.PauliZ` (conditional) | :math:`A` | 4
+                :class:`~.PauliX` (conditional) | :math:`A` | 4
+                :class:`~.MultiX` (conditional) | :math:`A` | 4
                 :class:`~.MultiX` | :math:`[e = 0]` | 1
                 :class:`~.MultiX` with 1 control | :math:`1 + [e = 0]` | 2
                 :class:`~.MultiControlledX` with 1 control | :math:`[e = 0]` | 1
