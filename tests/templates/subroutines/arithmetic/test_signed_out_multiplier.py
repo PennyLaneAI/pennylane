@@ -20,6 +20,7 @@ from functools import reduce
 
 import numpy as np
 import pytest
+from jax import numpy as jnp
 
 import pennylane2 as qp
 from pennylane2 import SignedOutMultiplier, device, qnode
@@ -102,6 +103,38 @@ def test_wires_property():
     assert op.wires == qp.wires.Wires([0, 1, 2, 3, 4, 5])
 
 
+@pytest.mark.parametrize("first, second, expected_product", [(-2, -2, 4), (0, -1, 0), (-1, 0, 0)])
+def test_zeroed_full_width_modular_product(first, second, expected_product):
+    """Use every output bit and preserve inputs and the two clean sign wires."""
+
+    @qp.qnode(qp.device("default.qubit", wires=9))
+    def circuit():
+        qp.BasisState(jnp.array([(first >> 1) & 1, first & 1]), wires=[0, 1])
+        qp.BasisState(jnp.array([(second >> 1) & 1, second & 1]), wires=[2, 3])
+        qp.SignedOutMultiplier([0, 1], [2, 3], [4, 5, 6], [7, 8], output_wires_zeroed=True)
+        return qp.state()
+
+    expected_index = ((first % 4) << 7) | ((second % 4) << 5) | (expected_product << 2)
+    expected = jnp.zeros(512, dtype=jnp.complex128).at[expected_index].set(1)
+    assert qp.math.allclose(circuit(), expected, atol=1e-10)
+
+
+def test_zeroed_product_preserves_coherence_across_zero():
+    """Keep the phase and clean workspace for a superposition of zero and negative products."""
+
+    @qp.qnode(qp.device("default.qubit", wires=9))
+    def circuit():
+        qp.H(1)
+        qp.BasisState(jnp.array([1, 1]), wires=[2, 3])
+        qp.SignedOutMultiplier([0, 1], [2, 3], [4, 5, 6], [7, 8], output_wires_zeroed=True)
+        return qp.state()
+
+    expected = jnp.zeros(512, dtype=jnp.complex128)
+    expected = expected.at[0b00_11_000_00].set(qp.math.sqrt(0.5))
+    expected = expected.at[0b01_11_111_00].set(qp.math.sqrt(0.5))
+    assert qp.math.allclose(circuit(), expected, atol=1e-10)
+
+
 def test_signed_out_multiplier_resources():
     """Test resource functions declare expected abstract operator and gate counts."""
     x_wires = [0, 1]
@@ -116,15 +149,15 @@ def test_signed_out_multiplier_resources():
     mult_ops = [key for key in zeroed_resources if isinstance(key, OutMultiplier)]
     assert len(mult_ops) == 1
     mult_op = mult_ops[0]
-    assert mult_op.arguments["mod"] == 2 ** (len(output_wires) - 1)
+    assert mult_op.arguments["mod"] == 2 ** len(output_wires)
     assert len(mult_op.work_wires) == num_incrementer_work_wires
     assert mult_op.arguments["output_wires_zeroed"] is True
-    assert zeroed_resources[CNOT] == 6 + (len(x_wires) + len(y_wires)) * 2 + (len(output_wires) - 1)
+    assert zeroed_resources[CNOT] == 6 + (len(x_wires) + len(y_wires)) * 2 + len(output_wires)
 
     expected_incrementers = Counter()
     for num_wires, count in (
         (len(x_wires), 2),
-        (len(output_wires) - 1, 1),
+        (len(output_wires), 1),
         (len(y_wires), 2),
     ):
         inc_rep = ctrl(Incrementer(Wire[num_wires], Wire[num_incrementer_work_wires]), Wire[1])
@@ -239,7 +272,6 @@ def test_decomposition(x_wires, y_wires, work_wires, output_wires, zeroed):
 )
 def test_decomposition_with_abstract_wires(rule_name, registers, expected_primitives):
     """Test the decomposition rules with every register passed as an abstract wire argument."""
-    jnp = pytest.importorskip("jax.numpy")
     rule = list_decomps(SignedOutMultiplier)[rule_name]
 
     def decomposition(x_wires, y_wires, output_wires, work_wires):

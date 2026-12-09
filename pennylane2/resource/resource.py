@@ -491,7 +491,6 @@ class SpecsResources(Resources):
           - CNOT: 1
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 2
         Circuit Depth: 2
     """
 
@@ -576,8 +575,6 @@ class SpecsResources(Resources):
             for meas, count in _flatten_dict(self.measurement_processes).items():
                 lines.append(f"{prefix}- {meas}: {_count_to_str(count)}")
 
-        lines.append(f"{prefix}Total wires: {_count_to_str(self.num_wires)}")
-
         # pylint: disable-next=unidiomatic-typecheck
         if self.circuit_depth is not None or type(self) == SpecsResources:
             # Do not include circuit depth in the output for derived classes
@@ -627,8 +624,6 @@ class SpecsResources(Resources):
         else:
             for meas, count in _flatten_dict(self.measurement_processes).items():
                 lines.append(f"| {meas} | {_count_to_str(count, markdown_safe=True)} |")
-
-        lines.append(f"| **Total wires** | {_count_to_str(self.num_wires, markdown_safe=True)} |")
 
         # pylint: disable-next=unidiomatic-typecheck
         if self.circuit_depth is not None or type(self) == SpecsResources:
@@ -793,7 +788,6 @@ class CircuitSpecs:
           - CNOT: 1
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 2
         Circuit Depth: 3
     """
 
@@ -916,7 +910,6 @@ class CircuitSpecs:
                 )
             max_column_size = max(
                 max_column_size,
-                len(_count_to_str(res.num_wires, extra_compact=True)) + 1,
                 len(_count_to_str(res.total_quantum_operations, extra_compact=True)) + 1,
             )
 
@@ -986,15 +979,6 @@ class CircuitSpecs:
                     for res in flat_resources.values()
                 )
             )
-
-        lines.append(
-            "Total wires".ljust(max_metric_length)
-            + " |"
-            + " |".join(
-                _count_to_str(res.num_wires, extra_compact=True).rjust(max_column_size)
-                for res in flat_resources.values()
-            )
-        )
 
         if any(r.circuit_depth is not None for r in flat_resources.values()):
             lines.append(
@@ -1142,13 +1126,6 @@ class CircuitSpecs:
                     ],
                 )
             )
-
-        lines.append(
-            data_row(
-                "**Total wires**",
-                [_count_to_str(r.num_wires, markdown_safe=True) for r in flat_resources.values()],
-            )
-        )
 
         if any(r.circuit_depth is not None for r in flat_resources.values()):
             lines.append(
@@ -1326,7 +1303,6 @@ def resources_from_tape(tape: QuantumScript, compute_depth: bool = True) -> Spec
         - CNOT: 1
     Measurement processes:
     - expval(PauliZ): 1
-    Total wires: 2
     Circuit Depth: 2
     """
     resources = _count_resources(tape, compute_depth=compute_depth)
