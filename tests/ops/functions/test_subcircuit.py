@@ -158,6 +158,28 @@ class TestClassCreation:
         # 'self' should be prepended to __init__'s signature
         assert str(inspect.signature(LoopOp.__init__)) == "(self, phi, w, n_iters)"
 
+    def test_positional_only_signature(self):
+        """Positional-only parameters retain their signature and support decomposition."""
+
+        @qp.register_resources({qp.RZ: 1})
+        def rotation(phi, /, wires):
+            qp.RZ(phi, wires)
+
+        Rotation = qp.subcircuit(rotation, dynamic_argnames=("phi",))
+
+        assert str(inspect.signature(Rotation)) == "(phi, /, wires)"
+        assert str(inspect.signature(Rotation.__init__)) == "(self, phi, /, wires)"
+
+        op = Rotation(0.5, wires=0)
+        assert op.phi == 0.5
+        expected = qp.RZ(0.5, wires=0)
+        for decomp in (op.decomposition(), Rotation.compute_decomposition(0.5, wires=0)):
+            assert len(decomp) == 1
+            qp.assert_equal(decomp[0], expected)
+
+        with pytest.raises(TypeError, match="positional-only"):
+            Rotation(phi=0.5, wires=0)
+
 
 class TestDecorator:
     """Tests that ``subcircuit`` can be used as a decorator correctly."""
