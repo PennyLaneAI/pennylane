@@ -197,6 +197,7 @@ PennyLane2 is **free** and **open source**, released under the Apache License, V
    introduction/devices
    introduction/dynamic_quantum_circuits
    introduction/inspecting_circuits
+   introduction/qjit
    introduction/compiling_circuits
    introduction/compiling_workflows
    introduction/importing_workflows
