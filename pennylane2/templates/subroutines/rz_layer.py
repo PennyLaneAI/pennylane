@@ -43,8 +43,9 @@ class RZLayer(Operator2):
 
     The Hamming-weight-phasing decomposition requires :math:`a` clean work wires, with :math:`a`
     defined below. It uses the supplied ``work_wires`` and dynamically allocates any missing
-    wires when the execution workflow supports allocation. Compiled execution with Catalyst
-    requires all :math:`a` work wires to be supplied explicitly.
+    wires when the execution workflow supports allocation. With Catalyst, this decomposition is
+    only available when all :math:`a` work wires are supplied; otherwise the ``to_rz``
+    decomposition is used.
 
     .. details::
         :title: Available decompositions
