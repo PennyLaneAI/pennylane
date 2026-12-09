@@ -1271,6 +1271,38 @@ class TestHash:
 class TestPytreeMethods:
     """Tests for ``_flatten`` and ``_unflatten``."""
 
+    @pytest.mark.parametrize("roundtrip", ["pennylane", "jax", "jax_trace"])
+    @pytest.mark.parametrize("power", [None, 3])
+    def test_positional_only_constructor(self, roundtrip, power):
+        """Reconstruction preserves positional-only arguments and keyword-only defaults."""
+
+        class PositionalOnlyPytreeOp(Operator2):
+            dynamic_argnames = ("phi",)
+            static_argnames = ("label", "power")
+
+            # The explicit signature is the regression test condition.
+            # pylint: disable-next=useless-parent-delegation
+            def __init__(self, label, phi, wires, /, *, power=2):
+                super().__init__(label, phi, wires, power=power)
+
+        kwargs = {} if power is None else {"power": power}
+        op = PositionalOnlyPytreeOp("test", 0.5, 0, **kwargs)
+
+        if roundtrip in ("jax", "jax_trace"):
+            jax = pytest.importorskip("jax")
+            leaves, tree = jax.tree_util.tree_flatten(op)
+            if roundtrip == "jax_trace":
+                jaxpr = jax.make_jaxpr(lambda operator: operator.phi)(op)
+                assert jax.core.eval_jaxpr(jaxpr.jaxpr, jaxpr.consts, *leaves) == [op.phi]
+            restored = jax.tree_util.tree_unflatten(tree, leaves)
+        else:
+            restored = type(op)._unflatten(*op._flatten())
+
+        assert restored is not op
+        assert type(restored) is type(op)
+        assert restored.arguments == op.arguments
+        assert restored.power == (2 if power is None else power)
+
     def test_static_arg_in_metadata(self):
         """Test that flattening and unflattening work correctly when there are static_args."""
 
@@ -1770,6 +1802,29 @@ class TestGeneralMethods:
         assert new_op == DynOp(0.5, wires=9)
         assert new_op.wires == Wires([9])
         assert new_op.arguments["wires"] == Wires([9])
+
+    @pytest.mark.parametrize("power", [None, 3])
+    def test_map_wires_positional_only_constructor(self, power):
+        """Wire mapping preserves positional-only arguments and keyword-only defaults."""
+
+        class PositionalOnlyMapWiresOp(Operator2):
+            dynamic_argnames = ("phi",)
+            static_argnames = ("label", "power")
+
+            # The explicit signature is the regression test condition.
+            # pylint: disable-next=useless-parent-delegation
+            def __init__(self, label, phi, wires, /, *, power=2):
+                super().__init__(label, phi, wires, power=power)
+
+        kwargs = {} if power is None else {"power": power}
+        op = PositionalOnlyMapWiresOp("test", 0.5, [0, 1, 2], **kwargs)
+        mapped = op.map_wires({0: 3, 2: 4})
+
+        assert mapped is not op
+        assert type(mapped) is type(op)
+        assert mapped.arguments == {**op.arguments, "wires": Wires([3, 1, 4])}
+        assert mapped.power == (2 if power is None else power)
+        assert op.wires == Wires([0, 1, 2])
 
     def test_map_wires_unmapped_labels_preserved(self):
         """Test that wire labels missing from the wire map are kept as-is."""
