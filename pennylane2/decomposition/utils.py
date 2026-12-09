@@ -126,16 +126,13 @@ def _init_signature_registration():
     @overload
     def register(op: type[Operator2], **kwargs) -> None: ...
     def register(op: Operator2 | type[Operator2], **kwargs) -> None:
-        r"""Register a possible signature for an operator.
-
-        A *signature* is a fully abstract instance of an operator, capturing the abstract type of
-        every argument (its dynamic parameters and wires) along with the values of any static
-        arguments. Registered signatures are collected in :func:`~.signature_registry`
-        and are used to determine ahead of time which decomposition rules can be precompiled,
-        improving the performance of decomposition passes in :func:`~.qjit`-compiled workflows.
+        r"""Register a spec of compile-time argument information
+        (including shapes, dtypes, static, and compilable arguments) for an operator class
+        so that corresponding decomposition rules may be pre-compiled.
 
         Args:
-            op (~.Operator2 | type[~.Operator2]): the operator to register a signature for. If an
+            op (~.Operator2 | type[~.Operator2]): the operator to register all compile-time
+                argument information for. If an
                 operator *instance* is given, it must be fully abstract and is stored as-is. If an
                 operator *type* is given, its ``arg_specs`` (optionally overridden by keyword
                 arguments) are used to construct the abstract instance when the registry is
@@ -153,6 +150,18 @@ def _init_signature_registration():
                 argument of the operator; or if a dynamic or wire argument is not fully abstract.
 
         .. seealso:: :func:`pennylane2.decomposition.signature_registry`
+
+        For example. we can indicate that we want indicate we want to pre-compile 3-Qubit ``QubitUnitary``
+        ops by either:
+
+        >>> from pennylane2.typing import Wire, Complex, Float
+        >>> from pennylane2.decomposition import register_signature
+        >>> register_signature(qp.QubitUnitary(Complex[8,8], Wire[3]))
+        >>> register_signature(qp.QubitUnitary, U=Complex[8,8], wires=Wire[3], unitary_check=False)
+
+        Currently, this registration must occur in the pennylane package itself in order for the corresponding
+        decomposition to be precompiled.
+
         """
         if isinstance(op, Operator2):
             if kwargs:
