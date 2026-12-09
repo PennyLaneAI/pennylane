@@ -14,6 +14,8 @@
 """Contains the SuperpositionTHC template, used as a subroutine in tensor
 hypercontraction (THC) qubitization."""
 
+import numpy as np
+
 from pennylane2 import math
 from pennylane2.core.operator import Operator2
 from pennylane2.typing import Wire
@@ -24,30 +26,43 @@ from pennylane2.wires import (
 )
 
 
+def _num_amplification_rounds(M, N, n):
+    r"""Return the number of amplitude amplification rounds of :class:`~.SuperpositionTHC`.
+
+    ``k`` rounds prepare the valid pairs exactly if they start with amplitude
+    :math:`\sin(\pi / (4k + 2))`. Rotating an auxiliary wire can lower, but not raise, their
+    amplitude :math:`\sqrt{d / 2^{2n}}` after the Hadamards, so this is the smallest ``k``
+    with :math:`\sin^2(\pi / (4k + 2)) \leq d / 2^{2n}`.
+    """
+    d = N // 2 + M * (M + 1) // 2
+    if 4 * d >= 4**n:
+        return 1
+    k = 2
+    while math.sin(np.pi / (4 * k + 2)) ** 2 > d / 4**n:
+        k += 1
+    return k
+
+
 class SuperpositionTHC(Operator2):
     r"""Prepare the uniform superposition over the valid :math:`(\mu, \nu)` index
     pairs of the tensor hypercontraction (THC) representation.
 
     This template prepares the state used by the ``SELECT``/``PREPARE`` pair in THC
-    qubitization given the THC rank :math:`M` and the number of spin orbitals :math:`N`.
-    A single round of amplitude amplification is used to produce the state:
+    qubitization given the THC rank :math:`M` and the number of spin orbitals :math:`N`:
 
     .. math::
 
         \lvert 0 \rangle^{\otimes n} \lvert 0 \rangle^{\otimes n} \lvert 0 \rangle \;\mapsto\;
-        \sqrt{p}\, \frac{1}{\sqrt{d}} \sum_{(\mu, \nu) \in \mathcal{S}}
-        \lvert \mu \rangle \lvert \nu \rangle \lvert 1 \rangle
-        \;+\; \sqrt{1 - p}\, \lvert \phi \rangle \lvert 0 \rangle ,
+        \frac{1}{\sqrt{d}} \sum_{(\mu, \nu) \in \mathcal{S}}
+        \lvert \mu \rangle \lvert \nu \rangle \lvert 1 \rangle ,
 
-    where the last qubit is the success flag ``work_wires[6]``. The desired uniform
-    superposition over the valid index set :math:`\mathcal{S}` is the component flagged by
-    :math:`\lvert 1 \rangle`, while :math:`\lvert \phi \rangle` is a leftover (garbage) state
-    flagged by :math:`\lvert 0 \rangle`. The success probability :math:`p` equals :math:`1`
-    whenever :math:`d \geq 2^{2n} / 4` (the valid pairs make up at least a quarter of the
-    :math:`2^{2n}` index combinations), in which case the single amplification round prepares
-    the exact uniform superposition. When :math:`d < 2^{2n} / 4` the single round cannot reach
-    unit probability, so a weight :math:`1 - p` is left in the :math:`\lvert 0 \rangle`-flagged
-    garbage subspace. The valid index set :math:`\mathcal{S}` is
+    where the last qubit is the success flag ``work_wires[6]``. The state is produced with
+    :math:`k` rounds of amplitude amplification, where :math:`k` is the smallest integer with
+    :math:`\sin^2(\pi / (4k + 2)) \leq d / 2^{2n}`, the fraction of the :math:`2^{2n}` index
+    combinations that are valid. A single round suffices whenever :math:`d \geq 2^{2n} / 4`.
+    With the minimal :math:`n = \lceil \log_2(M + 1) \rceil` wires per index register, more
+    than an eighth of the combinations are valid, so at most two rounds are needed.
+    The valid index set :math:`\mathcal{S}` is
 
     .. math::
 
@@ -67,7 +82,8 @@ class SuperpositionTHC(Operator2):
           rotation is omitted, so it is left in an arbitrary state and is not a flag. This state
           is intended to be uncomputed by the adjoint of ``SuperpositionTHC``.
         - ``work_wires[3]``: flag, true if the system is in the state :math:`\lvert \eta = M \rangle`.
-        - ``work_wires[6]``: flag, true if the superposition has been prepared correctly.
+        - ``work_wires[6]``: flag, true on the valid index pairs, so it ends in
+          :math:`\lvert 1 \rangle`.
 
     Args:
         M (int): The THC rank. Together with ``N``
@@ -132,26 +148,27 @@ class SuperpositionTHC(Operator2):
 
         .. decomposition-table:: qp.SuperpositionTHC
             :stacked:
-            :symbols: :math:`n` wires per index register
-            :example: :math:`n=1` (:math:`M=1`, :math:`N=2`)
+            :symbols: :math:`n` wires per index register and :math:`k` amplitude
+                amplification rounds
+            :example: :math:`n=1`, :math:`k=1` (:math:`M=1`, :math:`N=2`)
 
             .. decomposition-rule:: amplitude_amplification
                 :image: /_static/decomposition_thumbnails/superposition_thc_amplification.svg
 
-                :class:`~.Hadamard` | :math:`6n` | 6
-                :class:`~.RY` | :math:`2` | 2
-                :class:`~.X` | :math:`4` | 4
-                :class:`~.LeftClassicalComparator` | :math:`4` | 4
-                :class:`Adjoint(LeftClassicalComparator) <.LeftClassicalComparator>` | :math:`4` | 4
-                :class:`~.LeftQuantumComparator` | :math:`2` | 2
-                :class:`Adjoint(LeftQuantumComparator) <.LeftQuantumComparator>` | :math:`2` | 2
-                :class:`~.MultiControlledX` with :math:`n` controls | :math:`3` | 3
+                :class:`~.Hadamard` | :math:`2n(2k + 1)` | 6
+                :class:`~.RY` | :math:`2k` | 2
+                :class:`~.X` | :math:`2k + 2` | 4
+                :class:`~.LeftClassicalComparator` | :math:`2k + 2` | 4
+                :class:`Adjoint(LeftClassicalComparator) <.LeftClassicalComparator>` | :math:`2k + 2` | 4
+                :class:`~.LeftQuantumComparator` | :math:`k + 1` | 2
+                :class:`Adjoint(LeftQuantumComparator) <.LeftQuantumComparator>` | :math:`k + 1` | 2
+                :class:`~.MultiControlledX` with :math:`n` controls | :math:`2k + 1` | 3
                 :class:`~.X` with 3 controls | :math:`1` | 1
-                :class:`~.TemporaryAND` | :math:`2` | 2
-                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`2` | 2
-                :class:`~.CZ` with 3 controls | :math:`1` | 1
-                :class:`~.FlipSign` on :math:`2n + 1` wires | :math:`1` | 1
-                :class:`~.GlobalPhase` | :math:`1` | 1
+                :class:`~.TemporaryAND` | :math:`k + 1` | 2
+                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`k + 1` | 2
+                :class:`~.CZ` with 3 controls | :math:`k` | 1
+                :class:`~.FlipSign` on :math:`2n + 1` wires | :math:`k` | 1
+                :class:`~.GlobalPhase` | :math:`k` | 1
     """
 
     wire_argnames = ("mu_wires", "nu_wires", "work_wires")

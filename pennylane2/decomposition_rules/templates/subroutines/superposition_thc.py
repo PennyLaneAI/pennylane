@@ -28,7 +28,10 @@ from pennylane2.templates.subroutines.arithmetic.left_quantum_comparator import 
 )
 from pennylane2.templates.subroutines.arithmetic.temporary_and import TemporaryAND
 from pennylane2.templates.subroutines.flip_sign import FlipSign
-from pennylane2.templates.subroutines.superposition_thc import SuperpositionTHC
+from pennylane2.templates.subroutines.superposition_thc import (
+    SuperpositionTHC,
+    _num_amplification_rounds,
+)
 from pennylane2.typing import Bool, Wire
 from pennylane2.wires import Wires, concatenate_wires
 
@@ -113,6 +116,7 @@ def _superposition_thc_standard_resources(M, N, mu_wires, nu_wires, work_wires):
 
     n = len(mu_wires)
     num_work_wires = len(work_wires)
+    num_rounds = _num_amplification_rounds(M, N, n)
 
     # Number of zeroed work wires available to each gate, spelled as in the decomposition:
     # extra_work = work_wires[3n+5:], the MCX of _left_inequalities takes work_wires[7:], the
@@ -126,25 +130,31 @@ def _superposition_thc_standard_resources(M, N, mu_wires, nu_wires, work_wires):
     mcx = MultiControlledX(Wire[n + 1], Bool[n], Wire[num_work_wires - 7], work_wire_type="zeroed")
 
     return {
-        GlobalPhase: 1,
-        Hadamard: 6 * n,
-        X: 4,
-        RY: 2,
-        TemporaryAND: 2,
-        FlipSign([0] * (2 * n + 1), Wire[2 * n + 1], work_wires=Wire[num_work_wires - 1]): 1,
-        adjoint(TemporaryAND(Wire[3])): 2,
+        GlobalPhase: num_rounds,
+        Hadamard: 2 * n + 4 * n * num_rounds,
+        X: 2 * num_rounds + 2,
+        RY: 2 * num_rounds,
+        TemporaryAND: num_rounds + 1,
+        FlipSign(
+            [0] * (2 * n + 1), Wire[2 * n + 1], work_wires=Wire[num_work_wires - 1]
+        ): num_rounds,
+        adjoint(TemporaryAND(Wire[3])): num_rounds + 1,
         MultiControlledX(Wire[4], work_wires=Wire[extra_work], work_wire_type="zeroed"): 1,
-        ctrl(Z(Wire[1]), Wire[3], work_wires=Wire[extra_work + 1], work_wire_type="zeroed"): 1,
-        # _left_inequalities applied twice in the forward direction
-        lcc_le: 2,
-        lcc_gt: 2,
-        lqc: 2,
-        # _left_inequalities applied twice as an adjoint.
-        adjoint(lcc_le): 2,
-        adjoint(lcc_gt): 2,
-        adjoint(lqc): 2,
-        mcx: 2,
-        adjoint(mcx): 1,
+        ctrl(
+            Z(Wire[1]), Wire[3], work_wires=Wire[extra_work + 1], work_wire_type="zeroed"
+        ): num_rounds,
+        # _left_inequalities applied once per round and once for the output flags, in the
+        # forward direction
+        lcc_le: num_rounds + 1,
+        lcc_gt: num_rounds + 1,
+        lqc: num_rounds + 1,
+        # and as many times as an adjoint.
+        adjoint(lcc_le): num_rounds + 1,
+        adjoint(lcc_gt): num_rounds + 1,
+        adjoint(lqc): num_rounds + 1,
+        mcx: num_rounds + 1,
+        # The final adjoint keeps the equality flag and skips this gate.
+        adjoint(mcx): num_rounds,
     }
 
 
@@ -163,59 +173,63 @@ def superposition_thc_standard(M, N, mu_wires, nu_wires, work_wires, **_):
 
     n = len(mu_wires)
     extra_work = work_wires[7 + 3 * n - 2 :]
+    num_rounds = _num_amplification_rounds(M, N, n)
 
     # 1. Equal superposition over both index registers.
     for wire in mu_wires + nu_wires:
         Hadamard(wire)
 
-    # 2. Rotation angle for the single round of amplitude amplification.
-    n_total_vals = 2**n
-    d = N // 2 + M * (M + 1) // 2
-    frac_valid = d / n_total_vals**2
-    limit = 0.5 / math.sqrt(frac_valid)
-    cos_val = math.where(limit < 1.0, limit, 1.0)
-    angle = 2 * math.arcsin(cos_val)
+    # 2. Lower the amplitude of the valid pairs to sin(pi / (4k + 2)), which k rounds of
+    # amplitude amplification raise to exactly one.
+    frac_valid = (N // 2 + M * (M + 1) // 2) / 4**n
+    angle = 2 * math.arcsin(math.sin(np.pi / (4 * num_rounds + 2)) / math.sqrt(frac_valid))
 
     RY(angle, wires=work_wires[0])
 
-    # 3. Flag the valid index pairs, then mark the "success" subspace with a phase.
-    _left_inequalities(M, N, mu_wires, nu_wires, work_wires)
+    for i in range(num_rounds):
+        # 3. Flag the valid index pairs, then mark the "success" subspace with a phase.
+        _left_inequalities(M, N, mu_wires, nu_wires, work_wires)
 
-    # Replace Toffolis by temporary ANDs. For this, we need to move the PauliX on work_wires[5]
-    # around a little bit
-    TemporaryAND(work_wires[3:6])
-    X(wires=work_wires[5])
-    # The comparators leave their scratch dirty until the adjoint of step 4, so the only
-    # zeroed wires here are the not-yet-written success flag and whatever was passed in extra.
-    ctrl(
-        Z(work_wires[5]),
-        control=work_wires[0:3],
-        work_wires=work_wires[6:7] + extra_work,
-        work_wire_type="zeroed",
-    )
-    X(wires=work_wires[5])
-    adjoint(TemporaryAND(work_wires[3:6]))
+        # Replace Toffolis by temporary ANDs. For this, we need to move the PauliX on
+        # work_wires[5] around a little bit
+        TemporaryAND(work_wires[3:6])
+        X(wires=work_wires[5])
+        # The comparators leave their scratch dirty until the adjoint of step 4, so the only
+        # zeroed wires here are the not-yet-written success flag and whatever was passed in
+        # extra.
+        ctrl(
+            Z(work_wires[5]),
+            control=work_wires[0:3],
+            work_wires=work_wires[6:7] + extra_work,
+            work_wire_type="zeroed",
+        )
+        X(wires=work_wires[5])
+        adjoint(TemporaryAND(work_wires[3:6]))
 
-    # 4. Uncompute the flags and the amplitude-marking rotation. The closure keeps ``M``
-    # and ``N`` concrete; passing them as traced arguments breaks the comparators, whose
-    # classical operands must be compile-time constants.
-    # Keep the comparators symbolic so their adjoint rules can select measurement-based
-    # uncomputation without reversing measurements in an expanded forward rule.
-    adjoint(lambda: _left_inequalities(M, N, mu_wires, nu_wires, work_wires))()
-    RY(-angle, wires=work_wires[0])
+        # 4. Uncompute the flags and the amplitude-marking rotation. The closure keeps ``M``
+        # and ``N`` concrete; passing them as traced arguments breaks the comparators, whose
+        # classical operands must be compile-time constants.
+        # Keep the comparators symbolic so their adjoint rules can select measurement-based
+        # uncomputation without reversing measurements in an expanded forward rule.
+        adjoint(lambda: _left_inequalities(M, N, mu_wires, nu_wires, work_wires))()
+        RY(-angle, wires=work_wires[0])
 
-    # 5. Reflection about the equal-superposition state (the amplification step).
-    for wire in mu_wires + nu_wires:
-        Hadamard(wire)
+        # 5. Reflection about the equal-superposition state (the amplification step).
+        for wire in mu_wires + nu_wires:
+            Hadamard(wire)
 
-    # Fig. 3 has a typo; the correct reflection state is [0...0]
-    # Step 4 undid every flag and every comparator, so all of ``work_wires`` but the amplitude
-    # amplification wire is zeroed and can absorb the controls of this reflection.
-    FlipSign([0] * (2 * n + 1), mu_wires + nu_wires + work_wires[:1], work_wires=work_wires[1:])
-    GlobalPhase(np.pi)
+        # Fig. 3 has a typo; the correct reflection state is [0...0]
+        # Step 4 undid every flag and every comparator, so all of ``work_wires`` but the
+        # amplitude amplification wire is zeroed and can absorb the controls of this reflection.
+        FlipSign([0] * (2 * n + 1), mu_wires + nu_wires + work_wires[:1], work_wires=work_wires[1:])
+        GlobalPhase(np.pi)
 
-    for wire in mu_wires + nu_wires:
-        Hadamard(wire)
+        for wire in mu_wires + nu_wires:
+            Hadamard(wire)
+
+        # The next round's oracle acts on the rotated auxiliary wire.
+        if i < num_rounds - 1:
+            RY(angle, wires=work_wires[0])
 
     # 6. Recompute the flags onto the output ancilla register (work_wires[5], work_wires[6]).
     _left_inequalities(M, N, mu_wires, nu_wires, work_wires)
