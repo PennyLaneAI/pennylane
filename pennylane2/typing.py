@@ -700,10 +700,11 @@ class AbstractWires:
         >>> AbstractWires(2).is_compatible_with(AbstractWires(-1))
         False
         """
+        from pennylane2.wires import Wires  # tach-ignore
+
         if isinstance(val, AbstractWires):
             num_wires = val.shape[0]
-        # using class name checks here because typing shouldn't import from wires
-        elif val.__class__.__name__ == "Wires":
+        elif isinstance(val, Wires):
             num_wires = len(val)
         else:
             val = np.array(val) if isinstance(val, (Number, list, tuple)) else val
