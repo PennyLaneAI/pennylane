@@ -1122,9 +1122,7 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
         """
         kwargs = dict(self.arguments)
         args = tuple(
-            kwargs.pop(p.name)
-            for p in self._sig.parameters.values()
-            if p.kind == p.POSITIONAL_ONLY
+            kwargs.pop(p.name) for p in self._sig.parameters.values() if p.kind == p.POSITIONAL_ONLY
         )
         return self.compute_decomposition(*args, **kwargs)
 
