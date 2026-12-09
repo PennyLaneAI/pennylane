@@ -429,6 +429,11 @@ class TestBinaryIsIndependent:
         with pytest.raises(ValueError, match="Only a single vector or a batch of vectors"):
             math.binary_is_independent(vector, basis)
 
+    def test_error_invalid_basis_ndim(self):
+        """Test that a basis with ndim other than 2 raises a ValueError."""
+        with pytest.raises(ValueError, match="`basis` should be a two-dimensional array"):
+            math.binary_is_independent(np.array([1, 0]), np.array([1, 0]))
+
     @pytest.mark.parametrize(
         "vector, basis, expected",
         [
@@ -461,7 +466,7 @@ class TestBinaryIsIndependent:
         a column cannot raise the rank above ``min(basis.shape)``."""
         # Two identical columns: shape suggests rank up to 2, but actual rank is 1.
         basis = np.array([[1, 1], [0, 0], [1, 1]])
-        assert math.binary_is_independent(np.array([0, 1, 0]), basis) is False
+        assert math.binary_is_independent(np.array([0, 1, 0]), basis) is np.False_
 
         vectors = np.array([[0, 1], [1, 0], [0, 1]])
         assert np.array_equal(math.binary_is_independent(vectors, basis), [False, False])
@@ -484,6 +489,24 @@ class TestBinaryIsIndependent:
 
         is_indep = math.binary_is_independent(vectors, basis)
         assert np.array_equal(is_indep, [False, True, True])
+
+    def test_boolean_dtype(self):
+        """Test that Boolean inputs are treated as binary numbers, so that sums are taken
+        modulo 2."""
+        basis = np.array([[1, 0], [0, 1], [1, 1]], dtype=bool)
+        # The first column is the sum of the basis columns, the second is independent
+        vectors = np.array([[1, 1], [1, 0], [0, 0]], dtype=bool)
+
+        assert math.binary_is_independent(vectors[:, 0], basis) is np.False_
+        assert np.array_equal(math.binary_is_independent(vectors, basis), [False, True])
+
+    def test_zero_length_vector(self):
+        """Test that zero-length vectors, which are zero vectors, are dependent."""
+        basis = np.empty((0, 0), dtype=int)
+
+        assert math.binary_is_independent(np.empty(0, dtype=int), basis) is np.False_
+        is_indep = math.binary_is_independent(np.empty((0, 2), dtype=int), basis)
+        assert np.array_equal(is_indep, [False, False])
 
     @pytest.mark.parametrize("num_cols", [1, 4, 9])
     def test_batched_matches_single(self, num_cols):

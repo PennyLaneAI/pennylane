@@ -323,7 +323,7 @@ def binary_solve_linear_system(A: np.ndarray, b: np.ndarray) -> np.ndarray:
     return rref[:, -1]
 
 
-def binary_is_independent(vector: np.ndarray, basis: np.ndarray) -> np.ndarray:
+def binary_is_independent(vector: np.ndarray, basis: np.ndarray) -> np.ndarray | np.bool_:
     r"""Check whether a binary vector, i.e., a bitstring, is
     linearly independent (over :math:`\mathbb{Z}_2`) of a basis of binary vectors, given as column
     vectors of a matrix.
@@ -336,9 +336,9 @@ def binary_is_independent(vector: np.ndarray, basis: np.ndarray) -> np.ndarray:
             all need to be linearly independent.
 
     Returns:
-        np.ndarray: Whether ``vector`` is linearly independent of ``basis`` over
-        :math:`\mathbb{Z}_2`. This is always a boolean array; for a single vector, it is of shape
-        ``()``, for ``k`` vectors it is of shape ``(k,)``.
+        np.bool_ or np.ndarray: Whether ``vector`` is linearly independent of ``basis`` over
+        :math:`\mathbb{Z}_2`. For a single vector, this is a NumPy Boolean scalar; for ``k``
+        vectors, it is a Boolean array of shape ``(k,)``.
 
     .. warning::
 
@@ -365,15 +365,19 @@ def binary_is_independent(vector: np.ndarray, basis: np.ndarray) -> np.ndarray:
 
     """
     # We assume ``basis`` to have full rank.
+    if vector.ndim not in (1, 2):
+        raise ValueError(
+            f"Only a single vector or a batch of vectors is supported, got {vector.ndim=}."
+        )
+    if basis.ndim != 2:
+        raise ValueError(
+            f"`basis` should be a two-dimensional array of shape (r, m), got {basis.shape=}."
+        )
     r = vector.shape[0]
     if basis.shape[0] != r:
         raise ValueError(
             "The columns of `basis` should have the same length as `vector`. "
             f"Got {vector.shape=} and {basis.shape=}"
-        )
-    if vector.ndim not in (1, 2):
-        raise ValueError(
-            f"Only a single vector or a batch of vectors is supported, got {vector.ndim=}."
         )
 
     batched = vector.ndim == 2
@@ -384,14 +388,16 @@ def binary_is_independent(vector: np.ndarray, basis: np.ndarray) -> np.ndarray:
     pivot_rows = rref[np.any(rref, axis=1)]
 
     basis_rank = min(basis.shape)
-    if len(pivot_rows) < basis_rank:
-        # ``basis`` is rank-deficient, so adding a column can not raise the rank above basis_rank
-        return np.zeros(len(vectors), dtype=bool) if batched else False
+    if r == 0 or len(pivot_rows) < basis_rank:
+        # A zero-length vector is the zero vector, which is always dependent. If ``basis`` is
+        # rank-deficient, adding a column can not raise the rank above basis_rank
+        return np.zeros(len(vectors), dtype=bool) if batched else np.False_
 
     # Eliminate the pivot entries of each vector. A vector lies in the span of ``basis``
     # if and only if nothing is left after this elimination.
     pivot_cols = np.argmax(pivot_rows, axis=1)
-    residual = vectors ^ ((vectors[:, pivot_cols] @ pivot_rows) % 2)
+    # Cast to integers, because the matrix product of Boolean arrays combines terms with OR
+    residual = vectors ^ ((vectors[:, pivot_cols].astype(int) @ pivot_rows) % 2)
 
     independent = np.any(residual, axis=1)
     return independent if batched else independent[0]
