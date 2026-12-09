@@ -309,7 +309,8 @@ def estimate(
 
     .. note::
 
-        Resource estimation requires a QNode compiled with :func:`~.qjit`.
+        Resource estimation requires a QNode compiled with :func:`~.qjit` and program capture
+        enabled. Catalyst enables program capture by default.
 
     The ``estimate`` function never executes the circuit. It only provides resource estimates.
 
