@@ -309,7 +309,7 @@ def estimate(
 
     .. note::
 
-        Resource estimation requires a QNode compiled with :func:`~.qjit` and program capture enabled.
+        Resource estimation requires a QNode compiled with :func:`~.qjit`.
 
     The ``estimate`` function never executes the circuit. It only provides resource estimates.
 
