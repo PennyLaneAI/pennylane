@@ -621,17 +621,17 @@ def _build_log_n_depth_ccx_ladder(control_wires) -> list:
 
 
 @_list_decomps.register
-def _list_mcx_decomps(op: MultiControlledX):
+def _list_mcx_decomps(op: MultiControlledX) -> DecompCollection:
     # fixed_decomps should override everything
     if fixed_rule := get_fixed_decomp(op):
         return DecompCollection([fixed_rule])
     if not op.work_wires:
         return DecompCollection(_list_mcx_no_work_wire_decomps(op))
     if len(op.wires) == 2:
-        return [to_cnot_or_toffoli]
+        return DecompCollection([to_cnot_or_toffoli])
     if len(op.wires) == 3:
-        return [to_cnot_or_toffoli, two_controls_elbows]
-    return [many_work_wires, one_work_wire, two_work_wires, no_work_wires]
+        return DecompCollection([to_cnot_or_toffoli, two_controls_elbows])
+    return DecompCollection([many_work_wires, one_work_wire, two_work_wires, no_work_wires])
 
 
 def _list_mcx_no_work_wire_decomps(op: MultiControlledX):
