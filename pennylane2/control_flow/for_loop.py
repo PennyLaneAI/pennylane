@@ -175,7 +175,6 @@ def for_loop(
         - RX: a
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: Not computed
 
         To resolve symbolic expressions directly, :func:`~.hint` can be used indicate the likely number of iterations
@@ -208,7 +207,6 @@ def for_loop(
           - RX: 10
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: Not computed
 
         **Dynamic Shapes Support:**

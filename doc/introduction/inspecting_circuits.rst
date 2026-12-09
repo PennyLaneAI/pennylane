@@ -108,7 +108,6 @@ Quantum operations:
   - Hadamard: a
 Measurement processes:
 - expval(PauliZ): 1
-Total wires: 4
 Circuit Depth: Not computed
 
 The :func:`~pennylane2.estimate` function provides fast resource estimates of a quantum circuit by
@@ -139,7 +138,6 @@ Quantum operations:
   - RX: 1
 Measurement processes:
 - expval(PauliZ): 1
-Total wires: 4
 Circuit Depth: Not computed
 
 Note that both ``PauliX`` gates are counted (:func:`~.cancel_inverses` is ignored with
