@@ -86,7 +86,7 @@ def _process(wires):
     try:
         # We need the set for the uniqueness check,
         # so we can use it for hashability check of iterables.
-        set_of_wires = set(wires)
+        set_of_wires = set(tuple_of_wires)
     except TypeError as e:
         # Check for unhashable type error - format changed in Python 3.14
         # Python 3.13: "unhashable type: 'list'"
