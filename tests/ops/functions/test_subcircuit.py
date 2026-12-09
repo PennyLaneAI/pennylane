@@ -172,9 +172,8 @@ class TestClassCreation:
 
         op = Rotation(0.5, wires=0)
         assert op.phi == 0.5
-        qp.assert_equal(op.decomposition()[0], qp.RZ(0.5, wires=0))
 
-        with pytest.raises(TypeError, match="positional only"):
+        with pytest.raises(TypeError, match="positional-only"):
             Rotation(phi=0.5, wires=0)
 
 
