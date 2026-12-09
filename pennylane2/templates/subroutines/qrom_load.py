@@ -227,7 +227,7 @@ class QROMLoad(Operator2):
                 :image: /_static/decomposition_thumbnails/qrom_load_adjoint_measurement.svg
                 :lightbox:
                 :region: adjoint
-                :requires: program capture, enabled by default with :func:`~.qjit`,
+                :requires: :func:`~.qjit`,
                     and :math:`c \geq 1` control wires
                 :where: the :math:`j` least-significant control wires are encoded into a one-hot
                     register of :math:`k = 2^j` auxiliary wires, taken from the target wires
