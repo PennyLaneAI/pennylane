@@ -497,14 +497,11 @@ introductory quickstarts:
 * **Operations**: new operations should be added to the :doc:`/introduction/operations` quickstart
   located at ``doc/introduction/operations.rst``. For more details, see :doc:`../adding_operators`.
 
-* **Templates**: new templates should be added to the :doc:`/introduction/templates` quickstart,
+* **Subroutines**: new subroutines should be added to the :doc:`/introduction/subroutines` quickstart,
   located at ``doc/introduction/templates.rst``. For more details, see :doc:`../adding_operators`.
 
 * **Measurement**: new measurement functions should be added to the :doc:`/introduction/measurements` quickstart,
   located at ``doc/introduction/measurements.rst``.
-
-* **Interfaces**: new interfaces should include a quickstart guide in the ``introduction/interfaces``
-  directory, with a link and table of contents entry added to the ``introduction/interfaces.rst`` page.
 
 Finally, any underlying logic change, new feature, or UI change to the core PennyLane QNode interface
 should be reflected on the :doc:`/introduction/circuits` quickstart, located at

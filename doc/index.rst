@@ -197,19 +197,14 @@ PennyLane is **free** and **open source**, released under the Apache License, Ve
    :hidden:
 
    introduction/circuits
-   introduction/interfaces
    introduction/operations
    introduction/subroutines
    introduction/measurements
    introduction/devices
-   introduction/dynamic_quantum_circuits
    introduction/inspecting_circuits
    introduction/compiling_circuits
-   introduction/compiling_workflows
-   introduction/importing_workflows
    introduction/coming_from_classic
    introduction/data
-   introduction/logging
 
 .. toctree::
    :maxdepth: 1
@@ -218,7 +213,6 @@ PennyLane is **free** and **open source**, released under the Apache License, Ve
 
    development/release_notes.md
    development/deprecations
-   news/new_opmath
    news/program_capture_sharp_bits
 
 .. toctree::
