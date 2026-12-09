@@ -4,6 +4,20 @@ Release 0.46.0 (development release)
 New features since last release
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+* Rule collections returned by :func:`~pennylane2.list_decomps` now provide
+  :meth:`~pennylane2.decomposition.DecompCollection.applicable_to`. This method returns a new
+  collection of the rules that apply to a given operator, preserving their original order.
+  `(#10705) <https://github.com/PennyLaneAI/pennylane/pull/10705>`__
+
+  .. code-block:: pycon
+
+      >>> rules = qp.list_decomps("Pow(RX)")
+      >>> base = qp.RX(0.5, wires=0)
+      >>> [rule.name for rule in rules.applicable_to(qp.pow(base, 2))]
+      ['scale_angle', 'repeat_base']
+      >>> [rule.name for rule in rules.applicable_to(qp.pow(base, 0.5))]
+      ['scale_angle']
+
 * The new :class:`~.GivensPair` and :class:`~.BasisRotationPair` apply the same
   :class:`~.SingleExcitation` or :class:`~.BasisRotation` to the spin-up and spin-down wires.
   Their decompositions apply the shared angles together, using :class:`~.RZLayer`.
@@ -1074,10 +1088,11 @@ Improvements 🛠
   :class:`~.TemporaryAND` ladder, that requires one zeroed work wire per control wire.
   `(#10455) <https://github.com/PennyLaneAI/pennylane/pull/10455>`__
 
-* :func:`~pennylane2.list_decomps` now includes generic controlled fallback rules when given an
-  operator name such as ``"C(RX)"``. Their registered conditions determine applicability
-  from operator arguments.
+* :func:`~pennylane2.list_decomps` now includes generic decomposition rules for controlled
+  operators, adjoints, and powers when queried by name, such as ``"C(RX)"``, ``"Adjoint(RX)"``,
+  or ``"Pow(RX)"``. Each rule's registered conditions determine when it applies to an operator.
   `(#10502) <https://github.com/PennyLaneAI/pennylane/pull/10502>`__
+  `(#10705) <https://github.com/PennyLaneAI/pennylane/pull/10705>`__
 
 * Callable :func:`~.ctrl` now captures work-wire labels as operands, supporting
   traced work wires.
