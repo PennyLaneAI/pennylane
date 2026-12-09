@@ -34,11 +34,6 @@ the transition from tape-based code to program capture smooth. In this
 document, we provide an overview of the constraints, "gotchas" to be aware of, and
 features that will help get your existing tape-based code working with program capture.
 
-.. note::
-
-    PennyLane installs the JAX version required for program capture. See
-    :doc:`/development/guide/installation` for the list of dependencies.
-
 Device compatibility
 --------------------
 
