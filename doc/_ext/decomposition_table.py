@@ -149,7 +149,13 @@ def _region_row(operator_name, region, state, lineno, parsing_messages):
     usage_code = f'qp.decompose(gate_set=..., fixed_decomps={{"{region_key}": "<name>"}})'
     usage = nodes.literal_block(usage_code, usage_code, language="python")
     region_row = nodes.row(classes=["decomp-region-row"])
-    region_row += nodes.entry("", region_text, usage, morecols=1)
+    entry = nodes.entry("", region_text, usage, morecols=1)
+    if region == "pow":
+        entry += nodes.paragraph(
+            text="In this open beta, fractional powers can fail to compile under qp.qjit, "
+            "including when a decomposition rule is selected explicitly."
+        )
+    region_row += entry
     return region_row
 
 
