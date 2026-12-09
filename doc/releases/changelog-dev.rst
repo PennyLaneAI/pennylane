@@ -2919,7 +2919,7 @@ Bug fixes 🐛
 ~~~~~~~~~~~~
 
 * Fixed :func:`~pennylane2.subcircuit` to support quantum functions with positional-only parameters.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10732) <https://github.com/PennyLaneAI/pennylane/pull/10732>`__
 
 * Fixed :class:`~.SignedOutMultiplier` with zeroed output to compute the product modulo the
   full output-register size, including products with zero and products that overflow the signed range.
