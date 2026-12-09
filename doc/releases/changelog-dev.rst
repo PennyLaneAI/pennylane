@@ -431,6 +431,7 @@ you to create sophisticated workflows with building blocks suited for inspiratio
   - :class:`~.SignedOutMultiplier` multiplies numbers encoded in the input registers in two's
     complement.
     `(#9458) <https://github.com/PennyLaneAI/pennylane/pull/9458>`__
+    `(#10696) <https://github.com/PennyLaneAI/pennylane/pull/10696>`__
 
     .. code-block:: python
 
@@ -507,9 +508,13 @@ you to create sophisticated workflows with building blocks suited for inspiratio
     `(#9769) <https://github.com/PennyLaneAI/pennylane/pull/9769>`__
 
   - :class:`~.LeftQuantumComparator` tests inequalities between two quantum registers.
+    It supports mixed concrete and abstract wire arguments, with nonempty input registers of equal
+    size ordered from most-significant to least-significant bit. Apply its adjoint after using the
+    result to clean up the work wires.
     `(#9277) <https://github.com/PennyLaneAI/pennylane/pull/9277>`__
     `(#9544) <https://github.com/PennyLaneAI/pennylane/pull/9544>`__
     `(#10145) <https://github.com/PennyLaneAI/pennylane/pull/10145>`__
+    `(#10702) <https://github.com/PennyLaneAI/pennylane/pull/10702>`__
 
     .. code-block:: python
 
@@ -539,10 +544,13 @@ you to create sophisticated workflows with building blocks suited for inspiratio
         True
 
   - :class:`~.LeftClassicalComparator` tests inequalities between a quantum register and an integer.
+    For an :math:`n`-wire input register and ``value == 2**n``, the ``<`` comparison is always true
+    and the ``>=`` comparison is always false.
     `(#9308) <https://github.com/PennyLaneAI/pennylane/pull/9308>`__
     `(#9554) <https://github.com/PennyLaneAI/pennylane/pull/9554>`__
     `(#10145) <https://github.com/PennyLaneAI/pennylane/pull/10145>`__
     `(#10377) <https://github.com/PennyLaneAI/pennylane/pull/10377>`__
+    `(#10702) <https://github.com/PennyLaneAI/pennylane/pull/10702>`__
 
     .. code-block:: python
 
@@ -661,6 +669,7 @@ you to create sophisticated workflows with building blocks suited for inspiratio
     `(#10163) <https://github.com/PennyLaneAI/pennylane/pull/10163>`__
     `(#10184) <https://github.com/PennyLaneAI/pennylane/pull/10184>`__
     `(#10588) <https://github.com/PennyLaneAI/pennylane/pull/10588>`__
+    `(#10726) <https://github.com/PennyLaneAI/pennylane/pull/10726>`__
 
   - :class:`~.OneBodyBlockEncoding` is a block-encoding of a real symmetric one-body operator
     :math:`\hat O`, normalized as :math:`\hat O / \lambda` with :math:`\lambda = \sum_p |\mu_p|`,
@@ -707,6 +716,7 @@ you to create sophisticated workflows with building blocks suited for inspiratio
     `(#10138) <https://github.com/PennyLaneAI/pennylane/pull/10138>`__
     `(#10340) <https://github.com/PennyLaneAI/pennylane/pull/10340>`__
     `(#10450) <https://github.com/PennyLaneAI/pennylane/pull/10450>`__
+    `(#10720) <https://github.com/PennyLaneAI/pennylane/pull/10720>`__
 
   - :class:`~.TrotterCDF` accepts optional ``work_wires`` to combine the four equal-angle
     ``IsingZZ`` gates between each pair of distinct spatial orbitals. With one work
@@ -767,6 +777,7 @@ you to create sophisticated workflows with building blocks suited for inspiratio
     `(#10107) <https://github.com/PennyLaneAI/pennylane/pull/10107>`__
     `(#10108) <https://github.com/PennyLaneAI/pennylane/pull/10108>`__
     `(#10287) <https://github.com/PennyLaneAI/pennylane/pull/10287>`__
+    `(#10713) <https://github.com/PennyLaneAI/pennylane/pull/10713>`__
 
     .. code-block:: pycon
 
@@ -872,6 +883,7 @@ you to create sophisticated workflows with building blocks suited for inspiratio
 * Create an operator directly from a quantum function with the :func:`~.subcircuit`
   decorator, allowing for rapid operator development without writing full operator classes.
   `(#10126) <https://github.com/PennyLaneAI/pennylane/pull/10126>`__
+  `(#10732) <https://github.com/PennyLaneAI/pennylane/pull/10732>`__
 
   The :func:`~.subcircuit` decorator must be provided the same class variables for
   categorizing an operator's input arguments. This enables compatibility with :func:`~.qjit`.
@@ -1002,6 +1014,7 @@ you to create sophisticated workflows with building blocks suited for inspiratio
   `(#10165) <https://github.com/PennyLaneAI/pennylane/pull/10165>`__
   `(#10364) <https://github.com/PennyLaneAI/pennylane/pull/10364>`__
   `(#10385) <https://github.com/PennyLaneAI/pennylane/pull/10385>`__
+  `(#10721) <https://github.com/PennyLaneAI/pennylane/pull/10721>`__
 
   .. code-block:: python
 
@@ -1117,6 +1130,7 @@ an exact count of an executed program:
   `(#10438) <https://github.com/PennyLaneAI/pennylane/pull/10438>`__
   `(#10493) <https://github.com/PennyLaneAI/pennylane/pull/10493>`__
   `(#10598) <https://github.com/PennyLaneAI/pennylane/pull/10598>`__
+  `(#10697) <https://github.com/PennyLaneAI/pennylane/pull/10697>`__
 
   Once concrete data is available, the circuit from the :func:`~pennylane2.estimate` example above can be
   written with a real statevector and concrete wires, and then compiled.
@@ -1184,7 +1198,6 @@ an exact count of an executed program:
         - pbc.fabricate      |        0 |   22,015
       Measurement processes: |
       - expval(PauliZ)       |        1 |        1
-      Total wires            |       10 |   25,411
       PBC Depths:            |
       - Any commuting depth  |        - |   70,653
       - Qubit disjoint depth |        - |   71,735
@@ -1275,7 +1288,6 @@ an exact count of an executed program:
         - PauliY: a
       Measurement processes:
       - expval(PauliZ): 1
-      Total wires: 10
       Circuit Depth: Not computed
 
   The concrete ``10`` corresponds to the hinted loop, contrasting the symbolic ``a`` from the
@@ -1321,9 +1333,9 @@ an exact count of an executed program:
   With the hinted conditional branches in ``loop_hinted``, :func:`~.analyze` takes the
   weighted sum of each branch's resources
   (:math:`10 \text{iterations} \times (0.8 \times \text{CNOT} + 0.2 \times \text{CZ}) = 8 \times \text{CNOT} + 2 \times \text{CZ}`).
-  In contrast, with the unhinted conditional branches in ``loop_unhinted``, :func:`~.analyze`
-  takes the max union of all gate types across every branch, which accumulates to
-  :math:`10 \times \text{CRZ} + 10 \times \text{CRY}`.
+  Remove both hint decorators to compare with the default estimate. In each iteration,
+  :func:`~.analyze` takes the maximum count for each gate type across the branches, giving
+  10 CNOTs and 10 CZs in total.
 
 Modular decomposition and performant compilation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -1533,7 +1545,8 @@ of performant compilation passes.
       {'CZ': 1, 'PauliX': 3, 'RY': 2}
 
 * :func:`~.decomposition.list_decomps` lists the decomposition rules available for an operator,
-  including the generic fallback rules for controlled operators given by name, such as ``"C(RX)"``.
+  including the generic fallback rules for controlled operators, adjoints, and powers given by name,
+  such as ``"C(RX)"``, ``"Adjoint(RX)"``, or ``"Pow(RX)"``.
   :func:`~.decomposition.inspect_decomps` and :func:`~.transforms.decomp_inspector` show the circuit
   and gate count of each rule, optionally restricted to the rules given by name, and are formatted
   for Jupyter notebooks. Gate counts are sorted by gate name.
@@ -1541,6 +1554,7 @@ of performant compilation passes.
   `(#9916) <https://github.com/PennyLaneAI/pennylane/pull/9916>`__
   `(#10151) <https://github.com/PennyLaneAI/pennylane/pull/10151>`__
   `(#10502) <https://github.com/PennyLaneAI/pennylane/pull/10502>`__
+  `(#10705) <https://github.com/PennyLaneAI/pennylane/pull/10705>`__
 
   .. code-block:: pycon
 
@@ -1560,6 +1574,20 @@ of performant compilation passes.
       0: ────╭●───────────┤
       1: ──H─╰RZ(0.50)──H─┤
       Gate Count: {CRZ: 1, Hadamard: 2}
+
+* Rule collections returned by :func:`~pennylane2.list_decomps` now provide
+  :meth:`~pennylane2.decomposition.DecompCollection.applicable_to`. This method returns a new
+  collection of the rules that apply to a given operator, preserving their original order.
+  `(#10705) <https://github.com/PennyLaneAI/pennylane/pull/10705>`__
+
+  .. code-block:: pycon
+
+      >>> rules = qp.list_decomps("Pow(RX)")
+      >>> base = qp.RX(0.5, wires=0)
+      >>> [rule.name for rule in rules.applicable_to(qp.pow(base, 2))]
+      ['scale_angle', 'repeat_base']
+      >>> [rule.name for rule in rules.applicable_to(qp.pow(base, 0.5))]
+      ['scale_angle']
 
 * ``transforms.gridsynth`` has a ``method`` keyword argument with two randomized
   synthesis methods from `arXiv:2203.10064 <https://arxiv.org/abs/2203.10064>`__, which reduce the
@@ -1942,6 +1970,7 @@ Improvements 🛠
 * :func:`~.math.binary_is_independent` also accepts multiple vectors, stacked as the columns
   of a two-dimensional array, and returns a boolean array with one entry per vector.
   `(#10055) <https://github.com/PennyLaneAI/pennylane/pull/10055>`__
+  `(#10727) <https://github.com/PennyLaneAI/pennylane/pull/10727>`__
 
 * The new :func:`~.qchem.molecular_integrals` computes molecular integrals with PySCF for Hamiltonian
   construction and factorization. :func:`~.qchem.molecular_hamiltonian` now defaults to
@@ -1974,6 +2003,7 @@ Documentation 📝
   `(#10435) <https://github.com/PennyLaneAI/pennylane/pull/10435>`__
   `(#10436) <https://github.com/PennyLaneAI/pennylane/pull/10436>`__
   `(#10453) <https://github.com/PennyLaneAI/pennylane/pull/10453>`__
+  `(#10740) <https://github.com/PennyLaneAI/pennylane/pull/10740>`__
 
 * The "Using PennyLane2" and "Development" sections are revamped to include updated information on
   fundamental parts of the PennyLane2 interface and new development standards.
@@ -2180,7 +2210,7 @@ in the process of creating PennyLane2, including the following:
   `(#10219) <https://github.com/PennyLaneAI/pennylane/pull/10219>`__
 
 * Fixed captured transforms dropping keyword arguments to the transformed function,
-  including when calling transformed QNodes with ``qp.qjit(capture=True)``.
+  including when compiling transformed QNodes with :func:`~.qjit` and program capture enabled.
   `(#10301) <https://github.com/PennyLaneAI/pennylane/pull/10301>`__
 
 * The resource estimate of the measurement-based decomposition of :class:`~.QROM` declares
@@ -2421,6 +2451,7 @@ Internal changes ⚙️
   `(#9717) <https://github.com/PennyLaneAI/pennylane/pull/9717>`__
   `(#9719) <https://github.com/PennyLaneAI/pennylane/pull/9719>`__
   `(#9739) <https://github.com/PennyLaneAI/pennylane/pull/9739>`__
+  `(#10731) <https://github.com/PennyLaneAI/pennylane/pull/10731>`__
 
 * ``assert_valid`` will now correctly raise an ``ImportError`` if ``skip_capture=False`` and JAX is not installed.
   `(#9567) <https://github.com/PennyLaneAI/pennylane/pull/9567>`__

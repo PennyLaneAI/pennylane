@@ -205,11 +205,12 @@ def _check_decomposition_new(op, skip_decomp_matrix_check=False):
     for rule in list_decomps(op):
         assert_valid_decomp_rule(op, rule, check_matrix=check_matrix)
 
-    for rule in list_decomps(f"Adjoint({to_name(op)})"):
+    # Check the modifier rules registered specifically for this operator.
+    for rule in _get_registered_decomps(f"Adjoint({to_name(op)})"):
         adj_op = ops.adjoint(op)
         assert_valid_decomp_rule(adj_op, rule, check_matrix=check_matrix)
 
-    for rule in list_decomps(f"Pow({to_name(op)})"):
+    for rule in _get_registered_decomps(f"Pow({to_name(op)})"):
         for z in [2, 3, 4, 8, 9]:
             pow_op = ops.pow(op, z)
             assert_valid_decomp_rule(pow_op, rule, check_matrix=check_matrix)

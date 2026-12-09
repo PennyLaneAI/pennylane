@@ -25,7 +25,7 @@ from pennylane2.decomposition_rules.identity import controlled_g_phase_standard
 from pennylane2.decomposition_rules.op_math.adjoint import (
     adjoint_negate_angle as adjoint_negate_angle_legacy,
 )
-from pennylane2.decomposition_rules.op_math.adjoint2 import adjoint_negate_angle
+from pennylane2.decomposition_rules.op_math.adjoint2 import adjoint_cancel, adjoint_negate_angle
 from pennylane2.decomposition_rules.op_math.controlled2 import (
     controlled_to_unitary,
     flip_zero_control,
@@ -33,7 +33,12 @@ from pennylane2.decomposition_rules.op_math.controlled2 import (
     single_work_wire,
 )
 from pennylane2.decomposition_rules.op_math.pow import pow_scale_angle
-from pennylane2.decomposition_rules.op_math.pow2 import pow_involutory
+from pennylane2.decomposition_rules.op_math.pow2 import (
+    pow_flip_adjoint,
+    pow_involutory,
+    pow_merge_powers,
+    pow_repeat_base,
+)
 from pennylane2.decomposition_rules.op_math.symbolicop2 import self_adjoint
 from pennylane2.decomposition_rules.qubit.non_parametric_ops import (
     controlled_hadamard_standard,
@@ -192,6 +197,8 @@ decompositions.get()["Pow(RX)"].append(pow_scale_angle)
 decompositions.get()["Adjoint(CNOT)"].append(self_adjoint)
 decompositions.get()["Adjoint(PhaseShift)"].append(adjoint_negate_angle)
 decompositions.get()["Adjoint(ControlledPhaseShift)"].append(adjoint_negate_angle)
+decompositions.get()["Adjoint"].append(adjoint_cancel)
+decompositions.get()["Pow"].extend([pow_merge_powers, pow_flip_adjoint, pow_repeat_base])
 decompositions.get()["ControlledOp"].extend(
     [controlled_to_unitary, many_zeroed_work_wires, single_work_wire]
 )

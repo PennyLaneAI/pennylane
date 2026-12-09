@@ -178,7 +178,7 @@ def test_catalyst_integration():
     n = 3
     dev = qp.device("null.qubit", wires=n)
 
-    @qp.qjit(capture=True)
+    @qp.qjit
     @qp.transforms.combine_global_phases
     @qp.qnode(dev)
     def circuit():

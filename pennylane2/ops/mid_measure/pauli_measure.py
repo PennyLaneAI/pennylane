@@ -187,7 +187,6 @@ def pauli_measure(pauli_word: str, wires: WiresLike, postselect: int | None = No
       - PauliX: 1
     Measurement processes:
     - expval(PauliZ): 1
-    Total wires: 3
     Circuit Depth: Not computed
     """
 
