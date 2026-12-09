@@ -1428,9 +1428,11 @@ class TestPPR:
         wires = list(range(len(pauli_word)))
         qp.testing.assert_valid(op_cls(sign, pauli_word, wires=wires))
 
-    @pytest.mark.parametrize("sign", [0, 2, -2, 0.5, "1"])
+    @pytest.mark.parametrize(
+        "sign", [0, 2, -2, 0.5, "1", 1.0, -1.0, np.float64(1.0), True, False, np.bool_(True)]
+    )
     def test_invalid_sign_raises(self, op_cls, sign):
-        """Test that only 1 and -1 are accepted as sign."""
+        """Test that only the integers 1 and -1 are accepted as sign."""
         with pytest.raises(ValueError, match="The sign must be 1 or -1"):
             op_cls(sign, "X", wires=0)
 
@@ -1439,10 +1441,19 @@ class TestPPR:
         """Test that NumPy integers are accepted as sign."""
         assert op_cls(sign, "X", wires=0).sign == sign
 
-    @pytest.mark.parametrize("pauli_word", ["W", "iX", "XA", "xy"])
-    def test_invalid_pauli_word_raises(self, op_cls, pauli_word):
-        """Test that Pauli words with characters other than X, Y, Z and I are rejected."""
-        with pytest.raises(ValueError, match="contains characters that are not allowed"):
+    @pytest.mark.parametrize(
+        "pauli_word, error, match",
+        [
+            *(
+                (p, ValueError, "contains characters that are not allowed")
+                for p in ["W", "iX", "XA", "xy"]
+            ),
+            *((p, TypeError, "must be a string") for p in [["X"], ("X",), ["X", "Y"]]),
+        ],
+    )
+    def test_invalid_pauli_word_raises(self, op_cls, pauli_word, error, match):
+        """Test that Pauli words must be strings of the characters X, Y, Z and I."""
+        with pytest.raises(error, match=match):
             op_cls(1, pauli_word, wires=range(len(pauli_word)))
 
     @pytest.mark.parametrize("pauli_word, wires", [("XY", [0]), ("X", [0, 1]), ("", [0])])

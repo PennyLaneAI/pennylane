@@ -65,9 +65,7 @@ def _list_controlled_decomps(op: ControlledOp2) -> DecompCollection:
         return custom_rules
 
     # General fallback rules registered under "ControlledOp" that apply to this operator
-    general_rules = DecompCollection(
-        [rule for rule in list_decomps("ControlledOp") if rule.is_applicable(**op.arguments)]
-    )
+    general_rules = list_decomps("ControlledOp").applicable_to(op)
 
     # Populate controlled versions of the base decomposition rules.
     wrapped_rules = DecompCollection(
