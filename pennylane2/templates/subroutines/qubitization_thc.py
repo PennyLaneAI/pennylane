@@ -207,7 +207,7 @@ class QubitizationTHC(Operator2):
             \frac{\chi_\mu \chi_\mu^T}{\lVert \chi_\mu \rVert^2}
 
         and pass half of its eigenvalues as ``t_ell`` and its eigenvectors as
-        ``t_eigenvectors``. This is the modified one-body matrix of Eq. (11) of
+        ``t_eigenvectors``. This is the modified one-body matrix of Eq. (18) of
         `Lee et al. (2021) <https://arxiv.org/abs/2011.03494>`_, whose central tensor is
         ``2 * zeta``.
 
