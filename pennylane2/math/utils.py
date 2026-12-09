@@ -28,6 +28,15 @@ from autoray import numpy as np
 from pennylane2 import math
 
 
+def is_integer(value) -> bool:
+    """Return whether the value is a Python integer or has an integer dtype."""
+    try:
+        return isinstance(value, int) or _np.issubdtype(getattr(value, "dtype", None), _np.integer)
+    except TypeError:
+        # NumPy cannot interpret framework-specific dtypes such as torch.int64.
+        return ar.get_dtype_name(value).startswith(("int", "uint"))
+
+
 def allequal(tensor1, tensor2, **kwargs):
     """Returns True if two tensors are element-wise equal along a given axis.
 
