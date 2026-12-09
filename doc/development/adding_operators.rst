@@ -145,7 +145,7 @@ with :func:`~pennylane2.register_resources`.
             qp.PauliRot(qp.typing.Float, rot_axes[0], wires=qp.typing.Wire[1]): 1,
             qp.PauliRot(qp.typing.Float, rot_axes[1], wires=qp.typing.Wire[1]): 1,
             qp.X: 1,
-            qp.ops.mid_measure.MidMeasure(qp.typing.Wire[1]): 1
+            qp.ops.MidMeasure(qp.typing.Wire[1]): 1
         }
 
     @qp.subcircuit(
@@ -194,7 +194,7 @@ Available Decomposition Rules:
 >>> qp.analyze(circuit, level=1)(0.1).resources.quantum_operations
 {'MidCircuitMeasure': 1, 'PauliRot': 1, 'PauliX': 1}
 >>> qp.estimate(circuit, target={"PauliX", "MidMeasure", "PauliRot"})(0.1).resources.quantum_operations
-{'MidMeasure': 1, 'PauliRot': 2, 'PauliX': 1} # counts both if/else branches
+{'MidMeasure': 1, 'PauliRot': 2, 'PauliX': 1}
 >>> qp.track(circuit)(0.1)[1].resources.quantum_operations
 {'PauliRot-Phi-w1': 1, 'PauliX': 1}
 >>> qp.track(circuit)(0.1)[1].resources.measurement_processes
@@ -252,10 +252,10 @@ doing so are for testing, validation, and utmost customization.
 
     qp.add_decomps(FlipAndRotate, FlipAndRotate_decomp)
 
-Adding your new operator to PennyLane
-#####################################
+Adding your new operator to PennyLane2
+######################################
 
-If you want PennyLane to natively support your new operator, you have to make a
+If you want PennyLane2 to natively support your new operator, you have to make a
 `Pull Request <https://github.com/PennyLaneAI/pennylane/compare>`__ that adds it
 to the appropriate folder in ``pennylane2/``. The tests
 are added to a file of a similar name and location in ``tests/``. Generally, the
