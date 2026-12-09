@@ -2909,6 +2909,10 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
 
+* Fixed a bug where circuit keyword arguments could clash with internal resource analysis
+  parameters in :func:`~.analyze`.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
   when transforms are applied to the QNode, so compile-time operator arguments can be passed
   through them, for example with ``qp.qjit(static_argnums=...)`` and :func:`~.transforms.decompose`.
