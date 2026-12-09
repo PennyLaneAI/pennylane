@@ -2900,6 +2900,10 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
 
+* Fixed :func:`~.gradients.param_shift` returning incorrect gradients of :func:`~.var` for
+  ``Sum`` / ``Hamiltonian`` observables whose square is not a multiple of the identity.
+  `(#10619) <https://github.com/PennyLaneAI/pennylane/pull/10619>`__
+
 * With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
   when transforms are applied to the QNode, so compile-time operator arguments can be passed
   through them, for example with ``qp.qjit(static_argnums=...)`` and :func:`~.transforms.decompose`.
