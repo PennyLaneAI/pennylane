@@ -285,8 +285,7 @@ def assert_decomposable(op: Operator, check_matrix: bool = True) -> None:
     rules = list_decomps(op)
     assert rules, f"No decomposition rules are registered for {op}."
 
-    params, _, _ = _get_decomp_args(op)
-    applicable_rules = [rule for rule in rules if rule.is_applicable(**params)]
+    applicable_rules = rules.applicable_to(op)
     assert applicable_rules, f"None of the decomposition rules registered for {op} are applicable."
 
     for rule in applicable_rules:

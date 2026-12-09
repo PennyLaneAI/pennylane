@@ -283,7 +283,7 @@ class TestAdditionalDecompositionRules:
 
         qp.add_decomps("Adjoint(FixedOp)", adjoint_fixed)
 
-        assert [rule.name for rule in qp.list_decomps("Adjoint(FixedOp)")] == ["adjoint_fixed"]
+        assert qp.list_decomps("Adjoint(FixedOp)")["adjoint_fixed"] is adjoint_fixed
         assert_valid(qp.adjoint(FixedOp(1.5, wires=0)))
 
     # We test only with capture because when capture is disabled, testing the decompositions of the

@@ -184,7 +184,6 @@ def analyze(
       - RX: 1
     Measurement processes:
     - probs(all wires): 1
-    Total wires: 2
     Circuit Depth: Not computed
 
     Using ``level="all"`` shows how the resources change after each transform:
@@ -209,7 +208,6 @@ def analyze(
       - RX                 |  2 |  2 |  1 |  1
     Measurement processes: |
     - probs(all wires)     |  1 |  1 |  1 |  1
-    Total wires            |  2 |  2 |  2 |  2
 
     The resources at a given level can be accessed with the name of the corresponding transform
     or marker:
@@ -228,12 +226,12 @@ def analyze(
 
         Since the circuit is not executed, some resources cannot be counted exactly:
 
-        * Resources inside a ``for`` loop whose number of iterations depends on runtime values
-          are counted symbolically, using :class:`~.resource.Expression` instances instead of
-          integers.
-        * Resources inside a ``while`` loop are counted as if only one iteration occurred.
-        * For conditional branches from ``if`` or ``switch`` statements, each gate is counted with
-          its maximum count across all branches, providing an upper bound.
+        * For ``for`` and ``while`` loops with unknown iteration counts, resource counts use
+          symbolic :class:`~.resource.Expression` instances. A ``num-iters`` :func:`~.hint`
+          supplies an estimated iteration count.
+        * Without branch probability hints, each gate in a conditional is counted at its maximum
+          across all branches. A ``branch-prob`` :func:`~.hint` lets the analysis weight branch
+          resources by their estimated probabilities.
 
         For example, the number of ``PauliX`` gates in the following circuit depends on the
         value of ``n``:
@@ -257,7 +255,6 @@ def analyze(
           - PauliX: a
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: Not computed
 
         Concrete values can be estimated by substituting each symbolic variable with an integer,
