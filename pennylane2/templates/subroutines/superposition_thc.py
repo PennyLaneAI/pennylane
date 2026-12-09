@@ -31,16 +31,15 @@ def _num_amplification_rounds(M, N, n):
 
     ``k`` rounds prepare the valid pairs exactly if they start with amplitude
     :math:`\sin(\pi / (4k + 2))`. Rotating an auxiliary wire can lower, but not raise, their
-    amplitude :math:`\sqrt{d / 2^{2n}}` after the Hadamards, so this is the smallest ``k``
-    with :math:`\sin^2(\pi / (4k + 2)) \leq d / 2^{2n}`.
+    amplitude :math:`\sin\theta = \sqrt{d / 2^{2n}}` after the Hadamards, so this is the
+    smallest ``k`` with :math:`(2k + 1)\theta \geq \pi / 2`.
     """
     d = N // 2 + M * (M + 1) // 2
+    # Exact check, as rounding can push the closed form to 2 at d = 2^{2n} / 4.
     if 4 * d >= 4**n:
         return 1
-    k = 2
-    while math.sin(np.pi / (4 * k + 2)) ** 2 > d / 4**n:
-        k += 1
-    return k
+    theta = math.arcsin(math.sqrt(d / 4**n))
+    return int(math.ceil(np.pi / (4 * theta) - 0.5))
 
 
 class SuperpositionTHC(Operator2):

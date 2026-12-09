@@ -18,6 +18,7 @@
 import numpy as np
 
 from pennylane2 import math
+from pennylane2.control_flow import for_loop
 from pennylane2.decomposition import add_decomps, register_resources
 from pennylane2.ops import RY, GlobalPhase, Hadamard, MultiControlledX, X, Z, adjoint, ctrl
 from pennylane2.templates.subroutines.arithmetic.left_classical_comparator import (
@@ -34,6 +35,8 @@ from pennylane2.templates.subroutines.superposition_thc import (
 )
 from pennylane2.typing import Bool, Wire
 from pennylane2.wires import Wires, concatenate_wires
+
+from .alias_sampling import _apply_hadamards
 
 
 # pylint: disable-next=too-many-arguments
@@ -173,20 +176,22 @@ def superposition_thc_standard(M, N, mu_wires, nu_wires, work_wires, **_):
 
     n = len(mu_wires)
     extra_work = work_wires[7 + 3 * n - 2 :]
+    index_wires = list(mu_wires + nu_wires)
     num_rounds = _num_amplification_rounds(M, N, n)
 
     # 1. Equal superposition over both index registers.
-    for wire in mu_wires + nu_wires:
-        Hadamard(wire)
+    _apply_hadamards(index_wires)
 
-    # 2. Lower the amplitude of the valid pairs to sin(pi / (4k + 2)), which k rounds of
-    # amplitude amplification raise to exactly one.
+    # 2. The rotation of work_wires[0] lowers the amplitude of the valid pairs to
+    # sin(pi / (4k + 2)), which k rounds of amplitude amplification raise to exactly one.
     frac_valid = (N // 2 + M * (M + 1) // 2) / 4**n
     angle = 2 * math.arcsin(math.sin(np.pi / (4 * num_rounds + 2)) / math.sqrt(frac_valid))
 
-    RY(angle, wires=work_wires[0])
+    @for_loop(num_rounds)
+    def _amplification_round(_):
+        # Each round rotates work_wires[0] for its oracle and undoes the rotation in step 4.
+        RY(angle, wires=work_wires[0])
 
-    for i in range(num_rounds):
         # 3. Flag the valid index pairs, then mark the "success" subspace with a phase.
         _left_inequalities(M, N, mu_wires, nu_wires, work_wires)
 
@@ -215,8 +220,7 @@ def superposition_thc_standard(M, N, mu_wires, nu_wires, work_wires, **_):
         RY(-angle, wires=work_wires[0])
 
         # 5. Reflection about the equal-superposition state (the amplification step).
-        for wire in mu_wires + nu_wires:
-            Hadamard(wire)
+        _apply_hadamards(index_wires)
 
         # Fig. 3 has a typo; the correct reflection state is [0...0]
         # Step 4 undid every flag and every comparator, so all of ``work_wires`` but the
@@ -224,12 +228,9 @@ def superposition_thc_standard(M, N, mu_wires, nu_wires, work_wires, **_):
         FlipSign([0] * (2 * n + 1), mu_wires + nu_wires + work_wires[:1], work_wires=work_wires[1:])
         GlobalPhase(np.pi)
 
-        for wire in mu_wires + nu_wires:
-            Hadamard(wire)
+        _apply_hadamards(index_wires)
 
-        # The next round's oracle acts on the rotated auxiliary wire.
-        if i < num_rounds - 1:
-            RY(angle, wires=work_wires[0])
+    _amplification_round()  # pylint: disable=no-value-for-parameter
 
     # 6. Recompute the flags onto the output ancilla register (work_wires[5], work_wires[6]).
     _left_inequalities(M, N, mu_wires, nu_wires, work_wires)
