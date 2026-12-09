@@ -179,5 +179,5 @@ be hashable, and the function is recompiled whenever their value changes:
 
 A Python ``if`` or ``for`` that depends on a *dynamic* argument cannot be
 evaluated during tracing; use ``@qp.qjit(autograph=True)`` to convert it into
-compiled control flow. See the Catalyst
+compiled control flow. See the
 :doc:`sharp bits </introduction/sharp_bits>` page for more details.
