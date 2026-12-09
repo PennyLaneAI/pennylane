@@ -228,7 +228,7 @@ class TrotterCGF(Operator2):
         rotations. The one-body and two-body leaves store their per-mode rotation with opposite
         conventions, so the emitted rotation is :class:`~.BasisRotation` ``(leaf_tensors[0][l])`` for
         the one-body fragment (eigenvectors on the columns) and :class:`~.BasisRotation`
-        ``(leaf_tensors[nu][l].T)`` for a two-body fragment (modal index on the rows). Consecutive
+        ``(leaf_tensors[nu][l].T)`` for a two-body fragment (orbitals on the rows). Consecutive
         fragment rotations telescope: at each fragment boundary the previous fragment's inverse
         rotation and the next fragment's rotation combine into a single per-mode
         :class:`~.BasisRotation`, so only one basis rotation is emitted per mode per boundary. The
