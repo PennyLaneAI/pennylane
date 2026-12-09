@@ -23,10 +23,9 @@ from pennylane2.decomposition.decomposition_rule import (
     register_resources,
 )
 from pennylane2.decomposition.resources import adjoint_resource_rep, pow_resource_rep, resource_rep
-from pennylane2.decomposition_rules.common import is_integer
 
 
-@register_condition(lambda z, **__: is_integer(z) and z >= 0)
+@register_condition(lambda z, **__: math.is_integer(z) and z >= 0)
 @register_resources(
     lambda base_class, base_params, z: {resource_rep(base_class, **base_params): z},
     name="repeat_base",

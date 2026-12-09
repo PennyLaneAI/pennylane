@@ -240,7 +240,6 @@ def hint(f_or_hints, hints: dict[str, Any] | None = None):
           - PauliY: a
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 10
         Circuit Depth: Not computed
 
         The concrete ``10`` corresponds to the hinted loop, contrasting the symbolic ``a`` from the
