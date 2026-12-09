@@ -227,8 +227,8 @@ def for_loop(
             >>> jaxpr = jax.make_jaxpr(workflow)(arg)
             >>> qp.capture.eval_jaxpr(jaxpr.jaxpr, jaxpr.consts, arg)
 
-        The following discussion applies to program capture, which :func:`~.qjit`
-        enables by default when using Catalyst.
+        The following discussion applies to :func:`~.qjit`
+        with Catalyst.
         See the ``capture`` module for more information.
 
         A dynamically shaped array is an array whose shape depends on an abstract value. This is
