@@ -70,7 +70,6 @@ Parametrized gates
     ~pennylane2.PauliRot
     ~pennylane2.PhaseShift
     ~pennylane2.ControlledPhaseShift
-    ~pennylane2.CPhase
     ~pennylane2.PCPhase
     ~pennylane2.CRX
     ~pennylane2.CRY
@@ -131,9 +130,9 @@ The following operations can be the argument of certain
 Unsupported operators
 ---------------------
 
-Some operators available in PennyLane Classic (v0.45.1 and lower) are not yet
-supported in PennyLane2. A complete list of these operators is available in the
-:ref:`Coming from PennyLane Classic <unsupported_classic_subroutines>` documentation page.
+Some operators available in PennyLane v0.45.1 and lower are not yet supported
+in PennyLane2. A complete list of these operators is available in the
+:ref:`unsupported operators <unsupported_classic_subroutines>` documentation.
 
 .. _intro_ref_ops_funcs:
 
