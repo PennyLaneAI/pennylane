@@ -211,7 +211,7 @@ class QROMLoad(Operator2):
             .. decomposition-rule:: select_swap_measure_garbage
                 :image: /_static/decomposition_thumbnails/qrom_load_select_swap_measure_garbage.svg
                 :lightbox:
-                :requires: program capture, enabled by default with :func:`~.qjit`,
+                :requires: :func:`~.qjit`,
                     and :math:`k > 1`
                 :where: :math:`k` is the number of bitstrings that :class:`~.SelectSwap` loads in
                     parallel. The :math:`n(k - 1)` work wires holding the bitstrings that were
