@@ -369,7 +369,6 @@ def estimate(
       - RX: 1
     Measurement processes:
     - probs(all wires): 1
-    Total wires: 2
     Circuit Depth: Not computed
 
     Since :func:`~.cancel_inverses` is ignored, both ``PauliX`` gates are counted. The ``CZ`` gate
@@ -543,7 +542,6 @@ def estimate(
           - Hadamard: 2*a + 1
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 2
         Circuit Depth: Not computed
 
         Concrete values can be estimated by substituting each symbolic variable with an integer,
