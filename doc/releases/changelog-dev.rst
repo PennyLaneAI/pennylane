@@ -341,6 +341,7 @@ New features since last release
   `(#10107) <https://github.com/PennyLaneAI/pennylane/pull/10107>`__
   `(#10108) <https://github.com/PennyLaneAI/pennylane/pull/10108>`__
   `(#10287) <https://github.com/PennyLaneAI/pennylane/pull/10287>`__
+  `(#10713) <https://github.com/PennyLaneAI/pennylane/pull/10713>`__
 
   .. code-block:: pycon
 
