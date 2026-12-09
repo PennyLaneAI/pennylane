@@ -368,6 +368,7 @@ New features since last release
   development of new operators without the need to create full-fledged operator classes
   manually.
   `(#10126) <https://github.com/PennyLaneAI/pennylane/pull/10126>`__
+  `(#10732) <https://github.com/PennyLaneAI/pennylane/pull/10732>`__
 
   .. code-block:: python
 
@@ -2917,9 +2918,6 @@ Documentation 📝
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
-
-* Fixed :func:`~pennylane2.subcircuit` to support quantum functions with positional-only parameters.
-  `(#10732) <https://github.com/PennyLaneAI/pennylane/pull/10732>`__
 
 * Fixed :class:`~.SignedOutMultiplier` with zeroed output to compute the product modulo the
   full output-register size, including products with zero and products that overflow the signed range.
