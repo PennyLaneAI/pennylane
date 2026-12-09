@@ -68,15 +68,15 @@ compile your hybrid workflows:
 
 >>> params = jnp.array([0.1, 0.2])
 >>> qp.qjit(circuit)(params)
-Array(0.884, dtype=float64)
+0.898
 
 .. note::
 
     The ``jax.numpy`` interface is recommended for expressing numeric arrays
-    in PennyLane2, though there can be tradeoffs. See :doc:`sharp_bits` for more
+    in PennyLane2, though there can be tradeoffs. See :doc:`program capture sharp bits </news/program_capture_sharp_bits>` for more
     details.
 
-The :func:`~.qjit` decorator can also be used on hybrid functions -- that is,
+The :func:`~pennylane2.qjit` decorator can also be used on hybrid functions -- that is,
 functions that include both quantum and classical processing.
 
 .. code-block:: python
@@ -88,7 +88,7 @@ functions that include both quantum and classical processing.
 
 >>> x = 0.2
 >>> hybrid_function(params, x)
-Array([0.11068767, 0.47929955], dtype=float32)
+[0.11068767 0.47929955]
 
 Performance when compiling with :func:`~pennylane2.qjit` is especially enhanced
 with repeated executions of the same function, which is a common usage pattern
