@@ -1979,6 +1979,7 @@ Documentation 📝
   fundamental parts of the PennyLane2 interface and new development standards.
   `(#10466) <https://github.com/PennyLaneAI/pennylane/pull/10466>`__
   `(#10475) <https://github.com/PennyLaneAI/pennylane/pull/10475>`__
+  `(#10476) <https://github.com/PennyLaneAI/pennylane/pull/10476>`__
   `(#10477) <https://github.com/PennyLaneAI/pennylane/pull/10477>`__
   `(#10571) <https://github.com/PennyLaneAI/pennylane/pull/10571>`__
 
