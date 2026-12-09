@@ -783,7 +783,7 @@ Further reading
 ---------------
 
 * :doc:`qjit`: how ``qjit`` compiles and runs your workflow.
-* :doc:`sharp_bits`: things to watch out for in compiled workflows.
+* :doc:`/introduction/sharp_bits`: things to watch out for in compiled workflows.
 * :doc:`/development/adding_operators`: custom operators in detail.
 * :doc:`/development/deprecations`: the full list of deprecations and removals.
 * :doc:`/development/release_notes`: release notes for every version.
