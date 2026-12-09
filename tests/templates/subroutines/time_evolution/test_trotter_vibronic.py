@@ -494,6 +494,12 @@ class TestConstruction:
         with pytest.raises(ValueError, match="divisible by the number of modes"):
             make_op(hamiltonian, wires)
 
+    def test_rejects_single_qubit_mode_registers(self):
+        """Test that single-qubit mode registers are rejected at construction time."""
+        hamiltonian = build_hamiltonian(fragment_list(n_states=2, n_modes=2))
+        with pytest.raises(ValueError, match="at least two qubits per mode register"):
+            make_op(hamiltonian, make_wires(2, 2, k=1))
+
     def test_rejects_non_power_of_2_n_states(self):
         """Test that a non-power-of-2 number of electronic states is rejected."""
         hamiltonian = build_hamiltonian(fragment_list(n_states=3, n_modes=2))
