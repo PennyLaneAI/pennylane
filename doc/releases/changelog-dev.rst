@@ -2831,9 +2831,6 @@ Internal changes ⚙️
 Documentation 📝
 ~~~~~~~~~~~~~~~~
 
-* :func:`~.qjit` examples now rely on Catalyst enabling program capture by default.
-  `(#10734) <https://github.com/PennyLaneAI/pennylane/pull/10734>`__
-
 * Removed ``qp.estimator`` from the public API documentation toctree.
   `(#10644) <https://github.com/PennyLaneAI/pennylane/pull/10644>`__
 
