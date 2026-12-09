@@ -16,4 +16,4 @@
 Version number (major.minor.patch[-label])
 """
 
-__version__ = "2.0.0-rc2"
+__version__ = "2.0.0-rc3"

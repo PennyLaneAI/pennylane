@@ -18,13 +18,14 @@ This submodule defines the symbolic operation that stands for the power of an op
 import copy
 from typing import Union
 
+from jax._src.core import trace_state_clean
 from scipy.linalg import fractional_matrix_power
 
 import pennylane2 as qp
 from pennylane2 import math
 from pennylane2.core.apply import apply
 from pennylane2.core.operator import Operation, Operator, Operator2, abstractify
-from pennylane2.core.queuing import QueuingManager
+from pennylane2.core.queuing import QueuingManager, remove_from_program
 from pennylane2.exceptions import (
     AdjointUndefinedError,
     DecompositionUndefinedError,
@@ -84,7 +85,16 @@ def pow(base, z=1, lazy=True) -> Operator:
         pow_op = pow_ops[0]
     else:
         pow_op = qp.prod(*pow_ops)
-    QueuingManager.remove(base)
+
+    remove_from_program(base)
+
+    if (
+        qp.capture.enabled()
+        and not trace_state_clean()
+        and isinstance(pow_op, Operator2)
+        and not pow_op.has_tracer
+    ):
+        return apply(pow_op)
 
     return pow_op
 

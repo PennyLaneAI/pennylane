@@ -776,7 +776,6 @@ def cond(
           - PauliZ: 10
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: Not computed
 
         The count for each operator is the largest encountered across all three branches. To prevent this overcounting,
@@ -817,7 +816,6 @@ def cond(
           - PauliZ: 2
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: Not computed
 
         Due to the presence of a compiler hint, the resources are now weighted by the branch probabilities.

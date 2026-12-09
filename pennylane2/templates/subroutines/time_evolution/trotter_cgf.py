@@ -337,4 +337,6 @@ class TrotterCGF(Operator2):
                 f"leaf_tensors.ndim == 4. Got core_tensors.ndim={Z.ndim}, "
                 f"leaf_tensors.ndim={U.ndim}. For electronic (CDF) Hamiltonians, use TrotterCDF."
             )
+        if hamiltonian.num_modals == 1:
+            raise ValueError("TrotterCGF requires at least two modals per mode.")
         super().__init__(evolution_time, num_trotter_steps, hamiltonian, wires, double_phase)
