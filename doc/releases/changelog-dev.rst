@@ -2955,6 +2955,12 @@ Bug fixes 🐛
   full output-register size, including products with zero and products that overflow the signed range.
   `(#10696) <https://github.com/PennyLaneAI/pennylane/pull/10696>`__
 
+* ``reference.qubit`` now rejects observables that require diagonalizing gates, such as
+  ``Hermitian``, during preprocessing with a ``DeviceError`` instead of silently returning
+  incorrect expectation values and variances. Observables that do not require diagonalizing
+  gates, such as ``PauliZ`` and basis-state ``Projector``, remain supported.
+  `(#10728) <https://github.com/PennyLaneAI/pennylane/pull/10728>`__
+
 * With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
   when transforms are applied to the QNode, so compile-time operator arguments can be passed
   through them, for example with ``qp.qjit(static_argnums=...)`` and :func:`~.transforms.decompose`.
