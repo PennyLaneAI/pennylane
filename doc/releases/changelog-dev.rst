@@ -2900,6 +2900,11 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
 
+* Fixed adjoint differentiation returning zero or misattributed gradients for circuits on
+  non-standard wires whose measured observable has coefficients, by keeping the trainable
+  parameters in :meth:`~.QuantumScript.map_to_standard_wires`.
+  `(#10618) <https://github.com/PennyLaneAI/pennylane/pull/10618>`__
+
 * With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
   when transforms are applied to the QNode, so compile-time operator arguments can be passed
   through them, for example with ``qp.qjit(static_argnums=...)`` and :func:`~.transforms.decompose`.
