@@ -336,7 +336,7 @@ def binary_is_independent(vector: np.ndarray, basis: np.ndarray) -> np.ndarray |
             all need to be linearly independent.
 
     Returns:
-        np.bool_ or np.ndarray: Whether ``vector`` is linearly independent of ``basis`` over
+        ``np.bool_`` or np.ndarray: Whether ``vector`` is linearly independent of ``basis`` over
         :math:`\mathbb{Z}_2`. For a single vector, this is a NumPy Boolean scalar; for ``k``
         vectors, it is a Boolean array of shape ``(k,)``.
 
