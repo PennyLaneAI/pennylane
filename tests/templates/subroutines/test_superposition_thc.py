@@ -117,9 +117,9 @@ def test_standard_validity(M, N, n):
 
 
 def test_at_most_two_rounds_with_minimal_index_registers():
-    """With ``n = ceil(log2(M + 1))`` wires per index register, as used by ``QubitizationTHC``,
-    the fraction of valid index pairs is smallest for ``M = 2 ** (n - 1)`` and ``N = 2``. It
-    still exceeds an eighth, so two rounds always suffice."""
+    """With ``n = ceil(log2(M + 1))`` wires per index register and ``N >= 2``, as used by
+    ``QubitizationTHC``, the fraction of valid index pairs is smallest for ``M = 2 ** (n - 1)``
+    and ``N = 2``. It still exceeds an eighth, so two rounds always suffice."""
     for n in range(1, 16):
         assert _num_amplification_rounds(2 ** (n - 1), 2, n) <= 2
 
