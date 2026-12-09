@@ -2765,6 +2765,7 @@ Internal changes ⚙️
   `(#9583) <https://github.com/PennyLaneAI/pennylane/pull/9583>`__
   `(#9607) <https://github.com/PennyLaneAI/pennylane/pull/9607>`__
   `(#9627) <https://github.com/PennyLaneAI/pennylane/pull/9627>`__
+  `(#10731) <https://github.com/PennyLaneAI/pennylane/pull/10731>`__
 
 * ``assert_valid`` will now correctly raise an ``ImportError`` if ``skip_capture=False`` and JAX is not installed.
   `(#9567) <https://github.com/PennyLaneAI/pennylane/pull/9567>`__
