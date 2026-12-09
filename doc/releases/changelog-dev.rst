@@ -2902,7 +2902,7 @@ Bug fixes 🐛
 * :func:`~.transforms.gridsynth` now raises a ``ValueError`` for an ``epsilon`` that is not positive
   and finite. Previously, ``nan`` and ``inf`` were accepted silently, and ``epsilon=0.0`` made
   :func:`~.analyze` fail with a ``JSONDecodeError``.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10729) <https://github.com/PennyLaneAI/pennylane/pull/10729>`__
 
 * With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
   when transforms are applied to the QNode, so compile-time operator arguments can be passed
