@@ -163,8 +163,8 @@ class TrotterVibronic(Operator2):
             :symbols: :math:`F` position fragments, :math:`M` modes with :math:`k` wires each,
                 :math:`n` electronic wires, :math:`b` coefficient and phase gradient wires, and
                 :math:`r` = ``num_trotter_steps``
-            :example: :math:`F=1`, :math:`M=1`, :math:`k=1`, :math:`n=1`,
-                :math:`b=1`, :math:`r=1`
+            :example: :math:`F=1`, :math:`M=1`, :math:`k=2`, :math:`n=1`,
+                :math:`b=2`, :math:`r=1`
 
             .. decomposition-rule:: vibronic_trotter_steps
                 :image: /_static/decomposition_thumbnails/trotter_vibronic_phase_gradient.svg
@@ -177,12 +177,12 @@ class TrotterVibronic(Operator2):
                     if :math:`K > 0`
 
                 :class:`~.Hadamard` | :math:`2P` | 0
-                :class:`~.CNOT` | :math:`2P(n-1) + 3Pk(M(2b-k) + 4K(b-k))` | 6
-                :class:`~.X` | :math:`P(M + K)(2b + 8)` | 20
-                :class:`~.X` with 1 control on :math:`|0\rangle` | :math:`4Pk(M + 2K)` | 8
-                :class:`~.MultiX` with 1 control on :math:`|0\rangle` | :math:`2Pk(M + 2K)\,[b > 1]` | 0
-                :class:`~.TemporaryAND` | :math:`\tfrac{Pk}{2}(M(2b-k+1) + 2K(2b-2k+1))` | 2
-                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`\tfrac{Pk}{2}(M(2b-k+1) + 2K(2b-2k+1))` | 2
+                :class:`~.CNOT` | :math:`2P(n-1) + 3Pk(M(2b-k) + 4K(b-k))` | 24
+                :class:`~.X` | :math:`P(M + K)(2b + 8)` | 24
+                :class:`~.X` with 1 control on :math:`|0\rangle` | :math:`4Pk(M + 2K)` | 16
+                :class:`~.MultiX` with 1 control on :math:`|0\rangle` | :math:`2Pk(M + 2K)\,[b > 1]` | 8
+                :class:`~.TemporaryAND` | :math:`\tfrac{Pk}{2}(M(2b-k+1) + 2K(2b-2k+1))` | 6
+                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`\tfrac{Pk}{2}(M(2b-k+1) + 2K(2b-2k+1))` | 6
                 :class:`~.QROM` | :math:`P(2 + 2M + K)` | 6
                 :class:`~.SemiAdder` | :math:`P(1 + M + K)` | 4
                 :class:`~.OutMultiplier` | :math:`PM + rM` | 1
@@ -458,6 +458,8 @@ class TrotterVibronic(Operator2):
                     f"The number of vibrational wires ({num_vib_wires}) must be divisible by the "
                     f"number of modes ({n_modes})."
                 )
+            if num_vib_wires == n_modes:
+                raise ValueError("TrotterVibronic requires at least two qubits per mode register.")
             num_electronic = math.ceil_log2(n_states)
             if len(Wires(electronic_wires)) != num_electronic:
                 raise ValueError(
