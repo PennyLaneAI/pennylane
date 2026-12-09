@@ -19,7 +19,10 @@ import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2.templates.subroutines.superposition_thc import SuperpositionTHC
+from pennylane2.templates.subroutines.superposition_thc import (
+    SuperpositionTHC,
+    _num_amplification_rounds,
+)
 from pennylane2.testing import assert_valid
 
 
@@ -111,6 +114,14 @@ def test_standard_validity(M, N, n):
 
     with pytest.raises(ValueError, match="must not overlap"):
         qp.ctrl(gate, control=work_wires[-1])
+
+
+def test_at_most_two_rounds_with_minimal_index_registers():
+    """With ``n = ceil(log2(M + 1))`` wires per index register and ``N >= 2``, as used by
+    ``QubitizationTHC``, the fraction of valid index pairs is smallest for ``M = 2 ** (n - 1)``
+    and ``N = 2``. It still exceeds an eighth, so two rounds always suffice."""
+    for n in range(1, 16):
+        assert _num_amplification_rounds(2 ** (n - 1), 2, n) <= 2
 
 
 class TestSuperpositionTHC:
@@ -216,30 +227,24 @@ class TestSuperpositionTHC:
     @pytest.mark.parametrize(
         ("M", "N", "n"),
         [
-            (1, 2, 2),  # frac < 1/4: partial success
-            (2, 4, 3),  # frac < 1/4: partial success
-            (1, 4, 3),  # frac < 1/4: partial success
-            (2, 4, 4),  # frac < 1/4: partial success
-            (4, 8, 3),  # frac < 1/4: partial success (close to 1)
-            (5, 2, 3),  # frac == 1/4: exact preparation
-            (7, 4, 3),  # frac > 1/4: exact preparation
-            (15, 2, 4),  # frac > 1/4: exact preparation
+            (1, 2, 2),  # frac = 1/8: two rounds
+            (2, 4, 3),  # frac = 5/64: three rounds
+            (1, 4, 3),  # frac = 3/64: four rounds
+            (2, 4, 4),  # frac = 5/256: six rounds
+            (4, 2, 3),  # frac = 11/64: two rounds with n = ceil(log2(M + 1))
+            (4, 8, 3),  # frac = 7/32: two rounds
+            (5, 2, 3),  # frac == 1/4: one round
+            (7, 4, 3),  # frac > 1/4: one round
+            (15, 2, 4),  # frac > 1/4: one round
         ],
     )
     def test_success_probability(self, M, N, n):
-        r"""The measured probability of the success flag matches the value predicted
-        by a single round of amplitude amplification.
+        r"""The success flag is set with probability one, whatever the fraction
+        ``frac = d / 2 ** (2 * n)`` of valid index pairs.
 
-        With ``frac = d / 2 ** (2 * n)`` the fraction of valid index pairs and
-        ``theta = arcsin(sqrt(frac))``, one amplification round yields amplitude
-        ``sin(3 * theta)`` on the flagged subspace, so
-
-        * ``P(success) = frac * (3 - 4 * frac) ** 2`` when ``frac < 1 / 4``, and
-        * ``P(success) = 1`` when ``frac >= 1 / 4`` (the state is prepared exactly).
-
-        Testing this bounds the quality of the prepared state: whenever the valid
-        pairs make up at least a quarter of the ``2 ** (2 * n)`` index combinations,
-        the preparation is exact.
+        A single amplification round only reaches unit probability for ``frac >= 1 / 4``,
+        so smaller fractions require more rounds. A success probability below one would
+        rescale every coefficient that ``QubitizationTHC`` block encodes.
         """
         mu_wires, nu_wires, work_wires = _wire_layout(n)
         success_flag = work_wires[6]
@@ -252,11 +257,7 @@ class TestSuperpositionTHC:
 
         p_success = float(np.asarray(circuit())[1])
 
-        d = N // 2 + M * (M + 1) // 2
-        frac = d / 2 ** (2 * n)
-        expected = 1.0 if frac >= 0.25 else frac * (3 - 4 * frac) ** 2
-
-        assert np.isclose(p_success, expected)
+        assert np.isclose(p_success, 1.0)
 
     @pytest.mark.parametrize(
         ("M", "N", "mu_wires", "nu_wires", "work_wires", "msg_match"),
