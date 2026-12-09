@@ -222,7 +222,6 @@ New features since last release
         - PauliY: a
       Measurement processes:
       - expval(PauliZ): 1
-      Total wires: 10
       Circuit Depth: Not computed
 
   The concrete ``10`` corresponds to the hinted loop, contrasting the symbolic ``a`` from the
@@ -689,7 +688,6 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
         - RX: 1
       Measurement processes:
       - probs(all wires): 1
-      Total wires: 2
       Circuit Depth: Not computed
 
   Gates that are already in the ``target`` gate set are kept:
@@ -703,7 +701,6 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
         - RX: 1
       Measurement processes:
       - probs(all wires): 1
-      Total wires: 2
       Circuit Depth: Not computed
 
   The ``target`` can also be a level of the compile pipeline, such as ``"user"`` (the default),
@@ -748,7 +745,6 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
         - PauliX: a + 1
       Measurement processes:
       - expval(PauliX): 1
-      Total wires: 1
       Circuit Depth: Not computed
 
   These symbolic resources include expressions with variables which can substituted for concrete values to compute the associated resources for a circuit, via the ``subs`` method.
@@ -763,7 +759,6 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
         - PauliX: 6
       Measurement processes:
       - expval(PauliX): 1
-      Total wires: 1
       Circuit Depth: Not computed
 
 * A new template for probabilistic state preparation based on the flip-flop QRAM construction is now available, named :class:`~.FFQRAM`. Given real amplitudes and a list of bitstring addresses, the template embeds the corresponding sparse computational-basis state, with the desired state obtained by post-selecting on the register qubit.
@@ -3278,6 +3273,12 @@ Bug fixes 🐛
   now treats surplus work wires of the ``SemiAdder`` as zeroed, instead of using the
   ``work_wire_type`` of the length-zero control work wires, which defaults to ``"borrowed"``.
   `(#10506) <https://github.com/PennyLaneAI/pennylane/pull/10506>`__
+
+* :class:`~.resource.SpecsResources` and :class:`~.resource.CircuitSpecs` pretty-string and
+  markdown reports no longer show ``Total wires``. The ``num_wires`` field is still available
+  on the object. This removes the overcount of wires from the resource reports due to lack of handling
+  of deallocation when calculating the max number of wires allocated.
+  `(#10697) <https://github.com/PennyLaneAI/pennylane/pull/10697>`__
 
 Contributors ✍️
 ~~~~~~~~~~~~~~~
