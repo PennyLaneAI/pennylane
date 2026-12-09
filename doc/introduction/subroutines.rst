@@ -41,6 +41,8 @@ addition an multiplication, as well as comparators.
     :nosignatures:
 
     ~pennylane2.SemiAdder                 /_static/subroutine_thumbnails/semi_adder.svg
+    ~pennylane2.Adder
+    ~pennylane2.PhaseAdder
     ~pennylane2.Incrementer               /_static/subroutine_thumbnails/incrementer.svg
     ~pennylane2.OutMultiplier             /_static/subroutine_thumbnails/out_multiplier.svg
     ~pennylane2.SignedOutMultiplier       /_static/subroutine_thumbnails/signed_out_multiplier.svg
@@ -64,6 +66,7 @@ Other subroutines
     ~pennylane2.TrotterVibronic          /_static/subroutine_thumbnails/trotter_product.svg
     ~pennylane2.QuantumPhaseEstimation   /_static/subroutine_thumbnails/qpe.svg
     ~pennylane2.iterative_qpe            /_static/subroutine_thumbnails/iterative_qpe.svg
+    ~pennylane2.ControlledSequence
     ~pennylane2.QFT                      /_static/subroutine_thumbnails/qft.svg
     ~pennylane2.AQFT                     /_static/subroutine_thumbnails/aqft.svg
     ~pennylane2.FlipSign                 /_static/subroutine_thumbnails/flip_sign.svg
