@@ -52,6 +52,30 @@ at compile time.
 Value of x = 2.0
 Array(4., dtype=float64)
 
+Classical code at compile time
+------------------------------
+
+Because tracing runs Python code once, ordinary Python and NumPy code behave differently inside a
+:func:`~.qjit` function:
+
+* NumPy and SciPy functions only run at compile time, so they cannot be applied to tracers. Use
+  ``jax.numpy`` for values that are only known at runtime:
+
+  .. code-block:: python
+
+      import numpy as np
+
+      @qp.qjit
+      def f(x):
+          return np.sin(x)
+
+  Calling ``f(0.3)`` raises a ``TracerArrayConversionError``. Replace ``np.sin`` with ``jnp.sin``.
+
+* A global variable that is read inside a compiled function keeps the value it had when the
+  function was compiled. Changing it afterwards has no effect until the function is recompiled.
+
+* JAX arrays are immutable, so ``x[0] = 1.0`` raises a ``TypeError``. Use ``x.at[0].set(1.0)``.
+
 Control flow
 ------------
 
@@ -189,7 +213,8 @@ Compiled functions, and the arguments of operators inside them, must be
 `pytrees <https://docs.jax.dev/en/latest/pytrees.html>`__ whose leaves are JAX-compatible: ``jax.numpy``
 arrays, NumPy arrays, Booleans, integers, floats, and complex numbers.
 
-Strings and Python lists are not valid leaves. For example, a list cannot be passed to
+Strings and Python lists are not valid leaves, so a string cannot be returned from a compiled
+function. For example, a list cannot be passed to
 :class:`~.QubitUnitary`, either by position or by keyword. Use an array:
 
 .. code-block:: python
@@ -265,6 +290,8 @@ to quantum code raises a ``NotImplementedError``, and so does applying ``jax.gra
 function from outside :func:`~.qjit`. Gradients of circuits with mid-circuit measurements are not
 supported.
 
+.. _sharp_bits_broadcasting:
+
 Parameter broadcasting
 ~~~~~~~~~~~~~~~~~~~~~~
 
@@ -322,9 +349,9 @@ Shot vectors, such as ``qp.set_shots((5, 5))``, are not supported.
 Dynamic shapes
 --------------
 
-Arrays whose shape depends on a runtime value are only partly supported. They work in classical
-code, including inside a QNode, for example to compute a scalar parameter or a loop bound. Because
-the shape is not fixed at compile time, changing it does not trigger a recompile:
+Arrays whose shape depends on a runtime value have limited support. They work in classical code,
+including inside a QNode, for example to compute a scalar parameter or a loop bound. Because the
+shape is not fixed at compile time, changing it does not trigger a recompile:
 
 >>> @qp.qjit
 ... def f(size):
@@ -345,9 +372,9 @@ Array(1.5, dtype=float64)
 >>> total(jnp.array([1.0, 0.5, 0.6]))
 Array(2.1, dtype=float64)
 
-A dynamically shaped array cannot be used as the parameter of an operator. For example,
-``qp.RX(jnp.ones([n]), wires=0)`` with a traced ``n`` raises a ``ValueError``. Some functions also
-still require a static shape. For example, ``jnp.linspace`` with a traced length
+Operator parameters keep their usual restrictions: an array of any shape cannot be passed to an
+operator that takes a scalar, see :ref:`parameter broadcasting <sharp_bits_broadcasting>`. Some
+functions also still require a static shape. For example, ``jnp.linspace`` with a traced length
 raises a ``ConcretizationTypeError``, while ``jnp.arange`` is supported.
 
 Inside a :func:`~.for_loop` or :func:`~.while_loop`, the shape of a value can change across
