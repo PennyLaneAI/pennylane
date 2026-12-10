@@ -136,6 +136,7 @@ New features since last release
   synthesis methods from `arXiv:2203.10064 <https://arxiv.org/abs/2203.10064>`__, which reduce the
   T-count at the same accuracy of the channel averaged over executions.
   `(#10290) <https://github.com/PennyLaneAI/pennylane/pull/10290>`__
+  `(#10729) <https://github.com/PennyLaneAI/pennylane/pull/10729>`__
 
   - ``method="mixed"`` implements the mixed diagonal approximation (Section 3.4): each rotation
     randomly applies one of eight Clifford+T sequences, an under- or an over-rotation twirled over
@@ -1126,6 +1127,7 @@ Improvements 🛠
   to retrieve built-in and user-defined ``Operator2`` classes by name. Operator classes are
   automatically registered when they are defined.
   `(#10430) <https://github.com/PennyLaneAI/pennylane/pull/10430>`__
+  `(#10749) <https://github.com/PennyLaneAI/pennylane/pull/10749>`__
 
 * Refined the warnings raised by :class:`~.AQFT`:
 
@@ -1436,6 +1438,7 @@ Improvements 🛠
   `(#9712) <https://github.com/PennyLaneAI/pennylane/pull/9712>`__
   `(#10032) <https://github.com/PennyLaneAI/pennylane/pull/10032>`__
   `(#10385) <https://github.com/PennyLaneAI/pennylane/pull/10385>`__
+  `(#10744) <https://github.com/PennyLaneAI/pennylane/pull/10744>`__
   `(#10721) <https://github.com/PennyLaneAI/pennylane/pull/10721>`__
 
 * ``Tracker`` now has a readable ``__repr__`` that displays all relevant internals
@@ -1619,9 +1622,10 @@ Improvements 🛠
 
 * :func:`~.workflow.get_compile_pipeline` now supports ``level="device"``, ``"all-user"``,
   ``"all"``, and a ``Sequence`` of levels for :func:`~.qjit`'d QNodes. The
-  ``level`` argument of :func:`~.analyze` accepts the same values, including ``slice``, and
-  those of :func:`~pennylane2.estimate` and :func:`~.track` are interpreted in the same way. The
-  levels are documented in a single place in :func:`~.workflow.get_compile_pipeline`.
+  ``level`` argument of :func:`~.analyze` accepts the same values, including ``slice``.
+  :func:`~pennylane2.estimate` starts at ``level="top"`` and uses ``target`` to select a
+  single compilation stage or gate set. :func:`~.track` runs at ``level="device"``.
+  See :func:`~.workflow.get_compile_pipeline` for the shared level semantics.
   `(#10452) <https://github.com/PennyLaneAI/pennylane/pull/10452>`__
 
 * The levels printed by :func:`~.analyze` are now labelled ``After <pass name>`` (e.g.,
@@ -1867,14 +1871,14 @@ Breaking changes 💔
   ``get_compile_pipeline(qnode, level)(*args, **kwargs)``. The device preprocessing transforms
   are shown as a single ``Device Preprocessing`` level, and ``level="gradient"`` is no longer
   supported. Printed :class:`~.CompilePipeline` transforms are numbered from ``[0]``,
-  and ``"all-user"`` can no longer be used as a marker label. The ``level`` argument of
-  :func:`~.analyze`, :func:`~pennylane2.estimate` and :func:`~.track` now follows
-  :func:`~.workflow.get_compile_pipeline`, so a negative or out-of-range ``int`` level, or a
-  ``set`` or generator of levels, now raises a ``ValueError``, and a marker at the end of the
-  selected transforms is kept. :func:`~.workflow.get_compile_pipeline` now only
-  accepts :func:`~.qjit`'d QNodes; for a QNode that is not qjit'd, use ``qnode.compile_pipeline``
-  for the user transforms, or :func:`~.workflow.construct_batch` to inspect the tapes at the
-  gradient or device level.
+  and ``"all-user"`` can no longer be used as a marker label. :func:`~.analyze`,
+  :func:`~pennylane2.estimate`, and :func:`~.track` use the same level validation as
+  :func:`~.workflow.get_compile_pipeline`. A negative or out-of-range ``int`` level, a ``set``
+  of levels, or a generator of levels raises a ``ValueError``. A marker at the end of the
+  selected transforms is kept. :func:`~.workflow.get_compile_pipeline` now only accepts
+  :func:`~.qjit`'d QNodes. For an uncompiled QNode, use ``qnode.compile_pipeline`` for the user
+  transforms or :func:`~.workflow.construct_batch` to inspect the tapes at the gradient or
+  device level.
   `(#10452) <https://github.com/PennyLaneAI/pennylane/pull/10452>`__
 
 * Pauli data and arithmetic are being separated from operator construction to remove
@@ -2399,7 +2403,7 @@ Internal changes ⚙️
   reports fractional resource counts that are rounded up once at the end.
   `(#10313) <https://github.com/PennyLaneAI/pennylane/pull/10313>`__
 
-* Set ``qp.decompose``'s ``pass_name`` to ``"graph-decomposition"`` to match the new decomposition system in Catalyst.
+* Set ``qp.decompose``'s ``pass_name`` to ``"graph-decomposition"`` to match Catalyst's decomposition system.
   `(#10242) <https://github.com/PennyLaneAI/pennylane/pull/10242>`__
 
 * Updated the decomposition of :class:`~.SumOfSlatersPrep` to replace a recursive by an iterative
@@ -2841,8 +2845,8 @@ Documentation 📝
   ``backend`` argument of :class:`~.Controller` lists the default and FPGA backends.
   `(#10530) <https://github.com/PennyLaneAI/pennylane/pull/10530>`__
 
-* The ``level`` argument of :func:`~.drawer.draw`, :func:`~.drawer.draw_mpl`,
-  :func:`~.workflow.construct_tape` and ``add_noise`` is now documented in
+* The ``level`` argument of :func:`~.drawer.draw`, :func:`~.drawer.draw_mpl`, and
+  :func:`~.workflow.construct_tape` is now documented in
   :func:`~.workflow.construct_batch`.
   `(#10452) <https://github.com/PennyLaneAI/pennylane/pull/10452>`__
 
@@ -2859,8 +2863,9 @@ Documentation 📝
 * The dependency versions in the developer installation guide now match ``pyproject.toml``, and a rendering issue in the list of optional dependencies was fixed.
   `(#10232) <https://github.com/PennyLaneAI/pennylane/pull/10232>`__
 
-* Fixed four incorrect links that referred to hardcoded ``blob/master/`` URLs by replacing them with relative paths.
+* Fixed four incorrect links that referred to hardcoded ``blob/master/`` URLs by replacing them with paths in ``blob/main/``.
   `(#10211) <https://github.com/PennyLaneAI/pennylane/pull/10211>`__
+  `(#10739) <https://github.com/PennyLaneAI/pennylane/pull/10739>`__
 
 * Removed the TensorFlow section, sidebar entry, and dedicated interface page
   from the :doc:`Gradients and training </introduction/interfaces>` docs.
@@ -2876,7 +2881,8 @@ Documentation 📝
   removing the module from the documentation-test skip list.
   `(#9566) <https://github.com/PennyLaneAI/pennylane/pull/9566>`__
 
-* Fixed expected outputs in documentation of ``"default.clifford"`` device due to a new Stim version.
+* The ``"default.clifford"`` sampling example now shows the total shot count and explains
+  that individual outcome counts can vary across Stim versions and machines.
   `(#9533) <https://github.com/PennyLaneAI/pennylane/pull/9533>`__
 
 * References to TensorFlow integration have been removed from the documentation following the end of maintenance support as of PennyLane v0.44.
@@ -3114,6 +3120,7 @@ Bug fixes 🐛
 * Fix ``qp.eigvals`` returns ``NaN`` for a legal fractional power operator.
   `(#9802) <https://github.com/PennyLaneAI/pennylane/pull/9802>`__
   `(#10139) <https://github.com/PennyLaneAI/pennylane/pull/10139>`__
+  `(#10736) <https://github.com/PennyLaneAI/pennylane/pull/10736>`__
 
 * Fixed the decomposition rule of :class:`~.QROM` so that it can be captured and compiled with
   Catalyst. Tracing the ``clean`` branch previously raised a ``TracerIntegerConversionError``
@@ -3270,8 +3277,10 @@ Bug fixes 🐛
   restored as ``bytes``.
   `(#9687) <https://github.com/PennyLaneAI/pennylane/pull/9687>`__
 
-* Fixed a bug with :func:`~pennylane2.equal` where comparing a base operator to
-  one of its subclasses returned ``True`` if they shared the same data and wires.
+* Fixed :func:`~pennylane2.equal` so that, under the default operator comparison,
+  an operator and an instance of its strict subclass compare unequal even when
+  their data and wires match. Specialized comparisons for symbolic operators
+  still apply.
   `(#9749) <https://github.com/PennyLaneAI/pennylane/pull/9749>`__
 
 * Qubit TCDQ expval function now returns the variance rather than standard deviation
@@ -3310,6 +3319,10 @@ Bug fixes 🐛
   on the object. This removes the overcount of wires from the resource reports due to lack of handling
   of deallocation when calculating the max number of wires allocated.
   `(#10697) <https://github.com/PennyLaneAI/pennylane/pull/10697>`__
+
+* :func:`~.math.delete` with NumPy inputs once again accepts the array as the ``arr`` keyword
+  argument, matching ``numpy.delete``.
+  `(#10742) <https://github.com/PennyLaneAI/pennylane/pull/10742>`__
 
 Contributors ✍️
 ~~~~~~~~~~~~~~~

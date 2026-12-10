@@ -238,10 +238,12 @@ class OutMultiplier(Operator2):
           `arXiv:2410.00899 <https://arxiv.org/abs/2410.00899>`__.
           For :math:`n` ``x_wires``, :math:`m` ``y_wires`` and :math:`k`
           ``output_wires``, we need :math:`L=\min(k, n)` controlled add/subtract operations
-          of usually varying size :math:`\min(k + 1 - i, m + 1)` for :math:`0\leq i<L`,
-          three ``SemiAdder``\ s of sizes :math:`\min(k + 1 - m, n + 1)`,
-          :math:`\min(k + 1 - n, m + 1)` and :math:`k+1`, as well as an incrementer on
-          :math:`\min(k + 1, n + m)` qubits and Pauli gates. For :math:`n=m` and
+          of usually varying size :math:`\min(k + 1 - i, m + 1)` for :math:`0\leq i<L`.
+          The decomposition also uses Pauli gates and a ``SemiAdder`` with a
+          :math:`k+1`-wire output. Two additional additions have output widths
+          :math:`k+1-m` and :math:`k+1-n` and are skipped when their respective
+          widths are zero or negative. An ``Incrementer`` acts on
+          :math:`k+1-n-m` wires only when :math:`k+1>n+m`. For :math:`n=m` and
           :math:`k=2n`, this decomposition is shown in Fig. 2b), for :math:`k=n=m` in Fig. 2d).
 
         - The fourth decomposition uses additional work wires as cache in order to implement
