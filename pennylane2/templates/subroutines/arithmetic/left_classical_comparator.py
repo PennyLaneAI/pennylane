@@ -43,7 +43,7 @@ class LeftClassicalComparator(Operator2):
         value (int): The classical integer to compare against. It must be non-negative and at most
             :math:`2^{n}`, where :math:`n` is the number of ``x_wires`` (the upper value
             :math:`2^{n}` is only allowed for the ``'<'`` and ``'>='`` comparators, for which the
-            test is statically satisfied for every representable ``x``).
+            test is always true and always false, respectively, for every representable ``x``).
         target_wire (WiresLike): The wire that stores the value of the inequality test.
         work_wires (WiresLike): The auxiliary wires to use for the comparison.
             At least ``len(x_wires) - 1`` zeroed work wires should be provided.

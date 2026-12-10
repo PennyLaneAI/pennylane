@@ -206,7 +206,7 @@ def cancel_inverses(
 
             dev = qp.device("lightning.qubit", wires=1)
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.transforms.cancel_inverses
             @qp.qnode(dev)
             def circuit():
@@ -226,7 +226,6 @@ def cancel_inverses(
           - RX: 1
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: Not computed
 
         Additionally, the ``cancel_inverses`` transform with ``qjit`` supports
