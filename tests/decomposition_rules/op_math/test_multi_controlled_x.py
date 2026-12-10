@@ -19,7 +19,7 @@ import pytest
 from scipy import sparse
 
 import pennylane2 as qp
-from pennylane2.decomposition.decomposition_rule import _fix_decomp
+from pennylane2.decomposition.global_ruleset import _fix_decomp
 from pennylane2.decomposition_rules.op_math.multi_controlled_x import (
     many_work_wires,
     no_work_wires,

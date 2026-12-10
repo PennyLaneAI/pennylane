@@ -24,9 +24,9 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.core.operator import Operation, Operator1, abstractify
-from pennylane2.decomposition import DecompositionGraph, resource_rep
+from pennylane2.decomposition import DecompCollection, DecompositionGraph, resource_rep
 from pennylane2.decomposition.decomposition_graph import _DecompositionNode
-from pennylane2.decomposition.decomposition_rule import DecompCollection, _fix_decomp
+from pennylane2.decomposition.global_ruleset import _fix_decomp
 from pennylane2.decomposition_rules.op_math.controlled2 import controlled_flip_adjoint
 from pennylane2.decomposition_rules.op_math.symbolicop2 import self_adjoint
 from pennylane2.exceptions import DecompositionError, DecompositionWarning
@@ -139,7 +139,7 @@ class AnotherOp(Operation):
 
 
 @pytest.mark.unit
-@patch("pennylane2.decomposition.decomposition_rule._decompositions_var", decompositions)
+@patch("pennylane2.decomposition.global_ruleset._decompositions_var", decompositions)
 class TestDecompGraphConstruction:
     """Unit tests for the decomposition graph."""
 
@@ -650,7 +650,7 @@ class TestDecompGraphConstruction:
 
 
 @pytest.mark.unit
-@patch("pennylane2.decomposition.decomposition_rule._decompositions_var", decompositions)
+@patch("pennylane2.decomposition.global_ruleset._decompositions_var", decompositions)
 class TestDecompGraphSolver:
     """Unit tests for solving the decomposition graph."""
 
@@ -1294,7 +1294,7 @@ class TestDecompGraphWorkWireBudgeting:
 
 
 @pytest.mark.unit
-@patch("pennylane2.decomposition.decomposition_rule._decompositions_var", decompositions)
+@patch("pennylane2.decomposition.global_ruleset._decompositions_var", decompositions)
 class TestControlledDecompositions:
     """Tests that the decomposition graph can handle controlled decompositions."""
 
@@ -1448,7 +1448,7 @@ decompositions.get()["Adjoint(LegacyRX)"] = decompositions.get()["Adjoint(RX)"]
 decompositions.get()["C(LegacyRX)"] = decompositions.get()["C(RX)"]
 
 
-@patch("pennylane2.decomposition.decomposition_rule._decompositions_var", decompositions)
+@patch("pennylane2.decomposition.global_ruleset._decompositions_var", decompositions)
 class TestSymbolicDecompositions:
     """Tests decompositions of symbolic ops."""
 

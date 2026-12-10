@@ -62,6 +62,8 @@ Decompose rotations into Clifford+T-friendly arithmetic via a
     phase_gradient_precision_stats
 """
 
+from .rulesets import PBC_RULESET, PPR_RULESET
+
 from .common import null_decomp
 from .qubit.matrix_ops import (
     one_qubit_decomposition,

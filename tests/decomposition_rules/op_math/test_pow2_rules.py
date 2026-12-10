@@ -16,7 +16,8 @@
 import pytest
 
 import pennylane2 as qp
-from pennylane2.decomposition.decomposition_rule import _fix_decomp, list_decomps
+from pennylane2.decomposition import list_decomps
+from pennylane2.decomposition.global_ruleset import _fix_decomp
 from pennylane2.decomposition.resources import Resources
 from pennylane2.decomposition_rules.op_math.pow2 import (
     pow_flip_adjoint,

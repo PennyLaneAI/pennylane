@@ -23,7 +23,7 @@ from pennylane2.core.operator import Operator, Operator2, abstractify
 from pennylane2.core.operator.operator2 import operator_p  # tach-ignore
 from pennylane2.core.pauli import PauliSentence
 from pennylane2.core.queuing import remove_from_program
-from pennylane2.decomposition.decomposition_rule import list_decomps
+from pennylane2.decomposition import list_decomps
 from pennylane2.decomposition.resources import (
     AbstractOperatorLike,
     CompressedResourceOp,

@@ -19,17 +19,19 @@ from textwrap import dedent
 
 from pennylane2 import allocation, capture, compiler, control_flow, math, ops, templates
 from pennylane2.core.operator import abstractify
-from pennylane2.decomposition.decomposition_rule import (
+from pennylane2.decomposition import (
     DecompCollection,
     DecompositionRule,
-    _decomp_contains_mcm,
-    _get_registered_decomps,
-    _list_decomps,
     add_decomps,
-    get_fixed_decomp,
     list_decomps,
     register_condition,
     register_resources,
+)
+from pennylane2.decomposition.decomposition_rule import _decomp_contains_mcm
+from pennylane2.decomposition.global_ruleset import (
+    _get_registered_decomps,
+    _list_decomps,
+    get_fixed_decomp,
 )
 from pennylane2.decomposition.utils import to_name
 from pennylane2.ops.op_math.adjoint2 import Adjoint2
