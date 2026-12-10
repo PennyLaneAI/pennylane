@@ -374,6 +374,11 @@ class TestWires:  # pylint: disable=too-many-public-methods
         assert Wires.all_wires([Wires([0]), Wire[-1]]) == Wire[-1]
         assert Wires.all_wires([Wire[6], Wire[-1]]) == Wire[-1]
 
+    def test_all_wires_with_empty_abstract(self):
+        """An empty abstract register still makes the combined wires abstract."""
+        assert Wires.all_wires([Wires([0, 1]), Wire[0]]) == Wire[2]
+        assert Wires.all_wires([Wire[0]]) == Wire[0]
+
     def test_shared_wires_method(self):
         """Tests the ``shared_wires()`` method."""
 

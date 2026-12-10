@@ -517,7 +517,7 @@ class Wires(Sequence):
         # use dict here to maintain the insertion order
         combined = list(dict.fromkeys(concrete_labels))
 
-        if num_abstract_wires:
+        if any(isinstance(w, AbstractWires) for w in list_of_wires):
             return Wire[len(combined) + num_abstract_wires]
 
         if sort:
