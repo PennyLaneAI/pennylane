@@ -125,9 +125,9 @@ Inspect the gate counts after the transform with :func:`~pennylane2.estimate`.
 
 **Customizing Decompositions**
 
-Define custom decomposition rules as explained in the :ref:`Defining Decomposition Rules <decomps_rules>` 
-section, and register them with :func:`~pennylane2.decomposition.add_decomps` before compiling 
-a circuit. The transform considers all registered rules and chooses a resource-efficient decomposition. 
+Define custom decomposition rules as explained in the :ref:`Defining Decomposition Rules <decomps_rules>`
+section, and register them with :func:`~pennylane2.decomposition.add_decomps` before compiling
+a circuit. The transform considers all registered rules and chooses a resource-efficient decomposition.
 Use ``fixed_decomps`` to force a particular rule for an operator.
 
 In the following example, ``isingxx_decomp`` will always be used to decompose ``qp.IsingXX``
@@ -150,10 +150,10 @@ among ``my_cnot1``, ``my_cnot2``, and all existing decomposition rules defined f
 
     @qp.register_resources({qp.RY: 2, qp.CZ: 1, qp.Z: 2}, name="my_cnot2")
     def my_cnot2(wires):
-        qp.RY(qp.math.pi / 2, wires=wires[1])
+        qp.RY(np.pi / 2, wires=wires[1])
         qp.Z(wires=wires[1])
         qp.CZ(wires=wires)
-        qp.RY(qp.math.pi / 2, wires=wires[1])
+        qp.RY(np.pi / 2, wires=wires[1])
         qp.Z(wires=wires[1])
 
     qp.add_decomps(qp.IsingXX, isingxx_decomp)
