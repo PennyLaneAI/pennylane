@@ -2929,6 +2929,10 @@ Documentation 📝
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
+* Fixed a bug in :func:`~.transforms.pattern_matching_optimization` where
+  replacement operations could be mapped to incorrect physical wires for certain
+  wire-label orderings.
+  `(#10667) <https://github.com/PennyLaneAI/pennylane/pull/10667>`__
 
 * Fixed :class:`~.SignedOutMultiplier` with zeroed output to compute the product modulo the
   full output-register size, including products with zero and products that overflow the signed range.
