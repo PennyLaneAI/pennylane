@@ -646,6 +646,7 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
   in ``level``.
   `(#10237) <https://github.com/PennyLaneAI/pennylane/pull/10237>`__
   `(#10285) <https://github.com/PennyLaneAI/pennylane/pull/10285>`__
+  `(#10748) <https://github.com/PennyLaneAI/pennylane/pull/10748>`__
 
   .. code-block:: python
 
@@ -3316,13 +3317,6 @@ Bug fixes 🐛
 * :func:`~.math.delete` with NumPy inputs once again accepts the array as the ``arr`` keyword
   argument, matching ``numpy.delete``.
   `(#10742) <https://github.com/PennyLaneAI/pennylane/pull/10742>`__
-
-* Fixed a bug in resource parsing where independent nested runtime loop bounds could collapse into
-  a single symbolic variable depending on the function name and top-level JSON key order, affecting
-  :func:`~.analyze` and :func:`~pennylane2.estimate`. Resource analysis warnings (branches,
-  automatic qubit management, and recursion) are also now only emitted for functions reachable from
-  a QNode.
-  `(#10748) <https://github.com/PennyLaneAI/pennylane/pull/10748>`__
 
 Contributors ✍️
 ~~~~~~~~~~~~~~~
