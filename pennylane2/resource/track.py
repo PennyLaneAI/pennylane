@@ -21,7 +21,6 @@ import os
 import tempfile
 import time
 from collections.abc import Callable
-from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -41,9 +40,7 @@ from .resource import CircuitSpecs, SpecsResources
 _RESOURCE_TRACKING_PREFIX = "pennylane_track_resources"
 
 
-def _run_with_resource_tracking(
-    func, original_qnode, *args, **kwargs
-) -> tuple[Any, SpecsResources]:
+def _run_with_resource_tracking(func, original_qnode, args, kwargs) -> tuple[Any, SpecsResources]:
     """Execute a qjit'd QNode on ``null.qubit`` with resource tracking enabled.
 
     Returns the result of the execution along with the resources counted while running it.
@@ -88,7 +85,7 @@ def _run_with_resource_tracking(
         )
 
 
-def _track_qjit(func, level, *args, **kwargs) -> tuple[Any, CircuitSpecs]:
+def _track_qjit(func, level, args, kwargs) -> tuple[Any, CircuitSpecs]:
     """Execute a qjit'd QNode on ``null.qubit`` and return its result along with its specs."""
     original_qnode = unwrap_qjit_qnode(func, fn_name="qp.track")
 
@@ -106,7 +103,7 @@ def _track_qjit(func, level, *args, **kwargs) -> tuple[Any, CircuitSpecs]:
     if not is_device:
         raise NotImplementedError(f"qp.track only supports level='device', instead got: {level!r}.")
 
-    results, resources = _run_with_resource_tracking(func, original_qnode, *args, **kwargs)
+    results, resources = _run_with_resource_tracking(func, original_qnode, args, kwargs)
 
     # TODO: report the actual level once levels other than the device level are supported
     return results, build_circuit_specs(original_qnode, resources, "device")
@@ -205,4 +202,7 @@ def track(
     """
     qnode, partial_args, partial_kwargs = unwrap_partial(qnode)
 
-    return apply_partial_args(partial(_track_qjit, qnode, level), partial_args, partial_kwargs)
+    def wrapper(*args, **kwargs):
+        return _track_qjit(qnode, level, args, kwargs)
+
+    return apply_partial_args(wrapper, partial_args, partial_kwargs)
