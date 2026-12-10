@@ -117,7 +117,7 @@ A wire can also be measured in the middle of a circuit with
 operations can be conditioned on the outcome with :func:`~pennylane2.cond`.
 Two MCM methods are supported with ``qp.qjit``:
 
-* ``"one-shot"`` (default): the circuit is executed once per shot, each shot
+* ``"one-shot"``: the circuit is executed once per shot, each shot
   sampling its own outcomes, and the results are combined. It requires
   finite-shots, and it supports returning statistics of MCM outcomes, such as
   ``qp.probs(op=m)``.
