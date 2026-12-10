@@ -864,13 +864,14 @@ class Controlled(SymbolicOp):  # pylint: disable=too-many-public-methods
 
     def eigvals(self):
         base_eigvals = self.base.eigvals()
-        num_target_wires = len(self.target_wires)
-        num_control_wires = len(self.control_wires)
+        num_target_states = 2 ** len(self.target_wires)
+        num_control_states = 2 ** len(self.control_wires)
 
-        total = 2 ** (num_target_wires + num_control_wires)
-        ones = np.ones(total - len(base_eigvals))
+        # Same block layout as the matrix: the base acts on the block selected by the control values.
+        padding_left = self._control_int * num_target_states
+        padding_right = num_control_states * num_target_states - padding_left - num_target_states
 
-        return math.concatenate([ones, base_eigvals])
+        return math.concatenate([np.ones(padding_left), base_eigvals, np.ones(padding_right)])
 
     @property
     # pylint: disable-next=arguments-renamed,invalid-overridden-method
