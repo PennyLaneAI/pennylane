@@ -530,6 +530,7 @@ New features since last release
 * A new arithmetic template called :class:`~.SignedOutMultiplier` has been added that multiplies numbers encoded in the
   input registers using a two's complement.
   `(#9458) <https://github.com/PennyLaneAI/pennylane/pull/9458>`__
+  `(#10743) <https://github.com/PennyLaneAI/pennylane/pull/10743>`__
 
   .. code-block:: python
 
@@ -602,6 +603,7 @@ New features since last release
   `(#9003) <https://github.com/PennyLaneAI/pennylane/pull/9003>`__
   `(#9558) <https://github.com/PennyLaneAI/pennylane/pull/9558>`__
   `(#9769) <https://github.com/PennyLaneAI/pennylane/pull/9769>`__
+  `(#10743) <https://github.com/PennyLaneAI/pennylane/pull/10743>`__
 
 * A new :func:`~.single_qubit_zyz_angles` function that returns the pre-defined rotation angles
   of a ZYZ decomposition of a single-qubit operator has been added.
