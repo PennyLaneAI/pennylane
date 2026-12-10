@@ -22,8 +22,8 @@ not depend on any parameters.
 import cmath
 from copy import copy
 from functools import lru_cache
-from typing import Literal, override
-from warnings import warn
+from numbers import Integral
+from typing import override
 
 import numpy as np
 from scipy import sparse
@@ -31,7 +31,6 @@ from scipy import sparse
 import pennylane2 as qp
 from pennylane2.core.operator import Operator2
 from pennylane2.core.pauli import PauliSentence, PauliWord
-from pennylane2.exceptions import PennyLaneDeprecationWarning
 from pennylane2.typing import TensorLike, Wire
 from pennylane2.wires import Wires, WiresLike
 
@@ -332,15 +331,6 @@ class PauliX(Operator2):
     num_params = 0
     """int: Number of trainable parameters that the operator depends on."""
 
-    @property
-    def basis(self) -> Literal["X", "Y", "Z", None]:  # pylint: disable=missing-function-docstring
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return "X"
-
     batch_size = None
 
     is_verified_hermitian = True
@@ -556,16 +546,6 @@ class PauliY(Operator2):
 
     num_params = 0
     """int: Number of trainable parameters that the operator depends on."""
-
-    @property
-    def basis(self) -> Literal["X", "Y", "Z", None]:
-        """Basis of the operator."""
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return "Y"
 
     batch_size = None
 
@@ -784,16 +764,6 @@ class PauliZ(Operator2):
     num_params = 0
     """int: Number of trainable parameters that the operator depends on."""
 
-    @property
-    def basis(self) -> Literal["X", "Y", "Z", None]:
-        """Basis of the operator."""
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return "Z"
-
     batch_size = None
 
     @property
@@ -1006,15 +976,6 @@ class S(Operator2):
     def __init__(self, wires: WiresLike):
         super().__init__(wires=wires)
 
-    @property
-    def basis(self) -> Literal["X", "Y", "Z", None]:  # pylint: disable=missing-function-docstring
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return "Z"
-
     batch_size = None
 
     resource_keys = set()
@@ -1147,16 +1108,6 @@ class T(Operator2):
         super().__init__(wires=wires)
 
     @property
-    def basis(self) -> Literal["X", "Y", "Z", None]:
-        """Defines the basis of the operator."""
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return "Z"
-
-    @property
     def pauli_rep(self):
         if self._pauli_rep is None:
             self._pauli_rep = PauliSentence(
@@ -1286,15 +1237,6 @@ class SX(Operator2):
 
     def __init__(self, wires: WiresLike):
         super().__init__(wires=wires)
-
-    @property
-    def basis(self) -> Literal["X", "Y", "Z", None]:  # pylint: disable=missing-function-docstring
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return "X"
 
     @property
     def pauli_rep(self):
@@ -1983,8 +1925,14 @@ class _FixedAnglePPR(Operator2, is_baseclass=True):
     _denominator: int
 
     def __init__(self, sign: int, pauli_word: str, wires: WiresLike):
-        if sign not in (1, -1):
-            raise ValueError(f"The sign must be 1 or -1, but got {sign}.")
+        if isinstance(sign, bool) or not isinstance(sign, Integral) or sign not in (1, -1):
+            raise ValueError(f"The sign must be 1 or -1 as an integer, but got {sign!r}.")
+
+        if not isinstance(pauli_word, str):
+            raise TypeError(
+                f"The Pauli word must be a string, but got {pauli_word!r} of type "
+                f"{type(pauli_word).__name__}."
+            )
 
         if not set(pauli_word).issubset({"X", "Y", "Z", "I"}):
             raise ValueError(
@@ -2087,11 +2035,12 @@ class PPR_2(_FixedAnglePPR):
         sign (int): the sign :math:`s` of the rotation angle. Must be ``1`` or ``-1``.
         pauli_word (str): the Pauli word defining the rotation, consisting of the characters
             ``"X"``, ``"Y"``, ``"Z"``, and ``"I"``. Its length must match the length of ``wires``.
-        wires (int): the wires the operation acts on. The length must match
-            length of ``pauli_word``.
+        wires (WiresLike): the wires the operation acts on, one wire per character in
+            ``pauli_word``.
 
     Raises:
-        ValueError: if ``sign`` is not ``1`` or ``-1``
+        ValueError: if ``sign`` is not the integer ``1`` or ``-1``
+        TypeError: if ``pauli_word`` is not a string
         ValueError: if the Pauli word contains characters other than ``X``, ``Y``, ``Z``, and ``I``
         ValueError: if no wires are provided
         ValueError: if the number of wires does not match the length of the Pauli word
@@ -2166,11 +2115,12 @@ class PPR_4(_FixedAnglePPR):
         sign (int): the sign :math:`s` of the rotation angle. Must be ``1`` or ``-1``.
         pauli_word (str): the Pauli word defining the rotation, consisting of the characters
             ``"X"``, ``"Y"``, ``"Z"``, and ``"I"``. Its length must match the length of ``wires``.
-        wires (int): the wires the operation acts on. The length must match
-            length of ``pauli_word``.
+        wires (WiresLike): the wires the operation acts on, one wire per character in
+            ``pauli_word``.
 
     Raises:
-        ValueError: if ``sign`` is not ``1`` or ``-1``
+        ValueError: if ``sign`` is not the integer ``1`` or ``-1``
+        TypeError: if ``pauli_word`` is not a string
         ValueError: if the Pauli word contains characters other than ``X``, ``Y``, ``Z``, and ``I``
         ValueError: if no wires are provided
         ValueError: if the number of wires does not match the length of the Pauli word
@@ -2248,11 +2198,12 @@ class PPR_8(_FixedAnglePPR):
         sign (int): the sign :math:`s` of the rotation angle. Must be ``1`` or ``-1``.
         pauli_word (str): the Pauli word defining the rotation, consisting of the characters
             ``"X"``, ``"Y"``, ``"Z"``, and ``"I"``. Its length must match the length of ``wires``.
-        wires (int): the wires the operation acts on. The length must match
-            length of ``pauli_word``.
+        wires (WiresLike): the wires the operation acts on, one wire per character in
+            ``pauli_word``.
 
     Raises:
-        ValueError: if ``sign`` is not ``1`` or ``-1``
+        ValueError: if ``sign`` is not the integer ``1`` or ``-1``
+        TypeError: if ``pauli_word`` is not a string
         ValueError: if the Pauli word contains characters other than ``X``, ``Y``, ``Z``, and ``I``
         ValueError: if no wires are provided
         ValueError: if the number of wires does not match the length of the Pauli word

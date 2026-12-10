@@ -279,6 +279,14 @@ class TestInitialization:
         with pytest.raises(ValueError, match=match):
             qp.TrotterCGF(evolution_time=0.1, num_trotter_steps=123, hamiltonian=ham, wires=(0, 1))
 
+    def test_single_modal_raises(self):
+        """Test that a single modal per mode is rejected."""
+        ham = qp.CGFHamiltonian(
+            core_tensors=np.ones((2, 2, 2, 1, 1)), leaf_tensors=np.ones((2, 2, 1, 1))
+        )
+        with pytest.raises(ValueError, match="at least two modals"):
+            qp.TrotterCGF(0.1, 1, ham, wires=(0, 1))
+
 
 @pytest.mark.usefixtures("enable_and_disable_capture")
 def test_assert_valid(toy_hamiltonian_cgf_concrete):

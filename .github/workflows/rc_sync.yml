@@ -1,8 +1,4 @@
-# This workflow will sync changes in the release candidate branch to main during a
-# feature freeze. The action is run daily and will only create a pull request when
-# there exists a release candidate branch corresponding to the current package version
-# as declared in pennylane2/_version.py, that is if the branch "v0.23.0-rc0" exists while
-# the package version is "v0.24.0-dev".
+# Set PL_RC_BRANCH during feature freeze to sync fixes from that branch to main.
 
 name: Sync release candidate with main
 
@@ -15,83 +11,120 @@ on:
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
-env:
-  UV_SYSTEM_PYTHON: 1
-
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
   # This workflow contains a single job to sync the main branch with changes from the rc
   sync:
     # The type of runner that the job will run on
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     permissions:
       contents: write
       pull-requests: write
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
+      - name: Check that PL_RC_BRANCH is set
+        id: rc_check
+        env:
+          RC_BRANCH: ${{ vars.PL_RC_BRANCH }}
+        run: |
+          if [[ -z "$RC_BRANCH" ]]; then
+            echo "::notice title=Skipping RC Sync::Set PL_RC_BRANCH in Settings → Secrets and variables → Actions → Variables."
+            echo "skip_rc_sync=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
       # Checks-out the PennyLane repository
       - uses: actions/checkout@v6
+        if: ${{ steps.rc_check.outputs.skip_rc_sync != 'true' }}
         with:
           ref: main
+          fetch-depth: 0
 
-      # Sets up Python environment
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
-        with:
-          version: 0.9.17
-          enable-cache: true  
-
-      # Ensure setuptools is up-to-date for pyproject.toml processing
-      - name: Install latest setuptools 
-        run: |
-          uv pip install --upgrade pip
-          uv pip install --upgrade setuptools
-
-      # Check for the existence of an rc branch for the current PennyLane version
       - name: Check for rc branch
+        if: ${{ steps.rc_check.outputs.skip_rc_sync != 'true' }}
+        env:
+          RC_BRANCH: ${{ vars.PL_RC_BRANCH }}
         run: |
-          VERSION=$(python setup.py --version)
-          IFS=. read MAJ MIN PAT <<< "${VERSION%-dev[0-9]*}"
-          RC_BRANCH="v${MAJ}.$((MIN-1)).${PAT}-rc0"
           if git ls-remote --exit-code origin "refs/heads/$RC_BRANCH"; then
             echo "branch_exists=true" >> $GITHUB_ENV
             echo "rc_branch=$RC_BRANCH" >> $GITHUB_ENV
           else
-            echo "branch_exists=false" >> $GITHUB_ENV
+            status=$?
+            if [[ "$status" -eq 2 ]]; then
+              echo "::error::PL_RC_BRANCH points to missing branch '$RC_BRANCH'. Correct PL_RC_BRANCH in Settings → Secrets and variables → Actions → Variables."
+            else
+              echo "::error::Could not verify RC branch '$RC_BRANCH' on origin."
+            fi
+            exit "$status"
           fi
           echo "new_changes=false" >> $GITHUB_ENV
 
       # Create a new branch at from the current rc to be used in the PR
       - name: Create temp branch
-        if: ${{ env.branch_exists == 'true' }}
+        if: ${{ steps.rc_check.outputs.skip_rc_sync != 'true' && env.branch_exists == 'true' }}
         run: |
           git fetch
-          git checkout "${{ env.rc_branch }}"
           BRANCH="rc_$(date +'%Y-%m-%d-%H-%M-%S')"
           echo "tmp_branch=$BRANCH" >> $GITHUB_ENV
-          git checkout -b "$BRANCH"
+          git checkout -b "$BRANCH" "origin/$rc_branch"
           # Exclude some files known to be divergent during the release process from the PR
-          git checkout main -- pennylane2/_version.py
-          git checkout main -- doc/development/release_notes.md
+
+          # Keep the 2.0.0b1 release minimums on the RC branch.
+          rc_dependencies=$(sed -nE '/^dependencies = \[/,/^\]/ p' pyproject.toml)
+          if grep -qE '"pennylane-(lightning>=0\.46\.0b3|catalyst>=0\.16\.0b3)[";]' <<< "$rc_dependencies" \
+            || grep -qFx 'PL_CATALYST_MIN_VERSION = Version("0.16.0b3")' pennylane2/compiler/compiler.py; then
+            main_dependencies=$(git show main:pyproject.toml | sed -nE '/^dependencies = \[/,/^\]/ p')
+            lightning_min_version=$(sed -nE 's/.*"pennylane-lightning>=([0-9A-Za-z.]+).*/\1/p' <<< "$main_dependencies")
+            catalyst_version=$(sed -nE 's/.*"pennylane-catalyst>=([0-9A-Za-z.]+).*/\1/p' <<< "$main_dependencies")
+            catalyst_min_version=$(git show main:pennylane2/compiler/compiler.py | sed -nE 's/^PL_CATALYST_MIN_VERSION = Version\("([0-9A-Za-z.]+)"\)$/\1/p')
+            : "${lightning_min_version:?Missing Lightning dependency minimum on main}" \
+              "${catalyst_version:?Missing Catalyst dependency minimum on main}" \
+              "${catalyst_min_version:?Missing Catalyst runtime minimum on main}"
+
+            sed -i -E "/^dependencies = \[/,/^\]/ s/(\"pennylane-lightning>=)0\.46\.0b3([\";])/\1${lightning_min_version}\2/" pyproject.toml
+            sed -i -E "/^dependencies = \[/,/^\]/ s/(\"pennylane-catalyst>=)0\.16\.0b3([\";])/\1${catalyst_version}\2/" pyproject.toml
+            sed -i -E "s/^PL_CATALYST_MIN_VERSION = Version\(\"0\.16\.0b3\"\)$/PL_CATALYST_MIN_VERSION = Version(\"${catalyst_min_version}\")/" pennylane2/compiler/compiler.py
+            git add pyproject.toml pennylane2/compiler/compiler.py
+          fi
+
+          excluded_paths=(':!pennylane2/_version.py' ':!doc/development/release_notes.md')
+
+          # Sync the development changelog while both branches target the same release.
+          # For example, 2.0.0-dev5 on main and 2.0.0-rc1 on RC both target 2.0.0.
+          changelog=doc/releases/changelog-dev.rst
+          release_pattern='s/^__version__ = "([0-9]+\.[0-9]+\.[0-9]+)(-?(dev|rc|a|b)[0-9]+)?"$/\1/p'
+          main_release=$(git show main:pennylane2/_version.py | sed -nE "$release_pattern")
+          rc_release=$(git show HEAD:pennylane2/_version.py | sed -nE "$release_pattern")
+          if [[ -z "$main_release" || "$main_release" != "$rc_release" ]] \
+            || ! git cat-file -e "main:$changelog" \
+            || ! git cat-file -e "HEAD:$changelog"; then
+            excluded_paths+=(":!$changelog")
+            if ! git diff --quiet main HEAD -- "$changelog"; then
+              git restore --source=main --staged --worktree -- "$changelog"
+            fi
+          fi
+
+          git checkout main -- pennylane2/_version.py doc/development/release_notes.md
           git config user.name "GitHub Actions Bot"
           git config user.email "<>"
-          git commit -m "exclude files from pr"
-          # check for new changes on the rc branch only, based on the diff between main and rc
-          if ! git diff main HEAD --quiet -- $(git diff --name-only main...HEAD); then
+          if ! git diff --cached --quiet; then
+            git commit -m "exclude files from pr"
+          fi
+          # Check only RC-touched files and skip a metadata-only sync.
+          changed_files=()
+          while IFS= read -r -d '' path; do
+            changed_files+=("$path")
+          done < <(git diff --name-only -z main...HEAD -- . "${excluded_paths[@]}")
+          if (( ${#changed_files[@]} )) && ! git --literal-pathspecs diff main HEAD --quiet -- "${changed_files[@]}"; then
             echo "new_changes=true" >> $GITHUB_ENV
             git push --set-upstream origin "$BRANCH"
           fi
 
       # Create PR to main
       - name: Create pull request
-        if: ${{ env.new_changes == 'true' }}
+        if: ${{ steps.rc_check.outputs.skip_rc_sync != 'true' && env.new_changes == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git checkout ${{ env.tmp_branch }}
-          gh pr create --title "Daily rc sync to main" --body "" --reviewer "JerryChen97,albi3ro"
+          gh pr create --title "Daily rc sync to main" --body "" --reviewer "andrijapau,albi3ro"

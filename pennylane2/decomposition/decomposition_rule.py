@@ -19,7 +19,7 @@ from __future__ import annotations
 import inspect
 import re
 from collections import Counter, defaultdict
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -99,9 +99,9 @@ def register_condition(
         import pennylane2 as qp
         from pennylane2.math.decomposition import zyz_rotation_angles
 
-        # The parameters must be consistent with ``qp.QubitUnitary.resource_keys``
-        def _zyz_condition(num_wires):
-            return num_wires == 1
+        # Conditions receive the operator's abstract constructor arguments.
+        def _zyz_condition(wires, **_):
+            return len(wires) == 1
 
         @qp.register_condition(_zyz_condition)
         @qp.register_resources({qp.RZ: 2, qp.RY: 1, qp.GlobalPhase: 1}, name="zyz_decomposition")
@@ -476,6 +476,9 @@ class DecompCollection:
     instance), :meth:`copy`, :meth:`append`, :meth:`extend`, ``+``, and ``+=``.  Duplicate names
     within a collection are rejected with a ``ValueError``.
 
+    ``rules - names`` returns a copy of ``rules`` without the named rules. The remaining rules
+    keep their order. Unknown names have no effect.
+
     .. important::
 
         A ``DecompCollection`` returned by :func:`~pennylane2.list_decomps` is a **copy** of the
@@ -569,6 +572,23 @@ class DecompCollection:
         """Return a copy of the DecompCollection."""
         return DecompCollection(self._decomps)
 
+    def applicable_to(self, op: Operator) -> DecompCollection:
+        """Return the applicable rules in a new collection, preserving their original order.
+
+        Args:
+            op (Operator): operator instance to check against each rule's conditions
+
+        **Example**
+
+        >>> rules = qp.list_decomps("Pow")
+        >>> [rule.name for rule in rules.applicable_to(qp.pow(qp.RX(0.5, 0), 2))]
+        ['repeat_base']
+
+        """
+        params, _, _ = _get_decomp_args(op)
+        new_rules = {k: rule for k, rule in self._decomps.items() if rule.is_applicable(**params)}
+        return DecompCollection(new_rules)
+
     def __contains__(self, other) -> bool:
         if isinstance(other, str):
             return other in self._decomps
@@ -591,6 +611,11 @@ class DecompCollection:
 
     def __add__(self, other: DecompCollection | Sequence[DecompositionRule]) -> DecompCollection:
         return DecompCollection(list(self) + list(other))
+
+    def __sub__(self, names: Iterable[str]) -> DecompCollection:
+        excluded = set(names)
+        new_rules = {name: rule for name, rule in self._decomps.items() if name not in excluded}
+        return DecompCollection(new_rules)
 
     def __radd__(self, other: DecompCollection | Sequence[DecompositionRule]) -> DecompCollection:
         return DecompCollection(list(other) + list(self))
@@ -669,8 +694,8 @@ def add_decomps(op_type: type[Operator | Operator2] | str, *decomps: Decompositi
     .. code-block:: python
 
         @register_resources({qp.RY: 1}, name="adjoint_ry")
-        def adjoint_ry(phi, wires, **_):
-            qp.RY(-phi, wires=wires)
+        def adjoint_ry(base):
+            qp.RY(-base.phi, wires=base.wires)
 
         qp.add_decomps("Adjoint(RY)", adjoint_ry)
 
@@ -694,31 +719,29 @@ def _get_registered_decomps(op_name: str) -> DecompCollection:
     return _decompositions_var.get()[op_name].copy()
 
 
+GENERIC_NAMES = {"C": "ControlledOp", "Adjoint": "Adjoint", "Pow": "Pow"}
+
+
 @singledispatch
 def _list_decomps(op: type[Operator] | Operator | str) -> DecompCollection:
     """Retrieves decomposition rules before exclusion filtering."""
     if fixed_rule := get_fixed_decomp(op):
         return DecompCollection([fixed_rule])
     op_name = to_name(op)
-    if isinstance(op, str) and re.fullmatch(r"C\(.*\)", op_name):
-        return _list_control_decomps(op_name)
-    return _get_registered_decomps(op_name)
-
-
-def _list_control_decomps(op_name: str) -> DecompCollection:
-    """Lists custom rules and generic fallback candidates for a controlled operator name.
-
-    The generic fallbacks registered under ``"ControlledOp"`` are included. Their applicability
-    conditions are checked using operator arguments rather than the name alone.
-
-    Args:
-        op_name (str): operator name, including symbolic names such as ``"C(RX)"``
-    """
-    return _get_registered_decomps(op_name) + list_decomps("ControlledOp")
+    registered_rules = _get_registered_decomps(op_name)
+    if isinstance(op, str) and (match := re.fullmatch(r"(C|Adjoint|Pow)\(.*\)", op_name)):
+        modifier = match.group(1)
+        return registered_rules + list_decomps(GENERIC_NAMES[modifier])
+    return registered_rules
 
 
 def list_decomps(op: type[Operator] | Operator | str) -> DecompCollection:
     """Lists decomposition rules for an operator.
+
+    Symbolic names such as ``"Pow(RX)"`` include rules registered for that specific name
+    followed by candidates registered under ``"Pow"``. The corresponding generic names
+    for adjoints and controls are ``"Adjoint"`` and ``"ControlledOp"``. Pass an operator
+    instance to filter generic candidates by its arguments.
 
     Args:
         op (type or Operator or str): the operator or operator type to retrieve decomposition
@@ -771,7 +794,7 @@ def list_decomps(op: type[Operator] | Operator | str) -> DecompCollection:
     decomps = _list_decomps(op)
     excluded_rules = _excluded_decomps_var.get()
     if excluded := excluded_rules.get(to_name(op)):
-        return DecompCollection([rule for rule in decomps if rule.name not in excluded])
+        return decomps - excluded
     return decomps
 
 

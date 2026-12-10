@@ -102,7 +102,7 @@ class TrotterCDF(Operator2):
     We can inspect the quantum resources required. Note that the order of the keys in
     the ``quantum_operations`` dictionary is not guaranteed, so we sort it before printing:
 
-    >>> specs = qp.specs(trotter_circuit)()["resources"].quantum_operations
+    >>> specs = qp.track(trotter_circuit)()[1]["resources"].quantum_operations
     >>> dict(sorted(specs.items()))
     {'GlobalPhase': 1, 'IsingZZ': 66, 'RZ': 40, 'SingleExcitation': 44}
 
@@ -457,6 +457,10 @@ class TrotterCDF(Operator2):
                 "TrotterCDF expects a CDFHamiltonian with core_tensors.ndim == 3 and "
                 f"leaf_tensors.ndim == 3. Got core_tensors.ndim={Z.ndim}, "
                 f"leaf_tensors.ndim={U.ndim}. For vibrational (CGF) Hamiltonians, use TrotterCGF."
+            )
+        if hamiltonian.num_orbitals == 1:
+            raise ValueError(
+                "TrotterCDF requires at least two orbitals, i.e., two qubits per spin channel."
             )
         wires = Wires(wires)
         work_wires = Wires(work_wires)

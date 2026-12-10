@@ -23,9 +23,10 @@ import jax
 import jax.extend.core
 from jax._src.pjit import jit_p as pjit_p
 
-import pennylane2 as qp
 from pennylane2 import math
-from pennylane2.core.operator import Operator2
+from pennylane2.core.measurements import MeasurementProcess
+from pennylane2.core.operator import Operator, Operator2
+from pennylane2.core.queuing import QueuingManager
 
 from .flatfn import FlatFn
 from .primitives import (
@@ -92,7 +93,7 @@ def _fill_in_shape_with_dyn_shape(dyn_shape: tuple[jax.core.Tracer], shape: tupl
         else:  # pragma: no cover
             # pull from iterable of dynamic shapes
             next_s = next(dyn_shape_iter)
-            if not qp.math.is_tracer(next_s):
+            if not math.is_tracer(next_s):
                 # may need to cast to a built-in integer if possible
                 next_s = int(next_s)
             new_shape.append(next_s)
@@ -321,7 +322,7 @@ class PlxprInterpreter:
 
         """
         invals = (self.read(invar) for invar in eqn.invars)
-        with qp.QueuingManager.stop_recording():
+        with QueuingManager.stop_recording():
             op = eqn.primitive.impl(*invals, **eqn.params)
         if isinstance(eqn.outvars[0], jax.core.DropVar):
             return self.interpret_operation(op)
@@ -337,11 +338,11 @@ class PlxprInterpreter:
 
         """
         invals = (self.read(invar) for invar in eqn.invars)
-        with qp.QueuingManager.stop_recording():
+        with QueuingManager.stop_recording():
             mp = eqn.primitive.impl(*invals, **eqn.params)
         return self.interpret_measurement(mp)
 
-    def interpret_measurement(self, measurement: "qp.measurement.MeasurementProcess"):
+    def interpret_measurement(self, measurement: MeasurementProcess):
         """Interpret a measurement process instance.
 
         Args:
@@ -398,7 +399,7 @@ class PlxprInterpreter:
         outvals = []
         for var in jaxpr.outvars:
             outval = self.read(var)
-            if isinstance(outval, qp.operation.Operator):
+            if isinstance(outval, Operator):
                 outvals.append(self.interpret_operation(outval))
             else:
                 outvals.append(outval)
@@ -411,7 +412,7 @@ class PlxprInterpreter:
 
         @wraps(f)
         def wrapper(*args, **kwargs):
-            with qp.QueuingManager.stop_recording():
+            with QueuingManager.stop_recording():
                 jaxpr = jax.make_jaxpr(partial(flat_f, **kwargs))(*args)
 
             flat_args = jax.tree_util.tree_leaves(args)

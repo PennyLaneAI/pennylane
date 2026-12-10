@@ -20,15 +20,13 @@ core parametrized gates.
 
 
 import functools
-from typing import Literal, override
-from warnings import warn
+from typing import override
 
 import numpy as np
 import scipy as sp
 
 import pennylane2 as qp
 from pennylane2.core.operator import Operator2
-from pennylane2.exceptions import PennyLaneDeprecationWarning
 from pennylane2.ops.identity import I
 from pennylane2.typing import Float, TensorLike, Wire
 from pennylane2.wires import WiresLike
@@ -143,16 +141,6 @@ class RX(Operator2):
 
     def __init__(self, phi: TensorLike, wires: WiresLike):
         super().__init__(phi, wires=wires)
-
-    @property
-    @override
-    def basis(self) -> Literal["X", "Y", "Z", None]:  # pylint: disable=missing-function-docstring
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return "X"
 
     def generator(self) -> "qp.Hamiltonian":
         return qp.Hamiltonian([-0.5], [PauliX(wires=self.wires)])
@@ -316,16 +304,6 @@ class RY(Operator2):
     def __init__(self, phi: TensorLike, wires: WiresLike):
         super().__init__(phi, wires=wires)
 
-    @property
-    @override
-    def basis(self) -> Literal["X", "Y", "Z", None]:  # pylint: disable=missing-function-docstring
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return "Y"
-
     def generator(self) -> "qp.Hamiltonian":
         return qp.Hamiltonian([-0.5], [PauliY(wires=self.wires)])
 
@@ -487,16 +465,6 @@ class RZ(Operator2):
 
     dynamic_argnames = ("phi",)
     arg_specs = {"phi": Float, "wires": Wire[1]}
-
-    @property
-    def basis(self) -> Literal["X", "Y", "Z", None]:
-        """Return the operator's basis."""
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return "Z"
 
     def generator(self) -> "qp.Hamiltonian":
         return qp.Hamiltonian([-0.5], [PauliZ(wires=self.wires)])
@@ -680,16 +648,6 @@ class PhaseShift(Operator2):
 
     def __init__(self, phi: TensorLike, wires: WiresLike):
         super().__init__(phi, wires=wires)
-
-    @property
-    def basis(self) -> Literal["X", "Y", "Z", None]:
-        """The basis of an operation."""
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return "Z"
 
     def generator(self) -> "qp.Projector":
         return qp.Projector(np.array([1]), wires=self.wires)
@@ -975,9 +933,9 @@ class U1(Operator2):
             .. decomposition-rule:: negate_angle
                 :image: /_static/decomposition_thumbnails/u1_adjoint.svg
                 :region: adjoint
+                :where: ``phi`` changes sign
 
                 :class:`~.U1` | :math:`1`
-                :where: ``phi`` changes sign
 
             .. decomposition-rule:: scale_angle
                 :image: /_static/decomposition_thumbnails/u1_pow.svg
@@ -1100,7 +1058,7 @@ class U2(Operator2):
             .. decomposition-rule:: invert_angles
                 :image: /_static/decomposition_thumbnails/u2_adjoint.svg
                 :region: adjoint
-                :where: the angles change to :math:`\delta \rightarrow \pi - \delta` and  :math:`\phi \rightarrow \pi - \phi` (both :math:`\text{mod} 2 \pi`)
+                :where: the angles change to :math:`\phi' = \pi - \delta` and :math:`\delta' = \pi - \phi` (both :math:`\text{mod} 2 \pi`)
 
                 :class:`~.U2` | :math:`1`
     """
@@ -1221,7 +1179,7 @@ class U3(Operator2):
             .. decomposition-rule:: invert_angles
                 :image: /_static/decomposition_thumbnails/u3_adjoint.svg
                 :region: adjoint
-                :where: :math:`\theta` stays the same, but :math:`\delta \rightarrow \pi - \delta` and  :math:`\phi \rightarrow \pi - \phi` (both :math:`\text{mod} 2 \pi`)
+                :where: :math:`\theta` stays the same, but :math:`\phi' = \pi - \delta` and :math:`\delta' = \pi - \phi` (both :math:`\text{mod} 2 \pi`)
 
                 :class:`~.U3` | :math:`1`
     """
