@@ -278,7 +278,8 @@ Gradients and JAX transforms
 
 Inside a :func:`~.qjit` function, differentiate quantum code with :func:`qp.grad <~.grad>` and
 :func:`qp.jacobian <~.jacobian>`, not ``jax.grad`` or ``jax.jacobian``. The ``adjoint`` and
-``parameter-shift`` differentiation methods are supported, as are :func:`~.vjp` and :func:`~.jvp`.
+``parameter-shift`` differentiation methods are supported, as are :func:`~pennylane2.vjp` and
+:func:`~pennylane2.jvp`.
 
 .. code-block:: python
 
@@ -335,9 +336,9 @@ Compiled transforms also do not accept every Python option. For example,
 Measurements
 ------------
 
-Statistics of the result of a :func:`~.measure`, such as ``qp.expval(m)``, are only supported with
-shots and ``mcm_method="one-shot"``. Without them, compilation fails. For the available methods, see
-:doc:`/introduction/measurements`.
+Statistics of the result of a :func:`~pennylane2.measure`, such as ``qp.expval(m)``, are only
+supported with shots and ``mcm_method="one-shot"``. Without them, compilation fails. For the
+available methods, see :doc:`/introduction/measurements`.
 
 A QNode cannot return different measurement types from different branches of :func:`~.cond`,
 because the branches return values of different types and shapes. Return all of the measurements
