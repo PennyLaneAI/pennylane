@@ -96,7 +96,7 @@ tracer:
             x = x / 2
         return x ** 2
 
->>> f(2.0)
+>>> f(2.0)  # doctest: +SKIP
 TracerBoolConversionError: Attempted boolean conversion of traced array with shape bool[]...
 
 Additionally, a Python ``for`` loop over a fixed range won't cause errors, but its structure is
@@ -264,11 +264,15 @@ Devices and wires
 A device used inside :func:`~.qjit` must have its wires specified, and the wire labels must be
 integers:
 
->>> @qp.qjit
-... @qp.qnode(qp.device("lightning.qubit"))
-... def circuit():
-...     qp.Hadamard(0)
-...     return qp.state()
+.. code-block:: python
+
+    @qp.qjit
+    @qp.qnode(qp.device("lightning.qubit"))
+    def circuit():
+        qp.Hadamard(0)
+        return qp.state()
+
+>>> circuit()  # doctest: +SKIP
 NotImplementedError: devices must specify wires for integration with program capture.
 
 For a list of supported devices, see :doc:`/introduction/devices`.
