@@ -3091,7 +3091,10 @@ Bug fixes 🐛
 
 * Fixed ``qp.math.ceil_log2`` returning results that were off by one
   for inputs with more significant bits than a float can hold, like ``2 ** 53 + 1``.
+  ``qp.math.floor_log2`` also handles positive fractions, unsigned JIT inputs, and large
+  eager JAX integers correctly.
   `(#10101) <https://github.com/PennyLaneAI/pennylane/pull/10101>`__
+  `(#10754) <https://github.com/PennyLaneAI/pennylane/pull/10754>`__
 
 * :func:`~.allocate` with zero wires no longer queues or captures :class:`~.allocation.Allocate`
   and :class:`~.allocation.Deallocate` instructions, including when used as a context manager.
