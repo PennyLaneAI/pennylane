@@ -189,8 +189,9 @@ Changing the shape of an array argument also triggers a recompile. To compile on
 length, see :ref:`dynamic shapes <sharp_bits_dynamic_shapes>`.
 
 To treat an argument as a compile-time constant, use ``static_argnums`` (``static_argnames`` is also
-accepted, and is converted to the matching index). The function is then recompiled only when the hash of that argument changes. In the example below,
-``static_argnums=(1,)`` refers to the second argument (zero-indexed) of the compiled function:
+accepted, and is converted to the matching index). The function is then recompiled only when the
+hash of that argument changes. In the example below, ``static_argnums=(1,)`` refers to the second
+argument (zero-indexed) of the compiled function:
 
 .. code-block:: python
 
