@@ -1125,6 +1125,7 @@ Improvements 🛠
   to retrieve built-in and user-defined ``Operator2`` classes by name. Operator classes are
   automatically registered when they are defined.
   `(#10430) <https://github.com/PennyLaneAI/pennylane/pull/10430>`__
+  `(#10749) <https://github.com/PennyLaneAI/pennylane/pull/10749>`__
 
 * Refined the warnings raised by :class:`~.AQFT`:
 
