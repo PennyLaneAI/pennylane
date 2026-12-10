@@ -3309,6 +3309,10 @@ Bug fixes 🐛
   of deallocation when calculating the max number of wires allocated.
   `(#10697) <https://github.com/PennyLaneAI/pennylane/pull/10697>`__
 
+* :func:`~.math.delete` with NumPy inputs once again accepts the array as the ``arr`` keyword
+  argument, matching ``numpy.delete``.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 Contributors ✍️
 ~~~~~~~~~~~~~~~
 

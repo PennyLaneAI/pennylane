@@ -1708,6 +1708,11 @@ class TestDelete:  # pylint: disable=too-few-public-methods
         result = fn.delete(array, [1, 3], assume_unique_indices=True)
         assert onp.array_equal(result, onp.array([0, 2, 4]))
 
+    def test_numpy_keyword_arguments(self):
+        """Test that NumPy accepts the same keyword argument names as ``numpy.delete``."""
+        result = fn.delete(arr=onp.arange(5), obj=[1, 3], axis=0, like="numpy")
+        assert onp.array_equal(result, onp.array([0, 2, 4]))
+
 
 where_data = [
     np.array([[[1, 2], [3, 4], [-1, 1]], [[5, 6], [0, -1], [2, 1]]]),
