@@ -118,6 +118,8 @@ class SemiAdder(Operator2):
                 :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`n - 1` | 2
                 :class:`~.CNOT` | :math:`n + 5\ell - 5 + [m \geq n]` | 9
 
+        ``Controlled(SemiAdder)`` also has the ``controlled_carry_ladder`` rule.
+
         The PPM circuits below use one-bit registers. The uncontrolled example reduces to
         addition modulo two and needs no :class:`~.PPR_8` rotations.
         Read the controlled circuit panels from top to bottom; wires absent from a panel

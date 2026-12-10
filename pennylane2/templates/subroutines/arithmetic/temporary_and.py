@@ -108,6 +108,13 @@ class TemporaryAND(Operator2):
     .. details::
         :title: Available decompositions
 
+        ``Adjoint(TemporaryAND)`` also has the ``measurement``, ``to_ppm`` and
+        ``to_toffoli`` rules. ``measurement`` uncomputes the target with a Hadamard,
+        a reset measurement and a conditional CZ. ``to_ppm`` uses X- and Z-basis
+        measurements with conditional CZ and X corrections. ``to_toffoli`` uses one
+        Toffoli. Each zero-valued control adds two X gates to these circuits.
+        Use :func:`~.list_decomps` to inspect these rules.
+
         .. decomposition-table:: qp.TemporaryAND
             :stacked:
             :symbols: :math:`z` entries of ``control_values`` equal to 0

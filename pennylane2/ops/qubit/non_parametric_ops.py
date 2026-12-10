@@ -74,7 +74,7 @@ class Hadamard(Operator2):
 
             .. decomposition-rule:: to_ppm
                 :image: /_static/decomposition_thumbnails/hadamard_ppm.svg
-                :requires: 1 work wire (not restored)
+                :requires: 1 zeroed work wire (not restored)
 
                 :func:`PauliMeasure("YY") <.pauli_measure>` | :math:`1`
                 :func:`PauliMeasure("X") <.pauli_measure>` | :math:`1`
@@ -695,10 +695,15 @@ class PauliZ(Operator2):
     .. details::
         :title: Available decompositions
 
+        With two control wires, ``Controlled(PauliZ)`` also has the ``to_ccz`` rule,
+        which emits one :class:`~.CCZ`. The ``to_mcx`` rule emits one :class:`~.CZ`
+        for a single control. Each zero-valued control adds two :class:`~.PauliX` gates.
+
         .. decomposition-table:: qp.PauliZ
 
             .. decomposition-rule:: to_ps
                 :image: /_static/decomposition_thumbnails/pauliz_to_phase_shift.svg
+                :where: the PhaseShift angle is :math:`\pi`
 
                 :class:`~.PhaseShift` | :math:`1`
 
@@ -726,7 +731,7 @@ class PauliZ(Operator2):
             .. decomposition-rule:: to_mcx
                 :image: /_static/decomposition_thumbnails/pauliz_controlled.svg
                 :region: controlled
-                :where: :math:`c \geq 3` is the number of control wires, each control wire with
+                :where: :math:`c \geq 2` is the number of control wires, each control wire with
                     control value :math:`0` adds two :class:`~.PauliX` gates, not included in the
                     counts, and the circuit shows :math:`c = 3`
 
@@ -934,6 +939,7 @@ class S(Operator2):
 
             .. decomposition-rule:: to_phaseshift
                 :image: /_static/decomposition_thumbnails/s_to_phase_shift.svg
+                :where: the PhaseShift angle is :math:`\pi/2`
 
                 :class:`~.PhaseShift` | :math:`1`
 
@@ -1081,6 +1087,7 @@ class T(Operator2):
 
             .. decomposition-rule:: to_phaseshift
                 :image: /_static/decomposition_thumbnails/t_to_phase_shift.svg
+                :where: the PhaseShift angle is :math:`\pi/4`
 
                 :class:`~.PhaseShift` | :math:`1`
 
@@ -1334,6 +1341,10 @@ class SWAP(Operator2):
     .. details::
         :title: Available decompositions
 
+        With one control wire, ``Controlled(SWAP)`` also has the ``to_cswap`` rule,
+        which emits one :class:`~.CSWAP`. A zero-valued control adds two
+        :class:`~.PauliX` gates.
+
         .. decomposition-table:: qp.SWAP
 
             .. decomposition-rule:: to_cnot
@@ -1366,7 +1377,7 @@ class SWAP(Operator2):
             .. decomposition-rule:: to_cnot_mcx
                 :image: /_static/decomposition_thumbnails/swap_controlled.svg
                 :region: controlled
-                :where: :math:`c \geq 2` is the number of control wires, each control wire with
+                :where: :math:`c \geq 1` is the number of control wires, each control wire with
                     control value :math:`0` adds two :class:`~.PauliX` gates, not included in the
                     counts, and the circuit shows :math:`c = 2`
 
@@ -2081,7 +2092,7 @@ class PPR_2(_FixedAnglePPR):
         .. decomposition-table:: qp.PPR_2
             :symbols: ``sign`` :math:`s` and a Pauli word with :math:`x` X's, :math:`y` Y's
                 and :math:`z` Z's
-            :example: ``PPR_2(1, "XYZ")``
+            :example: ``PPR_2(1, "XYZ", wires=[0, 1, 2])``
 
             .. decomposition-rule:: to_paulis
                 :image: /_static/decomposition_thumbnails/ppr2_to_paulis.svg
@@ -2161,7 +2172,7 @@ class PPR_4(_FixedAnglePPR):
         .. decomposition-table:: qp.PPR_4
             :symbols: ``sign`` :math:`s` and a Pauli word with :math:`x` X's, :math:`y` Y's
                 and :math:`z` Z's
-            :example: ``PPR_4(1, "XYZ")``
+            :example: ``PPR_4(1, "XYZ", wires=[0, 1, 2])``
 
             .. decomposition-rule:: to_cliffords
                 :image: /_static/decomposition_thumbnails/ppr4_to_cliffords.svg
@@ -2244,7 +2255,7 @@ class PPR_8(_FixedAnglePPR):
         .. decomposition-table:: qp.PPR_8
             :symbols: ``sign`` :math:`s` and a Pauli word with :math:`x` X's, :math:`y` Y's
                 and :math:`z` Z's
-            :example: ``PPR_8(1, "XYZ")``
+            :example: ``PPR_8(1, "XYZ", wires=[0, 1, 2])``
 
             .. decomposition-rule:: to_clifford_t
                 :image: /_static/decomposition_thumbnails/ppr8_to_clifford_t.svg
