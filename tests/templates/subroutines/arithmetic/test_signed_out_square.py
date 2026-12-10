@@ -329,6 +329,11 @@ class TestSignedOutSquare:
             ([0, 1, 2], [3, 4, 5, 6, 7], [8, 9, 10, 11, 12], True),
             ([0, 1], [3, 4, 5, 6, 7], [10, 11, 12, 13, 16], False),
             ([0, 1, 2, 3], [4, 5, 6, 7], [9, 10, 11, 12, 13], False),
+            # Single input qubit
+            ([0], [1], [2], True),
+            ([0], [1], [2], False),
+            ([0], [1, 2, 3], [4], True),
+            ([0], [1, 2, 3], [4, 5, 6], False),
         ],
     )
     @pytest.mark.usefixtures("enable_and_disable_capture")

@@ -2920,6 +2920,9 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
 
+* Fixed the decomposition of :class:`~.SignedOutSquare` for a single input qubit.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * Fixed :class:`~.SignedOutMultiplier` with zeroed output to compute the product modulo the
   full output-register size, including products with zero and products that overflow the signed range.
   `(#10696) <https://github.com/PennyLaneAI/pennylane/pull/10696>`__

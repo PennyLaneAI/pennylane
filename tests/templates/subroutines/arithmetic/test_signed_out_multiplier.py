@@ -119,6 +119,35 @@ def test_zeroed_full_width_modular_product(first, second, expected_product):
     assert qp.math.allclose(circuit(), expected, atol=1e-10)
 
 
+@pytest.mark.parametrize("zeroed", [True, False])
+@pytest.mark.parametrize("n, m", [(1, 1), (1, 2), (2, 1)])
+def test_single_qubit_inputs(n, m, zeroed):
+    """Test that single-qubit input registers, i.e., inputs in {-1, 0}, are multiplied correctly."""
+    k = 3
+    x_wires = list(range(n))
+    y_wires = list(range(n, n + m))
+    output_wires = list(range(n + m, n + m + k))
+    work_wires = list(range(n + m + k, n + m + k + (2 if zeroed else 2 * k + 1)))
+
+    @qp.qnode(qp.device("default.qubit"), shots=1)
+    def circuit(x, y, z):
+        qp.BasisState(qp.math.int_to_binary(x % 2**n, n), wires=x_wires)
+        qp.BasisState(qp.math.int_to_binary(y % 2**m, m), wires=y_wires)
+        qp.BasisState(qp.math.int_to_binary(z, k), wires=output_wires)
+        qp.SignedOutMultiplier(x_wires, y_wires, output_wires, work_wires, zeroed)
+        return qp.sample(wires=x_wires + y_wires + output_wires)
+
+    for x in range(-(2 ** (n - 1)), 2 ** (n - 1)):
+        for y in range(-(2 ** (m - 1)), 2 ** (m - 1)):
+            for z in [0] if zeroed else range(2**k):
+                expected = (
+                    list(qp.math.int_to_binary(x % 2**n, n))
+                    + list(qp.math.int_to_binary(y % 2**m, m))
+                    + list(qp.math.int_to_binary((z + x * y) % 2**k, k))
+                )
+                assert qp.math.allclose(circuit(x, y, z)[0], expected)
+
+
 def test_zeroed_product_preserves_coherence_across_zero():
     """Keep the phase and clean workspace for a superposition of zero and negative products."""
 
@@ -186,6 +215,8 @@ def test_signed_out_multiplier_resources():
     [
         ((0, 1, 2), (3, 4, 5), (6, 7, 8, 9), (10, 11, 12, 13, 14, 15), True),
         ((0, 1), (2, 3), (4, 5, 6, 7, 8), (9, 10), False),
+        ((0,), (1,), (2, 3), (4, 5), True),
+        ((0,), (1,), (2, 3, 4, 5, 6), (7, 8), False),
     ],
 )
 @pytest.mark.usefixtures("enable_and_disable_capture")
@@ -245,6 +276,8 @@ def test_wires_error(x_wires, y_wires, output_wires, work_wires, msg_match):
     [
         ((0, 1, 2), (3, 4, 5), (6, 7, 8, 9), (10, 11, 12, 13, 14, 15), True),
         ((0, 1), (2, 3), (4, 5, 6, 7, 8), (9, 10), False),
+        ((0,), (1,), (2, 3), (4, 5), True),
+        ((0,), (1,), (2, 3, 4, 5, 6), (7, 8), False),
     ],
 )
 @pytest.mark.usefixtures("enable_and_disable_capture")
