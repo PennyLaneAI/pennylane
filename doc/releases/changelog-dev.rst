@@ -120,8 +120,10 @@ New features since last release
 
 * :func:`~.transforms.gridsynth` has a new ``method`` keyword argument with two randomized
   synthesis methods from `arXiv:2203.10064 <https://arxiv.org/abs/2203.10064>`__, which reduce the
-  T-count at the same accuracy of the channel averaged over executions.
+  T-count at the same accuracy of the channel averaged over executions. An ``epsilon`` that is not
+  positive and finite now raises a ``ValueError``.
   `(#10290) <https://github.com/PennyLaneAI/pennylane/pull/10290>`__
+  `(#10729) <https://github.com/PennyLaneAI/pennylane/pull/10729>`__
 
   - ``method="mixed"`` implements the mixed diagonal approximation (Section 3.4): each rotation
     randomly applies one of eight Clifford+T sequences, an under- or an over-rotation twirled over
@@ -2898,11 +2900,6 @@ Documentation 📝
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
-
-* :func:`~.transforms.gridsynth` now raises a ``ValueError`` for an ``epsilon`` that is not positive
-  and finite. Previously, ``nan`` and ``inf`` were accepted silently, and ``epsilon=0.0`` made
-  :func:`~.analyze` fail with a ``JSONDecodeError``.
-  `(#10729) <https://github.com/PennyLaneAI/pennylane/pull/10729>`__
 
 * With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
   when transforms are applied to the QNode, so compile-time operator arguments can be passed
