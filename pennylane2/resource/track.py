@@ -21,7 +21,7 @@ import os
 import tempfile
 import time
 from collections.abc import Callable
-from functools import partial
+from functools import wraps
 from pathlib import Path
 from typing import Any
 
@@ -203,6 +203,12 @@ def track(
     >>> qp.analyze(circuit, level=0)(3).resources.quantum_operations
     {'CNOT': 1, 'Hadamard': Expression({('a',): 1})}
     """
+    original_qnode = qnode
     qnode, partial_args, partial_kwargs = unwrap_partial(qnode)
 
-    return apply_partial_args(partial(_track_qjit, qnode, level), partial_args, partial_kwargs)
+    @wraps(qnode, updated=())
+    def wrapper(*args, **kwargs):
+        return _track_qjit(qnode, level, *args, **kwargs)
+
+    wrapper.__wrapped__ = original_qnode
+    return apply_partial_args(wrapper, partial_args, partial_kwargs)
