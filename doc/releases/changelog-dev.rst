@@ -608,6 +608,7 @@ New features since last release
 * A new :func:`~.single_qubit_zyz_angles` function that returns the pre-defined rotation angles
   of a ZYZ decomposition of a single-qubit operator has been added.
   `(#9502) <https://github.com/PennyLaneAI/pennylane/pull/9502>`__
+  `(#10746) <https://github.com/PennyLaneAI/pennylane/pull/10746>`__
 
   .. code-block:: pycon
 
@@ -2927,6 +2928,10 @@ Documentation 📝
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
+
+* Fixed :func:`~.single_qubit_fusion` to preserve single-wire state preparations and channels
+  instead of attempting to extract rotation angles from operations without matrices.
+  `(#10746) <https://github.com/PennyLaneAI/pennylane/pull/10746>`__
 
 * Fixed :class:`~.SignedOutMultiplier` with zeroed output to compute the product modulo the
   full output-register size, including products with zero and products that overflow the signed range.

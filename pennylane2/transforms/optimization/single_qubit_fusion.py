@@ -250,7 +250,7 @@ def single_qubit_fusion(  # pylint: disable=too-many-branches
                 list_copy.pop(0)
                 continue
 
-        if len(current_gate.wires) == 1:
+        if len(current_gate.wires) == 1 and current_gate.has_matrix:
             *angles, phase = qp.single_qubit_zyz_angles(current_gate)
             cumulative_angles = math.stack(angles)
             global_phase += phase
@@ -290,7 +290,7 @@ def single_qubit_fusion(  # pylint: disable=too-many-branches
             # solely for single-qubit gates, and we used find_next_gate to obtain
             # the gate in question, only valid single-qubit gates on the same
             # wire as the current gate will be fused.
-            if len(next_gate.wires) == 1:
+            if len(next_gate.wires) == 1 and next_gate.has_matrix:
                 *angles, phase = qp.single_qubit_zyz_angles(next_gate)
                 next_gate_angles = math.stack(angles)
                 global_phase += phase
