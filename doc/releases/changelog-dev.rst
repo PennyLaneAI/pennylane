@@ -120,8 +120,7 @@ New features since last release
 
 * :func:`~.transforms.gridsynth` has a new ``method`` keyword argument with two randomized
   synthesis methods from `arXiv:2203.10064 <https://arxiv.org/abs/2203.10064>`__, which reduce the
-  T-count at the same accuracy of the channel averaged over executions. An ``epsilon`` that is not
-  positive and finite now raises a ``ValueError``.
+  T-count at the same accuracy of the channel averaged over executions.
   `(#10290) <https://github.com/PennyLaneAI/pennylane/pull/10290>`__
   `(#10729) <https://github.com/PennyLaneAI/pennylane/pull/10729>`__
 
