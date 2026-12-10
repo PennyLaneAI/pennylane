@@ -715,6 +715,14 @@ class PauliZ(Operator2):
 
                 :class:`~.PauliZ` | :math:`1`
 
+            .. decomposition-rule:: to_ccz
+                :image: /_static/decomposition_thumbnails/pauliz_controlled_to_ccz.svg
+                :region: controlled
+                :requires: exactly two control wires
+                :where: each control value of :math:`0` adds two :class:`~.PauliX` gates
+
+                :class:`~.CCZ` | :math:`1`
+
             .. decomposition-rule:: to_mcx
                 :image: /_static/decomposition_thumbnails/pauliz_controlled.svg
                 :region: controlled
@@ -1346,6 +1354,14 @@ class SWAP(Operator2):
                 :region: adjoint
 
                 :class:`~.SWAP` | :math:`1`
+
+            .. decomposition-rule:: to_cswap
+                :image: /_static/decomposition_thumbnails/swap_controlled_to_cswap.svg
+                :region: controlled
+                :requires: exactly one control wire
+                :where: a control value of :math:`0` adds two :class:`~.PauliX` gates
+
+                :class:`~.CSWAP` | :math:`1`
 
             .. decomposition-rule:: to_cnot_mcx
                 :image: /_static/decomposition_thumbnails/swap_controlled.svg

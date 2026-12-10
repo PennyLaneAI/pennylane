@@ -86,7 +86,7 @@ class TestTrack:
             catalyst.passes.cancel_inverses, catalyst.passes.merge_rotations
         )
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @pipeline
         @qp.qnode(qp.device("null.qubit", wires=2))
         def circuit(x):
@@ -107,7 +107,7 @@ class TestTrack:
         """Test that track counts device-level resources after a Clifford+T → PPR → PPM
         compilation pipeline, including H/T from lowered magic-state fabrication."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.ppr_to_ppm
         @qp.transforms.to_ppr
         @qp.decompose(gate_set=qp.gate_sets.CLIFFORD_T)

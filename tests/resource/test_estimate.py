@@ -89,7 +89,7 @@ class TestEstimate:  # pylint: disable=too-many-public-methods
         """Test the resources of a circuit with many Clifford and T-based operators and several
         measurements projected onto Clifford+T, and compare with a real decompose call."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=3))
         def circuit():
             qp.Toffoli([0, 1, 2])
@@ -126,7 +126,7 @@ class TestEstimate:  # pylint: disable=too-many-public-methods
             num_wires=3,
         )
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.decompose(gate_set=qp.gate_sets.CLIFFORD_T)
         @qp.qnode(qp.device("null.qubit", wires=3))
         def decomposed_circuit():
@@ -155,7 +155,7 @@ class TestEstimate:  # pylint: disable=too-many-public-methods
         """
         target = qp.gate_sets.ROTATIONS_PLUS_CNOT
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=2))
         def circuit():
             qp.ctrl(qp.RX(0.3, 1), control=[0])
@@ -167,7 +167,7 @@ class TestEstimate:  # pylint: disable=too-many-public-methods
         )
         assert resources.num_wires == 2
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.decompose(gate_set=target)
         @qp.qnode(qp.device("null.qubit", wires=2))
         def decomposed_circuit():
@@ -201,7 +201,7 @@ class TestEstimate:  # pylint: disable=too-many-public-methods
         """Estimate supports terminal measurements on abstract registers."""
         wires = qp.typing.Wire[num_wires]
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.set_shots(50 if measurement in ("sample", "counts") else None)
         @qp.qnode(qp.device("null.qubit", wires=num_wires))
         def circuit():
@@ -457,10 +457,39 @@ class TestEstimate:  # pylint: disable=too-many-public-methods
         assert not concrete.is_symbolic
         assert concrete.counts == {"Hadamard": 10, "CNOT": 5}
 
+    def test_nested_symbolic_resources(self):
+        """Test that estimate preserves independent symbolic variables for nested dynamic loops
+        even when the QNode name sorts after the lifted loop names."""
+
+        @qp.qjit
+        @qp.qnode(qp.device("lightning.qubit", wires=2))
+        def nested_circuit(n, m):
+            @qp.for_loop(n)
+            def outer(_):
+                qp.Hadamard(0)
+
+                @qp.for_loop(m)
+                def inner(_):
+                    qp.CZ([0, 1])
+
+                inner()
+
+            outer()
+            return qp.probs()
+
+        resources = qp.estimate(nested_circuit, target={"Hadamard", "CNOT"})(2, 3).resources
+
+        assert resources.is_symbolic
+        assert resources.vars == {"a", "b"}
+
+        concrete = resources.subs(a=2, b=3)
+        assert not concrete.is_symbolic
+        assert concrete.counts == {"Hadamard": 14, "CNOT": 6}
+
     def test_abstract_data_hints_scf(self):
         """Estimate supports abstract inputs together with hinted SCF."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=10))
         def circuit(n, angles, wires):
             @qp.hint({"num-iters": 4})
@@ -909,7 +938,7 @@ class TestEstimate:  # pylint: disable=too-many-public-methods
         """Test that the error for a decompose transform before a level target that cannot be
         applied names its gate set, instead of the gate set at the target."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.decompose(gate_set={"RZ", "RY", "CNOT", "GlobalPhase"})
         @qp.decompose(gate_set={"RX"})
         @qp.qnode(qp.device("null.qubit", wires=2))
@@ -926,7 +955,7 @@ class TestEstimate:  # pylint: disable=too-many-public-methods
         decompositions before a level target are compiled to find the failing one, is raised as
         it is."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.decompose(gate_set={"RZ", "RY", "CNOT", "GlobalPhase"})
         @qp.decompose(gate_set={"RX", "CNOT"})
         @qp.qnode(qp.device("null.qubit", wires=2))
@@ -1080,7 +1109,7 @@ class TestEstimate:  # pylint: disable=too-many-public-methods
         def helper(wire):
             qp.Hadamard(wire)
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=1))
         def circuit():
             qp.adjoint(helper)(0)
@@ -1104,7 +1133,7 @@ class TestEstimate:  # pylint: disable=too-many-public-methods
             inner(wire)
             qp.T(wire)
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=1))
         def circuit():
             qp.adjoint(outer)(0)
@@ -1123,7 +1152,7 @@ class TestEstimate:  # pylint: disable=too-many-public-methods
         def helper(wire):
             qp.X(wire)
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=3))
         def circuit():
             qp.ctrl(helper, control=(1, 2))(0)
