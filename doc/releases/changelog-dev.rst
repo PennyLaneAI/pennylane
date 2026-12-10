@@ -2919,8 +2919,8 @@ Bug fixes 🐛
 ~~~~~~~~~~~~
 
 * Fixed a bug where circuit keyword arguments could clash with internal resource analysis
-  parameters in :func:`~.analyze`.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  parameters in :func:`~.analyze`, :func:`~.track`, and :func:`~.estimate`.
+  `(#10738) <https://github.com/PennyLaneAI/pennylane/pull/10738>`__
 
 * Fixed :class:`~.SignedOutMultiplier` with zeroed output to compute the product modulo the
   full output-register size, including products with zero and products that overflow the signed range.
