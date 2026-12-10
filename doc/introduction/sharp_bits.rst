@@ -52,6 +52,9 @@ at compile time.
 Value of x = 2.0
 Array(4., dtype=float64)
 
+:func:`~.debug_state` is not available inside :func:`~.qjit`. To inspect the state of a circuit,
+return :func:`~.state` from the QNode instead.
+
 Classical code at compile time
 ------------------------------
 
