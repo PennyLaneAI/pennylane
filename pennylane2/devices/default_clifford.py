@@ -372,7 +372,6 @@ class DefaultClifford(Device):  # pylint: disable=abstract-method
         .. code-block:: python
 
             import pennylane2 as qp
-            import numpy as np
 
             dev = qp.device("default.clifford", seed=42)
 
@@ -387,8 +386,13 @@ class DefaultClifford(Device):  # pylint: disable=abstract-method
                 qp.BitFlip(0.2, wires=[1])
                 return qp.counts()
 
-        >>> circuit()  # doctest: +SKIP
-        {np.str_('0000'): np.int64(424), np.str_('0100'): np.int64(91), np.str_('1011'): np.int64(94), np.str_('1111'): np.int64(415)}
+        The possible outcomes are ``0000`` and ``1111``, or ``0100`` and ``1011`` when
+        the bit flip occurs. Individual counts can vary across Stim versions and machines,
+        even with a fixed seed.
+
+        >>> counts = circuit()
+        >>> int(sum(counts.values()))
+        1024
 
     .. details::
         :title: Tracking
