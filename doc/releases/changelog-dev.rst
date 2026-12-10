@@ -623,6 +623,7 @@ New features since last release
   :class:`~.resource.CircuitSpecs`. This is the same device-level tracking that the now removed ``qp.specs``
 performed with ``level="device"``, but the result of the circuit execution is no longer discarded.
   `(#10228) <https://github.com/PennyLaneAI/pennylane/pull/10228>`__
+  `(#10738) <https://github.com/PennyLaneAI/pennylane/pull/10738>`__
 
   .. code-block:: python
 
@@ -650,6 +651,7 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
   in ``level``.
   `(#10237) <https://github.com/PennyLaneAI/pennylane/pull/10237>`__
   `(#10285) <https://github.com/PennyLaneAI/pennylane/pull/10285>`__
+  `(#10738) <https://github.com/PennyLaneAI/pennylane/pull/10738>`__
 
   .. code-block:: python
 
@@ -682,6 +684,7 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
   :func:`~pennylane2.estimate` requires a QNode compiled with ``qp.qjit`` and program capture enabled.
   `(#10296) <https://github.com/PennyLaneAI/pennylane/pull/10296>`__
   `(#10572) <https://github.com/PennyLaneAI/pennylane/pull/10572>`__
+  `(#10738) <https://github.com/PennyLaneAI/pennylane/pull/10738>`__
 
 
   Consider the following circuit.
@@ -2928,10 +2931,6 @@ Documentation 📝
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
-
-* Fixed a bug where circuit keyword arguments could clash with internal resource analysis
-  parameters in :func:`~.analyze`, :func:`~.track`, and :func:`~pennylane2.estimate`.
-  `(#10738) <https://github.com/PennyLaneAI/pennylane/pull/10738>`__
   
 * Fixed :func:`~.single_qubit_fusion` to preserve single-wire state preparations and channels
   instead of attempting to extract rotation angles from operations without matrices.
