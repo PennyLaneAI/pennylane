@@ -2939,6 +2939,10 @@ Bug fixes 🐛
   through them, for example with ``qp.qjit(static_argnums=...)`` and :func:`~.transforms.decompose`.
   `(#10674) <https://github.com/PennyLaneAI/pennylane/pull/10674>`__
 
+* Fixed :func:`pennylane2.backline.decode._pack` returning 9--16 bytes instead of 8 bytes by
+  slicing to ``_PACKED_U64_BYTES`` rather than ``_PACKED_U64_BITS``.
+  `(#10717) <https://github.com/PennyLaneAI/pennylane/pull/10717>`__
+
 * Fixed a bug where :func:`~pennylane.backline.decode` returned a wrong correction, with no error,
   from coprocessor functions that do not take bit-packed syndromes, such as Catalyst's built-in
   Steane decoders. ``decode`` now sends the syndrome's bytes as they are, unless the coprocessor
@@ -3356,6 +3360,7 @@ Anton Naim Ibrahim,
 Mudit Pandey,
 Andrija Paurevic,
 Francesco Pernice Botta,
+Qingyun Qian,
 David D.W. Ren,
 Jay Soni,
 Jaume Villasante,
