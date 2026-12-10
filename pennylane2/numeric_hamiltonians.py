@@ -298,7 +298,7 @@ class CDFHamiltonian(NumericHamiltonian):
             coupling tensors.
         leaf_tensors (TensorLike | AbstractArray): the leaf tensors, of shape
             ``(L+1, N, N)``. The leading dimension's ``0`` index represents the one-body leaf
-            tensor, while the rest represents the two-body leaves. ``leaf_tensors`` must be real and
+            tensor, while the rest represent the two-body leaves. ``leaf_tensors`` must be real and
             orthogonal.
         nuc_constant (float | AbstractArray | None): the nuclear constant energy offset. Defaults to
             ``0.0`` if left as ``None``.
@@ -310,6 +310,8 @@ class CDFHamiltonian(NumericHamiltonian):
         ValueError: if the tensor ranks or shared dimensions are inconsistent.
 
     **Example**
+
+    These mock tensors illustrate the expected shapes and data access.
 
     >>> import numpy as np
     >>> L, N = 2, 3
@@ -364,7 +366,7 @@ class CDFHamiltonian(NumericHamiltonian):
           two-body layers;
         * ``nuc_constant``: the scalar constant :math:`C`. Together with the identity terms produced by
           the :math:`n = (I - Z)/2` substitution, it is applied as a single :class:`~.GlobalPhase`
-          (the energy shift; see the Implementation Details).
+          (the energy shift).
 
         Note that "one-body"/"two-body" count number operators (:math:`\tilde{n}_p`,
         :math:`\tilde{n}_p \tilde{n}_q`), not Pauli weight; the regrouping is what lets each two-body
@@ -466,6 +468,8 @@ class CGFHamiltonian(NumericHamiltonian):
 
     **Example**
 
+    These mock tensors illustrate the expected shapes and data access.
+
     >>> import numpy as np
     >>> L, M, N = 2, 2, 3
     >>> ham = qp.CGFHamiltonian(
@@ -512,9 +516,9 @@ class CGFHamiltonian(NumericHamiltonian):
         retains only its two-site :math:`Z_{lp} Z_{mq}` couplings. The input tensors therefore map
         to this regrouped form as:
 
-        * ``leaf_tensors[nu][l]``: the per-mode :math:`N \times N` real orthogonal rotation that
-          leaves follow *opposite* modal conventions that differ by a transpose: the one-body leaf
-          (:math:`\nu = 0`) stores its eigenvectors on the *columns*, so
+        * ``leaf_tensors[nu][l]``: the per-mode :math:`N \times N` real orthogonal rotations.
+          The one-body and two-body leaves follow modal conventions that differ by a transpose.
+          The one-body leaf (:math:`\nu = 0`) stores its eigenvectors on the *columns*, so
           :math:`\mathcal{U}^{(0,l)} =` :class:`~.BasisRotation` ``(leaf_tensors[0][l])``, while
           each two-body leaf (:math:`\nu \geq 1`) stores the modal index on the *rows*, so
           :math:`\mathcal{U}^{(\nu,l)} =` :class:`~.BasisRotation` ``(leaf_tensors[nu][l].T)``.
@@ -625,7 +629,8 @@ class VibronicHamiltonian(NumericHamiltonian):
     .. math::
 
         (H_i)_{ab} = c^{(i)}_{ab} + \sum_r l^{(i)}_{ab,r} Q_r
-                     + \sum_{r,s} q^{(i)}_{ab,rs} Q_r Q_s .
+                     + \sum_r q^{(i)}_{ab,rr} Q_r^2
+                     + \sum_{r<s} q^{(i)}_{ab,rs} Q_r Q_s .
 
     .. seealso:: :class:`pennylane2.TrotterVibronic`
 
@@ -648,6 +653,8 @@ class VibronicHamiltonian(NumericHamiltonian):
         ValueError: if the tensor ranks or shared dimensions are inconsistent.
 
     **Example**
+
+    These mock coefficients illustrate the tensor shapes and data access.
 
     >>> import numpy as np
     >>> F, N, M = 2, 2, 3
@@ -692,7 +699,8 @@ class VibronicHamiltonian(NumericHamiltonian):
         .. math::
 
             (H_i)_{ab} = c^{(i)}_{ab} + \sum_r l^{(i)}_{ab,r} Q_r
-                        + \sum_{r,s} q^{(i)}_{ab,rs} Q_r Q_s .
+                        + \sum_r q^{(i)}_{ab,rr} Q_r^2
+                        + \sum_{r<s} q^{(i)}_{ab,rs} Q_r Q_s .
 
         The arguments of `VibronicHamiltonian` map onto this expression as:
 
@@ -707,8 +715,8 @@ class VibronicHamiltonian(NumericHamiltonian):
           reads only the mode-diagonal part of the :math:`(0, 0)` electronic block,
           :math:`t_r =` ``kinetic[0, 0, r, r]``.
 
-        Note that the :class:`~.TrotterVibronic` operator imposes further structure to the above;
-        it requires the "XOR" fragmentation scheme of
+        The :class:`~.TrotterVibronic` operator requires additional structure in the tensors,
+        including the "XOR" fragmentation scheme of
         `arXiv:2411.13669 <https://arxiv.org/abs/2411.13669>`__ and a number of electronic states,
         ``N``, that is a power of 2.
     """
