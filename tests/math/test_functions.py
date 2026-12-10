@@ -1699,7 +1699,7 @@ class TestTake:
         assert np.array_equal(fn.take(x, indices=3, axis=-1), [3, 7])
 
 
-class TestDelete:  # pylint: disable=too-few-public-methods
+class TestDelete:
     """Tests for the qp.math.delete function."""
 
     def test_numpy_accepts_assume_unique_indices(self):
