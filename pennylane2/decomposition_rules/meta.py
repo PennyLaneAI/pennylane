@@ -15,7 +15,7 @@
 
 """Built-in decomposition rules for meta."""
 
-from pennylane2.decomposition.decomposition_rule import add_decomps
+from pennylane2.decomposition import add_decomps
 from pennylane2.ops.meta import Barrier
 
 from .common import null_decomp

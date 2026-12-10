@@ -223,12 +223,8 @@ from .decomposition_rule import (
     register_resources,
     register_condition,
     DecompositionRule,
-    add_decomps,
-    list_decomps,
-    exclude_decomps,
-    inspect_decomps,
-    has_decomp,
-    local_decomps,
     DecompCollection,
 )
+from .global_rules import add_decomps, list_decomps, exclude_decomps, has_decomp, local_decomps
+from .inspection import inspect_decomps
 from .all_decomps import all_decomps
