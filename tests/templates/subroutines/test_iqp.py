@@ -215,7 +215,7 @@ def test_lower_to_mlir():
     """Test that IQP can be lowered to MLIR through ``qjit``."""
     pytest.importorskip("catalyst")
 
-    @qp.qjit(capture=True, target="mlir")
+    @qp.qjit(target="mlir")
     @qp.qnode(qp.device("lightning.qubit", wires=2))
     def circuit():
         qp.IQP([0.1, 0.2], wires=[0, 1], pattern=[[[0]], [[1]]], spin_sym=False)
