@@ -239,7 +239,7 @@ class TestTemporaryAND:
 
         gate_set = {"Toffoli", "CNOT", "RX", "RY", "RZ", "PauliMeasure", "X", "CZ", "GlobalPhase"}
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.decompose(gate_set=gate_set)
         @qp.qnode(dev, shots=100, mcm_method="one-shot")
         def circuit(state):
