@@ -90,8 +90,9 @@ class DaskExec(ExtExec):  # pragma: no cover
         raise NotImplementedError("Please use another backend for access to ``starmap``")
 
     def shutdown(self):
-        self._client.shutdown()
-        if hasattr(self, "cluster"):
+        if hasattr(self, "_client"):
+            self._client.shutdown()
+        if hasattr(self, "_cluster"):
             self._cluster.close()
 
     def submit(self, fn, *args, **kwargs):
