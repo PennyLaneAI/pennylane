@@ -136,8 +136,8 @@ def alias_sampling_thc_wires(M, N, aleph):
 
     Returns:
         dict: ``{"mu_wires": n, "nu_wires": n, "superposition_work_wires": 3 * n + 5,
-        "work_wires": n_d + 2 * n + 3 * aleph + 4 + max(n_d - aleph - 1, 0),
-        "sign_wire": n_d}``, where ``n = ceil(log2(M + 1))`` and
+        "work_wires": n_d + 2 * n + 2 * aleph + 4 + max(aleph, n_d - 2),
+        "sign_wire": n_d - 1}``, where ``n = ceil(log2(M + 1))`` and
         ``n_d = ceil(log2(N // 2 + M (M + 1) // 2)) + 1``
 
         * ``mu_wires`` / ``nu_wires``: the two index registers, exact

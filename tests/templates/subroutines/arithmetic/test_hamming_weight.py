@@ -79,7 +79,7 @@ def test_qjit():
     n = 5
     num_wires = int(np.log2(len(_expected_probs(n))))
     dev = qp.device("lightning.qubit", wires=num_wires)
-    circuit = qp.qjit(qp.qnode(dev)(_hamming_weight_circuit(n)), capture=True)
+    circuit = qp.qjit(qp.qnode(dev)(_hamming_weight_circuit(n)))
     assert np.allclose(circuit(), _expected_probs(n))
 
 
