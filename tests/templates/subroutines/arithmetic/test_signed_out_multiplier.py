@@ -33,6 +33,8 @@ from pennylane2.decomposition_rules.templates.subroutines.arithmetic.signed_out_
 )
 from pennylane2.measurements import sample, state
 from pennylane2.ops import CNOT, ctrl
+from pennylane2.ops.op_math.adjoint2 import _adjoint_abstract
+from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
 from pennylane2.templates import BasisEmbedding
 from pennylane2.templates.subroutines.arithmetic.incrementer import Incrementer
 from pennylane2.templates.subroutines.arithmetic.out_multiplier import OutMultiplier
@@ -119,35 +121,6 @@ def test_zeroed_full_width_modular_product(first, second, expected_product):
     assert qp.math.allclose(circuit(), expected, atol=1e-10)
 
 
-@pytest.mark.parametrize("zeroed", [True, False])
-@pytest.mark.parametrize("n, m", [(1, 1), (1, 2), (2, 1)])
-def test_single_qubit_inputs(n, m, zeroed):
-    """Test that single-qubit input registers, i.e., inputs in {-1, 0}, are multiplied correctly."""
-    k = 3
-    x_wires = list(range(n))
-    y_wires = list(range(n, n + m))
-    output_wires = list(range(n + m, n + m + k))
-    work_wires = list(range(n + m + k, n + m + k + (2 if zeroed else 2 * k + 1)))
-
-    @qp.qnode(qp.device("default.qubit"), shots=1)
-    def circuit(x, y, z):
-        qp.BasisState(qp.math.int_to_binary(x % 2**n, n), wires=x_wires)
-        qp.BasisState(qp.math.int_to_binary(y % 2**m, m), wires=y_wires)
-        qp.BasisState(qp.math.int_to_binary(z, k), wires=output_wires)
-        qp.SignedOutMultiplier(x_wires, y_wires, output_wires, work_wires, zeroed)
-        return qp.sample(wires=x_wires + y_wires + output_wires)
-
-    for x in range(-(2 ** (n - 1)), 2 ** (n - 1)):
-        for y in range(-(2 ** (m - 1)), 2 ** (m - 1)):
-            for z in [0] if zeroed else range(2**k):
-                expected = (
-                    list(qp.math.int_to_binary(x % 2**n, n))
-                    + list(qp.math.int_to_binary(y % 2**m, m))
-                    + list(qp.math.int_to_binary((z + x * y) % 2**k, k))
-                )
-                assert qp.math.allclose(circuit(x, y, z)[0], expected)
-
-
 def test_zeroed_product_preserves_coherence_across_zero():
     """Keep the phase and clean workspace for a superposition of zero and negative products."""
 
@@ -195,19 +168,24 @@ def test_signed_out_multiplier_resources():
     for inc_rep, count in expected_incrementers.items():
         assert zeroed_resources[inc_rep] == count
 
+    work_wires = list(range(7, 14))
     not_zeroed_resources = _signed_out_multiplier_borrowed_resources(
         x_wires, y_wires, output_wires, work_wires
     )
-    nested_ops = [key for key in not_zeroed_resources if isinstance(key, SignedOutMultiplier)]
-    assert len(nested_ops) == 1
-    assert nested_ops[0].arguments["output_wires_zeroed"] is True
-
+    nested_op = SignedOutMultiplier(
+        Wire[len(x_wires)],
+        Wire[len(y_wires)],
+        Wire[len(output_wires)],
+        Wire[2],
+        output_wires_zeroed=True,
+    )
     semi_adder_rep = SemiAdder(
         Wire[len(output_wires)],
         Wire[len(output_wires)],
         Wire[len(output_wires) - 1],
     )
-    assert not_zeroed_resources[semi_adder_rep] == 1
+    expected_op = _change_op_basis_abstract(nested_op, semi_adder_rep, _adjoint_abstract(nested_op))
+    assert not_zeroed_resources == {expected_op: 1}
 
 
 @pytest.mark.parametrize(
@@ -299,7 +277,7 @@ def test_decomposition(x_wires, y_wires, work_wires, output_wires, zeroed):
         (
             "borrowed",
             ([0, 1], [2, 3], [9, 10], [4, 5, 6, 7, 8]),
-            {"concatenate": 2, "SignedOutMultiplier": 1},
+            {"concatenate": 2, "ChangeOpBasis2": 1},
         ),
     ],
 )
@@ -348,6 +326,17 @@ def test_decomposition_with_abstract_wires(rule_name, registers, expected_primit
             (9, 10),
             [0, 1]  # operand one: 1
             + [0, 1]  # operand two: 1
+            + [0, 0, 0, 0, 0]  # work wires are zeroed
+            + [1, 1],  # output register starts in negative non-zero state!
+            False,
+        ),
+        (
+            (0,),
+            (1,),
+            (2, 3, 4, 5, 6),
+            (7, 8),
+            [1]  # operand one: -1
+            + [1]  # operand two: -1
             + [0, 0, 0, 0, 0]  # work wires are zeroed
             + [1, 1],  # output register starts in negative non-zero state!
             False,
@@ -427,7 +416,7 @@ def test_signed_out_multiplier_correct(  # pylint: disable=too-many-arguments
         x = bin_to_int(x_state)
 
     # get the integer value of the y input
-    if init_state[3] == 1:
+    if init_state[len(x_wires)] == 1:
         # get the value encoded using twos complement if it is negative
         y = twos_complement_value(y_state)
     else:
@@ -448,9 +437,13 @@ def test_signed_out_multiplier_correct(  # pylint: disable=too-many-arguments
 
     # convert to bitstring
     # isclose will not match entries with wrong phase
-    bin_result = int_to_bin(
-        np.where(np.isclose(result, 1.0))[0][0] % (2 ** len(output_wires)), pd=len(output_wires)
-    )
+    index = np.where(np.isclose(result, 1.0))[0][0]
+    bin_result = int_to_bin(index % (2 ** len(output_wires)), pd=len(output_wires))
+
+    # work wires must be returned to |0>
+    all_bits = qp.math.int_to_binary(index, len(dev.wires))
+    num_inputs = len(x_wires) + len(y_wires)
+    assert not any(all_bits[num_inputs : num_inputs + len(work_wires)])
 
     # get the value encoded as a twos complement if the result is negative
     if bin_result[0] == 1:

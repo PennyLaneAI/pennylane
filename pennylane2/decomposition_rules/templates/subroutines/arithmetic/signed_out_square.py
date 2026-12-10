@@ -122,7 +122,6 @@ def signed_out_square_from_unsigned(
     (with input carry), and a single-bit subtraction.
     See the documentation of SignedOutSquare for details."""
     n = len(x_wires)
-    m = len(output_wires)
     if n == 1:
         # A single-bit signed integer is x=-x_s, so that x^2=x_s
         if output_wires_zeroed:
@@ -131,6 +130,7 @@ def signed_out_square_from_unsigned(
             SemiAdder(x_wires, output_wires, work_wires)
         return
 
+    m = len(output_wires)
     # Compute (x_u)^2 into output register
     OutSquare(x_wires[1:], output_wires, work_wires, output_wires_zeroed=output_wires_zeroed)
     if m > n:
