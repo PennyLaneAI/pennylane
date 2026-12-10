@@ -1618,9 +1618,10 @@ Improvements 🛠
 
 * :func:`~.workflow.get_compile_pipeline` now supports ``level="device"``, ``"all-user"``,
   ``"all"``, and a ``Sequence`` of levels for :func:`~.qjit`'d QNodes. The
-  ``level`` argument of :func:`~.analyze` accepts the same values, including ``slice``, and
-  those of :func:`~pennylane2.estimate` and :func:`~.track` are interpreted in the same way. The
-  levels are documented in a single place in :func:`~.workflow.get_compile_pipeline`.
+  ``level`` argument of :func:`~.analyze` accepts the same values, including ``slice``.
+  :func:`~pennylane2.estimate` starts at ``level="top"`` and uses ``target`` to select a
+  single compilation stage or gate set. :func:`~.track` runs at ``level="device"``.
+  See :func:`~.workflow.get_compile_pipeline` for the shared level semantics.
   `(#10452) <https://github.com/PennyLaneAI/pennylane/pull/10452>`__
 
 * The levels printed by :func:`~.analyze` are now labelled ``After <pass name>`` (e.g.,
@@ -1866,14 +1867,14 @@ Breaking changes 💔
   ``get_compile_pipeline(qnode, level)(*args, **kwargs)``. The device preprocessing transforms
   are shown as a single ``Device Preprocessing`` level, and ``level="gradient"`` is no longer
   supported. Printed :class:`~.CompilePipeline` transforms are numbered from ``[0]``,
-  and ``"all-user"`` can no longer be used as a marker label. The ``level`` argument of
-  :func:`~.analyze`, :func:`~pennylane2.estimate` and :func:`~.track` now follows
-  :func:`~.workflow.get_compile_pipeline`, so a negative or out-of-range ``int`` level, or a
-  ``set`` or generator of levels, now raises a ``ValueError``, and a marker at the end of the
-  selected transforms is kept. :func:`~.workflow.get_compile_pipeline` now only
-  accepts :func:`~.qjit`'d QNodes; for a QNode that is not qjit'd, use ``qnode.compile_pipeline``
-  for the user transforms, or :func:`~.workflow.construct_batch` to inspect the tapes at the
-  gradient or device level.
+  and ``"all-user"`` can no longer be used as a marker label. :func:`~.analyze`,
+  :func:`~pennylane2.estimate`, and :func:`~.track` use the same level validation as
+  :func:`~.workflow.get_compile_pipeline`. A negative or out-of-range ``int`` level, a ``set``
+  of levels, or a generator of levels raises a ``ValueError``. A marker at the end of the
+  selected transforms is kept. :func:`~.workflow.get_compile_pipeline` now only accepts
+  :func:`~.qjit`'d QNodes. For an uncompiled QNode, use ``qnode.compile_pipeline`` for the user
+  transforms or :func:`~.workflow.construct_batch` to inspect the tapes at the gradient or
+  device level.
   `(#10452) <https://github.com/PennyLaneAI/pennylane/pull/10452>`__
 
 * Pauli data and arithmetic are being separated from operator construction to remove
@@ -2840,8 +2841,8 @@ Documentation 📝
   ``backend`` argument of :class:`~.Controller` lists the default and FPGA backends.
   `(#10530) <https://github.com/PennyLaneAI/pennylane/pull/10530>`__
 
-* The ``level`` argument of :func:`~.drawer.draw`, :func:`~.drawer.draw_mpl`,
-  :func:`~.workflow.construct_tape` and ``add_noise`` is now documented in
+* The ``level`` argument of :func:`~.drawer.draw`, :func:`~.drawer.draw_mpl`, and
+  :func:`~.workflow.construct_tape` is now documented in
   :func:`~.workflow.construct_batch`.
   `(#10452) <https://github.com/PennyLaneAI/pennylane/pull/10452>`__
 
@@ -2875,7 +2876,8 @@ Documentation 📝
   removing the module from the documentation-test skip list.
   `(#9566) <https://github.com/PennyLaneAI/pennylane/pull/9566>`__
 
-* Fixed expected outputs in documentation of ``"default.clifford"`` device due to a new Stim version.
+* The ``"default.clifford"`` sampling example now shows the total shot count and explains
+  that individual outcome counts can vary across Stim versions and machines.
   `(#9533) <https://github.com/PennyLaneAI/pennylane/pull/9533>`__
 
 * References to TensorFlow integration have been removed from the documentation following the end of maintenance support as of PennyLane v0.44.
@@ -3273,8 +3275,10 @@ Bug fixes 🐛
   restored as ``bytes``.
   `(#9687) <https://github.com/PennyLaneAI/pennylane/pull/9687>`__
 
-* Fixed a bug with :func:`~pennylane2.equal` where comparing a base operator to
-  one of its subclasses returned ``True`` if they shared the same data and wires.
+* Fixed :func:`~pennylane2.equal` so that, under the default operator comparison,
+  an operator and an instance of its strict subclass compare unequal even when
+  their data and wires match. Specialized comparisons for symbolic operators
+  still apply.
   `(#9749) <https://github.com/PennyLaneAI/pennylane/pull/9749>`__
 
 * Qubit TCDQ expval function now returns the variance rather than standard deviation
