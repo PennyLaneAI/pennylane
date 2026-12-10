@@ -150,7 +150,7 @@ New features since last release
 
   .. code-block:: python
 
-      @qp.qjit(capture=True, target="mlir")
+      @qp.qjit(target="mlir")
       @qp.transforms.gridsynth(epsilon=1e-6, method="mixed")
       @qp.qnode(qp.device("null.qubit", wires=1))
       def circuit(x: float):
@@ -207,7 +207,7 @@ New features since last release
 
   .. code-block:: python
 
-      @qp.qjit(capture=True)
+      @qp.qjit
       @qp.qnode(qp.device('lightning.qubit', wires=10))
       def c(n):
 
@@ -249,7 +249,7 @@ New features since last release
 
       import pennylane2 as qp
 
-      @qp.qjit(capture=True)
+      @qp.qjit
       @qp.qnode(qp.device("lightning.qubit", wires=2))
       def circuit():
           qp.H(0)
@@ -675,7 +675,7 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
   ``target`` is a gate set, or a level of the compile pipeline, which defaults to ``"user"``. The
   original circuit's operations and their possible decomposition pathways to the gates of the
   ``target`` are analyzed and the resulting operations are counted. Note that
-  :func:`~pennylane2.estimate` is only supported with ``qp.qjit(capture=True)``.
+  :func:`~pennylane2.estimate` requires a QNode compiled with ``qp.qjit`` and program capture enabled.
   `(#10296) <https://github.com/PennyLaneAI/pennylane/pull/10296>`__
   `(#10572) <https://github.com/PennyLaneAI/pennylane/pull/10572>`__
 
@@ -686,7 +686,7 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 
       dev = qp.device("null.qubit", wires=2)
 
-      @qp.qjit(capture=True)
+      @qp.qjit
       @qp.qnode(dev)
       def circuit(x):
           qp.CZ([0, 1])
@@ -898,14 +898,14 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
       )
       dev = qp.Backline(controller=con, coprocessors=[coproc], transport="rdma")
 
-      @qp.qjit(capture=True)
+      @qp.qjit
       @qp.qnode(dev)
       def circuit(syndrome):
           correction = qp.backline.decode(syndrome)
           qp.cond(correction[0] == 1, qp.X)(0)
           return qp.expval(qp.Z(0))
 
-  The round is resolved from the device being traced, so the program has to be captured (``qp.qjit(capture=True)``). The controller's ``in_bytes`` and ``out_bytes`` capacities both default to 8 bytes. The coprocessor function's ``bitpack`` sets the round's message format. With ``bitpack=True``, as above, the syndrome bits are packed into one 8-byte word, and the correction comes back as a 64-entry bit vector. Otherwise the syndrome's bytes are sent as they are, and the correction comes back as an ``out_bytes``-sized ``uint8`` buffer. Pass ``controller=`` / ``coprocessor=`` to choose the nodes explicitly, ``out_bytes=`` to override the reply size of an unpacked round, and ``decoder_id=`` to select which coprocessor-side decoder handles the round.
+  The round is resolved from the device being traced, so the program has to be captured (``qp.qjit``). The controller's ``in_bytes`` and ``out_bytes`` capacities both default to 8 bytes. The coprocessor function's ``bitpack`` sets the round's message format. With ``bitpack=True``, as above, the syndrome bits are packed into one 8-byte word, and the correction comes back as a 64-entry bit vector. Otherwise the syndrome's bytes are sent as they are, and the correction comes back as an ``out_bytes``-sized ``uint8`` buffer. Pass ``controller=`` / ``coprocessor=`` to choose the nodes explicitly, ``out_bytes=`` to override the reply size of an unpacked round, and ``decoder_id=`` to select which coprocessor-side decoder handles the round.
 
 * Added :class:`~.AliasSampling`, which prepares a state with real, positive amplitudes to a chosen
   number of bits of precision using coherent alias sampling, the standard ``PREPARE`` subroutine for
@@ -1211,7 +1211,7 @@ Improvements 🛠
 * The ``_mcx_no_work_wires`` decomposition rule for :class:`~.MultiControlledX` now only
   applies when no work wires are provided, matching ``MultiControlledX.compute_decomposition``.
   This removes controlled ``GlobalPhase`` and ``PhaseShift`` rules from the decomposition graph and
-  greatly reduces ``qp.qjit(capture=True)`` compile time for multi-controlled X gates with work wires.
+  greatly reduces compile time under program capture for multi-controlled X gates with work wires.
   `(#10338) <https://github.com/PennyLaneAI/pennylane/pull/10338>`__
 
 * The decompositions of :class:`~.QROM` (unary iteration), :class:`~.QFT`, :class:`~.AQFT` and
@@ -2966,7 +2966,7 @@ Bug fixes 🐛
   `(#10511) <https://github.com/PennyLaneAI/pennylane/pull/10511>`__
 
 * Fixed the measurement-based decomposition of :class:`~.QROM` to support dynamic
-  bitstrings with ``qjit(capture=True)``, including padding for extra control wires.
+  bitstrings under program capture, including padding for extra control wires.
   Its inner traversal now uses :func:`~.for_loop` instead of recursion.
   `(#10501) <https://github.com/PennyLaneAI/pennylane/pull/10501>`__
 
@@ -3043,8 +3043,8 @@ Bug fixes 🐛
   argument is a SciPy sparse matrix, such as a :class:`~.QubitUnitary` built from a ``csr_matrix``.
   `(#10360) <https://github.com/PennyLaneAI/pennylane/pull/10360>`__
 
-* :func:`~.ctrl` now supports mixed static and dynamic control values under
-  ``qp.qjit(capture=True)``, for both operator instances and callables.
+* :func:`~.ctrl` now supports mixed static and dynamic control values under program capture,
+  for both operator instances and callables.
   `(#10356) <https://github.com/PennyLaneAI/pennylane/pull/10356>`__
   `(#10367) <https://github.com/PennyLaneAI/pennylane/pull/10367>`__
 
@@ -3059,7 +3059,7 @@ Bug fixes 🐛
   `(#10324) <https://github.com/PennyLaneAI/pennylane/pull/10324>`__
 
 * Fixed captured transforms dropping keyword arguments to the transformed function,
-  including when calling transformed QNodes with ``qp.qjit(capture=True)``.
+  including when compiling transformed QNodes with :func:`~.qjit` and program capture enabled.
   `(#10301) <https://github.com/PennyLaneAI/pennylane/pull/10301>`__
 
 * :func:`~.ops.functions.bind_new_parameters` now rebinds :class:`~.Operator2` dynamic
@@ -3097,8 +3097,8 @@ Bug fixes 🐛
   `(#10121) <https://github.com/PennyLaneAI/pennylane/pull/10121>`__
 
 * Fixed a bug where a fixed decomposition rule assigned to :class:`~.MultiControlledX` via the
-  ``fixed_decomps`` keyword argument of :func:`~.transforms.decompose` was being ignored.
-  This does not apply to ``qjit(capture=True)``.
+  ``fixed_decomps`` keyword argument of :func:`~.transforms.decompose` was being ignored when
+  program capture was disabled.
   `(#10183) <https://github.com/PennyLaneAI/pennylane/pull/10183>`__
 
 * :func:`~.decomposition.inspect_decomps` and :func:`~.transforms.decomp_inspector` no longer
