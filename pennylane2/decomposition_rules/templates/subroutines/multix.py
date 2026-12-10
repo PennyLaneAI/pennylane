@@ -28,7 +28,6 @@ from pennylane2.decomposition_rules.op_math.controlled2 import (
 )
 from pennylane2.decomposition_rules.op_math.pow2 import pow_involutory
 from pennylane2.decomposition_rules.op_math.symbolicop2 import self_adjoint
-from pennylane2.decomposition_rules.rulesets import PBC_RULESET
 from pennylane2.ops import CNOT, GlobalPhase, PauliX, PauliZ, adjoint, cond
 from pennylane2.ops.mid_measure.pauli_measure import PauliMeasure, pauli_measure
 from pennylane2.ops.op_math.prod2 import _multi_temporary_and_all_ones
@@ -226,8 +225,7 @@ def controlled_multix_lattice_surgery_ppm(base, control_wires, **_):
         cond(m2, PauliZ)(auxiliary[0])  # Leave the auxiliary qubit in |+>.
 
 
-_controlled_multix_lattice_surgery_ppm = flip_zero_control(
-    controlled_multix_lattice_surgery_ppm, name="lattice_surgery_ppm"
+add_decomps(
+    "C(MultiX)",
+    flip_zero_control(controlled_multix_lattice_surgery_ppm, name="lattice_surgery_ppm"),
 )
-PBC_RULESET.add_decomps("C(MultiX)", _controlled_multix_lattice_surgery_ppm)
-add_decomps("C(MultiX)", _controlled_multix_lattice_surgery_ppm)

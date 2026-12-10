@@ -16,7 +16,6 @@
 """Built-in decomposition rules for templates.subroutines.arbitrary_unitary."""
 
 from pennylane2.decomposition import add_decomps, register_resources
-from pennylane2.decomposition_rules.rulesets import PBC_RULESET, PPR_RULESET
 from pennylane2.ops import PauliRot
 from pennylane2.templates.subroutines.arbitrary_unitary import (
     ArbitraryUnitary,
@@ -33,8 +32,6 @@ def _arbitrary_unitary_standard_resources(num_wires: int) -> dict:
     return resources
 
 
-@PBC_RULESET.add_decomps(ArbitraryUnitary)
-@PPR_RULESET.add_decomps(ArbitraryUnitary)
 @register_resources(_arbitrary_unitary_standard_resources, name="pauli_rotations")
 def arbitrary_unitary_standard(weights: list, wires: WiresLike, **_):
     """Decompose ``ArbitraryUnitary`` using the ``pauli_rotations`` strategy."""

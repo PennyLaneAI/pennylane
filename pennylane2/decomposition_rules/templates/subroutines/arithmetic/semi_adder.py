@@ -22,7 +22,6 @@ from pennylane2.allocation import allocate
 from pennylane2.decomposition import add_decomps, register_condition, register_resources
 from pennylane2.decomposition.resources import resolve_work_wire_type
 from pennylane2.decomposition_rules.op_math.controlled2 import flip_zero_control
-from pennylane2.decomposition_rules.rulesets import PBC_RULESET
 from pennylane2.ops import (
     CNOT,
     PPR_8,
@@ -438,7 +437,6 @@ def _semi_adder_ppm_resources(y_wires=None, **_):
     }
 
 
-@PBC_RULESET.add_decomps(SemiAdder)
 @register_condition(_semi_adder_ppm_condition)
 @register_resources(_semi_adder_ppm_resources, work_wires=_semi_adder_ppm_work_wires, exact=False)
 def semi_adder_ppm(x_wires, y_wires, work_wires=None):
@@ -758,12 +756,10 @@ def controlled_semi_adder_ppm(base, control_wires, work_wires=None, work_wire_ty
             _ppm_erase_and(control_chain[i], [control_wires[i + 1]], control_chain[i + 1])
 
 
-_controlled_semi_adder_ppm = flip_zero_control(controlled_semi_adder_ppm)
-PBC_RULESET.add_decomps("C(SemiAdder)", _controlled_semi_adder_ppm)
 add_decomps(
     "C(SemiAdder)",
     flip_zero_control(controlled_semi_adder_standard, name="controlled_carry_ladder"),
-    _controlled_semi_adder_ppm,
+    flip_zero_control(controlled_semi_adder_ppm),
 )
 
 

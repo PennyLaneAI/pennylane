@@ -25,7 +25,6 @@ from pennylane2.decomposition_rules.op_math.adjoint import (
 from pennylane2.decomposition_rules.op_math.adjoint2 import adjoint_negate_angle
 from pennylane2.decomposition_rules.op_math.pow import pow_scale_angle as pow_scale_angle_legacy
 from pennylane2.decomposition_rules.op_math.pow2 import pow_scale_angle
-from pennylane2.decomposition_rules.rulesets import PBC_RULESET, PPR_RULESET
 from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
 from pennylane2.ops.qubit.qchem_ops import (
     DoubleExcitation,
@@ -83,8 +82,6 @@ def _SingleExcitationRZRotations(phi: TensorLike, wires: WiresLike):
     ops.RZ(-phi / 2, wires[1])
 
 
-@PBC_RULESET.add_decomps(SingleExcitation)
-@PPR_RULESET.add_decomps(SingleExcitation)
 @register_resources(
     {
         ops.PauliRot(Float, pauli_word="XY", wires=Wire[2]): 1,
@@ -98,7 +95,6 @@ def single_excitation_to_ppr(phi: TensorLike, wires: WiresLike):
     ops.PauliRot(-phi / 2, "XY", wires=wires)
 
 
-@PBC_RULESET.add_decomps(SingleExcitation)
 @register_resources(
     {
         _change_op_basis_abstract(
@@ -125,7 +121,6 @@ def _SingleExcitationCRZBasis(wires: WiresLike):
     ops.CNOT(wires)
 
 
-@PBC_RULESET.add_decomps(SingleExcitation)
 @register_resources(
     {
         _change_op_basis_abstract(
@@ -242,8 +237,6 @@ def double_excitation_to_gates(phi: TensorLike, wires: WiresLike):
     ops.CNOT(wires=[wires[2], wires[3]])
 
 
-@PBC_RULESET.add_decomps(DoubleExcitation)
-@PPR_RULESET.add_decomps(DoubleExcitation)
 @register_resources(
     {
         ops.PauliRot(Float, pauli_word="YYYX", wires=Wire[4]): 1,

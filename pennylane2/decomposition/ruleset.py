@@ -16,7 +16,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, ValuesView
 from html import escape
 from typing import Literal, overload
 
@@ -136,6 +136,27 @@ class DecompRuleSet(dict):
     def freeze(self) -> None:
         """Forbid further modifications to the rule set."""
         self._frozen = True
+
+    def clear(self) -> None:
+        """Remove all locally stored rules unless the set is frozen."""
+        if self.frozen:
+            raise ValueError(
+                f"{self!r} is frozen and can no longer be changed. Please create a new instance first."
+            )
+        super().clear()
+
+    def update(self, *args, **kwargs) -> None:
+        """Update rule collections using the same normalization and freezing checks as assignment."""
+        if self.frozen:
+            raise ValueError(
+                f"{self!r} is frozen and can no longer be changed. Please create a new instance first."
+            )
+        for op_name, rules in dict(*args, **kwargs).items():
+            self[op_name] = rules
+
+    def values(self) -> ValuesView[DecompCollection]:
+        """Return a live view that yields copies of collections when the set is frozen."""
+        return ValuesView(self)
 
     @property
     def fallback(self) -> None | DecompRuleSet:

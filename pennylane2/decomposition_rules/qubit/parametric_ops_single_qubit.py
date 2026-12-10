@@ -26,7 +26,6 @@ from pennylane2.decomposition import add_decomps, register_condition, register_r
 from pennylane2.decomposition_rules.op_math.adjoint2 import adjoint_negate_angle
 from pennylane2.decomposition_rules.op_math.controlled2 import flip_zero_control
 from pennylane2.decomposition_rules.op_math.pow2 import pow_scale_angle
-from pennylane2.decomposition_rules.rulesets import PBC_RULESET, PPR_RULESET
 from pennylane2.ops.op_math import change_op_basis
 from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
 from pennylane2.ops.qubit.parametric_ops_single_qubit import RX, RY, RZ, U1, U2, U3, PhaseShift, Rot
@@ -67,8 +66,6 @@ def rx_to_rz_cliff(phi, wires: WiresLike):
     change_op_basis(ops.Hadamard(wires), RZ(phi, wires), ops.Hadamard(wires))
 
 
-@PBC_RULESET.add_decomps(RX)
-@PPR_RULESET.add_decomps(RX)
 @register_resources({ops.PauliRot(Float, pauli_word="X", wires=Wire[1]): 1}, name="to_paulirot")
 def rx_to_ppr(phi, wires):
     """Decompose ``RX`` using the ``to_paulirot`` strategy."""
@@ -166,8 +163,6 @@ def ry_to_rz_cliff(phi, wires: WiresLike, **__):
     change_op_basis(_YToZBasis(wires), RZ(phi, wires), _ZToYBasis(wires))
 
 
-@PBC_RULESET.add_decomps(RY)
-@PPR_RULESET.add_decomps(RY)
 @register_resources({ops.PauliRot(Float, pauli_word="Y", wires=Wire[1]): 1}, name="to_paulirot")
 def ry_to_ppr(phi, wires):
     """Decompose ``RY`` using the ``to_paulirot`` strategy."""
@@ -255,8 +250,6 @@ def rz_to_ry_cliff(phi, wires: WiresLike):
     change_op_basis(_ZToYBasis(wires), RY(phi, wires), _YToZBasis(wires))
 
 
-@PBC_RULESET.add_decomps(RZ)
-@PPR_RULESET.add_decomps(RZ)
 @register_resources({ops.PauliRot(Float, pauli_word="Z", wires=Wire[1]): 1}, name="to_paulirot")
 def rz_to_ppr(phi, wires, **_):
     """Decompose ``RZ`` using the ``to_paulirot`` strategy."""
@@ -387,13 +380,9 @@ def controlled_phase_shift_single_phase(base, control_wires, work_wires, **_):
 add_decomps(PhaseShift, phaseshift_to_rz_gp)
 add_decomps("Adjoint(PhaseShift)", adjoint_negate_angle)
 add_decomps("Pow(PhaseShift)", pow_scale_angle)
-_controlled_phase_shift_to_pauli_rot = flip_zero_control(
-    controlled_phase_shift_standard, name="to_pauli_rot"
-)
-PBC_RULESET.add_decomps("C(PhaseShift)", _controlled_phase_shift_to_pauli_rot)
 add_decomps(
     "C(PhaseShift)",
-    _controlled_phase_shift_to_pauli_rot,
+    flip_zero_control(controlled_phase_shift_standard, name="to_pauli_rot"),
     flip_zero_control(controlled_phase_shift_single_phase, name="single_phase"),
 )
 

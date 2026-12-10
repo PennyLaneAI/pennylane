@@ -28,7 +28,6 @@ from pennylane2.decomposition_rules.op_math.adjoint import (
 from pennylane2.decomposition_rules.op_math.adjoint2 import adjoint_negate_angle
 from pennylane2.decomposition_rules.op_math.controlled2 import flip_zero_control
 from pennylane2.decomposition_rules.op_math.pow2 import pow_scale_angle
-from pennylane2.decomposition_rules.rulesets import PBC_RULESET, PPR_RULESET
 from pennylane2.math.decomposition import decomp_int_to_powers_of_two
 from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
 from pennylane2.ops.qubit.parametric_ops_multi_qubit import (
@@ -93,8 +92,6 @@ def _multi_rz_to_ppr_resources(theta: TensorLike, wires: WiresLike):
     return {PauliRot(Float, pauli_word="Z" * num_wires, wires=Wire[num_wires]): 1}
 
 
-@PBC_RULESET.add_decomps(MultiRZ)
-@PPR_RULESET.add_decomps(MultiRZ)
 @register_resources(_multi_rz_to_ppr_resources, name="to_paulirot")
 def multi_rz_to_ppr(theta: TensorLike, wires: WiresLike):
     """Decompose ``MultiRZ`` using the ``to_paulirot`` strategy."""
@@ -356,8 +353,6 @@ def isingxx_to_cnot_rx_cnot(phi: TensorLike, wires: WiresLike, **__):
     ops.change_op_basis(ops.CNOT(wires=wires), ops.RX(phi, wires=[wires[0]]), ops.CNOT(wires=wires))
 
 
-@PBC_RULESET.add_decomps(IsingXX)
-@PPR_RULESET.add_decomps(IsingXX)
 @register_resources({PauliRot(Float, pauli_word="XX", wires=Wire[2]): 1}, name="to_paulirot")
 def isingxx_to_ppr(phi: TensorLike, wires: WiresLike, **_):
     """Decompose ``IsingXX`` using the ``to_paulirot`` strategy."""
@@ -384,8 +379,6 @@ def isingyy_to_cy_ry_cy(phi: TensorLike, wires: WiresLike, **__):
     ops.change_op_basis(ops.CY(wires=wires), ops.RY(phi, wires=[wires[0]]), ops.CY(wires=wires))
 
 
-@PBC_RULESET.add_decomps(IsingYY)
-@PPR_RULESET.add_decomps(IsingYY)
 @register_resources({PauliRot(Float, pauli_word="YY", wires=Wire[2]): 1}, name="to_paulirot")
 def isingyy_to_ppr(phi: TensorLike, wires: WiresLike, **_):
     """Decompose ``IsingYY`` using the ``to_paulirot`` strategy."""
@@ -413,8 +406,6 @@ def isingzz_to_cnot_rz_cnot(phi: TensorLike, wires: WiresLike, **__):
     ops.change_op_basis(ops.CNOT(wires=wires), ops.RZ(phi, wires=[wires[1]]), ops.CNOT(wires=wires))
 
 
-@PBC_RULESET.add_decomps(IsingZZ)
-@PPR_RULESET.add_decomps(IsingZZ)
 @register_resources({PauliRot(Float, pauli_word="ZZ", wires=Wire[2]): 1}, name="to_paulirot")
 def isingzz_to_ppr(phi: TensorLike, wires: WiresLike, **_):
     """Decompose ``IsingZZ`` using the ``to_paulirot`` strategy."""
@@ -521,8 +512,6 @@ def pswap_to_swap_cnot_phaseshift_cnot(phi: TensorLike, wires: WiresLike, **__):
     ops.CNOT(wires=wires)
 
 
-@PBC_RULESET.add_decomps(PSWAP)
-@PPR_RULESET.add_decomps(PSWAP)
 @register_resources(
     {
         ops.PPR_4(-1, pauli_word="XX", wires=Wire[2]): 1,

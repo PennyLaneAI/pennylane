@@ -28,7 +28,6 @@ from pennylane2.decomposition import add_decomps, register_condition, register_r
 from pennylane2.decomposition_rules.op_math.controlled2 import flip_zero_control
 from pennylane2.decomposition_rules.op_math.pow2 import make_pow_decomp_with_period, pow_involutory
 from pennylane2.decomposition_rules.op_math.symbolicop2 import self_adjoint
-from pennylane2.decomposition_rules.rulesets import PBC_RULESET, PPR_RULESET
 from pennylane2.ops.mid_measure.pauli_measure import pauli_measure
 from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
 from pennylane2.ops.qubit.non_parametric_ops import (
@@ -69,7 +68,6 @@ def hadamard_to_rz_ry(wires: WiresLike, **__):
     ops.GlobalPhase(-np.pi / 2)
 
 
-@PBC_RULESET.add_decomps(Hadamard)
 @register_resources(
     {
         ops.PauliMeasure("YY", wires=Wire[2]): 1,
@@ -92,8 +90,6 @@ def hadamard_to_ppm(wires, **__):
         ops.cond(m1, PauliZ)(work_wires[0])  # Reset work wire to |+>
 
 
-@PBC_RULESET.add_decomps(Hadamard)
-@PPR_RULESET.add_decomps(Hadamard)
 @register_resources(
     {
         PPR_2(1, "Z", Wire[1]): 1,
@@ -169,8 +165,6 @@ def pow_x_to_rx(base, z):
     ops.GlobalPhase(-np.pi / 2 * z_mod2)
 
 
-@PBC_RULESET.add_decomps(PauliX)
-@PPR_RULESET.add_decomps(PauliX)
 @register_resources({PPR_2(1, "X", Wire[1]): 1, ops.GlobalPhase: 1}, name="to_ppr")
 def paulix_to_ppr(wires: WiresLike):
     """Decompose ``PauliX`` using the ``to_ppr`` strategy."""
@@ -223,8 +217,6 @@ def pow_y_standard(base, z):
     ops.GlobalPhase(-np.pi / 2 * z_mod2)
 
 
-@PBC_RULESET.add_decomps(PauliY)
-@PPR_RULESET.add_decomps(PauliY)
 @register_resources({PPR_2(1, "Y", Wire[1]): 1, ops.GlobalPhase: 1}, name="to_ppr")
 def pauliy_to_ppr(wires: WiresLike):
     """Decompose ``PauliY`` using the ``to_ppr`` strategy."""
@@ -297,8 +289,6 @@ def pow_z_standard(base, z):
     ops.PhaseShift(np.pi * z_mod2, wires=base.wires)
 
 
-@PBC_RULESET.add_decomps(PauliZ)
-@PPR_RULESET.add_decomps(PauliZ)
 @register_resources({PPR_2(1, "Z", Wire[1]): 1, ops.GlobalPhase: 1}, name="to_ppr")
 def pauliz_to_ppr(wires: WiresLike):
     """Decompose ``PauliZ`` using the ``to_ppr`` strategy."""
@@ -358,8 +348,6 @@ def s_to_phaseshift(wires: WiresLike | None = None):
     ops.PhaseShift(np.pi / 2, wires=wires)
 
 
-@PBC_RULESET.add_decomps(S)
-@PPR_RULESET.add_decomps(S)
 @register_resources({PPR_4(1, "Z", Wire[1]): 1, ops.GlobalPhase: 1}, name="to_ppr")
 def s_to_ppr(wires: WiresLike):
     """Decompose ``S`` using the ``to_ppr`` strategy."""
@@ -400,8 +388,6 @@ def t_to_phaseshift(wires=None):
     ops.PhaseShift(np.pi / 4, wires=wires)
 
 
-@PBC_RULESET.add_decomps(T)
-@PPR_RULESET.add_decomps(T)
 @register_resources({PPR_8(1, "Z", Wire[1]): 1, ops.GlobalPhase: 1}, name="to_ppr")
 def t_to_ppr(wires: WiresLike):
     """Decompose ``T`` using the ``to_ppr`` strategy."""
@@ -456,8 +442,6 @@ def swap_to_cnot(wires, **_):
     ops.CNOT(wires=[wires[0], wires[1]])
 
 
-@PBC_RULESET.add_decomps(SWAP)
-@PPR_RULESET.add_decomps(SWAP)
 @register_resources(
     {
         PPR_4(1, pauli_word="XX", wires=Wire[2]): 1,
@@ -556,8 +540,6 @@ def iswap_standard(wires):
     Hadamard(wires=wires[1])
 
 
-@PBC_RULESET.add_decomps(ISWAP)
-@PPR_RULESET.add_decomps(ISWAP)
 @register_resources(
     {
         PPR_4(-1, pauli_word="XX", wires=Wire[2]): 1,
@@ -609,8 +591,6 @@ def siswap_standard(wires):
     SX(wires=wires[1])
 
 
-@PBC_RULESET.add_decomps(SISWAP)
-@PPR_RULESET.add_decomps(SISWAP)
 @register_resources(
     {
         PPR_8(-1, pauli_word="XX", wires=Wire[2]): 1,

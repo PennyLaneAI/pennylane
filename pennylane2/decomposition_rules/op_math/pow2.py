@@ -29,14 +29,13 @@ from pennylane2.decomposition.global_ruleset import (
     get_fixed_decomp,
 )
 from pennylane2.decomposition.utils import to_name
-from pennylane2.decomposition_rules.common import is_integer
 from pennylane2.ops.op_math import adjoint
 from pennylane2.ops.op_math.adjoint import Adjoint
 from pennylane2.ops.op_math.adjoint2 import Adjoint2
 from pennylane2.ops.op_math.pow2 import Pow2, _pow_abstract
 
 
-@register_condition(lambda base, z, **_: is_integer(z) and z >= 0)
+@register_condition(lambda base, z, **_: math.is_integer(z) and z >= 0)
 @register_resources(lambda base, z: {abstractify(base): z}, name="repeat_base")
 def pow_repeat_base(base, z):
     """Decompose the power of an operator by repeating the base operator. Assumes z
@@ -130,4 +129,4 @@ def _list_pow_decomps(op: Pow2) -> DecompCollection:
     # Custom decomposition rules registered specifically to the pow operator
     custom_rules = _get_registered_decomps(to_name(abs_op))
 
-    return custom_rules + [pow_repeat_base] if is_integer(op.z) else custom_rules
+    return custom_rules + [pow_repeat_base] if math.is_integer(op.z) else custom_rules

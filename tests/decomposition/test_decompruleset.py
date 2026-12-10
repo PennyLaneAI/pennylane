@@ -169,6 +169,99 @@ class TestDecompRuleSet:
         assert not ruleset
 
 
+class TestDecompRuleSetDictMethods:
+    """Dictionary methods preserve rule-set invariants and respect freezing."""
+
+    def test_clear(self, rules):
+        """Clearing removes local rules while retaining metadata and the fallback."""
+        fallback = DecompRuleSet({qp.X: [rules[1]]})
+        ruleset = DecompRuleSet({qp.X: [rules[0]]}, name="example", fallback=fallback)
+
+        assert ruleset.clear() is None
+
+        assert not ruleset
+        assert ruleset.name == "example"
+        assert ruleset.fallback is fallback
+        assert list(ruleset[qp.X]) == [rules[1]]
+        assert list(fallback[qp.X]) == [rules[1]]
+
+    @pytest.mark.parametrize("initially_frozen", [False, True])
+    def test_frozen_clear(self, initially_frozen, rules):
+        """A frozen set cannot be cleared, regardless of how it was frozen."""
+        ruleset = DecompRuleSet({qp.X: [rules[0]]}, frozen=initially_frozen)
+        if not initially_frozen:
+            ruleset.freeze()
+
+        with pytest.raises(ValueError, match="is frozen and can no longer be changed"):
+            ruleset.clear()
+
+        assert list(ruleset[qp.X]) == [rules[0]]
+
+    def test_update_mapping_and_keywords(self, rules):
+        """Updates normalize operator keys and replace collections, like assignment."""
+        ruleset = DecompRuleSet({qp.X: [rules[0]]})
+
+        assert ruleset.update({qp.X: rules[1:]}, Y=[rules[0]]) is None
+
+        assert list(ruleset) == ["PauliX", "PauliY"]
+        assert isinstance(ruleset[qp.X], DecompCollection)
+        assert list(ruleset[qp.X]) == list(rules[1:])
+        assert isinstance(ruleset[qp.Y], DecompCollection)
+        assert list(ruleset[qp.Y]) == [rules[0]]
+
+    def test_update_iterable(self, rules):
+        """Updates accept key-value iterables and apply keyword entries last."""
+        ruleset = DecompRuleSet()
+        ruleset.update([("X", [rules[0]]), (qp.Y, (rules[1],))], X=[rules[2]])
+
+        assert list(ruleset) == ["PauliX", "PauliY"]
+        assert list(ruleset[qp.X]) == [rules[2]]
+        assert list(ruleset[qp.Y]) == [rules[1]]
+        assert ruleset.update() is None
+        assert list(ruleset[qp.X]) == [rules[2]]
+
+    @pytest.mark.parametrize("initially_frozen", [False, True])
+    @pytest.mark.parametrize("empty", [False, True])
+    def test_frozen_update(self, initially_frozen, empty, rules):
+        """Frozen sets reject updates, including updates with no entries."""
+        ruleset = DecompRuleSet({qp.X: [rules[0]]}, frozen=initially_frozen)
+        if not initially_frozen:
+            ruleset.freeze()
+
+        with pytest.raises(ValueError, match="is frozen and can no longer be changed"):
+            ruleset.update({} if empty else {qp.Y: [rules[1]]})
+
+        assert list(ruleset) == ["PauliX"]
+        assert list(ruleset[qp.X]) == [rules[0]]
+
+    def test_mutable_values_view(self, rules):
+        """Values remain a live view of mutable collections in insertion order."""
+        ruleset = DecompRuleSet({qp.X: [rules[0]]})
+        values = ruleset.values()
+        next(iter(values)).append(rules[1])
+        ruleset[qp.Y] = [rules[2]]
+
+        assert len(values) == 2
+        assert [list(collection) for collection in values] == [list(rules[:2]), [rules[2]]]
+        assert list(ruleset[qp.X]) == list(rules[:2])
+
+    @pytest.mark.parametrize("initially_frozen", [False, True])
+    def test_frozen_values_view(self, initially_frozen, rules):
+        """Values yield copies even when the view was obtained before freezing."""
+        ruleset = DecompRuleSet({qp.X: [rules[0]], qp.Y: [rules[1]]}, frozen=initially_frozen)
+        values = ruleset.values()
+        if not initially_frozen:
+            ruleset.freeze()
+
+        for collection in values:
+            collection.append(rules[2])
+
+        assert len(values) == 2
+        assert [list(collection) for collection in values] == [[rules[0]], [rules[1]]]
+        assert list(ruleset[qp.X]) == [rules[0]]
+        assert list(ruleset[qp.Y]) == [rules[1]]
+
+
 class TestDecompRuleSetRegistration:
     """Inline, decorator, and assignment registration."""
 

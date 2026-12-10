@@ -17,7 +17,6 @@
 from pennylane2 import math, ops, pauli
 from pennylane2.core import queuing
 from pennylane2.decomposition import add_decomps, register_condition, register_resources
-from pennylane2.decomposition_rules.rulesets import PBC_RULESET, PPR_RULESET
 from pennylane2.ops.op_math.evolution import Evolution
 from pennylane2.typing import Float, Wire
 
@@ -36,8 +35,6 @@ def _exp_to_pauli_rot_resources(base, **__):
     return {ops.PauliRot(Float, pauli_word=pauli_word, wires=Wire[len(pauli_word)]): 1}
 
 
-@PBC_RULESET.add_decomps(Evolution)
-@PPR_RULESET.add_decomps(Evolution)
 @register_condition(_pauli_rot_decomp_condition)
 @register_resources(_exp_to_pauli_rot_resources, name="to_pauli_rot")
 def exp_to_pauli_rot(*params, wires, base, **_):  # pylint: disable=unused-argument

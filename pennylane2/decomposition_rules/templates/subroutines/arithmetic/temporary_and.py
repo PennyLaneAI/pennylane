@@ -19,7 +19,6 @@ from collections.abc import Sequence
 
 from pennylane2 import math, ops
 from pennylane2.decomposition import add_decomps, register_resources
-from pennylane2.decomposition_rules.rulesets import PBC_RULESET
 from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
 from pennylane2.ops.subcircuit import subcircuit
 from pennylane2.templates.subroutines.arithmetic.temporary_and import TemporaryAND
@@ -83,7 +82,6 @@ def temporary_and_to_toffoli(wires: WiresLike, control_values: Sequence[bool]):
     _toffoli_with_cvals(wires, control_values)
 
 
-@PBC_RULESET.add_decomps(TemporaryAND)
 @register_resources(
     {
         ops.X: _number_xs,
@@ -129,7 +127,6 @@ def adjoint_temporary_and_measurement(base):
     ops.cond(math.logical_not(cvals[1]), ops.X)(base.wires[1])
 
 
-@PBC_RULESET.add_decomps("Adjoint(TemporaryAND)")
 @register_resources(
     {
         ops.PauliMeasure("X", Wire[1]): 1,
