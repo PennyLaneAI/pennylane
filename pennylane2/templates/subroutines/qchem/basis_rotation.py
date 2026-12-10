@@ -24,15 +24,13 @@ class BasisRotation(Operator2):
     r"""Implements a circuit that performs an exact single-body basis rotation using Givens
     rotations and phase shifts.
 
-    The unitary :math:`U(u)` leaves the vacuum unchanged and transforms each fermionic
-    creation operator as follows.
+    The :class:`~.BasisRotation` template performs the following unitary transformation
+    :math:`U(u)` determined by the single-particle fermionic
+    generators as given in `arXiv:1711.04789 <https://arxiv.org/abs/1711.04789>`_\ :
 
     .. math::
 
-        U(u) a_p^\dagger U(u)^\dagger = \sum_q u_{pq} a_q^\dagger.
-
-    See `arXiv:1711.04789 <https://arxiv.org/abs/1711.04789>`__ for background on
-    fermionic basis rotations.
+        U(u) = \exp{\left( \sum_{pq} \left[\log u \right]_{pq} (a_p^\dagger a_q - a_q^\dagger a_p) \right)}.
 
     The unitary :math:`U(u)` is implemented efficiently by performing its Givens decomposition into a sequence of
     :class:`~.PhaseShift` and :class:`~.SingleExcitation` gates using the construction scheme given in
