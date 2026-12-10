@@ -139,9 +139,9 @@ def assert_valid_decomp_rule(
     """Check that a decomposition rule is consistent with the operator it decomposes.
 
     Rules must accept positional arguments for compatibility with Catalyst. The remaining checks
-    are skipped if the rule is not applicable to ``op``. The declared resource estimate is matched 
+    are skipped if the rule is not applicable to ``op``. The declared resource estimate is matched
     against the actual operators produced by the decomposition rule. The count must match exactly
-    unless ``exact=False`` was set when registering resources via :func:`~pennylane.decomposition.register_resources`,
+    unless ``exact=False`` was set when registering resources via :func:`~pennylane2.decomposition.register_resources`,
     in which case it is sufficient if all the gate types produced by the decomposition are
     accounted for in the resource estimate. Additionally, if the operator has a matrix definition,
     the equivalent matrix produced by the decomposition is compared against that definition,
@@ -257,7 +257,7 @@ def assert_decomposable(op: Operator, check_matrix: bool = True) -> None:
     """Check that an operator can be decomposed with its registered decomposition rules.
 
     At least one rule registered for ``op`` with :func:`~pennylane2.decomposition.add_decomps` must be
-    applicable to ``op``, and every applicable rule is checked with :func:`~.testing.assert_valid_decomp_rule`. 
+    applicable to ``op``, and every applicable rule is checked with :func:`~.testing.assert_valid_decomp_rule`.
 
     Args:
         op (Operator): the operator to decompose
