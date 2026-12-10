@@ -127,7 +127,7 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
 
     .. note::
 
-        ``Operator2.wire_argnames`` defaults to ``("wires",)``. Thus, if an operator one
+        ``Operator2.wire_argnames`` defaults to ``("wires",)``. Thus, if an operator only
         has one wire argument and it is called ``wires``, ``wire_argnames`` does not need
         to be overridden.
 
@@ -146,10 +146,10 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
 
     .. note::
 
-        An operator can only specify :attr:`static_argnames <Operator2.static_argnames>` or
-        :attr:`compilable_argnames <Operator2.compilable_argnames>`, but not both; if **any**
-        static arguments cannot be lowered to the IR, then all static arguments must be treated as
-        not lowerable.
+        An operator may specify :attr:`static_argnames <Operator2.static_argnames>` and
+        :attr:`hybrid_argnames <Operator2.hybrid_argnames>` together, but neither category
+        can be combined with :attr:`compilable_argnames <Operator2.compilable_argnames>`,
+        even when the argument names differ.
 
     * :attr:`hybrid_argnames <Operator2.hybrid_argnames>` : The names of arguments that represent
       dynamic data wrapped in static structures (known as Pytrees). Names in this category may only
@@ -281,16 +281,16 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
 
         In the example above with ``MyOp``, the ``pauli_string`` argument is part of
         ``compilable_argnames``. Its concrete (static) value will be accessible at compile time,
-        being represented at the MLIR level as follows, where the concrete value of
+        being represented in the initial MLIR level as follows, where the concrete value of
         ``pauli_string`` is captured in the ``static_data`` attribute in MLIR:
 
         >>> op = MyOp("XYZ", angle_array, wires=(0, 1, 2), rot_wire=(3,)) # doctest: +SKIP
 
         .. code-block::
 
-            %out_qubits:4 = quantum.operator "MyOp"(%arg0: tensor<3xf64>) qubits(%q0, %q1, %q2, %q3)
+            qref.operator "MyOp"(%arg0: tensor<3xf64>) qubits(%q0, %q1, %q2, %q3)
               static_data = {pauli_string = "XYZ"}
-              param_map = {angle_array = [0]} qubit_map = {rot_wires = [1, 2, 3], wires = [0]}
+              param_map = {angle_array = [0]} qubit_map = {rot_wire = [3], wires = [0, 1, 2]}
 
         Arguments in ``static_argnames`` denote data that *cannot* be concretely accessed and
         inspected at compile-time (it cannot be compiled and represented concretely in MLIR),
@@ -298,18 +298,14 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
         be reduced to a Unique Identifier (UID) at the MLIR level.
 
         In the example above with ``MyOp``, if the ``pauli_string`` argument was part of
-        ``static_argnames``, ``MyOp`` would be represented in MLIR as follows, where the concrete
-        value of ``pauli_string`` is reduced to a UID in MLIR:
+        ``static_argnames``, initial MLIR would emit the following, where the concrete
+        value of ``pauli_string`` is reduced to a UID in MLIR. The UID below is illustrative:
 
         .. code-block::
 
-            %out_qreg = quantum.operator "MyOp"(%arg0: tensor<3xf64>)
-              UID(278653)
-              quregs(%arg3) indices(%arg1: tensor<3xi64>, %arg2: tensor<1xi64>)
-
-            %out_qubits:4 = quantum.operator "MyOp"(%arg0: tensor<3xf64>) qubits(%arg4, %arg5, %arg6, %arg7)
+            qref.operator "MyOp"(%arg0: tensor<3xf64>) qubits(%q0, %q1, %q2, %q3)
               UID(234567)
-              param_map = {angle_array = [0]} qubit_map = {rot_wires = [1, 2, 3], wires = [0]}
+              param_map = {angle_array = [0]} qubit_map = {rot_wire = [3], wires = [0, 1, 2]}
 
         .. note::
 
@@ -331,9 +327,10 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
     so subclasses must ensure every wire leaf inside a hybrid wire argument is already a
     :class:`~.Wires` object before forwarding it to ``super().__init__``.
 
-    The order in which names appear in ``wire_argnames`` determines the order in which
-    their wires appear in ``op.wires`` (see :attr:`Operator2.wires`). For hybrid wire
-    arguments, the contained :class:`~.Wires` leaves are ordered by pytree traversal
+    Names in ``wire_argnames`` are automatically sorted into constructor-signature order,
+    which determines the order in which their wires appear in ``op.wires``
+    (see :attr:`Operator2.wires`). For hybrid wire arguments, the contained
+    :class:`~.Wires` leaves are ordered by pytree traversal
     order. Wires contributed by arguments which are themselves :class:`~.Operator2`
     objects are appended *after* all ``wire_argnames`` wires. The special
     names ``"work_wires"`` and ``"work_wire"`` may be included in ``wire_argnames``
@@ -528,7 +525,7 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
         By default, the returned :class:`~.Wires` are collected from the operator's arguments
         in the following order:
 
-        1. For each name in ``wire_argnames`` (in declaration order):
+        1. For each name in ``wire_argnames`` (in constructor-signature order):
 
            * If the name is **not** in ``hybrid_argnames``, the canonical
              value of that argument is added.
@@ -905,7 +902,8 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
             leaves = [l.map_wires(wire_map) if isinstance(l, Operator) else l for l in leaves]
             new_args[n] = unflatten(leaves, tree)
 
-        return type(self)(**new_args)
+        bound_args = BoundArguments(self._sig, new_args)
+        return type(self)(*bound_args.args, **bound_args.kwargs)
 
     def simplify(self) -> "Operator2":
         """Reduce the depth of nested operators to the minimum.
@@ -1355,7 +1353,7 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
         cls = type(self)
         copied_op = cls.__new__(cls)
         for attr, value in vars(self).items():
-            setattr(copied_op, attr, value)
+            setattr(copied_op, attr, None if attr == "tracer" else value)
         return copied_op
 
     def __deepcopy__(self, memo) -> "Operator2":
@@ -1368,7 +1366,7 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
         memo[id(self)] = copied_op
 
         for attr, value in vars(self).items():
-            setattr(copied_op, attr, deepcopy(value, memo))
+            setattr(copied_op, attr, None if attr == "tracer" else deepcopy(value, memo))
         return copied_op
 
     def __getattr__(self, name):
@@ -1532,7 +1530,8 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
             return _create_hollow_operator(cls, args)
 
         with QueuingManager.stop_recording(), pause():
-            return cls(**args)
+            bound_args = BoundArguments(cls._sig, args)
+            return cls(*bound_args.args, **bound_args.kwargs)
 
     def _check_batching(self):
         """Check if the expected numbers of dimensions of parameters coincides with the
@@ -2013,7 +2012,7 @@ def _create_hollow_operator(cls, args) -> Operator2:
     """
     # pylint: disable=protected-access
     op = object.__new__(cls)
-    op._bound_args = op._sig.bind(**args)
+    op._bound_args = BoundArguments(op._sig, args)
     op._pauli_rep = None
     op._wires = Wires([])
     op._batch_size = _UNSET_BATCH_SIZE

@@ -18,6 +18,7 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.testing import assert_valid
+from pennylane2.typing import AbstractWires, Wire
 
 
 @pytest.mark.usefixtures("enable_and_disable_capture")
@@ -85,7 +86,7 @@ class TestLeftQuantumComparator:
                 [3, 4, 5],
                 [6, 7],
                 "<=",
-                "None of the wires in work_wires should be the target wire.",
+                "target_wire and work_wires must not overlap",
             ),
             (
                 8,
@@ -93,7 +94,7 @@ class TestLeftQuantumComparator:
                 [3, 4, 5],
                 [1, 6],
                 ">=",
-                "None of the wires in work_wires should be included in x_wires.",
+                "x_wires and work_wires must not overlap",
             ),
             (
                 8,
@@ -101,7 +102,7 @@ class TestLeftQuantumComparator:
                 [3, 4, 5],
                 [3, 6],
                 ">",
-                "None of the wires in work_wires should be included in y_wires.",
+                "y_wires and work_wires must not overlap",
             ),
             (
                 1,
@@ -109,7 +110,7 @@ class TestLeftQuantumComparator:
                 [3, 4, 5],
                 [6, 7],
                 "<=",
-                "None of the wires in x_wires should be the target wire.",
+                "x_wires and target_wire must not overlap",
             ),
             (
                 9,
@@ -117,7 +118,7 @@ class TestLeftQuantumComparator:
                 [2, 3, 4],
                 [6, 7, 8],
                 ">=",
-                "None of the wires in y_wires should be included in x_wires.",
+                "x_wires and y_wires must not overlap",
             ),
             (
                 5,
@@ -125,7 +126,7 @@ class TestLeftQuantumComparator:
                 [3, 4, 5],
                 [6, 7],
                 "<=",
-                "None of the wires in y_wires should be the target wire.",
+                "y_wires and target_wire must not overlap",
             ),
             (
                 8,
@@ -151,6 +152,75 @@ class TestLeftQuantumComparator:
             qp.LeftQuantumComparator(
                 x_wires, y_wires, target_wire, work_wires, comparator=comparator
             )
+
+    @pytest.mark.usefixtures("enable_and_disable_capture")
+    @pytest.mark.parametrize(
+        ("x_wires", "y_wires"),
+        [
+            ((), (2, 3)),
+            ((0, 1), ()),
+            ((), ()),
+            (Wire[0], (2, 3)),
+            ((0, 1), Wire[0]),
+            (Wire[0], Wire[0]),
+        ],
+    )
+    def test_empty_registers(self, x_wires, y_wires):
+        """Reject either empty input register, including abstract registers of known size."""
+        with pytest.raises(ValueError, match="x_wires and y_wires must be non-empty"):
+            qp.LeftQuantumComparator(x_wires, y_wires, 4, (5,), "<=")
+
+    @pytest.mark.usefixtures("enable_and_disable_capture")
+    @pytest.mark.parametrize(
+        ("x_wires", "y_wires", "target_wire", "work_wires"),
+        [
+            (Wire[2], (2, 3), 4, (5,)),
+            ((0, 1), Wire[2], 4, (5,)),
+            ((0, 1), (2, 3), Wire[1], (5,)),
+            ((0, 1), (2, 3), 4, Wire[1]),
+            (Wire[2], Wire[2], Wire[1], Wire[1]),
+            (Wire[1], (1,), 2, ()),
+        ],
+    )
+    def test_abstract_wire_arguments(self, x_wires, y_wires, target_wire, work_wires):
+        """Preserve each abstract placeholder when other wire arguments are concrete."""
+        op = qp.LeftQuantumComparator(x_wires, y_wires, target_wire, work_wires, "<=")
+
+        for name, wires in zip(op.wire_argnames, (x_wires, y_wires, target_wire, work_wires)):
+            expected = wires if isinstance(wires, AbstractWires) else qp.wires.Wires(wires)
+            assert op.arguments[name] == expected
+
+    @pytest.mark.usefixtures("disable_capture")
+    @pytest.mark.parametrize("x_wires", [(0, 1), Wire[2]])
+    def test_unknown_work_wire_count(self, x_wires):
+        """Defer the work-wire count check when its size is unknown outside capture."""
+        op = qp.LeftQuantumComparator(x_wires, (2, 3), 4, Wire[-1], "<=")
+
+        assert op.arguments["work_wires"] == Wire[-1]
+
+    @pytest.mark.usefixtures("enable_and_disable_capture")
+    @pytest.mark.parametrize(
+        ("x_wires", "y_wires", "target_wire", "work_wires", "msg_match"),
+        [
+            (Wire[2], (2, 3), 4, (4,), "target_wire and work_wires must not overlap"),
+            ((0, 1), Wire[2], 4, (1,), "x_wires and work_wires must not overlap"),
+            (Wire[2], (2, 3), 4, (2,), "y_wires and work_wires must not overlap"),
+            ((0, 1), Wire[2], 1, (5,), "x_wires and target_wire must not overlap"),
+            ((0, 1), (1, 2), Wire[1], (5,), "x_wires and y_wires must not overlap"),
+            (Wire[2], (2, 3), 3, (5,), "y_wires and target_wire must not overlap"),
+            (Wire[2], (2,), 4, (5,), "number of y_wires should be equal"),
+            ((0, 1), Wire[1], 4, (5,), "number of y_wires should be equal"),
+            (Wire[2], Wire[2], 4, Wire[0], "At least 1 work_wires should be provided"),
+            ((0, 1), (2, 3), 4, Wire[0], "At least 1 work_wires should be provided"),
+            (Wire[3], Wire[3], 6, (7,), "At least 2 work_wires should be provided"),
+        ],
+    )
+    def test_invalid_mixed_wire_arguments(
+        self, x_wires, y_wires, target_wire, work_wires, msg_match
+    ):
+        """Abstract placeholders do not bypass known wire counts or concrete overlaps."""
+        with pytest.raises(ValueError, match=msg_match):
+            qp.LeftQuantumComparator(x_wires, y_wires, target_wire, work_wires, "<=")
 
     @pytest.mark.parametrize("comparator", ["<", "<=", ">", ">="])
     @pytest.mark.parametrize(

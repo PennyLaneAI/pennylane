@@ -87,6 +87,7 @@ class Controlled2(SymbolicOp2, is_baseclass=True):  # pylint: disable=too-many-p
     .. code-block:: python
 
         from pennylane2.ops import Controlled2
+        from pennylane2.typing import Wire
 
         class CRot(Controlled2):
 
