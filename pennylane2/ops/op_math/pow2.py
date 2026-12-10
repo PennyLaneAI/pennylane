@@ -50,7 +50,7 @@ class Pow2(SymbolicOp2):
 
     Args:
         base (~.operation.Operator): the operator to be raised to a power
-        z=1 (float): the exponent
+        z (float): the exponent
 
     **Example**
 
