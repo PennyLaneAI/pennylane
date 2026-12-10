@@ -188,8 +188,8 @@ Array(8.65, dtype=float64)
 Changing the shape of an array argument also triggers a recompile. To compile once for arrays of any
 length, see :ref:`dynamic shapes <sharp_bits_dynamic_shapes>`.
 
-To treat an argument as a compile-time constant, use ``static_argnums``. The
-function is then recompiled only when the hash of that argument changes. In the example below,
+To treat an argument as a compile-time constant, use ``static_argnums`` (``static_argnames`` is also
+accepted, and is converted to the matching index). The function is then recompiled only when the hash of that argument changes. In the example below,
 ``static_argnums=(1,)`` refers to the second argument (zero-indexed) of the compiled function:
 
 .. code-block:: python
@@ -208,7 +208,8 @@ Array(0.4, dtype=float64)
 Compiling with y=0.4
 Array(0.5, dtype=float64)
 
-A static argument cannot be passed by keyword, so pass it by position.
+A static argument must be passed by position. Calling the function with it as a keyword argument
+fails to compile, with either option.
 
 To compile ahead of time, annotate the arguments with types, such as
 ``x: jax.ShapeDtypeStruct((), jnp.float64)``. Calling the function with arguments that do not match
