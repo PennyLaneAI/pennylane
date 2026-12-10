@@ -278,7 +278,7 @@ class TestDecompositions:
         init_state = rng.random(2) + 1j * rng.random(2)
         init_state /= np.linalg.norm(init_state)
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("lightning.qubit", wires=[0, 1]))
         def circuit():
             qp.StatePrep(init_state, [0])
@@ -568,7 +568,7 @@ class TestDecompositions:
         """Tests that a controlled op with work wires still decomposes into the custom
         controlled op, which does not have work wires, if it is in the gate set."""
 
-        @qp.qjit(capture=True, target="mlir")
+        @qp.qjit(target="mlir")
         # PauliX is needed for flipping zero-valued controls, which can't be ruled out
         # when solving the decomposition graph for abstract control values
         @qp.decompose(gate_set={custom_type, "PauliX"})

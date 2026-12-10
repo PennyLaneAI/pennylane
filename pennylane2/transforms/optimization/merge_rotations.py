@@ -145,7 +145,7 @@ def merge_rotations(
 
             dev = qp.device("lightning.qubit", wires=1)
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.transforms.merge_rotations
             @qp.qnode(dev)
             def circuit():

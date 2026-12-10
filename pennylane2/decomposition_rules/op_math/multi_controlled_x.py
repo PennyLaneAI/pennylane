@@ -468,7 +468,7 @@ def _mcx_no_work_wires_resources(wires, *_, **__):
 def _mcx_no_worker_condition(wires, control_values, work_wires, **_):
     # With work wires present, one of the one-, two- or many-worker rules always applies.
     # Offering this rule as well pulls ``C(GlobalPhase)`` and ``C(PhaseShift)`` with every
-    # number of controls into the decomposition graph, and ``qjit(capture=True)`` traces and
+    # number of controls into the decomposition graph, and ``qjit`` traces and
     # compiles all of them.
     return len(wires) > 3 and len(work_wires) == 0
 

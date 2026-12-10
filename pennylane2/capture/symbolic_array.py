@@ -55,7 +55,7 @@ def symbolic_array(shape: tuple[int, ...], dtype: type):
 
     .. code-block:: python
 
-        @qp.qjit(capture=True, target="mlir")
+        @qp.qjit(target="mlir")
         @qp.transforms.merge_rotations
         @qp.qnode(qp.device('null.qubit', wires=2))
         def c():

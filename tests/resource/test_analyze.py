@@ -71,7 +71,7 @@ class TestAnalyze:  # pylint: disable=too-many-public-methods
             measurement_processes={"ExpectationMP": [], "SampleMP": [], "CountsMP": []},
         )
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.merge_rotations
         @qp.marker("cancelled")
         @qp.transforms.cancel_inverses
@@ -242,7 +242,7 @@ class TestAnalyze:  # pylint: disable=too-many-public-methods
         """Test that analyze counts device-level resources after a Clifford+T → PPR → PPM
         compilation pipeline."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.ppr_to_ppm
         @qp.transforms.to_ppr
         @qp.decompose(gate_set=qp.gate_sets.CLIFFORD_T)
@@ -446,7 +446,7 @@ class TestAnalyze:  # pylint: disable=too-many-public-methods
             def __init__(self, wires):
                 super().__init__(wires=wires)
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=1))
         def circuit():
             DummyOp(wires=0)
@@ -464,7 +464,7 @@ class TestAnalyzeHintIntegration:
     def test_for_loop_hint_outside(self):
         """Test for_loop hints."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=10))
         def c(n):
 
@@ -483,7 +483,7 @@ class TestAnalyzeHintIntegration:
     def test_for_loop_hint_inside(self):
         """Test for_loop hints where the loop itself is decorated."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=10))
         def c(n):
 
@@ -502,7 +502,7 @@ class TestAnalyzeHintIntegration:
     def test_while_loop_hint_outside(self):
         """Test while_loop hints."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=10))
         def c(n):
 
@@ -522,7 +522,7 @@ class TestAnalyzeHintIntegration:
     def test_while_loop_hint_inside(self):
         """Test while_loop hints where the loop itself is decorated."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=10))
         def c(n):
 
@@ -542,7 +542,7 @@ class TestAnalyzeHintIntegration:
     def test_cond_branch_prob_weighted_resources(self):
         """``branch-prob`` should weight resources instead of taking a max over branches."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=1))
         def circuit(m1, m2):
 
@@ -573,7 +573,7 @@ class TestAnalyzeHintIntegration:
     def test_cond_multiple_unhinted_branches(self):
         """Multiple unhinted branches should share remaining probability in specs."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=1))
         def circuit(m1, m2, m3):
 
@@ -608,7 +608,7 @@ class TestAnalyzeHintIntegration:
     def test_cond_branch_probs_sum_greater_than_one(self):
         """When hinted probs sum above 1, later branches are truncated in specs."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=1))
         def circuit(m1, m2):
 
@@ -639,7 +639,7 @@ class TestAnalyzeHintIntegration:
     def test_cond_low_branch_prob_rounds_resources_up(self):
         """Fractional resources from branch probabilities are rounded up."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=1))
         def circuit(m):
 
