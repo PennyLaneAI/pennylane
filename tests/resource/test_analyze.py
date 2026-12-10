@@ -198,6 +198,35 @@ class TestAnalyze:  # pylint: disable=too-many-public-methods
         assert not concrete.is_symbolic
         assert concrete.counts == {"Hadamard": 1, "PauliX": 5}
 
+    def test_nested_symbolic_resources(self):
+        """Test that analyze preserves independent symbolic variables for nested dynamic loops
+        even when the QNode name sorts after the lifted loop names."""
+
+        @qp.qjit
+        @qp.qnode(qp.device("null.qubit", wires=1))
+        def nested_circuit(n, m):
+            @qp.for_loop(n)
+            def outer(_):
+                qp.Hadamard(0)
+
+                @qp.for_loop(m)
+                def inner(_):
+                    qp.PauliX(0)
+
+                inner()
+
+            outer()
+            return qp.expval(qp.Z(0))
+
+        resources = qp.analyze(nested_circuit, level=0)(2, 3).resources
+
+        assert resources.is_symbolic
+        assert resources.vars == {"a", "b"}
+
+        concrete = resources.subs(a=2, b=3)
+        assert not concrete.is_symbolic
+        assert concrete.counts == {"Hadamard": 2, "PauliX": 6}
+
     def test_with_catalyst_passes(self):
         """Test that analyze counts the resources after each pass of a pipeline of Catalyst passes,
         with program capture enabled and disabled."""
