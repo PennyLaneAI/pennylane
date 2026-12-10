@@ -134,7 +134,8 @@ def deallocate(wires: DynamicWire | Wires | Sequence[DynamicWire]) -> Deallocate
     Upon deallocating, those wires is available to be allocated thereafter.
 
     Args:
-        wires (DynamicWire, Wires, Sequence[DynamicWire]): one or more dynamic wires.
+        wires (DynamicWire, Wires, Sequence[DynamicWire]): a dynamic wire or a collection of
+            dynamic wires. Passing an empty collection does nothing and returns ``None``.
 
     .. seealso:: :func:`~.allocate`
 
@@ -239,6 +240,10 @@ def allocate(
     Returns:
         DynamicRegister: an object, behaving similarly to ``Wires``, that represents the dynamically
         allocated wires.
+
+    .. note::
+        Passing ``num_wires=0`` returns an empty ``DynamicRegister``. No allocation or
+        deallocation instructions are generated, including when used as a context manager.
 
     .. note::
         The ``allocate`` function can be used as a context manager with automatic deallocation
