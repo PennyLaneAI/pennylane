@@ -470,7 +470,7 @@ class CGFHamiltonian(NumericHamiltonian):
     >>> L, M, N = 2, 2, 3
     >>> ham = qp.CGFHamiltonian(
     ...     core_tensors=np.random.rand(L + 1, M, M, N, N),
-    ...     leaf_tensors=np.random.rand(L + 1, M, N, N),
+    ...     leaf_tensors=np.tile(np.eye(N), (L + 1, M, 1, 1)),
     ...     nuc_constant=0.5,
     ... )
     >>> ham.num_modes, ham.num_modals, ham.num_fragments
@@ -512,12 +512,15 @@ class CGFHamiltonian(NumericHamiltonian):
         retains only its two-site :math:`Z_{lp} Z_{mq}` couplings. The input tensors therefore map
         to this regrouped form as:
 
-        * ``leaf_tensors[nu][l]``: the per-mode :math:`N \times N` real orthogonal rotation that
-          leaves follow *opposite* modal conventions that differ by a transpose: the one-body leaf
-          (:math:`\nu = 0`) stores its eigenvectors on the *columns*, so
-          :math:`\mathcal{U}^{(0,l)} =` :class:`~.BasisRotation` ``(leaf_tensors[0][l])``, while
-          each two-body leaf (:math:`\nu \geq 1`) stores the modal index on the *rows*, so
-          :math:`\mathcal{U}^{(\nu,l)} =` :class:`~.BasisRotation` ``(leaf_tensors[nu][l].T)``.
+        * ``leaf_tensors[nu][l]``: the per-mode :math:`N \times N` real orthogonal rotation of
+          fragment :math:`\nu`. The one-body and two-body leaves follow *opposite* conventions that
+          differ by a transpose: the one-body leaf (:math:`\nu = 0`) stores its eigenvectors on the
+          *columns*, so :math:`\mathcal{U}^{(0,l)} =` :class:`~.BasisRotation`
+          ``(leaf_tensors[0][l])``, while each two-body leaf (:math:`\nu \geq 1`) stores the
+          fragment orbital index on the *rows* and the modal index on the *columns*
+          (:math:`U^{(l)}_{i\alpha}` in Eq. (51) of `arXiv:2508.11865
+          <https://arxiv.org/abs/2508.11865>`__), so :math:`\mathcal{U}^{(\nu,l)} =`
+          :class:`~.BasisRotation` ``(leaf_tensors[nu][l].T)``.
         * ``core_tensors[0]``: the (regrouped) one-body tensor, whose diagonal
           ``core_tensors[0][l, l, p, p]`` sets the *single-site* :class:`~.RZ` angles of the
           one-body layer;
@@ -582,19 +585,19 @@ class CGFHamiltonian(NumericHamiltonian):
             [signs[..., None], math.ones_like(leaves[..., 0, 1:])], axis=-1
         )  # (L+1, M, N): +/-1 in the first slot, 1 elsewhere
         one_body = leaves[:1] * line[:1][..., None, :]  # eigenvectors on columns -> scale column 0
-        two_body = leaves[1:] * line[1:][..., :, None]  # modal index on rows -> scale row 0
+        two_body = leaves[1:] * line[1:][..., :, None]  # orbitals on rows -> scale row 0
 
         return replace(self, leaf_tensors=math.concatenate([one_body, two_body], axis=0))
 
     def align_one_body_leaf(self) -> CGFHamiltonian:
-        """Transpose the one-body leaf so both sectors share the scaffolding's row convention.
+        r"""Transpose the one-body leaf so both sectors share the scaffolding's row convention.
 
         The scaffolding assumes each ``leaf_tensors[nu][l]`` stores its per-mode diagonalizing
-        rotation with the modal index on the *rows* (the two-body :math:`U^{(l)}_{pa}` convention
-        of `arXiv:2508.11865 <https://arxiv.org/abs/2508.11865>`__). The one-body leaf, however,
-        is the eigenvector matrix of the effective one-body integrals and stores its eigenvectors
-        as *columns*, so it is transposed here to match. Leaves are (special) orthogonal, so this
-        is the inverse rotation.
+        rotation with the orbital index on the *rows* (the two-body :math:`U^{(l)}_{i\alpha}`
+        convention of Eq. (51) of `arXiv:2508.11865 <https://arxiv.org/abs/2508.11865>`__). The
+        one-body leaf, however, is the eigenvector matrix of the effective one-body integrals and
+        stores its eigenvectors as *columns*, so it is transposed here to match. Leaves are
+        (special) orthogonal, so this is the inverse rotation.
         """
         leaves = self.leaf_tensors
 
