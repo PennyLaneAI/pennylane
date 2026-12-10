@@ -196,7 +196,8 @@ class DecompRuleSet(dict):
                 return DecompCollection(out)
             return out
         if self._fallback is not None:
-            return self._fallback[name_key]
+            out = self._fallback[name_key]
+            return out.copy() if self._frozen else out
         if self._frozen:
             return DecompCollection()
         return self.setdefault(name_key, DecompCollection())
