@@ -374,9 +374,9 @@ how to fill these fields. All headers and fields are generally required, unless 
     # Observables supported by the device for measurements. The observables defined
     # in this section should have the following format:
     #
-    #   OBSERVABLE = { conditions = [ CONDS ] }
+    #   OBSERVABLE = { properties = [ PROPS ], conditions = [ CONDS ] }
     #
-    # where CONDS is zero or more comma separated quoted strings, same as above.
+    # where PROPS and CONDS are zero or more comma separated quoted strings, same as above.
     #
     # CONDS: constraints on the support for each observable.
     #        - "analytic" or "finiteshots": if this observable is only supported in
@@ -386,10 +386,14 @@ how to fill these fields. All headers and fields are generally required, unless 
     #
     [operators.observables]
 
-    PauliX = { }
-    PauliY = { }
-    PauliZ = { }
-    Hamiltonian = { conditions = [ "terms-commute" ] }
+    Identity = { properties = [ "differentiable" ] }
+    PauliX = { properties = [ "differentiable" ] }
+    PauliY = { properties = [ "differentiable" ] }
+    PauliZ = { properties = [ "differentiable" ] }
+    Hadamard = { properties = [ "differentiable" ] }
+    Hermitian = { properties = [ "differentiable" ] }
+    Hamiltonian = { properties = [ "differentiable" ], conditions = [ "terms-commute" ] }
+    LinearCombination = { properties = [ "differentiable" ] }
     Sum = { conditions = [ "terms-commute" ] }
     SProd = { }
     Prod = { }
