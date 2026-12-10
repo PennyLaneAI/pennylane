@@ -2011,6 +2011,7 @@ Documentation 📝
   `(#10475) <https://github.com/PennyLaneAI/pennylane/pull/10475>`__
   `(#10476) <https://github.com/PennyLaneAI/pennylane/pull/10476>`__
   `(#10477) <https://github.com/PennyLaneAI/pennylane/pull/10477>`__
+  `(#10474) <https://github.com/PennyLaneAI/pennylane/pull/10474>`__
   `(#10571) <https://github.com/PennyLaneAI/pennylane/pull/10571>`__
 
 * The ``level`` argument of :func:`~.workflow.construct_tape` and ``add_noise`` is documented in
@@ -2459,14 +2460,6 @@ Internal changes ⚙️
 * :func:`~pennylane2.estimate` now creates its graph-decomposition transform through the same machinery as
   :func:`~pennylane2.decompose`.
   `(#10323) <https://github.com/PennyLaneAI/pennylane/pull/10323>`__
-
-* The Using PennyLane2 and Development sections have been revamped to include updated information on
-  fundamental parts of the PennyLane2 interface and new development standards.
-  `(#10466) <https://github.com/PennyLaneAI/pennylane/pull/10466>`__
-  `(#10571) <https://github.com/PennyLaneAI/pennylane/pull/10571>`__
-  `(#10475) <https://github.com/PennyLaneAI/pennylane/pull/10475>`__
-  `(#10477) <https://github.com/PennyLaneAI/pennylane/pull/10477>`__
-  `(#10474) <https://github.com/PennyLaneAI/pennylane/pull/10474>`__
 
 * Added the ``pl2_todo`` pytest marker to flag tests that need PennyLane2 changes.
   `(#9917) <https://github.com/PennyLaneAI/pennylane/pull/9917>`__

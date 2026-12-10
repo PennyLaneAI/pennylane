@@ -3,13 +3,15 @@
 Sharp bits with PennyLane2
 ==========================
 
-PennyLane2 programs are compiled with :func:`~.qjit`, which provides large speed-ups, but it also comes with some restrictions.
-This page lists the ones that most often cause errors, and how to work around them.
+PennyLane2 programs are compiled with :func:`~.qjit`, which provides large speed-ups, but it also
+comes with some restrictions. This page lists the ones that most often cause errors, and how to work
+around them.
 
 .. note::
 
     For an introduction to compiling workflows, see :doc:`/introduction/compiling_workflows`. The
-    examples below assume ``import pennylane2 as qp``, ``import jax`` and ``import jax.numpy as jnp``.
+    examples below assume ``import pennylane2 as qp``, ``import jax`` and
+    ``import jax.numpy as jnp``.
 
 Compile time vs. runtime
 ------------------------
@@ -19,8 +21,8 @@ with placeholder values, called tracers, standing in for the arguments. The trac
 compiled, and the compiled binary is run with the real values.
 
 Code that runs while tracing happens at *compile time*. Code in the compiled binary runs at
-*runtime*. A tracer carries a type and a shape, but no value, so the Python ``print`` below runs only
-on the first call, and shows a tracer rather than a number:
+*runtime*. A tracer carries a type and a shape, but no value, so the Python ``print`` below runs
+only on the first call, and shows a tracer rather than a number:
 
 .. code-block:: python
 
@@ -83,7 +85,8 @@ Control flow
 ------------
 
 Python control flow is evaluated at compile time, so it can only depend on values that are known
-while tracing. For example, a Python ``if`` on a function argument fails, because the argument is a tracer:
+while tracing. For example, a Python ``if`` on a function argument fails, because the argument is a
+tracer:
 
 .. code-block:: python
 
@@ -96,11 +99,12 @@ while tracing. For example, a Python ``if`` on a function argument fails, becaus
 >>> f(2.0)
 TracerBoolConversionError: Attempted boolean conversion of traced array with shape bool[]...
 
-Additionally, a Python ``for`` loop over a fixed range won't cause errors, but its structure is unrolled at compile time, which makes
-long loops expensive.
+Additionally, a Python ``for`` loop over a fixed range won't cause errors, but its structure is
+unrolled at compile time, which makes long loops expensive.
 
-To preserve program structure and still have fully functional control flow, use :func:`~.cond`, :func:`~.for_loop` and :func:`~.while_loop` instead. Here is an example using :func:`~.cond`, where the
-conditional predicate is based on a function argument:
+To preserve program structure and still have fully functional control flow, use :func:`~.cond`,
+:func:`~.for_loop` and :func:`~.while_loop` instead. Here is an example using :func:`~.cond`, where
+the conditional predicate is based on a function argument:
 
 .. code-block:: python
 
@@ -124,10 +128,10 @@ Array(4., dtype=float64)
 
 A few rules apply:
 
-* If the ``True`` branch of :func:`~.cond` returns a value, a false branch must be provided that
-  returns the same type. Otherwise a ``ValueError`` is raised.
-* The branches must return values of the same type. A branch that returns an integer and one that
-  returns a float raise a ``ValueError``, so write ``2.0`` rather than ``2``.
+* If the ``True`` branch of :func:`~.cond` returns a value, a false branch must be provided. Both
+  branches must return values of the same type, otherwise a ``ValueError`` is raised. For example,
+  a branch that returns an integer and one that returns a float are not compatible, so write ``2.0``
+  rather than ``2``.
 * A branch should apply operators rather than return them. Returning an operator, as in
   ``qp.cond(m, lambda: qp.X(0))``, raises a ``ValueError``. Pass the operator class instead, as in
   ``qp.cond(m, qp.X)(0)``.
@@ -137,8 +141,9 @@ A few rules apply:
 AutoGraph: Use Python control flow and preserve structure
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-By using ``@qp.qjit(autograph=True)``, PennyLane2 converts Python control flow under the hood into their equivalents above. By default, ``autograph=False``.
-For example, the ``if`` example above works with AutoGraph:
+By using ``@qp.qjit(autograph=True)``, PennyLane2 converts Python control flow under the hood into
+their equivalents above. By default, ``autograph=False``. For example, the ``if`` example above works
+with AutoGraph:
 
 >>> @qp.qjit(autograph=True)
 ... def f(x):
@@ -158,9 +163,9 @@ For its limitations, see the :doc:`AutoGraph guide <catalyst:dev/autograph>`.
 Avoiding recompilation
 ----------------------
 
-A compiled function is recompiled when the *types* or *shapes* of its arguments change. A change that
-promotes to the compiled type, such as an integer where a float was compiled, does not trigger a
-recompile:
+A compiled function is recompiled when the *types* or *shapes* of its arguments change. A change
+that promotes to the compiled type, such as an integer where a float was compiled, does not trigger
+a recompile:
 
 .. code-block:: python
 
@@ -203,22 +208,22 @@ Array(0.4, dtype=float64)
 Compiling with y=0.4
 Array(0.5, dtype=float64)
 
-``static_argnames`` is not supported, so pass a static argument by position.
+A static argument cannot be passed by keyword, so pass it by position.
 
 To compile ahead of time, annotate the arguments with types, such as
 ``x: jax.ShapeDtypeStruct((), jnp.float64)``. Calling the function with arguments that do not match
-the annotations triggers a recompilation, with a warning.
+the annotations triggers a recompilation.
 
 Function and operator arguments
 -------------------------------
 
 Compiled functions, and the arguments of operators inside them, must be
-`pytrees <https://docs.jax.dev/en/latest/pytrees.html>`__ whose leaves are JAX-compatible: ``jax.numpy``
-arrays, NumPy arrays, Booleans, integers, floats, and complex numbers.
+`pytrees <https://docs.jax.dev/en/latest/pytrees.html>`__ whose leaves are JAX-compatible:
+``jax.numpy`` arrays, NumPy arrays, Booleans, integers, floats, and complex numbers.
 
-Strings and Python lists are not valid leaves, so a string cannot be returned from a compiled
-function. For example, a list cannot be passed to
-:class:`~.QubitUnitary`, either by position or by keyword. Use an array:
+Strings and Python lists are not valid leaves. For example, a string cannot be returned from a
+compiled function, and a list cannot be passed to :class:`~.QubitUnitary`, either by position or by
+keyword. Use an array:
 
 .. code-block:: python
 
@@ -270,8 +275,8 @@ Gradients and JAX transforms
 ----------------------------
 
 Inside a :func:`~.qjit` function, differentiate quantum code with :func:`qp.grad <~.grad>` and
-:func:`qp.jacobian <~.jacobian>`, not ``jax.grad`` or ``jax.jacobian``. The ``adjoint`` and ``parameter-shift``
-differentiation methods are supported, as are :func:`~.vjp` and :func:`~.jvp`.
+:func:`qp.jacobian <~.jacobian>`, not ``jax.grad`` or ``jax.jacobian``. The ``adjoint`` and
+``parameter-shift`` differentiation methods are supported, as are :func:`~.vjp` and :func:`~.jvp`.
 
 .. code-block:: python
 
@@ -289,9 +294,9 @@ differentiation methods are supported, as are :func:`~.vjp` and :func:`~.jvp`.
 Array(-0.70710678, dtype=float64)
 
 ``jax.grad`` and the other JAX transforms can be used on classical functions, but applying them
-to quantum code raises a ``NotImplementedError``, and so does applying ``jax.grad`` to a compiled
-function from outside :func:`~.qjit`. Gradients of circuits with mid-circuit measurements are not
-supported.
+to quantum code raises a ``NotImplementedError``. Applying ``jax.grad`` to a compiled function from
+outside :func:`~.qjit` also fails, with an ``AttributeError``. Gradients of circuits with mid-circuit
+measurements are not supported.
 
 .. _sharp_bits_broadcasting:
 
@@ -319,8 +324,8 @@ Only transforms that have a compiled implementation can be used with :func:`~.qj
 :func:`~.transforms.cancel_inverses`, :func:`~.transforms.merge_rotations`,
 :func:`~.transforms.combine_global_phases`, and :func:`~.transforms.decompose`. Transforms that are
 defined only for tapes, including custom transforms made with :func:`~.transform`, raise a
-``ValueError`` when applied to a QNode inside :func:`~.qjit`. For the list, see the "Unsupported PennyLane Classic transforms" section of
-:doc:`/introduction/coming_from_classic`.
+``ValueError`` when applied to a QNode inside :func:`~.qjit`. For the list, see the "Unsupported
+PennyLane Classic transforms" section of :doc:`/introduction/coming_from_classic`.
 
 Compiled transforms also do not accept every Python option. For example,
 ``cancel_inverses(recursive=True)`` fails to compile.
@@ -352,9 +357,10 @@ Shot vectors, such as ``qp.set_shots((5, 5))``, are not supported.
 Dynamic shapes
 --------------
 
-Arrays whose shape depends on a runtime value are generally not supported. A few cases do work, such
-as classical code, including inside a QNode, for example to compute a scalar parameter or a loop
-bound. Because the shape is not fixed at compile time, changing it does not trigger a recompile:
+Arrays whose shape depends on a runtime value are generally not supported. A few cases do work,
+such as classical code, including inside a QNode, for example to compute a scalar parameter or a
+loop bound. Because the shape is not fixed at compile time, changing it does not trigger a
+recompile:
 
 >>> @qp.qjit
 ... def f(size):

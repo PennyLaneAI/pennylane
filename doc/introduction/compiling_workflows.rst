@@ -89,11 +89,9 @@ using ``@jax.jit``:
         return params
 
 Compiling the entire hybrid workflow using ``@qp.qjit`` however will lead to better
-performance.
-
-Compiling the
-optimization loop together with the circuit removes the round trips to Python. In the following,
-:func:`~.for_loop` runs 200 gradient-descent steps inside a single compiled function:
+performance. Compiling the optimization loop together with the circuit removes the round trips to
+Python. In the following, :func:`~.for_loop` runs 200 gradient-descent steps inside a single
+compiled function:
 
 .. code-block:: python
 
