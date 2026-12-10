@@ -170,6 +170,8 @@ operator towards a target gate set.
 
 .. code-block:: python
 
+    from pennylane2.decomposition import DecompositionGraph
+
     op = qp.CRX(0.5, wires=[0, 1])
     graph = DecompositionGraph(
         operations=[op],
