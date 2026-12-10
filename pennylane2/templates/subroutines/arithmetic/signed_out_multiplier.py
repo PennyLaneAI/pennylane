@@ -28,8 +28,8 @@ class SignedOutMultiplier(Operator2):
     r"""
     Implements signed out-place multiplication
 
-    This operator performs the modular multiplication of integers x and y modulo the two to the size of the output register
-    in the computational basis:
+    This operator performs the modular multiplication of integers x and y modulo two raised to the
+    number of output wires in the computational basis:
 
     .. math::
         |x,y,z\rangle \mapsto |x,y,(z + xy) \mod 2^{|z|}\rangle

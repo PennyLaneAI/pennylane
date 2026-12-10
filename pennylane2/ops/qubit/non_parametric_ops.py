@@ -1780,7 +1780,7 @@ class ISWAP(Operator2):
 
 class SISWAP(Operator2):
     r"""SISWAP(wires)
-    The square root of i-swap operator. Can also be accessed as ``qp.SQISW``
+    The square root of the iSWAP operator. Can also be accessed as ``qp.SQISW``
 
     .. math:: SISWAP = \begin{bmatrix}
             1 & 0 & 0 & 0 \\

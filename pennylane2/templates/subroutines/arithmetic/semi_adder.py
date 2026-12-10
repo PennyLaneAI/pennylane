@@ -70,7 +70,7 @@ class SemiAdder(Operator2):
         >>> print(circuit())
         [[0 0 0 1 1 1]]
 
-    The result :math:`[[0 0 0 1 1 1]]`, is the binary representation of :math:`3 + 4 = 7`.
+    The result :math:`[[0 0 0 1 1 1]]` is the binary representation of :math:`3 + 4 = 7`.
 
     Note that the result is computed modulo :math:`2^{\text{len(y_wires)}}` which makes the computed value dependent on the size of the ``y_wires`` register. This behavior is demonstrated in the following example.
 

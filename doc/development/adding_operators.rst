@@ -8,11 +8,11 @@ potentially add them to PennyLane.
 
 Note that in PennyLane, a circuit ansatz consisting of multiple gates is also an operator --- one whose
 action is defined by specifying a representation as a combination of other operators.
-For historical reasons, you find circuit ansaetze in the ``pennylane2/template/`` folder,
+For historical reasons, you find circuit ansaetze in the ``pennylane2/templates/`` folder,
 while all other operations are found in ``pennylane2/ops/``.
 
 The base classes to construct new operators, :class:`~.Operator` and
-corresponding subclasses, are found in ``pennylane2/operations.py``.
+corresponding subclasses, are found in ``pennylane2/core/operator/``.
 
 .. note::
 
