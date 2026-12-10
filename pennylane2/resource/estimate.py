@@ -252,7 +252,7 @@ def _estimate_qjit(func, level, target, *args, **kwargs) -> CircuitSpecs:
         uses_capture = capture.enabled()
     if not uses_capture:
         raise ValueError(
-            "qp.estimate requires program capture. Compile the QNode with qp.qjit(capture=True)."
+            "qp.estimate requires program capture. Use qp.qjit's default capture setting."
         )
 
     decompositions, decompose_kwargs, skipped = _estimate_passes(original_qnode, target)
@@ -309,7 +309,8 @@ def estimate(
 
     .. note::
 
-        Only QNodes which have been decorated with :func:`@qp.qjit(capture=True) <~pennylane2.qjit>` are supported.
+        Resource estimation requires a QNode compiled with :func:`~.qjit` and program capture
+        enabled. Catalyst enables program capture by default.
 
     The ``estimate`` function never executes the circuit. It only provides resource estimates.
 
@@ -341,7 +342,7 @@ def estimate(
 
         dev = qp.device("null.qubit", wires=2)
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.cancel_inverses
         @qp.qnode(dev)
         def circuit(x):
@@ -422,7 +423,7 @@ def estimate(
 
             dev = qp.device("lightning.qubit", wires=2)
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.qnode(dev)
             def circuit():
                 qp.QFT(wires=[0, 1])
@@ -436,7 +437,7 @@ def estimate(
 
         .. code-block:: python
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.transforms.gridsynth
             @qp.decompose(gate_set={"RZ", "RY", "CNOT", "GlobalPhase"})
             @qp.decompose(gate_set={"ControlledPhaseShift", "Hadamard", "SWAP"})
@@ -490,7 +491,7 @@ def estimate(
 
             qp.add_decomps(qp.CZ, cz_with_ry)
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.decompose(
                 gate_set={"CNOT", "PauliZ", "RY"}, fixed_decomps={qp.CZ: "cz_with_ry"}
             )
@@ -521,7 +522,7 @@ def estimate(
 
         .. code-block:: python
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.qnode(qp.device("null.qubit", wires=2))
             def circuit(n):
                 qp.Hadamard(0)

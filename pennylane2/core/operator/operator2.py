@@ -1057,8 +1057,14 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
             op = cls(*args, **kwargs)
         for decomp in qp.list_decomps(op):
             if decomp.is_applicable(**op.arguments):
+                decomp_kwargs = dict(op.arguments)
+                decomp_args = tuple(
+                    decomp_kwargs.pop(p.name)
+                    for p in signature(decomp).parameters.values()
+                    if p.kind == p.POSITIONAL_ONLY
+                )
                 with AnnotatedQueue() as q:
-                    decomp(**op.arguments)
+                    decomp(*decomp_args, **decomp_kwargs)
                 if QueuingManager.recording():
                     # no need for copies if we just use queue method
                     _ = [op.queue() for op in q.queue]
@@ -1114,7 +1120,11 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
         Returns:
             list[Operator2]: decomposition of the operator
         """
-        return self.compute_decomposition(**self.arguments)
+        kwargs = dict(self.arguments)
+        args = tuple(
+            kwargs.pop(p.name) for p in self._sig.parameters.values() if p.kind == p.POSITIONAL_ONLY
+        )
+        return self.compute_decomposition(*args, **kwargs)
 
     @staticmethod
     def compute_eigvals(*args, **kwargs) -> TensorLike:
@@ -1639,9 +1649,8 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
     def __init_subclass__(cls: type["Operator2"], is_baseclass=False) -> None:
         cls._sig = signature(cls)
 
-        OperatorRegistry()[cls.__name__] = cls
-
         if is_baseclass:
+            OperatorRegistry()[cls.__name__] = cls
             return
 
         # Argnames setup
@@ -1661,6 +1670,8 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
 
         if cls.has_fixed_sig:
             qp.decomposition.register_signature(cls)
+
+        OperatorRegistry()[cls.__name__] = cls
 
 
 # ---------------------------------------------------------------------------------

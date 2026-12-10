@@ -826,7 +826,7 @@ class TestDecompositions:  # pylint: disable=too-many-public-methods
         """Test that captured controlled IsingZZ compiles and analyzes without Toffoli (#10357)."""
         gate_set = {qp.CNOT, qp.RZ, qp.GlobalPhase, qp.PauliX}
 
-        @qp.qjit(capture=True, target="mlir")
+        @qp.qjit(target="mlir")
         @qp.decompose(gate_set=gate_set)
         @qp.qnode(qp.device("null.qubit", wires=5))
         def circuit(angle):
@@ -1039,7 +1039,7 @@ class TestCPhaseShift:
     def test_qjit(self, cphase_op, adjoint, controlled):
         """Test compiled gates and their symbolic forms with traced angles and wires."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("lightning.qubit", wires=3))
         def circuit(phi, first_wire, second_wire):
             for wire in range(3):

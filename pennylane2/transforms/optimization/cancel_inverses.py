@@ -206,7 +206,7 @@ def cancel_inverses(
 
             dev = qp.device("lightning.qubit", wires=1)
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.transforms.cancel_inverses
             @qp.qnode(dev)
             def circuit():

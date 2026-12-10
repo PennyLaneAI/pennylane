@@ -159,7 +159,7 @@ def analyze(
 
         dev = qp.device("null.qubit", wires=2)
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.merge_rotations
         @qp.transforms.cancel_inverses
         @qp.qnode(dev)
