@@ -129,7 +129,7 @@ Two MCM methods are supported with ``qp.qjit``:
 
 The MCM method is specified in the QNode via the ``mcm_method`` argument.
 
-or example, with 1000 shots, ``"one-shot"`` averages over both outcomes of the
+For example, with 1000 shots, ``"one-shot"`` averages over both outcomes of the
 MCM:
 
 .. code-block:: python
