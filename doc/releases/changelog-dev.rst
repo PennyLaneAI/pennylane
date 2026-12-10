@@ -3311,7 +3311,7 @@ Bug fixes 🐛
 
 * :func:`~.math.delete` with NumPy inputs once again accepts the array as the ``arr`` keyword
   argument, matching ``numpy.delete``.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10742) <https://github.com/PennyLaneAI/pennylane/pull/10742>`__
 
 Contributors ✍️
 ~~~~~~~~~~~~~~~
