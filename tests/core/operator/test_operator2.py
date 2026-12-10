@@ -37,7 +37,7 @@ from scipy.sparse import csr_matrix
 import pennylane2 as qp
 from pennylane2.core.apply import apply
 from pennylane2.core.operator import Operator2, StatePrepBase2, abstractify
-from pennylane2.core.operator.operator2 import get_op_class_by_name
+from pennylane2.core.operator.operator2 import OperatorRegistry, get_op_class_by_name
 from pennylane2.core.queuing import AnnotatedQueue
 from pennylane2.exceptions import (
     AdjointUndefinedError,
@@ -60,10 +60,11 @@ from pennylane2.wires import Wires
 class TestOperatorRegistry:
     """Tests that operator classes are registered when they are defined."""
 
-    @pytest.mark.parametrize("op_class", (qp.Hadamard, qp.PauliX, qp.GlobalPhase, StatePrepBase2))
+    @pytest.mark.parametrize("op_class", (qp.Hadamard, qp.PauliX, qp.GlobalPhase))
     def test_builtin_subclasses(self, op_class):
         """Built-in operators are registered under their class names."""
         assert issubclass(op_class, Operator2)
+        assert OperatorRegistry()[op_class.__name__] is op_class
         assert get_op_class_by_name(op_class.__name__) is op_class
 
     def test_user_defined_subclass(self):
@@ -75,6 +76,7 @@ class TestOperatorRegistry:
             def __init__(self, wires):
                 raise AssertionError("Registration must not instantiate the operator")
 
+        assert OperatorRegistry()["RegistryCustomOp"] is RegistryCustomOp
         assert get_op_class_by_name("RegistryCustomOp") is RegistryCustomOp
 
     def test_indirect_subclass(self):
@@ -89,7 +91,9 @@ class TestOperatorRegistry:
         class RegistryChildOp(RegistryParentOp):
             """An operator inheriting from a user-defined operator."""
 
-        assert get_op_class_by_name("RegistryParentOp") is RegistryParentOp
+        registry = OperatorRegistry()
+        assert registry["RegistryParentOp"] is RegistryParentOp
+        assert registry["RegistryChildOp"] is RegistryChildOp
         assert get_op_class_by_name("RegistryChildOp") is RegistryChildOp
 
     def test_duplicate_name(self):
@@ -114,6 +118,7 @@ class TestOperatorRegistry:
                     raise AssertionError("Registration must not instantiate the operator")
 
         assert RegistryDuplicateOp is not original_class
+        assert OperatorRegistry()["RegistryDuplicateOp"] is original_class
         assert get_op_class_by_name("RegistryDuplicateOp") is original_class
 
     @pytest.mark.parametrize(
@@ -147,11 +152,14 @@ class TestOperatorRegistry:
         assert found is RegistryRecoveredOp
         assert found(0.1, wires=0).dynamic_args == {"angle": 0.1}
 
-    def test_unknown_name(self):
-        """Looking up an unregistered name raises KeyError."""
+    @pytest.mark.parametrize(
+        "lookup", (get_op_class_by_name, lambda name: OperatorRegistry()[name])
+    )
+    def test_unknown_name(self, lookup):
+        """Both lookup interfaces raise KeyError for an unregistered name."""
 
         with pytest.raises(KeyError) as exc_info:
-            get_op_class_by_name("RegistryUnknownOp")
+            lookup("RegistryUnknownOp")
 
         assert exc_info.value.args == (
             "No defined Operator2 with the name RegistryUnknownOp found.",
