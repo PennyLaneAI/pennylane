@@ -352,9 +352,9 @@ Shot vectors, such as ``qp.set_shots((5, 5))``, are not supported.
 Dynamic shapes
 --------------
 
-Arrays whose shape depends on a runtime value have limited support. They work in classical code,
-including inside a QNode, for example to compute a scalar parameter or a loop bound. Because the
-shape is not fixed at compile time, changing it does not trigger a recompile:
+Arrays whose shape depends on a runtime value are generally not supported. A few cases do work, such
+as classical code, including inside a QNode, for example to compute a scalar parameter or a loop
+bound. Because the shape is not fixed at compile time, changing it does not trigger a recompile:
 
 >>> @qp.qjit
 ... def f(size):
