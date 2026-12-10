@@ -183,7 +183,7 @@ class TestSignedOutSquare:
         output_wires = np.array([4, 5, 6, 7, 8, 9])
         work_wires = np.array([10, 11, 12, 13, 14, 15, 16])
 
-        dev = qp.device("lightning.qubit")
+        dev = qp.device("lightning.qubit", wires=17)
 
         mod = 2 ** len(output_wires)
         if output_wires_zeroed:
@@ -204,10 +204,9 @@ class TestSignedOutSquare:
             "H",
         }
 
-        @qp.qjit(capture=False)
+        @qp.qjit
         @qp.set_shots(1)
-        # pylint: disable-next=protected-access
-        @qp.transforms._tape_decompose(gate_set=gate_set, max_expansion=3)
+        @qp.decompose(gate_set=gate_set)
         @qp.qnode(dev)
         def circuit(x, z, x_wires, work_wires):
             qp.BasisEmbedding(qp.math.int_to_binary(x, len(x_wires)), wires=x_wires)
