@@ -108,7 +108,6 @@ Quantum operations:
   - Hadamard: a
 Measurement processes:
 - expval(PauliZ): 1
-Total wires: 4
 Circuit Depth: Not computed
 
 The :func:`~pennylane2.estimate` function provides fast resource estimates of a quantum circuit by
@@ -119,7 +118,7 @@ set will analyze decomposition pathways to that gate set on the uncompiled circu
 
 .. code-block:: python
 
-    @qp.qjit(capture=True)
+    @qp.qjit
     @qp.transforms.cancel_inverses
     @qp.qnode(dev)
     def circuit(x):
@@ -139,7 +138,6 @@ Quantum operations:
   - RX: 1
 Measurement processes:
 - expval(PauliZ): 1
-Total wires: 4
 Circuit Depth: Not computed
 
 Note that both ``PauliX`` gates are counted (:func:`~.cancel_inverses` is ignored with

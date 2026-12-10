@@ -25,6 +25,7 @@ from pennylane2.decomposition.decomposition_rule import (
     _decomp_contains_mcm,
     _get_registered_decomps,
     _list_decomps,
+    add_decomps,
     get_fixed_decomp,
     list_decomps,
     register_condition,
@@ -76,7 +77,8 @@ def _list_adjoint_decomps(op: Adjoint2) -> DecompCollection:
             and not _decomp_contains_mcm(rule, abs_op.base.arguments)
         ]
     )
-    return custom_rules + wrapped_rules
+    fallbacks = list_decomps("Adjoint") - {"cancel"}
+    return custom_rules + wrapped_rules + fallbacks.applicable_to(abs_op)
 
 
 def make_adjoint_decomp(base_rule: DecompositionRule):
@@ -130,6 +132,7 @@ def _adjoint_cancel_resources(base):
     return {inner_base: 1}
 
 
+@register_condition(lambda base, **_: isinstance(base, Adjoint2))
 @register_resources(_adjoint_cancel_resources, name="cancel")
 def adjoint_cancel(base):
     """Decompose the adjoint of the adjoint of an operator."""
@@ -148,3 +151,6 @@ def adjoint_negate_angle(base):
     assert len(base.dynamic_argnames) == 1
     angle = tuple(base.dynamic_args.values())[0]
     ops.functions.bind_new_parameters(base, (-angle,))
+
+
+add_decomps("Adjoint", adjoint_cancel)

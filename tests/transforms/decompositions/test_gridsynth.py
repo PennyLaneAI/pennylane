@@ -64,7 +64,7 @@ class TestGridsynth:
 def _specs_t_count(method):
     """T-count that specs reports for one rotation synthesized with ``method``."""
 
-    @qp.qjit(capture=True, target="mlir")
+    @qp.qjit(target="mlir")
     @qp.transforms.gridsynth(epsilon=1e-6, method=method)
     @qp.qnode(qp.device("null.qubit", wires=1))
     def circuit(x: float):
