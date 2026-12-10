@@ -3115,7 +3115,7 @@ Bug fixes 🐛
   `(#10132) <https://github.com/PennyLaneAI/pennylane/pull/10132>`__
   `(#10151) <https://github.com/PennyLaneAI/pennylane/pull/10151>`__
 
-* Fix ``qp.eigvals`` returns ``NaN`` for a legal fractional power operator.
+* Fixed a bug where ``qp.eigvals`` returned ``NaN`` for a legal fractional power operator.
   `(#9802) <https://github.com/PennyLaneAI/pennylane/pull/9802>`__
   `(#10139) <https://github.com/PennyLaneAI/pennylane/pull/10139>`__
   `(#10736) <https://github.com/PennyLaneAI/pennylane/pull/10736>`__
@@ -3238,8 +3238,8 @@ Bug fixes 🐛
   :func:`~.controlled_resource_rep`, causing mismatches in the decomposition resource graph.
   `(#9460) <https://github.com/PennyLaneAI/pennylane/pull/9460>`__
 
-* Fixes a bug where two ``MeasurementProcess`` of taken of different mid-circuit measurement
-  values sometimes incorrectly have the same hash.
+* Fixed a bug where two ``MeasurementProcess`` objects referring to different mid-circuit
+  measurement values sometimes incorrectly had the same hash.
   `(#9488) <https://github.com/PennyLaneAI/pennylane/pull/9488>`__
 
 * Fixed a bug where :func:`~.two_qubit_decomposition` would raise a
