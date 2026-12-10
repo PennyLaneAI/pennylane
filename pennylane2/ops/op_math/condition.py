@@ -747,7 +747,7 @@ def cond(
 
             dev = qp.device("lightning.qubit", wires=1)
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.qnode(dev)
             def circuit(m1, m2):
 
@@ -785,7 +785,7 @@ def cond(
 
             dev = qp.device("lightning.qubit", wires=1)
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.qnode(dev)
             def circuit(m1, m2):
 

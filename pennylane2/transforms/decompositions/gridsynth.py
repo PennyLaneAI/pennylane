@@ -87,7 +87,7 @@ def gridsynth_setup_inputs(
     .. code-block:: python
 
         def t_count(method):
-            @qp.qjit(capture=True, target="mlir")
+            @qp.qjit(target="mlir")
             @qp.transforms.gridsynth(epsilon=1e-6, method=method)
             @qp.qnode(qp.device("null.qubit", wires=1))
             def circuit(x: float):
