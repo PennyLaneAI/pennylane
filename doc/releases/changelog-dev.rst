@@ -2920,6 +2920,10 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
 
+* Fixed :func:`~.single_qubit_fusion` to preserve single-wire state preparations and channels
+  instead of attempting to extract rotation angles from operations without matrices.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * Fixed :class:`~.SignedOutMultiplier` with zeroed output to compute the product modulo the
   full output-register size, including products with zero and products that overflow the signed range.
   `(#10696) <https://github.com/PennyLaneAI/pennylane/pull/10696>`__
