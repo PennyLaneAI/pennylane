@@ -1586,7 +1586,7 @@ Improvements 🛠
 
 * ``Wires.all_wires`` can now handle a list with mixed ``Wires`` and ``AbstractWires`` instances.
   `(#10223) <https://github.com/PennyLaneAI/pennylane/pull/10223>`__
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10750) <https://github.com/PennyLaneAI/pennylane/pull/10750>`__
 
 * ``qp.add_decomps`` no longer raises an error when the new decomposition rule is the exact same
   object as an existing one. An error is still raised if the new rule has the same name as an
