@@ -136,6 +136,7 @@ New features since last release
   synthesis methods from `arXiv:2203.10064 <https://arxiv.org/abs/2203.10064>`__, which reduce the
   T-count at the same accuracy of the channel averaged over executions.
   `(#10290) <https://github.com/PennyLaneAI/pennylane/pull/10290>`__
+  `(#10729) <https://github.com/PennyLaneAI/pennylane/pull/10729>`__
 
   - ``method="mixed"`` implements the mixed diagonal approximation (Section 3.4): each rotation
     randomly applies one of eight Clifford+T sequences, an under- or an over-rotation twirled over
