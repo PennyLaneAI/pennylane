@@ -2921,6 +2921,7 @@ Documentation 📝
   `(#10453) <https://github.com/PennyLaneAI/pennylane/pull/10453>`__
   `(#10435) <https://github.com/PennyLaneAI/pennylane/pull/10435>`__
   `(#10740) <https://github.com/PennyLaneAI/pennylane/pull/10740>`__
+  `(#10751) <https://github.com/PennyLaneAI/pennylane/pull/10751>`__
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
