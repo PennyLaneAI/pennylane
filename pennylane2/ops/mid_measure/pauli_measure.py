@@ -155,11 +155,8 @@ def pauli_measure(pauli_word: str, wires: WiresLike, postselect: int | None = No
 
     .. warning::
 
-        When not using :func:`pennylane.qjit`, ``I`` is not allowed in the Pauli word.
-
-    .. warning::
-
-        Postselection is not supported when using :func:`pennylane.qjit`.
+        - When not using :func:`pennylane.qjit`, ``I`` is not allowed in the Pauli word.
+        - Postselection is not supported when using :func:`pennylane.qjit`.
 
     **Example:**
 
