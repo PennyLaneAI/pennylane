@@ -308,6 +308,37 @@ class TestAnalyze:  # pylint: disable=too-many-public-methods
 
         assert specs.resources.counts == self.USER_COUNTS
 
+    @pytest.mark.parametrize(
+        "keyword",
+        [
+            "func",
+            "level",
+            "original_qnode",
+            "qjit",
+            "level_to_markers",
+            "level_to_name",
+            "analysis_pass_name",
+            "analysis_pass_kwargs",
+        ],
+    )
+    @pytest.mark.parametrize("use_partial", [False, True])
+    def test_keyword_name_clashes(self, keyword, use_partial):
+        """Test circuit keywords and partial overrides that match analysis parameters."""
+
+        @qp.qjit(capture=True)
+        @qp.qnode(qp.device("null.qubit", wires=1))
+        def circuit(angle, **kwargs):
+            qp.RX(angle + kwargs[keyword], 0)
+            return qp.probs()
+
+        if use_partial:
+            analyzed = qp.analyze(partial(circuit, 0.1, **{keyword: 0.2}))
+            specs = analyzed(**{keyword: 0.3})
+        else:
+            specs = qp.analyze(circuit)(0.1, **{keyword: 0.3})
+
+        assert specs.resources.quantum_operations == {"RX": 1}
+
     # Only merge_rotations is applied, so the X gates are not cancelled
     MERGED_COUNTS = {"RX": 1, "PauliX": 2, "CNOT": 1}
 
