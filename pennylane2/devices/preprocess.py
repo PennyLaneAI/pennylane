@@ -371,6 +371,20 @@ def decompose(  # pylint: disable=too-many-arguments
     if stopping_condition_shots is not None and tape.shots:
         stopping_condition = stopping_condition_shots
 
+    if (
+        tape.operations
+        and isinstance(tape.operations[0], StatePrepBase)
+        and skip_initial_state_prep
+    ):
+        prep_op = [tape.operations[0]]
+    else:
+        prep_op = []
+
+    ops_to_check = tape.operations[len(prep_op) :]
+    decomposable_ops = [op for op in ops_to_check if not stopping_condition(op)]
+    if not decomposable_ops:
+        return (tape,), null_postprocessing
+
     num_available_work_wires = None  # no constraint on work wires
     graph_solution = None
     if device_wires is not None:
@@ -381,9 +395,6 @@ def decompose(  # pylint: disable=too-many-arguments
         # Compute parameters for graph decomposition if device_wires and target_gates are provided
         if num_available_work_wires is None:
             num_available_work_wires = num_work_wires
-
-        # Filter out instances of ops that don't need to be decomposed
-        decomposable_ops = [op for op in tape.operations if not stopping_condition(op)]
 
         # Construct and solve the decomposition graph
         graph_solution = _construct_and_solve_decomp_graph(
@@ -396,18 +407,10 @@ def decompose(  # pylint: disable=too-many-arguments
             strict=strict,
         )
 
-    if tape.operations and isinstance(tape[0], StatePrepBase) and skip_initial_state_prep:
-        prep_op = [tape[0]]
-    else:
-        prep_op = []
-
-    if all(stopping_condition(op) for op in tape.operations[len(prep_op) :]):
-        return (tape,), null_postprocessing
-
     try:
         new_ops = [
             final_op
-            for op in tape.operations[len(prep_op) :]
+            for op in ops_to_check
             for final_op in _operator_decomposition_gen(
                 op,
                 stopping_condition,

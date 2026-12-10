@@ -1558,6 +1558,11 @@ Improvements 🛠
   `(#9630) <https://github.com/PennyLaneAI/pennylane/pull/9630>`__
   `(#9648) <https://github.com/PennyLaneAI/pennylane/pull/9648>`__
 
+* Improved performance of :func:`pennylane2.devices.preprocess.decompose` by returning early
+  before constructing and solving a :class:`~.DecompositionGraph` when all relevant operations
+  already satisfy ``stopping_condition``.
+  `(#10716) <https://github.com/PennyLaneAI/pennylane/pull/10716>`__
+
 * The ``DecompositionGraph`` now skips applying ``adjoint`` or ``ctrl`` to decomposition rules that
   contain mid-circuit measurements, also skips applying ``adjoint`` to decomposition rules that
   contain dynamic wire allocations.
@@ -3356,6 +3361,7 @@ Anton Naim Ibrahim,
 Mudit Pandey,
 Andrija Paurevic,
 Francesco Pernice Botta,
+Qingyun Qian,
 David D.W. Ren,
 Jay Soni,
 Jaume Villasante,
