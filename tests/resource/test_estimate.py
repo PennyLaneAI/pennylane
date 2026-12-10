@@ -457,6 +457,35 @@ class TestEstimate:  # pylint: disable=too-many-public-methods
         assert not concrete.is_symbolic
         assert concrete.counts == {"Hadamard": 10, "CNOT": 5}
 
+    def test_nested_symbolic_resources(self):
+        """Test that estimate preserves independent symbolic variables for nested dynamic loops
+        even when the QNode name sorts after the lifted loop names."""
+
+        @qp.qjit
+        @qp.qnode(qp.device("lightning.qubit", wires=2))
+        def nested_circuit(n, m):
+            @qp.for_loop(n)
+            def outer(_):
+                qp.Hadamard(0)
+
+                @qp.for_loop(m)
+                def inner(_):
+                    qp.CZ([0, 1])
+
+                inner()
+
+            outer()
+            return qp.probs()
+
+        resources = qp.estimate(nested_circuit, target={"Hadamard", "CNOT"})(2, 3).resources
+
+        assert resources.is_symbolic
+        assert resources.vars == {"a", "b"}
+
+        concrete = resources.subs(a=2, b=3)
+        assert not concrete.is_symbolic
+        assert concrete.counts == {"Hadamard": 14, "CNOT": 6}
+
     def test_abstract_data_hints_scf(self):
         """Estimate supports abstract inputs together with hinted SCF."""
 

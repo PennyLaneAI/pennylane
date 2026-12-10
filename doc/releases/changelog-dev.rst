@@ -652,6 +652,7 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
   `(#10237) <https://github.com/PennyLaneAI/pennylane/pull/10237>`__
   `(#10285) <https://github.com/PennyLaneAI/pennylane/pull/10285>`__
   `(#10738) <https://github.com/PennyLaneAI/pennylane/pull/10738>`__
+  `(#10748) <https://github.com/PennyLaneAI/pennylane/pull/10748>`__
 
   .. code-block:: python
 
@@ -2715,6 +2716,7 @@ Internal changes ⚙️
     `(#9966) <https://github.com/PennyLaneAI/pennylane/pull/9966>`__
     `(#10710) <https://github.com/PennyLaneAI/pennylane/pull/10710>`__
     `(#10693) <https://github.com/PennyLaneAI/pennylane/pull/10693>`__
+    `(#10712) <https://github.com/PennyLaneAI/pennylane/pull/10712>`__
 
   - Composite operators with :class:`~.Operator2` instances as the base.
     `(#10027) <https://github.com/PennyLaneAI/pennylane/pull/10027>`__

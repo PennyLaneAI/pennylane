@@ -34,13 +34,6 @@ the transition from tape-based code to program capture smooth. In this
 document, we provide an overview of the constraints, "gotchas" to be aware of, and
 features that will help get your existing tape-based code working with program capture.
 
-.. note::
-
-    Using program capture requires that JAX be installed. Please consult the 
-    JAX documentation for `installation instructions <https://docs.jax.dev/en/latest/installation.html>`__, 
-    and ensure that the version of JAX that is installed corresponds to the version
-    in the "Interface dependencies" section in :doc:`/development/guide/installation`.
-
 Device compatibility
 --------------------
 
