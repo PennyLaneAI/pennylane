@@ -37,7 +37,7 @@ from scipy.sparse import csr_matrix
 import pennylane2 as qp
 from pennylane2.core.apply import apply
 from pennylane2.core.operator import Operator2, StatePrepBase2, abstractify
-from pennylane2.core.operator.operator2 import OperatorRegistry, get_op_class_by_name
+from pennylane2.core.operator.operator2 import get_op_class_by_name
 from pennylane2.core.queuing import AnnotatedQueue
 from pennylane2.exceptions import (
     AdjointUndefinedError,
@@ -60,11 +60,10 @@ from pennylane2.wires import Wires
 class TestOperatorRegistry:
     """Tests that operator classes are registered when they are defined."""
 
-    @pytest.mark.parametrize("op_class", (qp.Hadamard, qp.PauliX, qp.GlobalPhase))
+    @pytest.mark.parametrize("op_class", (qp.Hadamard, qp.PauliX, qp.GlobalPhase, StatePrepBase2))
     def test_builtin_subclasses(self, op_class):
         """Built-in operators are registered under their class names."""
         assert issubclass(op_class, Operator2)
-        assert OperatorRegistry()[op_class.__name__] is op_class
         assert get_op_class_by_name(op_class.__name__) is op_class
 
     def test_user_defined_subclass(self):
@@ -76,7 +75,6 @@ class TestOperatorRegistry:
             def __init__(self, wires):
                 raise AssertionError("Registration must not instantiate the operator")
 
-        assert OperatorRegistry()["RegistryCustomOp"] is RegistryCustomOp
         assert get_op_class_by_name("RegistryCustomOp") is RegistryCustomOp
 
     def test_indirect_subclass(self):
@@ -91,9 +89,7 @@ class TestOperatorRegistry:
         class RegistryChildOp(RegistryParentOp):
             """An operator inheriting from a user-defined operator."""
 
-        registry = OperatorRegistry()
-        assert registry["RegistryParentOp"] is RegistryParentOp
-        assert registry["RegistryChildOp"] is RegistryChildOp
+        assert get_op_class_by_name("RegistryParentOp") is RegistryParentOp
         assert get_op_class_by_name("RegistryChildOp") is RegistryChildOp
 
     def test_duplicate_name(self):
@@ -118,17 +114,44 @@ class TestOperatorRegistry:
                     raise AssertionError("Registration must not instantiate the operator")
 
         assert RegistryDuplicateOp is not original_class
-        assert OperatorRegistry()["RegistryDuplicateOp"] is original_class
         assert get_op_class_by_name("RegistryDuplicateOp") is original_class
 
     @pytest.mark.parametrize(
-        "lookup", (get_op_class_by_name, lambda name: OperatorRegistry()[name])
+        "argnames, specs, message",
+        [
+            ((), None, "not classified in any argnames"),
+            (("angle",), {"wires": Wire}, "'Wire' cannot be used on its own"),
+        ],
     )
-    def test_unknown_name(self, lookup):
-        """Both lookup interfaces raise KeyError for an unregistered name."""
+    def test_failed_definition_can_be_corrected(self, argnames, specs, message):
+        """A failed definition does not prevent a corrected class from being registered."""
+        with pytest.raises(TypeError, match=message):
+
+            class RegistryRecoveredOp(Operator2):
+                dynamic_argnames = argnames
+                arg_specs = specs
+
+                def __init__(self, angle, wires):
+                    super().__init__(angle, wires=wires)
+
+        with pytest.raises(KeyError, match="RegistryRecoveredOp"):
+            get_op_class_by_name("RegistryRecoveredOp")
+
+        class RegistryRecoveredOp(Operator2):
+            dynamic_argnames = ("angle",)
+
+            def __init__(self, angle, wires):
+                super().__init__(angle, wires=wires)
+
+        found = get_op_class_by_name("RegistryRecoveredOp")
+        assert found is RegistryRecoveredOp
+        assert found(0.1, wires=0).dynamic_args == {"angle": 0.1}
+
+    def test_unknown_name(self):
+        """Looking up an unregistered name raises KeyError."""
 
         with pytest.raises(KeyError) as exc_info:
-            lookup("RegistryUnknownOp")
+            get_op_class_by_name("RegistryUnknownOp")
 
         assert exc_info.value.args == (
             "No defined Operator2 with the name RegistryUnknownOp found.",
