@@ -25,6 +25,7 @@ import pytest
 from packaging.version import Version
 
 import pennylane2 as qp
+from pennylane2.core.operator.operator2 import OperatorRegistry
 from pennylane2.exceptions import PennyLaneDeprecationWarning  # pylint: disable=unused-import
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "helpers"))
@@ -90,6 +91,17 @@ def restore_global_seed():
     original_state = np.random.get_state()
     yield
     np.random.set_state(original_state)
+
+
+@pytest.fixture(autouse=True)
+def restore_operator_registry():
+    """Undo any changes a test makes to the operator registry."""
+    original_registry = OperatorRegistry.registry
+    OperatorRegistry.registry = original_registry.copy()
+    try:
+        yield
+    finally:
+        OperatorRegistry.registry = original_registry
 
 
 @pytest.fixture(autouse=True)
