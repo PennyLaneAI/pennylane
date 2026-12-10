@@ -142,7 +142,7 @@ class TestOperatorRegistry:
         with pytest.raises(KeyError, match="RegistryRecoveredOp"):
             get_op_class_by_name("RegistryRecoveredOp")
 
-        class RegistryRecoveredOp(Operator2):
+        class RegistryRecoveredOp(Operator2):  # pylint: disable=function-redefined
             dynamic_argnames = ("angle",)
 
             def __init__(self, angle, wires):
