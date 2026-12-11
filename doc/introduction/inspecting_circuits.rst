@@ -4,8 +4,9 @@ Inspecting circuits
 ===================
 
 A :func:`~pennylane2.qjit`-compiled program does not run in Python, so Python's ``print`` statements
-and debuggers only run once, while the program is compiled. Instead, PennyLane provides tools that
-run as part of the compiled program, as well as access to the compiled program itself.
+and debuggers only run once, while the program is compiled (see :doc:`sharp bits <sharp_bits>`).
+Instead, PennyLane provides tools that run as part of the compiled program, as well as access to the
+compiled program itself.
 To profile the resources of a circuit, such as its gate counts, see
 :doc:`resource profiling <resource_profiling>`.
 
@@ -75,6 +76,6 @@ lowered to MLIR, and the ``mlir_opt`` property contains the program after all co
 Additional resources
 --------------------
 
-For more details on debugging compiled programs, see the
+For more details on debugging compiled programs, see :doc:`sharp bits <sharp_bits>` and the
 :doc:`Catalyst sharp bits and debugging tips <catalyst:dev/sharp_bits>`. For more details on
 compilation, see :doc:`compiling workflows <compiling_workflows>`.
