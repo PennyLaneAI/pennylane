@@ -69,9 +69,10 @@ class Select(Operator2):
 
     **Example**
 
-    >>> dev = qp.device('default.qubit', wires=4)
+    >>> dev = qp.device('lightning.qubit', wires=4)
     >>> ops = [qp.X(2), qp.X(3), qp.Y(2), qp.SWAP([2, 3])]
-    >>> @qp.qnode(dev)
+    >>> @qp.qjit
+    ... @qp.qnode(dev)
     ... def circuit():
     ...     qp.Select(ops, control=[0,1])
     ...     return qp.state()
@@ -90,7 +91,8 @@ class Select(Operator2):
     satisfied, and allows the decomposition to make use of the simplification:
 
     >>> ops = [qp.X(2), qp.X(3), qp.SWAP([2, 3])]
-    >>> @qp.qnode(dev)
+    >>> @qp.qjit
+    ... @qp.qnode(dev)
     ... def circuit():
     ...     qp.Select(ops, control=[0, 1], partial=True)
     ...     return qp.state()

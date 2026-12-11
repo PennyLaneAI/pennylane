@@ -420,52 +420,24 @@ def counts(
 
     .. code-block:: python
 
-        dev = qp.device("default.qubit", seed=42, wires=2)
+        dev = qp.device("lightning.qubit", wires=2)
 
-        @qp.set_shots(shots=4)
-        @qp.qnode(dev)
+        @qp.qjit(seed=42)
+        @qp.qnode(dev, shots=4)
         def circuit(x):
             qp.RX(x, wires=0)
             qp.Hadamard(wires=1)
             qp.CNOT(wires=[0, 1])
             return qp.counts(all_outcomes=True)
 
-    Executing this QNode:
+    Executing this QNode returns the computational basis states, as integers, alongside the
+    number of times each one was observed:
 
     >>> circuit(0.5)
-    {'00': np.int64(1), '01': np.int64(3), '10': np.int64(0), '11': np.int64(0)}
+    (Array([0, 1, 2, 3], dtype=int64), Array([3, 1, 0, 0], dtype=int64))
 
-    By default, outcomes that were not observed will not be included in the dictionary.
-
-    .. code-block:: python
-
-        dev = qp.device("default.qubit", seed=42, wires=2)
-
-        @qp.set_shots(shots=4)
-        @qp.qnode(dev)
-        def circuit():
-            qp.X(0)
-            return qp.counts()
-
-    Executing this QNode shows only the observed outcomes:
-
-    >>> circuit()
-    {np.str_('10'): np.int64(4)}
-
-    Passing all_outcomes=True will create a dictionary that displays all possible outcomes:
-
-    .. code-block:: python
-
-        @qp.set_shots(shots=4)
-        @qp.qnode(dev)
-        def circuit():
-            qp.X(0)
-            return qp.counts(all_outcomes=True)
-
-    Executing this QNode shows counts for all states:
-
-    >>> circuit()
-    {'00': np.int64(0), '01': np.int64(0), '10': np.int64(4), '11': np.int64(0)}
+    With :func:`~.qjit`, counts are returned for all possible outcomes, including outcomes that
+    were not observed.
 
     """
     if isinstance(op, MeasurementValue):

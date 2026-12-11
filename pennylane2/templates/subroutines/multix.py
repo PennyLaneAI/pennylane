@@ -63,13 +63,14 @@ class MultiX(Operator2):
     Applying the same operation to :math:`|000\rangle` produces the computational basis
     state :math:`|101\rangle`:
 
-    >>> dev = qp.device("default.qubit", wires=3)
-    >>> @qp.qnode(dev)
+    >>> dev = qp.device("lightning.qubit", wires=3)
+    >>> @qp.qjit
+    ... @qp.qnode(dev)
     ... def circuit():
     ...     qp.MultiX([1, 0, 1], wires=range(3))
     ...     return qp.probs(wires=range(3))
     >>> circuit()
-    array([0., 0., 0., 0., 0., 1., 0., 0.])
+    Array([0., 0., 0., 0., 0., 1., 0., 0.], dtype=float64)
 
     .. details::
         :title: Available decompositions

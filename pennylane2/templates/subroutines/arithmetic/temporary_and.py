@@ -63,7 +63,7 @@ class TemporaryAND(Operator2):
         import pennylane2 as qp
 
         @qp.set_shots(1)
-        @qp.qnode(qp.device("default.qubit"))
+        @qp.qnode(qp.device("lightning.qubit", wires=4))
         def circuit():
             # |0000⟩
             qp.X(0) # |1000⟩

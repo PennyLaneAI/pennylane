@@ -133,8 +133,9 @@ def var(op: Operator | MeasurementValue) -> VarianceMP:
 
     .. code-block:: python
 
-        dev = qp.device("default.qubit", wires=2)
+        dev = qp.device("lightning.qubit", wires=2)
 
+        @qp.qjit
         @qp.qnode(dev)
         def circuit(x):
             qp.RX(x, wires=0)

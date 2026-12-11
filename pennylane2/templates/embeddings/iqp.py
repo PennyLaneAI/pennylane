@@ -107,8 +107,9 @@ class IQPEmbedding(Operator2):
 
             import pennylane2 as qp
 
-            dev = qp.device('default.qubit', wires=3)
+            dev = qp.device('lightning.qubit', wires=3)
 
+            @qp.qjit
             @qp.qnode(dev)
             def circuit(features):
                 qp.IQPEmbedding(features, wires=range(3))
@@ -122,6 +123,7 @@ class IQPEmbedding(Operator2):
 
         .. code-block:: python
 
+            @qp.qjit
             @qp.qnode(dev)
             def circuit(features):
                 qp.IQPEmbedding(features, wires=range(3), n_repeats=4)

@@ -68,8 +68,9 @@ class ControlledSequence(SymbolicOp2):
 
     .. code-block:: python
 
-        dev = qp.device("default.qubit")
+        dev = qp.device("lightning.qubit", wires=4)
 
+        @qp.qjit
         @qp.transforms._tape_decompose(gate_set=qp.gate_sets.ROTATIONS_PLUS_CNOT, max_expansion=1)
         @qp.qnode(dev)
         def circuit():
@@ -85,8 +86,9 @@ class ControlledSequence(SymbolicOp2):
 
     .. code-block:: python
 
-        dev = qp.device("default.qubit", wires = 4)
+        dev = qp.device("lightning.qubit", wires = 4)
 
+        @qp.qjit
         @qp.qnode(dev)
         def circuit():
 

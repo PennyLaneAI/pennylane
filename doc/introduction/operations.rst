@@ -152,10 +152,8 @@ These functions create valid quantum circuit operations from other operators.
     ~pennylane2.adjoint
     ~pennylane2.ctrl
     ~pennylane2.cond
-    ~pennylane2.exp
     ~pennylane2.pow
     ~pennylane2.prod
-    ~pennylane2.evolve
 
 For example,
 

@@ -68,8 +68,9 @@ class SelectPauliRot(Operator2):
         angles = np.array([1.0, 2.0, 3.0, 4.0])
 
         wires = qp.registers({"control": 2, "target": 1})
-        dev = qp.device("default.qubit", wires=3)
+        dev = qp.device("lightning.qubit", wires=3)
 
+        @qp.qjit
         @qp.qnode(dev)
         def circuit():
             qp.SelectPauliRot(

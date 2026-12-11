@@ -53,7 +53,7 @@ class SemiAdder(Operator2):
 
         wires = qp.registers({"x":3, "y":6, "work":5})
 
-        dev = qp.device("default.qubit")
+        dev = qp.device("lightning.qubit", wires=14)
 
         @qp.set_shots(1)
         @qp.qnode(dev)
@@ -81,7 +81,7 @@ class SemiAdder(Operator2):
 
         wires = qp.registers({"x":3, "y":2, "work":1})
 
-        dev = qp.device("default.qubit")
+        dev = qp.device("lightning.qubit", wires=6)
 
         @qp.set_shots(1)
         @qp.qnode(dev)

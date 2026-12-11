@@ -127,8 +127,9 @@ def expval(
 
     .. code-block:: python
 
-        dev = qp.device("default.qubit", wires=2)
+        dev = qp.device("lightning.qubit", wires=2)
 
+        @qp.qjit
         @qp.qnode(dev)
         def circuit(x):
             qp.RX(x, wires=0)
@@ -139,7 +140,7 @@ def expval(
     Executing this QNode:
 
     >>> circuit(0.5)
-    np.float64(-0.479...)
+    Array(-0.47942554, dtype=float64)
 
     Args:
         op (Union[Operator, MeasurementValue]): a quantum observable object. To

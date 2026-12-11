@@ -97,7 +97,7 @@ class QuantumPhaseEstimation(Operator2):
             n_estimation_wires = 5
             estimation_wires = range(1, n_estimation_wires + 1)
 
-            dev = qp.device("default.qubit", wires=n_estimation_wires + 1)
+            dev = qp.device("lightning.qubit", wires=n_estimation_wires + 1)
 
             @qp.qnode(dev)
             def circuit():
@@ -128,7 +128,7 @@ class QuantumPhaseEstimation(Operator2):
             estimation_wires = range(2, n_estimation_wires + 2)
             target_wires = [0, 1]
 
-            dev = qp.device("default.qubit", wires=n_estimation_wires + 2)
+            dev = qp.device("lightning.qubit", wires=n_estimation_wires + 2)
 
             @qp.qnode(dev)
             def circuit():

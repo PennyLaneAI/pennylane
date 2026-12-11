@@ -63,7 +63,7 @@ class SignedOutMultiplier(Operator2):
         output_wires = [6, 7, 8, 9, 10, 11]
         work_wires = [12, 13, 14, 15]
 
-        dev = qp.device("default.qubit")
+        dev = qp.device("lightning.qubit", wires=15)
 
         @qp.qnode(dev, shots=1)
         def circuit():

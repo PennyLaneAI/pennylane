@@ -61,7 +61,7 @@ class PhaseGradientStatePrep(StatePrepBase2):
 
     **Example**
 
-    >>> dev = qp.device("default.qubit")
+    >>> dev = qp.device("lightning.qubit", wires=3)
     >>> @qp.qnode(dev)
     ... def circuit():
     ...     qp.PhaseGradientStatePrep(wires=range(3))
@@ -84,7 +84,8 @@ class PhaseGradientStatePrep(StatePrepBase2):
     >>> rule = qp.decomposition_rules.make_phase_gradient_distillation_decomp(
     ...     registers["aux"], registers["work"], mode="postselect"
     ... )
-    >>> @qp.transforms._tape_decompose(
+    >>> @qp.qjit
+    ... @qp.transforms._tape_decompose(
     ...     gate_set={"Hadamard", "PauliZ", "Adjoint(S)", "SemiAdder", "MidMeasure"},
     ...     fixed_decomps={qp.PhaseGradientStatePrep: rule},
     ... )

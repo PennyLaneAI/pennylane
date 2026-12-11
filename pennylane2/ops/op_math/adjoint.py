@@ -73,7 +73,8 @@ def adjoint(fn):
 
     The adjoint transform can accept a single operator.
 
-    >>> @qp.qnode(qp.device('default.qubit', wires=1))
+    >>> @qp.qjit
+    ... @qp.qnode(qp.device('lightning.qubit', wires=1))
     ... def circuit2(y):
     ...     qp.adjoint(qp.RY(y, wires=0))
     ...     return qp.expval(qp.Z(0))
@@ -94,8 +95,9 @@ def adjoint(fn):
             qp.RX(a, wires=wire)
             qp.SX(wire)
 
-        dev = qp.device('default.qubit', wires=1)
+        dev = qp.device('lightning.qubit', wires=1)
 
+        @qp.qjit
         @qp.qnode(dev)
         def circuit(a):
             my_ops(a, wire=0)

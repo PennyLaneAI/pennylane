@@ -533,6 +533,7 @@ def subroutine_resource_rep(subroutine: "Subroutine", *args, **kwargs) -> Compre
 
     .. code-block:: python
 
+        @qp.qjit
         @qp.qnode(qp.device('reference.qubit', wires=1))
         def c():
             MyOp(wires=0)
