@@ -83,7 +83,8 @@ for more information.
 Get up and running quickly with PennyLane2 by following our
 [quantum circuits quickstart](https://docs.pennylane.ai/en/stable/introduction/circuits.html),
 designed to introduce key features and help you start building quantum circuits right away.
-If you are coming from PennyLane Classic, see [Coming from PennyLane Classic](https://docs.pennylane.ai/en/stable/introduction/coming_from_classic.html).
+If you are coming from PennyLane Classic, see our [Coming from PennyLane Classic](https://docs.pennylane.ai/en/stable/introduction/coming_from_classic.html)
+document for help converting your code to PennyLane2.
 
 Whether you're exploring quantum machine learning, quantum computing, or quantum chemistry,
 PennyLane2 offers a wide range of tools and resources to support your research.
