@@ -1056,6 +1056,16 @@ Improvements 🛠
   gate with a dot on each control wire and a dagger (†) on the target gate.
   `(#10711) <https://github.com/PennyLaneAI/pennylane/pull/10711>`__
 
+* Resource reports from :func:`~.analyze` now show the total number of Pauli product
+  measurements of different weights as a ``PPM`` row, with the ``PPM-w<n>`` counts listed under
+  it, sorted by weight.
+  `(#10689) <https://github.com/PennyLaneAI/pennylane/pull/10689>`__
+
+* The ``"measurement"`` decomposition of :class:`~.QROM` no longer pads the bitstrings with zeros
+  up to the next power of two. It now uses as many :class:`~.TemporaryAND` gates as the
+  ``"unary_iteration"`` decomposition, e.g., 9 instead of 13 for 9 bitstrings.
+  `(#10688) <https://github.com/PennyLaneAI/pennylane/pull/10688>`__
+
 * Added a decomposition rule for :class:`Adjoint(SemiAdder) <~.SemiAdder>` that sandwiches a
   :class:`~.SemiAdder` with :class:`~.MultiX` on the ``y`` register, realizing
   :math:`y - x = \overline{(\overline{y}+x)}`. This lets adjoint addition reuse forward

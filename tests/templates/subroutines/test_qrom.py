@@ -28,7 +28,6 @@ from pennylane2 import numpy as np
 from pennylane2.capture.primitives import for_loop_prim
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition_rules.templates.subroutines.qrom import (
-    _count_tempAND_in_measurement_qrom,
     _measurement_qrom_inner,
     _qrom_measurement_condition,
     _qrom_measurement_resources,
@@ -483,29 +482,55 @@ class TestMeasurementQROM:
     """Test the correctness of the measurement-based QROM decomposition."""
 
     @pytest.mark.parametrize(
-        ("L", "expected_ands"),
+        ("L", "n_extra", "expected_ands"),
         [
-            (1, 0),
-            (2, 0),
-            (3, 1),
-            (4, 1),
-            (5, 3),
-            (6, 4),
-            (7, 4),
-            (8, 5),
-            (9, 7),
-            (10, 8),
-            (11, 9),
-            (12, 10),
-            (13, 10),
-            (14, 11),
-            (15, 12),
-            (16, 13),
+            (1, 0, 0),
+            (2, 0, 0),
+            (3, 0, 1),
+            (4, 0, 1),
+            (5, 0, 4),
+            (6, 0, 4),
+            (7, 0, 5),
+            (8, 0, 5),
+            (9, 0, 9),
+            (10, 0, 9),
+            (11, 0, 10),
+            (12, 0, 10),
+            (13, 0, 12),
+            (14, 0, 12),
+            (15, 0, 13),
+            (16, 0, 13),
+            (17, 0, 18),
+            (1, 1, 0),
+            (2, 1, 1),
+            (3, 1, 3),
+            (4, 1, 3),
+            (5, 1, 6),
+            (7, 1, 7),
+            (8, 1, 7),
+            (11, 1, 12),
         ],
     )
-    def test_count_TemporaryAnd(self, L, expected_ands):
-        """Test that TemporaryAND count matches expected values."""
-        assert _count_tempAND_in_measurement_qrom(L) == expected_ands
+    def test_gate_counts(self, L, n_extra, expected_ands):
+        """Test the number of TemporaryAND gates, and that the resource estimate counts the
+        TemporaryAND and CNOT gates exactly."""
+        bitstrings = np.ones((L, 2), dtype=int)
+        n_control = math.ceil(math.log2(L)) + n_extra
+        wires = qp.registers(
+            {"control_wires": n_control, "work_wires": n_control, "target_wires": 2}
+        )
+
+        estimate = Counter()
+        for op, count in qrom_measurement.compute_resources(
+            bitstrings=bitstrings, **wires
+        ).gate_counts.items():
+            estimate[type(op)] += count
+        with qp.queuing.AnnotatedQueue() as q:
+            qrom_measurement(bitstrings=bitstrings, **wires)
+        actual = Counter(type(op) for op in q.queue)
+
+        assert actual[TemporaryAND] == estimate[TemporaryAND] == expected_ands
+        assert actual[qp.CNOT] == estimate[qp.CNOT]
 
     def test_resources_small_cases(self):
         """Test resource estimates for the L <= 1 and L == 2 edge cases."""
@@ -664,7 +689,7 @@ class TestMeasurementQROM:
 
     @pytest.mark.capture
     @pytest.mark.usefixtures("enable_capture")
-    @pytest.mark.parametrize("num_bitstrings", [4, 8, 16])
+    @pytest.mark.parametrize("num_bitstrings", [4, 7, 8, 11, 16])
     def test_inner_loop_capture(self, num_bitstrings):
         """Capture retains structured loops for dynamic tables and wires."""
         num_controls = math.ceil(math.log2(num_bitstrings))
@@ -675,6 +700,33 @@ class TestMeasurementQROM:
         plxpr = jax.make_jaxpr(_measurement_qrom_inner)(controls, targets, bitstrings)
 
         assert for_loop_prim in extract_all_primitives(plxpr.jaxpr)
+
+    @pytest.mark.capture
+    @pytest.mark.parametrize(
+        ("num_bitstrings", "num_bits"),
+        [(4, 2), (3, 3), (5, 3), (6, 3), (8, 3), (11, 4), (16, 4), (21, 5)],
+    )
+    def test_inner_loop_num_iters_hints(self, num_bitstrings, num_bits, seed):
+        """Test that the ladder loops of the inner iterator carry ``num-iters`` hints that
+        reproduce the number of TemporaryAND gates applied within the main loop."""
+        rng = np.random.default_rng(seed)
+        bitstrings = rng.integers(0, 2, size=(num_bitstrings, 2))
+        controls = list(range(2 * num_bits + 1))
+        targets = [2 * num_bits + 1, 2 * num_bits + 2]
+
+        with qp.capture.toggle_ctx(False), qp.queuing.AnnotatedQueue() as q:
+            _measurement_qrom_inner(controls, targets, bitstrings)
+        num_ands = sum(isinstance(op, TemporaryAND) for op in q.queue)
+
+        plxpr = jax.make_jaxpr(lambda: _measurement_qrom_inner(controls, targets, bitstrings))()
+
+        # The opening ladder and the leaf of each pair lie outside of the ladder loops.
+        num_pairs = -(-num_bitstrings // 2)
+        expected = (num_ands - (num_bits - 1) - num_pairs) / (num_pairs - 1)
+        assert hint_helpers.loop_hints(plxpr.jaxpr, skip_none=True) == [
+            pytest.approx(expected),
+            pytest.approx(expected),
+        ]
 
     @pytest.mark.catalyst
     @pytest.mark.parametrize(
@@ -687,6 +739,8 @@ class TestMeasurementQROM:
             (16, 0, False, bool),
             (32, 0, False, bool),
             (8, 1, False, bool),
+            (9, 0, False, bool),
+            (13, 0, False, bool),
             (4, 0, True, float),
             (32, 0, True, bool),
         ],
@@ -698,6 +752,8 @@ class TestMeasurementQROM:
             "inner-loop",
             "nested-ladders",
             "nested-ladders-extra-control",
+            "empty-last-quarter",
+            "partial-last-quarter",
             "adjoint",
             "nested-ladders-adjoint",
         ],
@@ -969,6 +1025,9 @@ class TestMeasurementQROM:
             (5, 1),
             (5, 2),
             (3, 2),
+            (6, 1),
+            (7, 2),
+            (11, 1),
             (8, 1),
             (8, 2),
             (2, 1),
