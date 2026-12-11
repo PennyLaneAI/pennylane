@@ -136,9 +136,35 @@ class TrotterCGF(Operator2):
                     skipped
 
                 :class:`~.BasisRotation` on :math:`N` wires | :math:`M(2Ln + 2)` | 8
-                :class:`~.IsingZZ` | :math:`((2L-1)n + 1)\, \frac{M(M-1)}{2} N^2 + nMN` | 18
+                :class:`~.IsingZZ` | :math:`((2L-1)n + 1)\, \frac{M(M-1)}{2} N^2` | 18
                 :class:`~.RZ` | :math:`nMN` | 6
                 :class:`~.GlobalPhase` | :math:`1` | 1
+
+            .. decomposition-rule:: controlled_compressed_factorized_steps
+                :image: /_static/decomposition_thumbnails/trotter_cgf_controlled.svg
+                :region: controlled
+                :requires: one control wire and ``double_phase=False``
+                :where: :math:`B = (2L-1)n + 1` two-body blocks. A control value of
+                    :math:`0` adds two :class:`~.PauliX` gates. The counts are upper bounds,
+                    as basis rotations that are the identity are skipped
+
+                :class:`~.BasisRotation` on :math:`N` wires | :math:`M(2Ln + 2)` | 8
+                :class:`~.IsingZZ` with one control | :math:`B\, \frac{M(M-1)}{2} N^2` | 18
+                :class:`~.CRZ` | :math:`nMN` | 6
+                :class:`~.PhaseShift` | :math:`1` | 1
+
+            .. decomposition-rule:: controlled_compressed_factorized_steps
+                :image: /_static/decomposition_thumbnails/trotter_cgf_controlled_double_phase.svg
+                :region: controlled
+                :requires: one control wire and ``double_phase=True``
+                :where: :math:`B = (2L-1)n + 1` two-body blocks. A control value of
+                    :math:`0` adds two :class:`~.PauliX` gates. The counts are upper bounds,
+                    as basis rotations that are the identity are skipped
+
+                :class:`~.BasisRotation` on :math:`N` wires | :math:`M(2Ln + 2)` | 8
+                :class:`~.IsingZZ` | :math:`B\, \frac{M(M-1)}{2} N^2 + nMN` | 24
+                :class:`~.CNOT` | :math:`BM(M-1)N` | 12
+                :class:`~.RZ` | :math:`1` | 1
 
     .. details ::
         :title: Usage Details
@@ -195,7 +221,7 @@ class TrotterCGF(Operator2):
                     \tilde{n}^{(\nu)}_{lp} \tilde{n}^{(\nu)}_{mq}
             \quad (\nu \ge 1) ,
 
-        with :math:`\tilde{n}^{(\nu)}_{lp} = \mathcal{U}^{(\nu,l)} n_{lp} \mathcal{U}^{(\nu,l)\dagger}`
+        with :math:`\tilde{n}^{(\nu)}_{lp} = \mathcal{U}^{(\nu,l)\dagger} n_{lp} \mathcal{U}^{(\nu,l)}`
         and the scalar :math:`C =` ``nuc_constant`` (handled in step 5). With
         :math:`n =` ``num_trotter_steps`` and step duration :math:`\Delta t = t/n`, :math:`e^{-iHt}` is
         approximated by :math:`n` repetitions of the second-order (Strang) step
@@ -228,7 +254,7 @@ class TrotterCGF(Operator2):
         rotations. The one-body and two-body leaves store their per-mode rotation with opposite
         conventions, so the emitted rotation is :class:`~.BasisRotation` ``(leaf_tensors[0][l])`` for
         the one-body fragment (eigenvectors on the columns) and :class:`~.BasisRotation`
-        ``(leaf_tensors[nu][l].T)`` for a two-body fragment (modal index on the rows). Consecutive
+        ``(leaf_tensors[nu][l].T)`` for a two-body fragment (orbitals on the rows). Consecutive
         fragment rotations telescope: at each fragment boundary the previous fragment's inverse
         rotation and the next fragment's rotation combine into a single per-mode
         :class:`~.BasisRotation`, so only one basis rotation is emitted per mode per boundary. The
@@ -337,4 +363,6 @@ class TrotterCGF(Operator2):
                 f"leaf_tensors.ndim == 4. Got core_tensors.ndim={Z.ndim}, "
                 f"leaf_tensors.ndim={U.ndim}. For electronic (CDF) Hamiltonians, use TrotterCDF."
             )
+        if hamiltonian.num_modals == 1:
+            raise ValueError("TrotterCGF requires at least two modals per mode.")
         super().__init__(evolution_time, num_trotter_steps, hamiltonian, wires, double_phase)

@@ -175,6 +175,21 @@ class TrotterCDF(Operator2):
                 :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 2
                 :class:`~.RZ` | :math:`1` | 1
 
+            .. decomposition-rule:: multi_control
+                :image: /_static/decomposition_thumbnails/trotter_cdf_multi_control.svg
+                :region: controlled
+                :requires: :math:`m>1` control wires, ``double_phase=False``, and at least
+                    :math:`m-1` work wires supplied to :func:`~pennylane2.ctrl` with
+                    ``work_wire_type="zeroed"``
+                :where: :math:`m` is the number of controls, with :math:`m=2` in the
+                    circuit. Each control value of :math:`0` adds two :class:`~.PauliX`
+                    gates. These work wires must be distinct from the template's wires,
+                    including its own work wires
+
+                :class:`~.TemporaryAND` | :math:`m-1` | 1
+                :class:`~.TrotterCDF` with one control | :math:`1` | 1
+                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`m-1` | 1
+
     .. details ::
         :title: Usage Details
 
@@ -457,6 +472,10 @@ class TrotterCDF(Operator2):
                 "TrotterCDF expects a CDFHamiltonian with core_tensors.ndim == 3 and "
                 f"leaf_tensors.ndim == 3. Got core_tensors.ndim={Z.ndim}, "
                 f"leaf_tensors.ndim={U.ndim}. For vibrational (CGF) Hamiltonians, use TrotterCGF."
+            )
+        if hamiltonian.num_orbitals == 1:
+            raise ValueError(
+                "TrotterCDF requires at least two orbitals, i.e., two qubits per spin channel."
             )
         wires = Wires(wires)
         work_wires = Wires(work_wires)
