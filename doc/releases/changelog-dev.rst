@@ -2944,6 +2944,11 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed :meth:`~.Exp.eigvals` to compute eigenvalues in a promoted dtype, so an
+  integer coefficient no longer truncates the spectrum and a real coefficient no
+  longer drops the imaginary part of complex eigenvalues.
+  `(#XXXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXXX>`__
+
 * Fixed :func:`~.single_qubit_fusion` to preserve single-wire state preparations and channels
   instead of attempting to extract rotation angles from operations without matrices.
   `(#10746) <https://github.com/PennyLaneAI/pennylane/pull/10746>`__
@@ -3363,6 +3368,7 @@ Astral Cai,
 Daniel Casota,
 Miguel Cárdenas,
 Yushao Chen,
+Jia En Chua,
 Diksha Dhawan,
 Marcus Edwards,
 Sümeyye Nur Esin,
