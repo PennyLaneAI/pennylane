@@ -153,8 +153,8 @@ def _init_signature_registration():
 
         .. seealso:: :func:`pennylane2.decomposition.signature_registry`
 
-        For example. we can indicate that we want indicate we want to pre-compile 3-Qubit ``QubitUnitary``
-        ops by either:
+        For example, we can register a ``QubitUnitary`` signature for three qubits in either of
+        the following ways:
 
         >>> from pennylane2.typing import Wire, Complex, Float
         >>> from pennylane2.decomposition import register_signature

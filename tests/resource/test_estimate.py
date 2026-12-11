@@ -457,6 +457,35 @@ class TestEstimate:  # pylint: disable=too-many-public-methods
         assert not concrete.is_symbolic
         assert concrete.counts == {"Hadamard": 10, "CNOT": 5}
 
+    def test_nested_symbolic_resources(self):
+        """Test that estimate preserves independent symbolic variables for nested dynamic loops
+        even when the QNode name sorts after the lifted loop names."""
+
+        @qp.qjit
+        @qp.qnode(qp.device("lightning.qubit", wires=2))
+        def nested_circuit(n, m):
+            @qp.for_loop(n)
+            def outer(_):
+                qp.Hadamard(0)
+
+                @qp.for_loop(m)
+                def inner(_):
+                    qp.CZ([0, 1])
+
+                inner()
+
+            outer()
+            return qp.probs()
+
+        resources = qp.estimate(nested_circuit, target={"Hadamard", "CNOT"})(2, 3).resources
+
+        assert resources.is_symbolic
+        assert resources.vars == {"a", "b"}
+
+        concrete = resources.subs(a=2, b=3)
+        assert not concrete.is_symbolic
+        assert concrete.counts == {"Hadamard": 14, "CNOT": 6}
+
     def test_abstract_data_hints_scf(self):
         """Estimate supports abstract inputs together with hinted SCF."""
 
@@ -489,6 +518,26 @@ class TestEstimate:  # pylint: disable=too-many-public-methods
         specs = qp.estimate(partial(circuit, 0.5), target=TARGET)()
 
         assert specs == qp.estimate(circuit, target=TARGET)(0.5)
+
+    @pytest.mark.parametrize("keyword", ["func", "level", "target"])
+    @pytest.mark.parametrize("use_partial", [False, True])
+    @pytest.mark.parametrize("estimate_target", ["user", {"RX"}])
+    def test_keyword_name_clashes(self, keyword, use_partial, estimate_target):
+        """Test circuit keywords and partial overrides that match estimate parameters."""
+
+        @qp.qjit(capture=True)
+        @qp.qnode(qp.device("null.qubit", wires=1))
+        def circuit(angle, **kwargs):
+            qp.RX(angle + kwargs[keyword], 0)
+            return qp.probs()
+
+        if use_partial:
+            estimated = qp.estimate(partial(circuit, 0.1, **{keyword: 0.2}), target=estimate_target)
+            specs = estimated(**{keyword: 0.3})
+        else:
+            specs = qp.estimate(circuit, target=estimate_target)(0.1, **{keyword: 0.3})
+
+        assert specs.resources.quantum_operations == {"RX": 1}
 
     def test_global_capture(self):
         """Test that estimate supports capture="global" when program capture is enabled."""
@@ -913,13 +962,14 @@ class TestEstimate:  # pylint: disable=too-many-public-methods
         @qp.decompose(gate_set={"RZ", "RY", "CNOT", "GlobalPhase"})
         @qp.decompose(gate_set={"RX"})
         @qp.qnode(qp.device("null.qubit", wires=2))
-        def circuit():
+        def circuit(angle, **kwargs):
             qp.CNOT([0, 1])
+            qp.RX(angle + sum(kwargs.values()), 0)
             return qp.probs()
 
         match = r"operator CNOT: .* into the gate set \['RX'\] of a qp.decompose transform before"
         with pytest.raises(ValueError, match=match):
-            qp.estimate(circuit, target="user")()
+            qp.estimate(circuit, target="user")(0.1, compile_error=0.2, estimate_qnode=0.3)
 
     def test_other_compile_errors_of_decompositions_before_level_target(self, monkeypatch):
         """Test that a compile error unrelated to a missing decomposition rule, raised when the

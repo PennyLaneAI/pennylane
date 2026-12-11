@@ -431,6 +431,7 @@ you to create sophisticated workflows with building blocks suited for inspiratio
   - :class:`~.SignedOutMultiplier` multiplies numbers encoded in the input registers in two's
     complement.
     `(#9458) <https://github.com/PennyLaneAI/pennylane/pull/9458>`__
+  `(#10743) <https://github.com/PennyLaneAI/pennylane/pull/10743>`__
     `(#10696) <https://github.com/PennyLaneAI/pennylane/pull/10696>`__
 
     .. code-block:: python
@@ -506,6 +507,7 @@ you to create sophisticated workflows with building blocks suited for inspiratio
     `(#9003) <https://github.com/PennyLaneAI/pennylane/pull/9003>`__
     `(#9558) <https://github.com/PennyLaneAI/pennylane/pull/9558>`__
     `(#9769) <https://github.com/PennyLaneAI/pennylane/pull/9769>`__
+  `(#10743) <https://github.com/PennyLaneAI/pennylane/pull/10743>`__
 
   - :class:`~.LeftQuantumComparator` tests inequalities between two quantum registers.
     It supports mixed concrete and abstract wire arguments, with nonempty input registers of equal
@@ -936,6 +938,7 @@ you to create sophisticated workflows with building blocks suited for inspiratio
     `(#9966) <https://github.com/PennyLaneAI/pennylane/pull/9966>`__
     `(#10710) <https://github.com/PennyLaneAI/pennylane/pull/10710>`__
     `(#10693) <https://github.com/PennyLaneAI/pennylane/pull/10693>`__
+  `(#10712) <https://github.com/PennyLaneAI/pennylane/pull/10712>`__
     `(#10139) <https://github.com/PennyLaneAI/pennylane/pull/10139>`__
     `(#10324) <https://github.com/PennyLaneAI/pennylane/pull/10324>`__
     `(#10355) <https://github.com/PennyLaneAI/pennylane/pull/10355>`__
@@ -1014,6 +1017,7 @@ you to create sophisticated workflows with building blocks suited for inspiratio
   `(#10165) <https://github.com/PennyLaneAI/pennylane/pull/10165>`__
   `(#10364) <https://github.com/PennyLaneAI/pennylane/pull/10364>`__
   `(#10385) <https://github.com/PennyLaneAI/pennylane/pull/10385>`__
+  `(#10744) <https://github.com/PennyLaneAI/pennylane/pull/10744>`__
   `(#10721) <https://github.com/PennyLaneAI/pennylane/pull/10721>`__
 
   .. code-block:: python
@@ -1076,6 +1080,7 @@ an exact count of an executed program:
   `(#10343) <https://github.com/PennyLaneAI/pennylane/pull/10343>`__
   `(#10541) <https://github.com/PennyLaneAI/pennylane/pull/10541>`__
   `(#10572) <https://github.com/PennyLaneAI/pennylane/pull/10572>`__
+  `(#10738) <https://github.com/PennyLaneAI/pennylane/pull/10738>`__
 
   Crucially, when low-fidelity resources estimates are all that is needed, circuits
   being profiled can be expressed with *abstract* input data from the :doc:`typing </code/qp_typing>` module.
@@ -1125,6 +1130,8 @@ an exact count of an executed program:
   `(#10044) <https://github.com/PennyLaneAI/pennylane/pull/10044>`__
   `(#10237) <https://github.com/PennyLaneAI/pennylane/pull/10237>`__
   `(#10285) <https://github.com/PennyLaneAI/pennylane/pull/10285>`__
+  `(#10738) <https://github.com/PennyLaneAI/pennylane/pull/10738>`__
+  `(#10748) <https://github.com/PennyLaneAI/pennylane/pull/10748>`__
   `(#10313) <https://github.com/PennyLaneAI/pennylane/pull/10313>`__
   `(#10389) <https://github.com/PennyLaneAI/pennylane/pull/10389>`__
   `(#10438) <https://github.com/PennyLaneAI/pennylane/pull/10438>`__
@@ -1205,6 +1212,7 @@ an exact count of an executed program:
 * The :func:`~.track` function executes a circuit while counting the resources it uses, and returns both the
   result of the execution and the resources.
   `(#10228) <https://github.com/PennyLaneAI/pennylane/pull/10228>`__
+  `(#10738) <https://github.com/PennyLaneAI/pennylane/pull/10738>`__
 
   Executing the same circuit in the example above gives the terminal measurement value along with counts of the operations that
   were actually executed on the device of choice:
@@ -1595,6 +1603,7 @@ of performant compilation passes.
   `(#9630) <https://github.com/PennyLaneAI/pennylane/pull/9630>`__
   `(#9648) <https://github.com/PennyLaneAI/pennylane/pull/9648>`__
   `(#10290) <https://github.com/PennyLaneAI/pennylane/pull/10290>`__
+  `(#10729) <https://github.com/PennyLaneAI/pennylane/pull/10729>`__
 
   - ``method="mixed"`` implements the mixed diagonal approximation (Section 3.4): each rotation
     randomly applies one of eight Clifford+T sequences, an under- or an over-rotation twirled over
@@ -1871,6 +1880,7 @@ Improvements 🛠
   retrieves built-in and user-defined ``Operator2`` classes by name. Operator classes are
   automatically registered when they are defined.
   `(#10430) <https://github.com/PennyLaneAI/pennylane/pull/10430>`__
+  `(#10749) <https://github.com/PennyLaneAI/pennylane/pull/10749>`__
 
 * :func:`qp.core.abstractify <pennylane2.core.operator.abstractify>` converts an object, such as an
   operator, into its abstract form, which keeps only the shape and type of its data. Together
@@ -1900,9 +1910,14 @@ Improvements 🛠
 
 * :func:`~.workflow.get_compile_pipeline` supports ``level="device"``, ``"all-user"``,
   ``"all"``, and a ``Sequence`` of levels for :func:`~.qjit`'d QNodes. The
-  ``level`` argument of :func:`~.analyze` accepts the same values, including ``slice``, and
-  those of :func:`~pennylane2.estimate` and :func:`~.track` are interpreted in the same way. The
-  levels are documented in a single place in :func:`~.workflow.get_compile_pipeline`.
+  ``level`` argument of :func:`~.analyze` accepts the same values, including ``slice``.
+  :func:`~pennylane2.estimate` starts at ``level="top"`` and uses ``target`` to select a
+  single compilation stage or gate set. :func:`~.track` runs at ``level="device"``.
+  See :func:`~.workflow.get_compile_pipeline` for the shared level semantics.
+  :func:`~.workflow.get_compile_pipeline` now only accepts :func:`~.qjit`'d QNodes. For an
+  uncompiled QNode, use ``qnode.compile_pipeline`` for the user transforms or
+  :func:`~.workflow.construct_batch` to inspect the tapes. A negative or out-of-range ``int``
+  level, a ``set`` of levels, or a generator of levels raises a ``ValueError``.
   `(#10452) <https://github.com/PennyLaneAI/pennylane/pull/10452>`__
 
 * ``Tracker`` has a readable ``__repr__`` that displays all relevant internals
@@ -2013,15 +2028,16 @@ Documentation 📝
   `(#10477) <https://github.com/PennyLaneAI/pennylane/pull/10477>`__
   `(#10571) <https://github.com/PennyLaneAI/pennylane/pull/10571>`__
 
-* The ``level`` argument of :func:`~.workflow.construct_tape` and ``add_noise`` is documented in
-  :func:`~.workflow.construct_batch`.
+* The ``level`` argument of :func:`~.drawer.draw`, :func:`~.drawer.draw_mpl`, and
+  :func:`~.workflow.construct_tape` is now documented in :func:`~.workflow.construct_batch`.
   `(#10452) <https://github.com/PennyLaneAI/pennylane/pull/10452>`__
 
 * The dependency versions in the developer installation guide now match ``pyproject.toml``, and a rendering issue in the list of optional dependencies was fixed.
   `(#10232) <https://github.com/PennyLaneAI/pennylane/pull/10232>`__
 
-* Fixed four incorrect links that referred to hardcoded ``blob/master/`` URLs by replacing them with relative paths.
+* Fixed four incorrect links that referred to hardcoded ``blob/master/`` URLs by replacing them with paths in ``blob/main/``.
   `(#10211) <https://github.com/PennyLaneAI/pennylane/pull/10211>`__
+  `(#10739) <https://github.com/PennyLaneAI/pennylane/pull/10739>`__
 
 * Removed the TensorFlow section, sidebar entry, and dedicated interface page
   from the :doc:`Gradients and training </introduction/interfaces>` docs.
@@ -2030,7 +2046,8 @@ Documentation 📝
 * Corrected spelling errors in documentation, comments, and internal variable names across the codebase.
   `(#9752) <https://github.com/PennyLaneAI/pennylane/pull/9752>`__
 
-* Fixed expected outputs in documentation of ``"default.clifford"`` device due to a new Stim version.
+* The ``"default.clifford"`` sampling example now shows the total shot count and explains
+  that individual outcome counts can vary across Stim versions and machines.
   `(#9533) <https://github.com/PennyLaneAI/pennylane/pull/9533>`__
 
 * References to TensorFlow integration have been removed from the documentation following the end of maintenance support as of PennyLane v0.44.
@@ -2220,14 +2237,17 @@ in the process of creating PennyLane2, including the following:
 
 * ``qp.eigvals`` returned ``NaN`` for valid fractional powers of operators.
   `(#9802) <https://github.com/PennyLaneAI/pennylane/pull/9802>`__
+  `(#10736) <https://github.com/PennyLaneAI/pennylane/pull/10736>`__
   `(#10139) <https://github.com/PennyLaneAI/pennylane/pull/10139>`__
 
 * ``qp.math.ceil_log2`` was off by one for inputs with more significant bits
-  than a float can hold, such as ``2 ** 53 + 1``.
+  than a float can hold, such as ``2 ** 53 + 1``. ``qp.math.floor_log2`` also handles positive
+  fractions, unsigned JIT inputs, and large eager JAX integers correctly.
   `(#10101) <https://github.com/PennyLaneAI/pennylane/pull/10101>`__
+  `(#10754) <https://github.com/PennyLaneAI/pennylane/pull/10754>`__
 
-* :func:`~pennylane2.equal` returned ``True`` when comparing an operator with an
-  instance of one of its subclasses that had the same data and wires.
+* :func:`~pennylane2.equal` returned ``True`` for an operator and an instance of its strict
+  subclass with the same data and wires. Specialized comparisons for symbolic operators still apply.
   `(#9749) <https://github.com/PennyLaneAI/pennylane/pull/9749>`__
 
 * Two measurement processes of different mid-circuit measurement values could
