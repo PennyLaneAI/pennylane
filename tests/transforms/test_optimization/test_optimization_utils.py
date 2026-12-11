@@ -124,7 +124,7 @@ class TestRotGateFusion:
         """Test that the fusion of two Rot gates has the same effect as
         applying the Rots sequentially, in Autograd."""
 
-        angles_1, angles_2 = qp.numpy.array(angles_1), qp.numpy.array(angles_1)
+        angles_1, angles_2 = qp.numpy.array(angles_1), qp.numpy.array(angles_2)
         self.run_interface_test(angles_1, angles_2)
 
     @pytest.mark.torch

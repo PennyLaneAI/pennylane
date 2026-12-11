@@ -83,7 +83,7 @@ class QuantumPhaseEstimation(Operator2):
 
             import pennylane2 as qp
             from pennylane2.templates import QuantumPhaseEstimation
-            from pennylane2 import numpy as np
+            import numpy as np
 
             phase = 5
             target_wires = [0]
