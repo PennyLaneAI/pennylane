@@ -92,6 +92,7 @@ Inspecting and Managing Decomposition Rules
     ~register_signature
     ~signature_registry
     ~DecompCollection
+    ~DecompRuleSet
     ~all_decomps
 
 PennyLane maintains a global dictionary of decomposition rules. New decomposition rules can be
@@ -251,4 +252,5 @@ from .decomposition_rule import (
 )
 from .global_rules import add_decomps, list_decomps, exclude_decomps, has_decomp, local_decomps
 from .inspection import inspect_decomps
+from .ruleset import DecompRuleSet
 from .all_decomps import all_decomps
