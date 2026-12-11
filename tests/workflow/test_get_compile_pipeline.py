@@ -489,11 +489,11 @@ class TestDevicePreprocessingCannotBeApplied:
         """Tests that, with qjit, the error is about the placeholder rather than about a missing
         pass name."""
 
-        circuit = qp.qjit(_circuit_with_marker(), capture=True)
+        circuit = qp.qjit(_circuit_with_marker())
         device_pipeline = get_compile_pipeline(circuit, level="device")
 
         with pytest.raises(TransformError, match="placeholder and cannot be applied"):
-            qp.qjit(device_pipeline(self._qnode()), capture=True)
+            qp.qjit(device_pipeline(self._qnode()))
 
 
 @pytest.mark.parametrize(

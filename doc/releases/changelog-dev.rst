@@ -4,6 +4,20 @@ Release 0.46.0 (development release)
 New features since last release
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+* Rule collections returned by :func:`~pennylane2.list_decomps` now provide
+  :meth:`~pennylane2.decomposition.DecompCollection.applicable_to`. This method returns a new
+  collection of the rules that apply to a given operator, preserving their original order.
+  `(#10705) <https://github.com/PennyLaneAI/pennylane/pull/10705>`__
+
+  .. code-block:: pycon
+
+      >>> rules = qp.list_decomps("Pow(RX)")
+      >>> base = qp.RX(0.5, wires=0)
+      >>> [rule.name for rule in rules.applicable_to(qp.pow(base, 2))]
+      ['scale_angle', 'repeat_base']
+      >>> [rule.name for rule in rules.applicable_to(qp.pow(base, 0.5))]
+      ['scale_angle']
+
 * The new :class:`~.GivensPair` and :class:`~.BasisRotationPair` apply the same
   :class:`~.SingleExcitation` or :class:`~.BasisRotation` to the spin-up and spin-down wires.
   Their decompositions apply the shared angles together, using :class:`~.RZLayer`.
@@ -122,6 +136,7 @@ New features since last release
   synthesis methods from `arXiv:2203.10064 <https://arxiv.org/abs/2203.10064>`__, which reduce the
   T-count at the same accuracy of the channel averaged over executions.
   `(#10290) <https://github.com/PennyLaneAI/pennylane/pull/10290>`__
+  `(#10729) <https://github.com/PennyLaneAI/pennylane/pull/10729>`__
 
   - ``method="mixed"`` implements the mixed diagonal approximation (Section 3.4): each rotation
     randomly applies one of eight Clifford+T sequences, an under- or an over-rotation twirled over
@@ -136,7 +151,7 @@ New features since last release
 
   .. code-block:: python
 
-      @qp.qjit(capture=True, target="mlir")
+      @qp.qjit(target="mlir")
       @qp.transforms.gridsynth(epsilon=1e-6, method="mixed")
       @qp.qnode(qp.device("null.qubit", wires=1))
       def circuit(x: float):
@@ -193,7 +208,7 @@ New features since last release
 
   .. code-block:: python
 
-      @qp.qjit(capture=True)
+      @qp.qjit
       @qp.qnode(qp.device('lightning.qubit', wires=10))
       def c(n):
 
@@ -222,7 +237,6 @@ New features since last release
         - PauliY: a
       Measurement processes:
       - expval(PauliZ): 1
-      Total wires: 10
       Circuit Depth: Not computed
 
   The concrete ``10`` corresponds to the hinted loop, contrasting the symbolic ``a`` from the
@@ -236,7 +250,7 @@ New features since last release
 
       import pennylane2 as qp
 
-      @qp.qjit(capture=True)
+      @qp.qjit
       @qp.qnode(qp.device("lightning.qubit", wires=2))
       def circuit():
           qp.H(0)
@@ -268,9 +282,9 @@ New features since last release
   With the hinted conditional branches in ``loop_hinted``, :func:`~.analyze` takes the
   weighted sum of each branch's resources
   (:math:`10 \text{iterations} \times (0.8 \times \text{CNOT} + 0.2 \times \text{CZ}) = 8 \times \text{CNOT} + 2 \times \text{CZ}`).
-  In contrast, with the unhinted conditional branches in ``loop_unhinted``, :func:`~.analyze`
-  takes the max union of all gate types across every branch, which accumulates to
-  :math:`10 \times \text{CRZ} + 10 \times \text{CRY}`.
+  Remove both hint decorators to compare with the default estimate. In each iteration,
+  :func:`~.analyze` takes the maximum count for each gate type across the branches, giving
+  10 CNOTs and 10 CZs in total.
 
 * A new state preparation routine called :class:`~.PhaseGradientStatePrep` has been added, which
   prepares the phase gradient state
@@ -341,6 +355,7 @@ New features since last release
   `(#10107) <https://github.com/PennyLaneAI/pennylane/pull/10107>`__
   `(#10108) <https://github.com/PennyLaneAI/pennylane/pull/10108>`__
   `(#10287) <https://github.com/PennyLaneAI/pennylane/pull/10287>`__
+  `(#10713) <https://github.com/PennyLaneAI/pennylane/pull/10713>`__
 
   .. code-block:: pycon
 
@@ -354,6 +369,7 @@ New features since last release
   development of new operators without the need to create full-fledged operator classes
   manually.
   `(#10126) <https://github.com/PennyLaneAI/pennylane/pull/10126>`__
+  `(#10732) <https://github.com/PennyLaneAI/pennylane/pull/10732>`__
 
   .. code-block:: python
 
@@ -514,6 +530,7 @@ New features since last release
 * A new arithmetic template called :class:`~.SignedOutMultiplier` has been added that multiplies numbers encoded in the
   input registers using a two's complement.
   `(#9458) <https://github.com/PennyLaneAI/pennylane/pull/9458>`__
+  `(#10743) <https://github.com/PennyLaneAI/pennylane/pull/10743>`__
 
   .. code-block:: python
 
@@ -586,10 +603,12 @@ New features since last release
   `(#9003) <https://github.com/PennyLaneAI/pennylane/pull/9003>`__
   `(#9558) <https://github.com/PennyLaneAI/pennylane/pull/9558>`__
   `(#9769) <https://github.com/PennyLaneAI/pennylane/pull/9769>`__
+  `(#10743) <https://github.com/PennyLaneAI/pennylane/pull/10743>`__
 
 * A new :func:`~.single_qubit_zyz_angles` function that returns the pre-defined rotation angles
   of a ZYZ decomposition of a single-qubit operator has been added.
   `(#9502) <https://github.com/PennyLaneAI/pennylane/pull/9502>`__
+  `(#10746) <https://github.com/PennyLaneAI/pennylane/pull/10746>`__
 
   .. code-block:: pycon
 
@@ -604,6 +623,7 @@ New features since last release
   :class:`~.resource.CircuitSpecs`. This is the same device-level tracking that the now removed ``qp.specs``
 performed with ``level="device"``, but the result of the circuit execution is no longer discarded.
   `(#10228) <https://github.com/PennyLaneAI/pennylane/pull/10228>`__
+  `(#10738) <https://github.com/PennyLaneAI/pennylane/pull/10738>`__
 
   .. code-block:: python
 
@@ -631,6 +651,8 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
   in ``level``.
   `(#10237) <https://github.com/PennyLaneAI/pennylane/pull/10237>`__
   `(#10285) <https://github.com/PennyLaneAI/pennylane/pull/10285>`__
+  `(#10738) <https://github.com/PennyLaneAI/pennylane/pull/10738>`__
+  `(#10748) <https://github.com/PennyLaneAI/pennylane/pull/10748>`__
 
   .. code-block:: python
 
@@ -660,9 +682,10 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
   ``target`` is a gate set, or a level of the compile pipeline, which defaults to ``"user"``. The
   original circuit's operations and their possible decomposition pathways to the gates of the
   ``target`` are analyzed and the resulting operations are counted. Note that
-  :func:`~pennylane2.estimate` is only supported with ``qp.qjit(capture=True)``.
+  :func:`~pennylane2.estimate` requires a QNode compiled with ``qp.qjit`` and program capture enabled.
   `(#10296) <https://github.com/PennyLaneAI/pennylane/pull/10296>`__
   `(#10572) <https://github.com/PennyLaneAI/pennylane/pull/10572>`__
+  `(#10738) <https://github.com/PennyLaneAI/pennylane/pull/10738>`__
 
 
   Consider the following circuit.
@@ -671,7 +694,7 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 
       dev = qp.device("null.qubit", wires=2)
 
-      @qp.qjit(capture=True)
+      @qp.qjit
       @qp.qnode(dev)
       def circuit(x):
           qp.CZ([0, 1])
@@ -688,7 +711,6 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
         - RX: 1
       Measurement processes:
       - probs(all wires): 1
-      Total wires: 2
       Circuit Depth: Not computed
 
   Gates that are already in the ``target`` gate set are kept:
@@ -702,7 +724,6 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
         - RX: 1
       Measurement processes:
       - probs(all wires): 1
-      Total wires: 2
       Circuit Depth: Not computed
 
   The ``target`` can also be a level of the compile pipeline, such as ``"user"`` (the default),
@@ -747,7 +768,6 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
         - PauliX: a + 1
       Measurement processes:
       - expval(PauliX): 1
-      Total wires: 1
       Circuit Depth: Not computed
 
   These symbolic resources include expressions with variables which can substituted for concrete values to compute the associated resources for a circuit, via the ``subs`` method.
@@ -762,7 +782,6 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
         - PauliX: 6
       Measurement processes:
       - expval(PauliX): 1
-      Total wires: 1
       Circuit Depth: Not computed
 
 * A new template for probabilistic state preparation based on the flip-flop QRAM construction is now available, named :class:`~.FFQRAM`. Given real amplitudes and a list of bitstring addresses, the template embeds the corresponding sparse computational-basis state, with the desired state obtained by post-selecting on the register qubit.
@@ -887,14 +906,14 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
       )
       dev = qp.Backline(controller=con, coprocessors=[coproc], transport="rdma")
 
-      @qp.qjit(capture=True)
+      @qp.qjit
       @qp.qnode(dev)
       def circuit(syndrome):
           correction = qp.backline.decode(syndrome)
           qp.cond(correction[0] == 1, qp.X)(0)
           return qp.expval(qp.Z(0))
 
-  The round is resolved from the device being traced, so the program has to be captured (``qp.qjit(capture=True)``). The controller's ``in_bytes`` and ``out_bytes`` capacities both default to 8 bytes. The coprocessor function's ``bitpack`` sets the round's message format. With ``bitpack=True``, as above, the syndrome bits are packed into one 8-byte word, and the correction comes back as a 64-entry bit vector. Otherwise the syndrome's bytes are sent as they are, and the correction comes back as an ``out_bytes``-sized ``uint8`` buffer. Pass ``controller=`` / ``coprocessor=`` to choose the nodes explicitly, ``out_bytes=`` to override the reply size of an unpacked round, and ``decoder_id=`` to select which coprocessor-side decoder handles the round.
+  The round is resolved from the device being traced, so the program has to be captured (``qp.qjit``). The controller's ``in_bytes`` and ``out_bytes`` capacities both default to 8 bytes. The coprocessor function's ``bitpack`` sets the round's message format. With ``bitpack=True``, as above, the syndrome bits are packed into one 8-byte word, and the correction comes back as a 64-entry bit vector. Otherwise the syndrome's bytes are sent as they are, and the correction comes back as an ``out_bytes``-sized ``uint8`` buffer. Pass ``controller=`` / ``coprocessor=`` to choose the nodes explicitly, ``out_bytes=`` to override the reply size of an unpacked round, and ``decoder_id=`` to select which coprocessor-side decoder handles the round.
 
 * Added :class:`~.AliasSampling`, which prepares a state with real, positive amplitudes to a chosen
   number of bits of precision using coherent alias sampling, the standard ``PREPARE`` subroutine for
@@ -920,6 +939,7 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
   `(#10163) <https://github.com/PennyLaneAI/pennylane/pull/10163>`__
   `(#10184) <https://github.com/PennyLaneAI/pennylane/pull/10184>`__
   `(#10588) <https://github.com/PennyLaneAI/pennylane/pull/10588>`__
+  `(#10726) <https://github.com/PennyLaneAI/pennylane/pull/10726>`__
 
 * Added :class:`~.OneBodyBlockEncoding`, a block-encoding of a real symmetric one-body operator
   :math:`\hat O`, normalized as :math:`\hat O / \lambda` with :math:`\lambda = \sum_p |\mu_p|`,
@@ -1032,6 +1052,10 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* :func:`~pennylane2.draw` and :func:`~pennylane2.draw_mpl` now show the adjoint of a controlled
+  gate with a dot on each control wire and a dagger (†) on the target gate.
+  `(#10711) <https://github.com/PennyLaneAI/pennylane/pull/10711>`__
+
 * Resource reports from :func:`~.analyze` now show the total number of Pauli product
   measurements of different weights as a ``PPM`` row, with the ``PPM-w<n>`` counts listed under
   it, sorted by weight.
@@ -1084,10 +1108,11 @@ Improvements 🛠
   :class:`~.TemporaryAND` ladder, that requires one zeroed work wire per control wire.
   `(#10455) <https://github.com/PennyLaneAI/pennylane/pull/10455>`__
 
-* :func:`~pennylane2.list_decomps` now includes generic controlled fallback rules when given an
-  operator name such as ``"C(RX)"``. Their registered conditions determine applicability
-  from operator arguments.
+* :func:`~pennylane2.list_decomps` now includes generic decomposition rules for controlled
+  operators, adjoints, and powers when queried by name, such as ``"C(RX)"``, ``"Adjoint(RX)"``,
+  or ``"Pow(RX)"``. Each rule's registered conditions determine when it applies to an operator.
   `(#10502) <https://github.com/PennyLaneAI/pennylane/pull/10502>`__
+  `(#10705) <https://github.com/PennyLaneAI/pennylane/pull/10705>`__
 
 * Callable :func:`~.ctrl` now captures work-wire labels as operands, supporting
   traced work wires.
@@ -1117,6 +1142,7 @@ Improvements 🛠
   to retrieve built-in and user-defined ``Operator2`` classes by name. Operator classes are
   automatically registered when they are defined.
   `(#10430) <https://github.com/PennyLaneAI/pennylane/pull/10430>`__
+  `(#10749) <https://github.com/PennyLaneAI/pennylane/pull/10749>`__
 
 * Refined the warnings raised by :class:`~.AQFT`:
 
@@ -1204,7 +1230,7 @@ Improvements 🛠
 * The ``_mcx_no_work_wires`` decomposition rule for :class:`~.MultiControlledX` now only
   applies when no work wires are provided, matching ``MultiControlledX.compute_decomposition``.
   This removes controlled ``GlobalPhase`` and ``PhaseShift`` rules from the decomposition graph and
-  greatly reduces ``qp.qjit(capture=True)`` compile time for multi-controlled X gates with work wires.
+  greatly reduces compile time under program capture for multi-controlled X gates with work wires.
   `(#10338) <https://github.com/PennyLaneAI/pennylane/pull/10338>`__
 
 * The decompositions of :class:`~.QROM` (unary iteration), :class:`~.QFT`, :class:`~.AQFT` and
@@ -1252,6 +1278,7 @@ Improvements 🛠
 * :func:`~.math.binary_is_independent` now also accepts multiple vectors, stacked as the columns
   of a two-dimensional array, and returns a boolean array with one entry per vector.
   `(#10055) <https://github.com/PennyLaneAI/pennylane/pull/10055>`__
+  `(#10727) <https://github.com/PennyLaneAI/pennylane/pull/10727>`__
 
 * :func:`~.iterative_qpe` is now captured as a single :func:`~.capture.subroutine` instead of
   falling back to an unrolled ``qp.for_loop``.
@@ -1426,6 +1453,8 @@ Improvements 🛠
   `(#9712) <https://github.com/PennyLaneAI/pennylane/pull/9712>`__
   `(#10032) <https://github.com/PennyLaneAI/pennylane/pull/10032>`__
   `(#10385) <https://github.com/PennyLaneAI/pennylane/pull/10385>`__
+  `(#10744) <https://github.com/PennyLaneAI/pennylane/pull/10744>`__
+  `(#10721) <https://github.com/PennyLaneAI/pennylane/pull/10721>`__
 
 * ``Tracker`` now has a readable ``__repr__`` that displays all relevant internals
   (``active``, ``totals``, ``history``, ``latest``, ``persistent``, ``callback``).
@@ -1608,9 +1637,10 @@ Improvements 🛠
 
 * :func:`~.workflow.get_compile_pipeline` now supports ``level="device"``, ``"all-user"``,
   ``"all"``, and a ``Sequence`` of levels for :func:`~.qjit`'d QNodes. The
-  ``level`` argument of :func:`~.analyze` accepts the same values, including ``slice``, and
-  those of :func:`~pennylane2.estimate` and :func:`~.track` are interpreted in the same way. The
-  levels are documented in a single place in :func:`~.workflow.get_compile_pipeline`.
+  ``level`` argument of :func:`~.analyze` accepts the same values, including ``slice``.
+  :func:`~pennylane2.estimate` starts at ``level="top"`` and uses ``target`` to select a
+  single compilation stage or gate set. :func:`~.track` runs at ``level="device"``.
+  See :func:`~.workflow.get_compile_pipeline` for the shared level semantics.
   `(#10452) <https://github.com/PennyLaneAI/pennylane/pull/10452>`__
 
 * The levels printed by :func:`~.analyze` are now labelled ``After <pass name>`` (e.g.,
@@ -1856,14 +1886,14 @@ Breaking changes 💔
   ``get_compile_pipeline(qnode, level)(*args, **kwargs)``. The device preprocessing transforms
   are shown as a single ``Device Preprocessing`` level, and ``level="gradient"`` is no longer
   supported. Printed :class:`~.CompilePipeline` transforms are numbered from ``[0]``,
-  and ``"all-user"`` can no longer be used as a marker label. The ``level`` argument of
-  :func:`~.analyze`, :func:`~pennylane2.estimate` and :func:`~.track` now follows
-  :func:`~.workflow.get_compile_pipeline`, so a negative or out-of-range ``int`` level, or a
-  ``set`` or generator of levels, now raises a ``ValueError``, and a marker at the end of the
-  selected transforms is kept. :func:`~.workflow.get_compile_pipeline` now only
-  accepts :func:`~.qjit`'d QNodes; for a QNode that is not qjit'd, use ``qnode.compile_pipeline``
-  for the user transforms, or :func:`~.workflow.construct_batch` to inspect the tapes at the
-  gradient or device level.
+  and ``"all-user"`` can no longer be used as a marker label. :func:`~.analyze`,
+  :func:`~pennylane2.estimate`, and :func:`~.track` use the same level validation as
+  :func:`~.workflow.get_compile_pipeline`. A negative or out-of-range ``int`` level, a ``set``
+  of levels, or a generator of levels raises a ``ValueError``. A marker at the end of the
+  selected transforms is kept. :func:`~.workflow.get_compile_pipeline` now only accepts
+  :func:`~.qjit`'d QNodes. For an uncompiled QNode, use ``qnode.compile_pipeline`` for the user
+  transforms or :func:`~.workflow.construct_batch` to inspect the tapes at the gradient or
+  device level.
   `(#10452) <https://github.com/PennyLaneAI/pennylane/pull/10452>`__
 
 * Pauli data and arithmetic are being separated from operator construction to remove
@@ -2308,6 +2338,9 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
+* Breaks up `decomposition_rule.py` to maintain reasonable file lenths.
+  `(#10758) <https://github.com/PennyLaneAI/pennylane/pull/10758>`__
+
 * Operator consumers now use ``Operator2.has_tracer`` when program capture is enabled to check
   whether an operator's  ``tracer`` is valid.
   `(#10590) <https://github.com/PennyLaneAI/pennylane/pull/10590>`__
@@ -2388,7 +2421,7 @@ Internal changes ⚙️
   reports fractional resource counts that are rounded up once at the end.
   `(#10313) <https://github.com/PennyLaneAI/pennylane/pull/10313>`__
 
-* Set ``qp.decompose``'s ``pass_name`` to ``"graph-decomposition"`` to match the new decomposition system in Catalyst.
+* Set ``qp.decompose``'s ``pass_name`` to ``"graph-decomposition"`` to match Catalyst's decomposition system.
   `(#10242) <https://github.com/PennyLaneAI/pennylane/pull/10242>`__
 
 * Updated the decomposition of :class:`~.SumOfSlatersPrep` to replace a recursive by an iterative
@@ -2696,6 +2729,7 @@ Internal changes ⚙️
     `(#9966) <https://github.com/PennyLaneAI/pennylane/pull/9966>`__
     `(#10710) <https://github.com/PennyLaneAI/pennylane/pull/10710>`__
     `(#10693) <https://github.com/PennyLaneAI/pennylane/pull/10693>`__
+    `(#10712) <https://github.com/PennyLaneAI/pennylane/pull/10712>`__
 
   - Composite operators with :class:`~.Operator2` instances as the base.
     `(#10027) <https://github.com/PennyLaneAI/pennylane/pull/10027>`__
@@ -2757,6 +2791,7 @@ Internal changes ⚙️
   `(#9583) <https://github.com/PennyLaneAI/pennylane/pull/9583>`__
   `(#9607) <https://github.com/PennyLaneAI/pennylane/pull/9607>`__
   `(#9627) <https://github.com/PennyLaneAI/pennylane/pull/9627>`__
+  `(#10731) <https://github.com/PennyLaneAI/pennylane/pull/10731>`__
 
 * ``assert_valid`` will now correctly raise an ``ImportError`` if ``skip_capture=False`` and JAX is not installed.
   `(#9567) <https://github.com/PennyLaneAI/pennylane/pull/9567>`__
@@ -2829,8 +2864,8 @@ Documentation 📝
   ``backend`` argument of :class:`~.Controller` lists the default and FPGA backends.
   `(#10530) <https://github.com/PennyLaneAI/pennylane/pull/10530>`__
 
-* The ``level`` argument of :func:`~.drawer.draw`, :func:`~.drawer.draw_mpl`,
-  :func:`~.workflow.construct_tape` and ``add_noise`` is now documented in
+* The ``level`` argument of :func:`~.drawer.draw`, :func:`~.drawer.draw_mpl`, and
+  :func:`~.workflow.construct_tape` is now documented in
   :func:`~.workflow.construct_batch`.
   `(#10452) <https://github.com/PennyLaneAI/pennylane/pull/10452>`__
 
@@ -2847,8 +2882,9 @@ Documentation 📝
 * The dependency versions in the developer installation guide now match ``pyproject.toml``, and a rendering issue in the list of optional dependencies was fixed.
   `(#10232) <https://github.com/PennyLaneAI/pennylane/pull/10232>`__
 
-* Fixed four incorrect links that referred to hardcoded ``blob/master/`` URLs by replacing them with relative paths.
+* Fixed four incorrect links that referred to hardcoded ``blob/master/`` URLs by replacing them with paths in ``blob/main/``.
   `(#10211) <https://github.com/PennyLaneAI/pennylane/pull/10211>`__
+  `(#10739) <https://github.com/PennyLaneAI/pennylane/pull/10739>`__
 
 * Removed the TensorFlow section, sidebar entry, and dedicated interface page
   from the :doc:`Gradients and training </introduction/interfaces>` docs.
@@ -2864,7 +2900,8 @@ Documentation 📝
   removing the module from the documentation-test skip list.
   `(#9566) <https://github.com/PennyLaneAI/pennylane/pull/9566>`__
 
-* Fixed expected outputs in documentation of ``"default.clifford"`` device due to a new Stim version.
+* The ``"default.clifford"`` sampling example now shows the total shot count and explains
+  that individual outcome counts can vary across Stim versions and machines.
   `(#9533) <https://github.com/PennyLaneAI/pennylane/pull/9533>`__
 
 * References to TensorFlow integration have been removed from the documentation following the end of maintenance support as of PennyLane v0.44.
@@ -2905,9 +2942,18 @@ Documentation 📝
   `(#10436) <https://github.com/PennyLaneAI/pennylane/pull/10436>`__
   `(#10453) <https://github.com/PennyLaneAI/pennylane/pull/10453>`__
   `(#10435) <https://github.com/PennyLaneAI/pennylane/pull/10435>`__
+  `(#10740) <https://github.com/PennyLaneAI/pennylane/pull/10740>`__
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
+  
+* Fixed :func:`~.single_qubit_fusion` to preserve single-wire state preparations and channels
+  instead of attempting to extract rotation angles from operations without matrices.
+  `(#10746) <https://github.com/PennyLaneAI/pennylane/pull/10746>`__
+
+* Fixed :class:`~.SignedOutMultiplier` with zeroed output to compute the product modulo the
+  full output-register size, including products with zero and products that overflow the signed range.
+  `(#10696) <https://github.com/PennyLaneAI/pennylane/pull/10696>`__
 
 * With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
   when transforms are applied to the QNode, so compile-time operator arguments can be passed
@@ -2949,7 +2995,7 @@ Bug fixes 🐛
   `(#10511) <https://github.com/PennyLaneAI/pennylane/pull/10511>`__
 
 * Fixed the measurement-based decomposition of :class:`~.QROM` to support dynamic
-  bitstrings with ``qjit(capture=True)``, including padding for extra control wires.
+  bitstrings under program capture, including padding for extra control wires.
   Its inner traversal now uses :func:`~.for_loop` instead of recursion.
   `(#10501) <https://github.com/PennyLaneAI/pennylane/pull/10501>`__
 
@@ -3026,8 +3072,8 @@ Bug fixes 🐛
   argument is a SciPy sparse matrix, such as a :class:`~.QubitUnitary` built from a ``csr_matrix``.
   `(#10360) <https://github.com/PennyLaneAI/pennylane/pull/10360>`__
 
-* :func:`~.ctrl` now supports mixed static and dynamic control values under
-  ``qp.qjit(capture=True)``, for both operator instances and callables.
+* :func:`~.ctrl` now supports mixed static and dynamic control values under program capture,
+  for both operator instances and callables.
   `(#10356) <https://github.com/PennyLaneAI/pennylane/pull/10356>`__
   `(#10367) <https://github.com/PennyLaneAI/pennylane/pull/10367>`__
 
@@ -3042,7 +3088,7 @@ Bug fixes 🐛
   `(#10324) <https://github.com/PennyLaneAI/pennylane/pull/10324>`__
 
 * Fixed captured transforms dropping keyword arguments to the transformed function,
-  including when calling transformed QNodes with ``qp.qjit(capture=True)``.
+  including when compiling transformed QNodes with :func:`~.qjit` and program capture enabled.
   `(#10301) <https://github.com/PennyLaneAI/pennylane/pull/10301>`__
 
 * :func:`~.ops.functions.bind_new_parameters` now rebinds :class:`~.Operator2` dynamic
@@ -3068,7 +3114,10 @@ Bug fixes 🐛
 
 * Fixed ``qp.math.ceil_log2`` returning results that were off by one
   for inputs with more significant bits than a float can hold, like ``2 ** 53 + 1``.
+  ``qp.math.floor_log2`` also handles positive fractions, unsigned JIT inputs, and large
+  eager JAX integers correctly.
   `(#10101) <https://github.com/PennyLaneAI/pennylane/pull/10101>`__
+  `(#10754) <https://github.com/PennyLaneAI/pennylane/pull/10754>`__
 
 * :func:`~.allocate` with zero wires no longer queues or captures :class:`~.allocation.Allocate`
   and :class:`~.allocation.Deallocate` instructions, including when used as a context manager.
@@ -3080,8 +3129,8 @@ Bug fixes 🐛
   `(#10121) <https://github.com/PennyLaneAI/pennylane/pull/10121>`__
 
 * Fixed a bug where a fixed decomposition rule assigned to :class:`~.MultiControlledX` via the
-  ``fixed_decomps`` keyword argument of :func:`~.transforms.decompose` was being ignored.
-  This does not apply to ``qjit(capture=True)``.
+  ``fixed_decomps`` keyword argument of :func:`~.transforms.decompose` was being ignored when
+  program capture was disabled.
   `(#10183) <https://github.com/PennyLaneAI/pennylane/pull/10183>`__
 
 * :func:`~.decomposition.inspect_decomps` and :func:`~.transforms.decomp_inspector` no longer
@@ -3097,6 +3146,7 @@ Bug fixes 🐛
 * Fix ``qp.eigvals`` returns ``NaN`` for a legal fractional power operator.
   `(#9802) <https://github.com/PennyLaneAI/pennylane/pull/9802>`__
   `(#10139) <https://github.com/PennyLaneAI/pennylane/pull/10139>`__
+  `(#10736) <https://github.com/PennyLaneAI/pennylane/pull/10736>`__
 
 * Fixed the decomposition rule of :class:`~.QROM` so that it can be captured and compiled with
   Catalyst. Tracing the ``clean`` branch previously raised a ``TracerIntegerConversionError``
@@ -3253,8 +3303,10 @@ Bug fixes 🐛
   restored as ``bytes``.
   `(#9687) <https://github.com/PennyLaneAI/pennylane/pull/9687>`__
 
-* Fixed a bug with :func:`~pennylane2.equal` where comparing a base operator to
-  one of its subclasses returned ``True`` if they shared the same data and wires.
+* Fixed :func:`~pennylane2.equal` so that, under the default operator comparison,
+  an operator and an instance of its strict subclass compare unequal even when
+  their data and wires match. Specialized comparisons for symbolic operators
+  still apply.
   `(#9749) <https://github.com/PennyLaneAI/pennylane/pull/9749>`__
 
 * Qubit TCDQ expval function now returns the variance rather than standard deviation
@@ -3287,6 +3339,16 @@ Bug fixes 🐛
   now treats surplus work wires of the ``SemiAdder`` as zeroed, instead of using the
   ``work_wire_type`` of the length-zero control work wires, which defaults to ``"borrowed"``.
   `(#10506) <https://github.com/PennyLaneAI/pennylane/pull/10506>`__
+
+* :class:`~.resource.SpecsResources` and :class:`~.resource.CircuitSpecs` pretty-string and
+  markdown reports no longer show ``Total wires``. The ``num_wires`` field is still available
+  on the object. This removes the overcount of wires from the resource reports due to lack of handling
+  of deallocation when calculating the max number of wires allocated.
+  `(#10697) <https://github.com/PennyLaneAI/pennylane/pull/10697>`__
+
+* :func:`~.math.delete` with NumPy inputs once again accepts the array as the ``arr`` keyword
+  argument, matching ``numpy.delete``.
+  `(#10742) <https://github.com/PennyLaneAI/pennylane/pull/10742>`__
 
 Contributors ✍️
 ~~~~~~~~~~~~~~~

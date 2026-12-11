@@ -17,10 +17,6 @@ r"""
 
 This module implements the infrastructure for PennyLane's graph-based decomposition system.
 
-.. warning::
-
-    This module is experimental and is subject to change in the future.
-
 .. _decomps_rules:
 
 Defining Decomposition Rules
@@ -33,31 +29,51 @@ Defining Decomposition Rules
 
     ~register_resources
     ~register_condition
-    ~resource_rep
-    ~controlled_resource_rep
-    ~adjoint_resource_rep
-    ~pow_resource_rep
-    ~change_op_basis_resource_rep
-    ~subroutine_resource_rep
-    ~adjoint_subroutine_resource_rep
-    ~change_op_basis_subroutine_resource_rep
     ~DecompositionRule
     ~Resources
-    ~CompressedResourceOp
-    ~DecompRuleSet
 
-A decomposition rule must be defined as a quantum function that
-accepts ``(*op.parameters, op.wires, **op.hyperparameters)`` as arguments, where ``op`` is an
-instance of the operator type that the decomposition is for. Additionally, a decomposition rule
-must declare its resource requirements using the ``register_resources`` decorator:
+A decomposition rule for an :class:`~pennylane2.core.operator.Operator2` is a quantum function
+that implements a sub-circuit that is equivalent to the operator, with the same signature as the
+operator's constructor. Use the :func:`~pennylane2.decomposition.register_resources` decorator
+to declare the resource cost of the decomposition in terms of a gate count, and to turn such a
+quantum function into a :class:`~pennylane2.decomposition.DecompositionRule` object.
+
+The resource cost of a decomposition rule is specified as a dictionary mapping operator types
+to their numbers of occurrences in the decomposition.
 
 .. code-block:: python
+
+    import pennylane2 as qp
 
     @qp.register_resources({qp.H: 2, qp.CZ: 1}, name="my_cnot")
     def my_cnot(wires):
         qp.H(wires=wires[1])
         qp.CZ(wires=wires)
         qp.H(wires=wires[1])
+
+Use an abstract operator instance as the dictionary key when the operator has static or
+compilable arguments, or when its data shapes or wire sizes are not fixed by its type. Supply
+concrete values for static and compilable arguments, and abstract descriptors with fixed
+data shapes and wire sizes for dynamic data and wires.
+
+.. code-block:: python
+
+    from pennylane2.typing import Complex, Float, Wire
+
+    resources = {
+        qp.QubitUnitary(Complex[4, 4], wires=Wire[2]): 1,
+        qp.PauliRot(Float, "XYZ", wires=Wire[3]): 1,
+    }
+
+The unitary's matrix shape and wire size are fixed by ``Complex[4, 4]`` and ``Wire[2]``.
+The Pauli rotation supplies the concrete value ``"XYZ"`` for its compilable ``pauli_word``
+argument, while ``Float`` and ``Wire[3]`` describe its angle and wires without choosing an
+angle value or wire labels. See the :doc:`typing module </code/qp_typing>` for these descriptors.
+
+For resources that depend on the operator's arguments, pass a function returning a dictionary
+of operator types or abstract instances and their counts. It takes the same arguments as the rule and
+uses shapes, register sizes and compile-time values to determine the resources. See
+:func:`~pennylane2.register_resources` for examples of resource functions and work-wire requirements.
 
 .. _decomps_management:
 
@@ -76,6 +92,7 @@ Inspecting and Managing Decomposition Rules
     ~register_signature
     ~signature_registry
     ~DecompCollection
+    ~DecompRuleSet
     ~all_decomps
 
 PennyLane maintains a global dictionary of decomposition rules. New decomposition rules can be
@@ -87,33 +104,32 @@ decomposition towards a target gate set is chosen.
 Integration with the Decompose Transform
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The :func:`~pennylane2.transforms._tape_decompose` transform uses the graph-based
-decomposition algorithm to find resource-efficient decompositions towards a target gate set.
+The :func:`~pennylane2.transforms.decompose` transform uses the graph-based decomposition
+algorithm to find resource-efficient decompositions towards a target gate set. Apply it to a
+QNode within a workflow compiled with :func:`~pennylane2.qjit`.
 
 .. code-block:: python
 
-    from pprint import pprint
+    @qp.qjit
+    @qp.decompose(gate_set={qp.RX, qp.RY, qp.RZ, qp.CZ, qp.GlobalPhase})
+    @qp.qnode(qp.device("lightning.qubit", wires=2))
+    def circuit(theta):
+        qp.CRX(theta, wires=[0, 1])
+        return qp.state()
 
-    with qp.queuing.AnnotatedQueue() as q:
-        qp.CRX(0.5, wires=[0, 1])
+    state = circuit(0.5)
 
-    tape = qp.tape.QuantumScript.from_queue(q)
-    [new_tape], _ = qp.transforms._tape_decompose([tape], gate_set={"RX", "RY", "RZ", "CZ", "GlobalPhase"})
+Inspect the gate counts after the transform with :func:`~pennylane2.estimate`.
 
->>> pprint(new_tape.operations)
-[RX(0.25, wires=[1]), CZ(wires=[0, 1]), RX(-0.25, wires=[1]), CZ(wires=[0, 1])]
+>>> qp.estimate(circuit, target="user")(0.5).resources.quantum_operations
+{'CZ': 2, 'RX': 2}
 
 **Customizing Decompositions**
 
-The :func:`~pennylane2.transforms._tape_decompose` transform accepts custom decomposition rules
-through the keyword arguments ``fixed_decomps`` and ``alt_decomps``.
-The user can define custom decomposition rules as explained in the
-:ref:`Defining Decomposition Rules <decomps_rules>` section, and provide them
-to the transform via these arguments.
-
-``fixed_decomps`` forces the transform to use the specified decomposition rules for
-certain operators, whereas ``alt_decomps`` is used to provide alternative decomposition rules
-for operators that may be chosen if they lead to a more resource-efficient decomposition.
+Define custom decomposition rules as explained in the :ref:`Defining Decomposition Rules <decomps_rules>`
+section, and register them with :func:`~pennylane2.decomposition.add_decomps` before compiling
+a circuit. The transform considers all registered rules and chooses a resource-efficient decomposition.
+Use ``fixed_decomps`` to force a particular rule for an operator.
 
 In the following example, ``isingxx_decomp`` will always be used to decompose ``qp.IsingXX``
 gates; when it comes to ``qp.CNOT``, the system will choose the most efficient decomposition rule
@@ -122,39 +138,43 @@ among ``my_cnot1``, ``my_cnot2``, and all existing decomposition rules defined f
 .. code-block:: python
 
     @qp.register_resources({qp.CNOT: 2, qp.RX: 1}, name="isingxx_decomp")
-    def isingxx_decomp(phi, wires, **__):
+    def isingxx_decomp(phi, wires):
         qp.CNOT(wires=wires)
-        qp.RX(phi, wires=[wires[0]])
+        qp.RX(phi, wires=wires[0])
         qp.CNOT(wires=wires)
 
     @qp.register_resources({qp.H: 2, qp.CZ: 1}, name="my_cnot1")
-    def my_cnot1(wires, **__):
+    def my_cnot1(wires):
         qp.H(wires=wires[1])
         qp.CZ(wires=wires)
         qp.H(wires=wires[1])
 
     @qp.register_resources({qp.RY: 2, qp.CZ: 1, qp.Z: 2}, name="my_cnot2")
-    def my_cnot2(wires, **__):
-        qp.RY(np.pi/2, wires[1])
-        qp.Z(wires[1])
+    def my_cnot2(wires):
+        qp.RY(np.pi / 2, wires=wires[1])
+        qp.Z(wires=wires[1])
         qp.CZ(wires=wires)
-        qp.RY(np.pi/2, wires[1])
-        qp.Z(wires[1])
+        qp.RY(np.pi / 2, wires=wires[1])
+        qp.Z(wires=wires[1])
 
-    @qp.transforms._tape_decompose(
-        gate_set={"RX", "RZ", "CZ", "GlobalPhase"},
-        alt_decomps={qp.CNOT: [my_cnot1, my_cnot2]},
+    qp.add_decomps(qp.IsingXX, isingxx_decomp)
+    qp.add_decomps(qp.CNOT, my_cnot1, my_cnot2)
+
+    @qp.qjit
+    @qp.decompose(
+        gate_set={qp.RX, qp.RZ, qp.CZ, qp.GlobalPhase},
         fixed_decomps={qp.IsingXX: isingxx_decomp},
     )
     @qp.qnode(qp.device("lightning.qubit", wires=2))
-    def circuit():
+    def custom_circuit(theta):
         qp.CNOT(wires=[0, 1])
-        qp.IsingXX(0.5, wires=[0, 1])
+        qp.IsingXX(theta, wires=[0, 1])
         return qp.state()
 
-To register alternative decomposition rules under an operator to be used globally, use
-:func:`~pennylane2.decomposition.add_decomps`. See :ref:`Inspecting and Managing Decomposition Rules <decomps_management>`
-for details.
+    state = custom_circuit(0.5)
+
+The registered rules are available globally. See
+:ref:`Inspecting and Managing Decomposition Rules <decomps_management>` for details.
 
 Graph-based Decomposition Solver
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -168,27 +188,7 @@ Graph-based Decomposition Solver
 The decomposition graph is a directed graph of operators and decomposition rules. Dijkstra's
 algorithm is used to explore the graph and find the most efficient decomposition of a given
 operator towards a target gate set.
-
-.. code-block:: python
-
-    op = qp.CRX(0.5, wires=[0, 1])
-    graph = DecompositionGraph(
-        operations=[op],
-        gate_set={"RZ", "RX", "CNOT", "GlobalPhase"},
-    )
-    solution = graph.solve()
-
->>> with qp.queuing.AnnotatedQueue() as q:
-...     solution.decomposition(op)(0.5, wires=[0, 1])
->>> q.queue
-[RZ(1.5707963267948966, wires=[1]),
-    RY(0.25, wires=[1]),
-    CNOT(wires=[0, 1]),
-    RY(-0.25, wires=[1]),
-    CNOT(wires=[0, 1]),
-    RZ(-1.5707963267948966, wires=[1])]
->>> solution.resource_estimate(op)
-<num_gates=10, gate_counts={CNOT: 2, RX: 2, RZ: 6}, weighted_cost=10.0>
+The :func:`~pennylane2.transforms.decompose` transform performs this optimization during compilation.
 
 Utility Classes
 ~~~~~~~~~~~~~~~
@@ -198,6 +198,30 @@ Utility Classes
 
     ~DecompositionError
     ~gate_set.GateSet
+
+Legacy API
+~~~~~~~~~~
+
+These helpers and :class:`~.CompressedResourceOp` provide legacy resource representations.
+Declare resources with operator types and, where needed, abstract operator instances, as
+described in :ref:`Defining Decomposition Rules <decomps_rules>`.
+
+.. note::
+
+    These legacy helpers and ``CompressedResourceOp`` will be removed in a future release.
+
+.. autosummary::
+    :toctree: api
+
+    ~resource_rep
+    ~controlled_resource_rep
+    ~adjoint_resource_rep
+    ~pow_resource_rep
+    ~change_op_basis_resource_rep
+    ~subroutine_resource_rep
+    ~adjoint_subroutine_resource_rep
+    ~change_op_basis_subroutine_resource_rep
+    ~CompressedResourceOp
 
 """
 
@@ -224,9 +248,9 @@ from .decomposition_rule import (
     register_resources,
     register_condition,
     DecompositionRule,
-    inspect_decomps,
     DecompCollection,
 )
-from .global_ruleset import add_decomps, list_decomps, exclude_decomps, has_decomp, local_decomps
+from .global_rules import add_decomps, list_decomps, exclude_decomps, has_decomp, local_decomps
+from .inspection import inspect_decomps
 from .ruleset import DecompRuleSet
 from .all_decomps import all_decomps

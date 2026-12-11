@@ -23,7 +23,7 @@ from pennylane2.decomposition import (
     register_condition,
     register_resources,
 )
-from pennylane2.decomposition.global_ruleset import _list_decomps, get_fixed_decomp
+from pennylane2.decomposition.global_rules import _list_decomps, get_fixed_decomp
 from pennylane2.decomposition.resources import resolve_work_wire_type
 from pennylane2.ops.op_math.controlled import _resolve_ctrl_values
 from pennylane2.ops.op_math.controlled_ops import MultiControlledX
@@ -469,7 +469,7 @@ def _mcx_no_work_wires_resources(wires, *_, **__):
 def _mcx_no_worker_condition(wires, control_values, work_wires, **_):
     # With work wires present, one of the one-, two- or many-worker rules always applies.
     # Offering this rule as well pulls ``C(GlobalPhase)`` and ``C(PhaseShift)`` with every
-    # number of controls into the decomposition graph, and ``qjit(capture=True)`` traces and
+    # number of controls into the decomposition graph, and ``qjit`` traces and
     # compiles all of them.
     return len(wires) > 3 and len(work_wires) == 0
 
@@ -622,17 +622,17 @@ def _build_log_n_depth_ccx_ladder(control_wires) -> list:
 
 
 @_list_decomps.register
-def _list_mcx_decomps(op: MultiControlledX):
+def _list_mcx_decomps(op: MultiControlledX) -> DecompCollection:
     # fixed_decomps should override everything
     if fixed_rule := get_fixed_decomp(op):
         return DecompCollection([fixed_rule])
     if not op.work_wires:
         return DecompCollection(_list_mcx_no_work_wire_decomps(op))
     if len(op.wires) == 2:
-        return [to_cnot_or_toffoli]
+        return DecompCollection([to_cnot_or_toffoli])
     if len(op.wires) == 3:
-        return [to_cnot_or_toffoli, two_controls_elbows]
-    return [many_work_wires, one_work_wire, two_work_wires, no_work_wires]
+        return DecompCollection([to_cnot_or_toffoli, two_controls_elbows])
+    return DecompCollection([many_work_wires, one_work_wire, two_work_wires, no_work_wires])
 
 
 def _list_mcx_no_work_wire_decomps(op: MultiControlledX):

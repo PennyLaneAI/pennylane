@@ -31,9 +31,8 @@ from pennylane2._grad import jacobian
 from pennylane2.allocation import Allocate
 from pennylane2.core import apply, queuing
 from pennylane2.core.operator import Operator, Operator1, Operator2, abstractify
-from pennylane2.decomposition import has_decomp, list_decomps
-from pennylane2.decomposition.global_ruleset import _get_registered_decomps
-from pennylane2.decomposition.resources import CompressedResourceOp
+from pennylane2.decomposition import CompressedResourceOp, has_decomp, list_decomps
+from pennylane2.decomposition.global_rules import _get_registered_decomps
 from pennylane2.decomposition.utils import _get_decomp_args, to_name
 from pennylane2.devices import device
 from pennylane2.exceptions import (
@@ -205,11 +204,12 @@ def _check_decomposition_new(op, skip_decomp_matrix_check=False):
     for rule in list_decomps(op):
         assert_valid_decomp_rule(op, rule, check_matrix=check_matrix)
 
-    for rule in list_decomps(f"Adjoint({to_name(op)})"):
+    # Check the modifier rules registered specifically for this operator.
+    for rule in _get_registered_decomps(f"Adjoint({to_name(op)})"):
         adj_op = ops.adjoint(op)
         assert_valid_decomp_rule(adj_op, rule, check_matrix=check_matrix)
 
-    for rule in list_decomps(f"Pow({to_name(op)})"):
+    for rule in _get_registered_decomps(f"Pow({to_name(op)})"):
         for z in [2, 3, 4, 8, 9]:
             pow_op = ops.pow(op, z)
             assert_valid_decomp_rule(pow_op, rule, check_matrix=check_matrix)

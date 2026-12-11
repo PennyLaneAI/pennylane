@@ -14,8 +14,6 @@
 
 """Unit tests for the DecompositionRule class."""
 
-# pylint: disable=too-few-public-methods
-
 import inspect
 from textwrap import dedent
 
@@ -27,18 +25,18 @@ from pennylane2.core.operator import Operator, Operator2, abstractify
 from pennylane2.decomposition import (
     DecompCollection,
     DecompositionRule,
+    Resources,
     register_condition,
     register_resources,
 )
 from pennylane2.decomposition.decomposition_rule import WorkWireSpec, _verify_is_abstract_and_fixed
-from pennylane2.decomposition.global_ruleset import (
+from pennylane2.decomposition.global_rules import (
     _fix_decomp,
     _get_registered_decomps,
-    _list_control_decomps,
     _list_decomps,
 )
-from pennylane2.decomposition.resources import Resources
 from pennylane2.decomposition.utils import to_name
+from pennylane2.decomposition_rules.op_math.adjoint2 import adjoint_cancel
 from pennylane2.decomposition_rules.op_math.controlled2 import (
     controlled_to_unitary,
     many_zeroed_work_wires,
@@ -404,10 +402,11 @@ class TestDecompositionRule:  # pylint: disable=too-many-public-methods
             qp.RZ(theta, wires=wires[1])
 
         qp.add_decomps("Adjoint(NonParametricOp)", my_adjoint_custom_op)
-        assert qp.decomposition.has_decomp("Adjoint(NonParametricOp)")
-        assert list(qp.list_decomps("Adjoint(NonParametricOp)")) == [my_adjoint_custom_op]
-        assert qp.decomposition.has_decomp(qp.adjoint(NonParametricOp(wires=[0, 1])))
-        assert list(qp.list_decomps("Adjoint(NonParametricOp)")) == [my_adjoint_custom_op]
+        op = qp.adjoint(NonParametricOp(wires=[0, 1]))
+        assert qp.decomposition.has_decomp(op)
+        assert list(qp.list_decomps(op)) == [my_adjoint_custom_op]
+        assert qp.decomposition.has_decomp(op.name)
+        assert list(qp.list_decomps(op.name)) == [my_adjoint_custom_op, adjoint_cancel]
 
     def test_auto_wrap_in_resource_op(self):
         """Tests that simply classes can be auto-wrapped in a ``CompressionResourceOp``."""
@@ -451,7 +450,7 @@ class TestDecompositionRule:  # pylint: disable=too-many-public-methods
 
             arg_specs = my_arg_specs
 
-            def __init__(self, angles, eps, wires):  # pylint: disable=useless-parent-delegation
+            def __init__(self, angles, eps, wires):
                 super().__init__(angles, eps, wires)
 
         @register_resources({MissingFixedSigOp: 1}, name="custom_decomp")
@@ -490,7 +489,7 @@ class TestDecompositionRule:  # pylint: disable=too-many-public-methods
 
             arg_specs = abstract_sig
 
-            def __init__(self, phi, matrix, wires):  # pylint: disable=useless-parent-delegation
+            def __init__(self, phi, matrix, wires):
                 super().__init__(phi, matrix, wires)
 
         @register_resources(
@@ -898,7 +897,7 @@ class TestDecompDictionary:
 
 @pytest.mark.unit
 class TestListDecompsByName:
-    """Tests controlled fallback candidates retrieved by operator name."""
+    """Tests symbolic fallback candidates retrieved by operator name."""
 
     @pytest.mark.parametrize("op_name", ["C(DynOp)", "Controlled(DynOp)"])
     def test_custom_and_generic_rules(self, op_name):
@@ -916,13 +915,51 @@ class TestListDecompsByName:
             single_work_wire,
         ]
         assert list(qp.list_decomps(op_name)) == expected
-        assert list(_list_control_decomps(to_name(op_name))) == expected
         assert list(_get_registered_decomps(to_name(op_name))) == [custom_rule]
         assert list(_list_decomps(op_name)) == expected
 
         op = ControlledOp2(DynOp(Float, Wire[1]), control_wires=Wire[1])
         assert list(_list_decomps(op)) == [custom_rule]
         assert list(qp.list_decomps(op)) == [custom_rule]
+
+    def test_custom_and_generic_adjoint_rules(self):
+        """A named adjoint lists cancel, which only applies to a nested adjoint."""
+
+        @register_resources({qp.X: 1})
+        def custom_rule(*_, **__):
+            raise NotImplementedError
+
+        op_name = "Adjoint(DynOp)"
+        qp.add_decomps(op_name, custom_rule)
+        expected = [custom_rule, adjoint_cancel]
+        assert list(qp.list_decomps(op_name)) == expected
+        assert list(_get_registered_decomps(op_name)) == [custom_rule]
+        assert list(_list_decomps(op_name)) == expected
+
+        op = qp.adjoint(DynOp(Float, Wire[1]))
+        assert list(qp.list_decomps(type(op))) == [adjoint_cancel]
+        assert list(_list_decomps(op)) == [custom_rule]
+        assert list(qp.list_decomps(op)) == [custom_rule]
+
+    def test_custom_and_generic_pow_rules(self):
+        """A named power lists all generic rules, while an integer power of DynOp can repeat it."""
+
+        @register_resources({qp.X: 1})
+        def custom_rule(*_, **__):
+            raise NotImplementedError
+
+        op_name = "Pow(DynOp)"
+        qp.add_decomps(op_name, custom_rule)
+        generic = [pow_merge_powers, pow_flip_adjoint, pow_repeat_base]
+        expected = [custom_rule, *generic]
+        assert list(qp.list_decomps(op_name)) == expected
+        assert list(_get_registered_decomps(op_name)) == [custom_rule]
+        assert list(_list_decomps(op_name)) == expected
+
+        op = qp.pow(DynOp(Float, Wire[1]), 2)
+        assert list(qp.list_decomps(type(op))) == generic
+        assert list(_list_decomps(op)) == [custom_rule, pow_repeat_base]
+        assert list(qp.list_decomps(op)) == [custom_rule, pow_repeat_base]
 
     @pytest.mark.parametrize("op_name", ["C(X)", "Controlled(X)"])
     def test_controlled_aliases_are_normalized_by_dispatch(self, op_name):
@@ -947,7 +984,7 @@ class TestListDecompsByName:
             single_work_wire,
         ]
 
-    @pytest.mark.parametrize("op_name", ["RX", "X", "Adjoint(RX)", "Pow(RX)", "UnregisteredOp"])
+    @pytest.mark.parametrize("op_name", ["RX", "X", "UnregisteredOp"])
     def test_other_names(self, op_name):
         """Other names continue to retrieve only direct registrations."""
         assert list(qp.list_decomps(op_name)) == list(_get_registered_decomps(to_name(op_name)))
@@ -967,12 +1004,6 @@ class TestListDecompsByName:
         with qp.decomposition.exclude_decomps("C(DynOp)", "custom_rule"):
             _fix_decomp("C(DynOp)", fixed_rule)
             assert list(_get_registered_decomps("C(DynOp)")) == [custom_rule]
-            assert list(_list_control_decomps("C(DynOp)")) == [
-                custom_rule,
-                controlled_to_unitary,
-                many_zeroed_work_wires,
-                single_work_wire,
-            ]
             assert list(_list_decomps("C(DynOp)")) == [fixed_rule]
             assert list(qp.list_decomps("C(DynOp)")) == [fixed_rule]
 
@@ -1120,9 +1151,6 @@ class TestExcludeDecomps:
             qp.exclude_decomps(qp.CRX, "to_paulirot", "_crx_typo")
         assert [rule.name for rule in qp.list_decomps(qp.CRX)] == all_names
 
-        with pytest.raises(ValueError, match="Cannot find a decomposition rule named"):
-            qp.exclude_decomps("Pow(DynOp)", pow_repeat_base.name)
-
     def test_excluded_rules_can_be_excluded_again(self):
         """Tests that an already excluded rule is still recognized as an existing rule."""
 
@@ -1235,6 +1263,28 @@ class TestDecompCollection:
         collection.append(custom_decomp)
         assert "custom3" in collection
         assert len(collection) == 4
+
+    @pytest.mark.parametrize("base", [qp.RX(0.5, 0), qp.RX(Float, Wire[1])])
+    def test_applicable_to(self, base):
+        """Filtering concrete and abstract powers preserves rule order and the source collection."""
+        rules = qp.list_decomps("Pow")
+        nested = qp.pow(qp.pow(base, 2), 3)
+        applicable = rules.applicable_to(nested)
+
+        assert isinstance(applicable, DecompCollection)
+        assert list(applicable) == [pow_merge_powers, pow_repeat_base]
+        assert list(rules.applicable_to(qp.pow(base, 0.5))) == []
+        assert list(rules) == [pow_merge_powers, pow_flip_adjoint, pow_repeat_base]
+
+    def test_subtract_rule_names(self):
+        """Subtraction accepts an iterator of names and preserves the order of the other rules."""
+        collection = qp.list_decomps(CustomOp)
+        first, second, third = collection
+        remaining = collection - iter([second.name, "unknown", second.name])
+
+        assert isinstance(remaining, DecompCollection)
+        assert list(remaining) == [first, third]
+        assert list(collection) == [first, second, third]
 
     def test_concatenate(self):
         """Tests adding DecompCollection objects."""

@@ -132,8 +132,7 @@ the number of gates in the following quantum circuit can be reduced by almost a 
     compilation.
 
 For more details on :class:`~.CompilePipeline` and the available compilation transforms, visit
-`the compilation documentation
-<../code/qp_transforms.html#transforms-for-circuit-compilation>`_.
+:ref:`the compilation documentation <transform_library>`.
 
 Gate decompositions
 -------------------

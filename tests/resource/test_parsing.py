@@ -14,6 +14,7 @@
 """Unit tests for the JSON parsing helpers for the specs transform"""
 
 import copy
+import warnings
 
 import pytest
 
@@ -25,6 +26,32 @@ from pennylane2.resource.parsing import (
     _mlir_resources_to_specs_resources,
     parse_resources_json,
 )
+
+
+def _make_fn_entry(
+    *,
+    qnode: bool = False,
+    ops: dict[str, int] | None = None,
+    dynamic_calls: dict[str, str] | None = None,
+    num_qubits: int = 0,
+    **metadata,
+) -> dict:
+    """Create a minimal Catalyst analysis-pass JSON entry for testing."""
+    return {
+        "classical_instructions": {},
+        "extended_fields": {},
+        "function_calls": {"dynamic": dynamic_calls or {}, "static": {}},
+        "measurement_processes": {},
+        "metadata": {
+            "auto_qubit_management": False,
+            "device_name": "NullQubit" if qnode else "",
+            "has_branches": False,
+            "qnode": qnode,
+            **metadata,
+        },
+        "num_qubits": {"alloc": num_qubits, "arg": 0, "total": num_qubits},
+        "quantum_operations": {"1": ops} if ops else {},
+    }
 
 
 def test_generate_display_name_for_symbolic_var():
@@ -145,8 +172,11 @@ class TestAnalysisPassConversion:
             ),
         ]
 
-    def test_parse_resources_json_warns_for_branches(self, example_loop_analysis_pass_result):
-        example_loop_analysis_pass_result["circuit"]["metadata"]["has_branches"] = True
+    @pytest.mark.parametrize("fn_name", ["circuit", "dyn_for_loop_1"])
+    def test_parse_resources_json_warns_for_branches(
+        self, example_loop_analysis_pass_result, fn_name
+    ):
+        example_loop_analysis_pass_result[fn_name]["metadata"]["has_branches"] = True
 
         with pytest.warns(UserWarning, match="branches"):
             parse_resources_json(example_loop_analysis_pass_result)
@@ -345,6 +375,127 @@ class TestAnalysisPassConversion:
         # The top-level unknown field should be preserved
         assert "foo" in res[0].extra["unknown_field"]
         assert res[0].extra["unknown_field"]["foo"] == 15
+
+    @pytest.mark.parametrize("qnode_first", [False, True])
+    def test_nested_dynamic_loops_preserve_independent_symbols(self, qnode_first):
+        """Nested dynamic loops must preserve independent symbolic variables regardless of JSON key order."""
+        entries = [
+            ("dyn_for_loop_1", _make_fn_entry(ops={"PauliX": 1})),
+            (
+                "dyn_for_loop_2",
+                _make_fn_entry(
+                    ops={"Hadamard": 1},
+                    dynamic_calls={"dyn_for_loop_1": "0x1111111111111111"},
+                ),
+            ),
+            (
+                "nested_circuit",
+                _make_fn_entry(
+                    qnode=True,
+                    num_qubits=1,
+                    dynamic_calls={"dyn_for_loop_2": "0x2222222222222222"},
+                ),
+            ),
+        ]
+        if qnode_first:
+            entries = [entries[2], entries[0], entries[1]]
+
+        (res,) = parse_resources_json(dict(entries))
+
+        assert res.vars == frozenset({"a", "b"})
+        assert res.quantum_operations == {
+            "Hadamard": Expression({("a",): 1}),
+            "PauliX": Expression({("a", "b"): 1}),
+        }
+        assert res.subs(a=2, b=3).quantum_operations == {"Hadamard": 2, "PauliX": 6}
+
+    @pytest.mark.parametrize("main_first", [False, True])
+    def test_qnode_calling_qnode_preserves_independent_symbols(self, main_first):
+        """A QNode dynamically calling another QNode keeps distinct symbols regardless of top-level key order."""
+        entries = [
+            (
+                "a_helper",
+                _make_fn_entry(
+                    qnode=True,
+                    ops={"Hadamard": 1},
+                    dynamic_calls={"dyn_for_loop_1": "0x1111111111111111"},
+                ),
+            ),
+            ("dyn_for_loop_1", _make_fn_entry(ops={"PauliX": 1})),
+            (
+                "z_main",
+                _make_fn_entry(
+                    qnode=True,
+                    num_qubits=1,
+                    dynamic_calls={"a_helper": "0x2222222222222222"},
+                ),
+            ),
+        ]
+        if main_first:
+            entries.reverse()
+            main_res, helper_res = parse_resources_json(dict(entries))
+        else:
+            helper_res, main_res = parse_resources_json(dict(entries))
+
+        assert helper_res.vars == frozenset({"a"})
+        assert helper_res.quantum_operations == {
+            "Hadamard": 1,
+            "PauliX": Expression({("a",): 1}),
+        }
+        assert main_res.vars == frozenset({"a", "b"})
+        assert main_res.quantum_operations == {
+            "Hadamard": Expression({("a",): 1}),
+            "PauliX": Expression({("a", "b"): 1}),
+        }
+
+    def test_independent_qnodes_start_symbols_independently(self):
+        """Independent QNodes in the same JSON each start their symbolic variables at 'a'."""
+        data = {
+            "dyn_for_loop_1": _make_fn_entry(ops={"PauliX": 1}),
+            "dyn_for_loop_2": _make_fn_entry(ops={"PauliZ": 1}),
+            "qnode_1": _make_fn_entry(
+                qnode=True,
+                num_qubits=1,
+                dynamic_calls={"dyn_for_loop_1": "0x1111111111111111"},
+            ),
+            "qnode_2": _make_fn_entry(
+                qnode=True,
+                num_qubits=1,
+                dynamic_calls={"dyn_for_loop_2": "0x2222222222222222"},
+            ),
+        }
+
+        res1, res2 = parse_resources_json(data)
+
+        assert res1.vars == frozenset({"a"})
+        assert res2.vars == frozenset({"a"})
+        assert res1.subs(a=5).quantum_operations == {"PauliX": 5}
+        assert res2.subs(a=5).quantum_operations == {"PauliZ": 5}
+
+    def test_unreachable_non_qnode_ignored(self):
+        """Unreachable non-QNode entries must not consume symbolic names or trigger warnings."""
+        data = {
+            "a_unused": _make_fn_entry(
+                dynamic_calls={"a_unused_loop": "0x9999999999999999"},
+                has_branches=True,
+                auto_qubit_management=True,
+            ),
+            "a_unused_loop": _make_fn_entry(ops={"PauliZ": 1}),
+            "circuit": _make_fn_entry(
+                qnode=True,
+                num_qubits=1,
+                dynamic_calls={"dyn_for_loop_1": "0x1111111111111111"},
+            ),
+            "dyn_for_loop_1": _make_fn_entry(ops={"PauliX": 1}),
+        }
+        data["a_unused"]["function_calls"]["static"]["a_unused"] = 1
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", UserWarning)
+            (res,) = parse_resources_json(data)
+
+        assert res.vars == frozenset({"a"})
+        assert res.quantum_operations == {"PauliX": Expression({("a",): 1})}
 
 
 class TestConvertToSubclass:

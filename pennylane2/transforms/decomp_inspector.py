@@ -22,7 +22,7 @@ from pennylane2.core.operator import Operator, abstractify
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.decomposition import DecompGraphSolution, DecompositionGraph
 from pennylane2.decomposition.decomposition_graph import _DecompositionNode, _OperatorNode
-from pennylane2.decomposition.decomposition_rule import _DecompInfo, _DecompInfoCollection
+from pennylane2.decomposition.inspection import _DecompInfo, _DecompInfoCollection
 from pennylane2.decomposition.resources import _gate_count_dict_to_str
 from pennylane2.transforms.core import transform
 from pennylane2.typing import PostprocessingFn
@@ -611,8 +611,8 @@ def decomp_inspector(  # pylint: disable=too-many-arguments
         Decomposition 1 (name: one_borrowed_work_wire)
         2: ────╭●──────────────────╭●──────────────────┤
         3: ────├●─╭X──X─╭●──X†─╭X†─├●─╭X──X─╭●──X†─╭X†─┤
-        4: ────│──├●────│──────├X†─│──├●────│──────├X†─┤
-        5: ────│──╰●────│──────╰X†─│──╰●────│──────╰X†─┤
+        4: ────│──├●────│──────├●──│──├●────│──────├●──┤
+        5: ────│──╰●────│──────╰●──│──╰●────│──────╰●──┤
         6: ────│────────├X─────────│────────├X─────────┤
              ├─╰X───────╰●─────────╰X───────╰●──┤
         Estimated First-Level Expansion Gates: {Adjoint(PauliX): 2, Adjoint(Toffoli): 2, PauliX: 6, Toffoli: 6}
@@ -624,8 +624,8 @@ def decomp_inspector(  # pylint: disable=too-many-arguments
         Decomposition 2 (name: one_zeroed_work_wire)
         2: ───────╭●───────────────────●╮────┤
         3: ───────├●─╭X──X─╭●──X†─╭X†──●┤────┤
-        4: ───────│──├●────│──────├X†───│────┤
-        5: ───────│──╰●────│──────╰X†───│────┤
+        4: ───────│──├●────│──────├●────│────┤
+        5: ───────│──╰●────│──────╰●────│────┤
         6: ───────│────────├X───────────│────┤
              |0>├─╰⊕───────╰●──────────⊕╯──┤
         Estimated First-Level Expansion Gates: {Adjoint(PauliX): 1, Adjoint(TemporaryAND): 1, Adjoint(Toffoli): 1, PauliX: 5, TemporaryAND: 1, Toffoli: 2}
@@ -637,8 +637,8 @@ def decomp_inspector(  # pylint: disable=too-many-arguments
         Decomposition 3 (name: two_borrowed_work_wires)
         2: ────╭●──────────────────╭●──────────────────┤
         3: ────├●──X─╭X─╭●─╭X†──X†─├●──X─╭X─╭●─╭X†──X†─┤
-        4: ────│─────├●─│──├X†─────│─────├●─│──├X†─────┤
-        5: ────│─────╰●─│──╰X†─────│─────╰●─│──╰X†─────┤
+        4: ────│─────├●─│──├●──────│─────├●─│──├●──────┤
+        5: ────│─────╰●─│──╰●──────│─────╰●─│──╰●──────┤
         6: ────│────────├X─────────│────────├X─────────┤
              ├─╰X───────╰●─────────╰X───────╰●──┤
              ├──────────────────────────────────┤
@@ -651,8 +651,8 @@ def decomp_inspector(  # pylint: disable=too-many-arguments
         Decomposition 4 (name: two_zeroed_work_wires)
         2: ───────╭●───────────────────●╮────┤
         3: ───────├●──X─╭X─╭●─╭X†──X†──●┤────┤
-        4: ───────│─────├●─│──├X†───────│────┤
-        5: ───────│─────╰●─│──╰X†───────│────┤
+        4: ───────│─────├●─│──├●────────│────┤
+        5: ───────│─────╰●─│──╰●────────│────┤
         6: ───────│────────├X───────────│────┤
              |0>├─╰⊕───────╰●──────────⊕╯──┤
              |0>├──────────────────────────┤
@@ -717,8 +717,8 @@ def decomp_inspector(  # pylint: disable=too-many-arguments
         Decomposition 1 (name: one_borrowed_work_wire)
         2: ────╭●──────────────────╭●──────────────────┤
         3: ────├●─╭X──X─╭●──X†─╭X†─├●─╭X──X─╭●──X†─╭X†─┤
-        4: ────│──├●────│──────├X†─│──├●────│──────├X†─┤
-        5: ────│──╰●────│──────╰X†─│──╰●────│──────╰X†─┤
+        4: ────│──├●────│──────├●──│──├●────│──────├●──┤
+        5: ────│──╰●────│──────╰●──│──╰●────│──────╰●──┤
         6: ────│────────├X─────────│────────├X─────────┤
              ├─╰X───────╰●─────────╰X───────╰●──┤
         Estimated First-Level Expansion Gates: {Adjoint(PauliX): 2, Adjoint(Toffoli): 2, PauliX: 6, Toffoli: 6}
@@ -730,8 +730,8 @@ def decomp_inspector(  # pylint: disable=too-many-arguments
         CHOSEN: Decomposition 2 (name: one_zeroed_work_wire)
         2: ───────╭●───────────────────●╮────┤
         3: ───────├●─╭X──X─╭●──X†─╭X†──●┤────┤
-        4: ───────│──├●────│──────├X†───│────┤
-        5: ───────│──╰●────│──────╰X†───│────┤
+        4: ───────│──├●────│──────├●────│────┤
+        5: ───────│──╰●────│──────╰●────│────┤
         6: ───────│────────├X───────────│────┤
              |0>├─╰⊕───────╰●──────────⊕╯──┤
         Estimated First-Level Expansion Gates: {Adjoint(PauliX): 1, Adjoint(TemporaryAND): 1, Adjoint(Toffoli): 1, PauliX: 5, TemporaryAND: 1, Toffoli: 2}

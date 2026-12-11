@@ -87,7 +87,7 @@ def gridsynth_setup_inputs(
     .. code-block:: python
 
         def t_count(method):
-            @qp.qjit(capture=True, target="mlir")
+            @qp.qjit(target="mlir")
             @qp.transforms.gridsynth(epsilon=1e-6, method=method)
             @qp.qnode(qp.device("null.qubit", wires=1))
             def circuit(x: float):
@@ -103,6 +103,11 @@ def gridsynth_setup_inputs(
         raise ValueError(f"ppr_basis must be of type bool. Got {ppr_basis}")
     if not isinstance(epsilon, float):
         raise ValueError(f"epsilon must be of type float. Got {epsilon}.")
+    if not 0 < epsilon < float("inf"):
+        raise ValueError(
+            "epsilon must be positive and finite, with values down to 1e-15 supported. "
+            f"Got {epsilon}."
+        )
     if method not in ("deterministic", "mixed", "mixed-fallback"):
         raise ValueError(
             f"method must be 'deterministic', 'mixed' or 'mixed-fallback'. Got {method!r}."

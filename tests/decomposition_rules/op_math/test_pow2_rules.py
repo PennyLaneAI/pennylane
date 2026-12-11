@@ -13,12 +13,12 @@
 # limitations under the License.
 """Tests for the Operator2 power decomposition rules."""
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2.decomposition import list_decomps
-from pennylane2.decomposition.global_ruleset import _fix_decomp
-from pennylane2.decomposition.resources import Resources
+from pennylane2.decomposition import Resources, list_decomps
+from pennylane2.decomposition.global_rules import _fix_decomp
 from pennylane2.decomposition_rules.op_math.pow2 import (
     pow_flip_adjoint,
     pow_involutory,
@@ -75,6 +75,16 @@ class TestPowDecomposition:
         assert not pow_repeat_base.is_applicable(**op.arguments)
         op = pow(qp.S(0), -1)
         assert not pow_repeat_base.is_applicable(**op.arguments)
+
+    @pytest.mark.parametrize(
+        "base, rule",
+        [(qp.pow(qp.X(0), 2), pow_merge_powers), (qp.adjoint(qp.X(0)), pow_flip_adjoint)],
+    )
+    def test_nested_fractional_power(self, base, rule):
+        """A fractional outer power must preserve the chosen matrix root."""
+        op = qp.pow(base, 0.5)
+        assert not rule.is_applicable(**op.arguments)
+        assert rule not in list_decomps(op)
 
     def test_flip_pow_adjoint2(self):
         """Tests the pow_flip_adjoint decomposition."""
@@ -165,3 +175,19 @@ def test_pow_rotation2():
     assert pow_scale_angle.compute_resources(**op.arguments) == Resources(
         {OneWireDynOp(Float, wires=Wire[1]): 1}
     )
+
+
+@pytest.mark.catalyst
+def test_qjit_generic_power_rule():
+    """Catalyst can execute and estimate a symbolic T power via the generic registry."""
+
+    @qp.qjit
+    @qp.qnode(qp.device("lightning.qubit", wires=1))
+    def circuit():
+        qp.H(0)
+        qp.pow(qp.T(0), 3)
+        return qp.state()
+
+    np.testing.assert_allclose(circuit(), np.array([1, np.exp(3j * np.pi / 4)]) / np.sqrt(2))
+    counts = qp.estimate(circuit, target={qp.H, qp.T})().resources.quantum_operations
+    assert counts == {"Hadamard": 1, "T": 3}

@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""Named decomposition rule sets for Pauli-based circuits and rotations."""
 
 from pennylane2.decomposition import DecompRuleSet
 

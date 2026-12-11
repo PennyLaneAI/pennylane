@@ -21,7 +21,7 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.core.operator import abstractify
-from pennylane2.decomposition.global_ruleset import _fix_decomp
+from pennylane2.decomposition.global_rules import _fix_decomp
 from pennylane2.decomposition_rules.phase_gradient.state_preparation import (
     _jones_num_rounds,
     _jones_register_sizes,
@@ -309,7 +309,7 @@ def test_qjit_graph_decomposition_and_analyze():
     with qp.decomposition.local_decomps():
         _fix_decomp(qp.PhaseGradientStatePrep, rule)
 
-        @qp.qjit(capture=True, target="mlir")
+        @qp.qjit(target="mlir")
         @catalyst.passes.graph_decomposition(gate_set=gate_set)
         @qp.qnode(qp.device("null.qubit", wires=3 * num_wires - 1))
         def circuit():
@@ -339,7 +339,7 @@ def test_qjit_analyze_counts_expected_attempts():
     pytest.importorskip("catalyst")
     rule = make_phase_gradient_distillation_decomp(aux_wires=range(3, 6), work_wires=range(6, 8))
 
-    @qp.qjit(capture=True, target="mlir")
+    @qp.qjit(target="mlir")
     @qp.qnode(qp.device("null.qubit", wires=8))
     def circuit():
         rule(wires=range(3))
@@ -371,7 +371,7 @@ def test_repeat_rule_prepares_distilled_state(num_wires, monkeypatch):
     gate_set = {"Toffoli", "CNOT", "X", "Z", "Hadamard", "Adjoint(S)", "S", "T", "Adjoint(T)"}
     gate_set |= {"CZ", "PauliMeasure", "measure"}
 
-    @qp.qjit(capture=True, seed=42)
+    @qp.qjit(seed=42)
     @qp.decompose(gate_set=gate_set)
     @qp.qnode(qp.device("lightning.qubit", wires=3 * num_wires - 1))
     def circuit():

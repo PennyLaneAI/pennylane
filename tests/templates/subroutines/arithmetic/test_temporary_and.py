@@ -198,7 +198,7 @@ class TestTemporaryAND:
         qp.testing.assert_valid(sandwich.compute_op)
         qp.testing.assert_decomposable(sandwich.uncompute_op)
 
-    @pytest.mark.parametrize("rule", qp.list_decomps("Adjoint(TemporaryAND)"))
+    @pytest.mark.parametrize("rule", [rule for rule, _ in expected_adjoint_temporary_and_rule_ops])
     @pytest.mark.parametrize("control_values", [(0, 0), (0, 1), (1, 0), (1, 1)])
     def test_adjoint_temporary_and_decomposition(self, control_values, rule, seed):
         """Validate various decompositions of Adjoint(TemporaryAND), excluding the PPM-based rule,
@@ -239,7 +239,7 @@ class TestTemporaryAND:
 
         gate_set = {"Toffoli", "CNOT", "RX", "RY", "RZ", "PauliMeasure", "X", "CZ", "GlobalPhase"}
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.decompose(gate_set=gate_set)
         @qp.qnode(dev, shots=100, mcm_method="one-shot")
         def circuit(state):
@@ -261,13 +261,9 @@ class TestTemporaryAND:
     def test_all_adjoint_temporary_and_rules_are_tested(self):
         """Test that the test cases in `expected_adjoint_temporary_and_rule_ops` cover all
         implemented decomposition rules."""
-        if len(expected_adjoint_temporary_and_rule_ops) != len(
-            qp.list_decomps("Adjoint(TemporaryAND)")
-        ):
-            raise NotImplementedError(
-                "Need to add the expected operators for at least one decomposition rule of "
-                "Adjoint(TemporaryAND) to `expected_adjoint_temporary_and_rule_ops` in the tests."
-            )
+        op = qp.adjoint(qp.TemporaryAND([0, 1, 2]))
+        applicable_rules = set(qp.list_decomps(op.name).applicable_to(op))
+        assert applicable_rules == {rule for rule, _ in expected_adjoint_temporary_and_rule_ops}
 
     @pytest.mark.parametrize(
         "rule, expected_ops_per_elbow", expected_adjoint_temporary_and_rule_ops

@@ -25,8 +25,7 @@ def _recursive_all_decomps(op: Operator2, rules_map: dict, skip_ops):
 
     if op in rules_map or op in skip_ops:
         return
-    decomps = list_decomps(op)
-    applicable_rules = [r for r in decomps if r.is_applicable(**op.arguments)]
+    applicable_rules = list(list_decomps(op).applicable_to(op))
     rules_map[op] = applicable_rules
     for rule in applicable_rules:
         resources = rule.compute_resources(**op.arguments)

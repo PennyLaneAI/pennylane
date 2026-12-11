@@ -117,7 +117,7 @@ class DecompRuleSet(dict):
         if fallback == "global":
             # potentially add global ruleset to this file?
             # pylint: disable=import-outside-toplevel
-            from .global_ruleset import _decompositions_private
+            from .global_rules import _decompositions_private
 
             fallback = _decompositions_private
         self._fallback = fallback

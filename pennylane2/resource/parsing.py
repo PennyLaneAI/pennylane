@@ -272,23 +272,25 @@ def parse_resources_json(
     Returns:
         list[SpecsResources]: A list of :class:`~.resource.SpecsResources` objects corresponding to the QNodes in the JSON data.
     """
-    resource_data = {}
+    qnode_resources = {}
+    reached = set()
 
-    for fn_name in all_data.keys():
+    for fn_name, data in all_data.items():
+        if not data["metadata"]["qnode"]:
+            continue
+
+        resource_data, display_names = {}, {}
         _mlir_resources_to_specs_resources(
-            all_data, focus=fn_name, fn_resources=resource_data, display_names={}
+            all_data, focus=fn_name, fn_resources=resource_data, display_names=display_names
         )
+        reached |= resource_data.keys()
+        qnode_resources[fn_name] = resource_data[fn_name]
 
-    if any(resources["metadata"]["has_branches"] for resources in all_data.values()):
+    if any(all_data[fn]["metadata"]["has_branches"] for fn in reached):
         warnings.warn(
             "Resource analysis was unable to determine the branch of a conditional or switch statement."
             " The results will take the maximum resources across all possible branches, serving as an upper bound.",
             UserWarning,
         )
 
-    # Only include information about qnodes, ignoring any extra functions
-    return [
-        _convert_to_subclass(resource_data[fn])
-        for fn, data in all_data.items()
-        if data["metadata"]["qnode"]
-    ]
+    return [_convert_to_subclass(res) for res in qnode_resources.values()]

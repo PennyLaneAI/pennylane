@@ -24,7 +24,7 @@ from pennylane2.core import queuing
 from pennylane2.core.apply import apply
 from pennylane2.core.operator import Operation, Operator, abstractify
 from pennylane2.decomposition import add_decomps, register_condition, register_resources
-from pennylane2.decomposition.global_ruleset import _get_registered_decomps
+from pennylane2.decomposition.global_rules import _get_registered_decomps
 from pennylane2.ops.functions import single_qubit_zyz_angles
 from pennylane2.ops.op_math.controlled_ops import ControlledQubitUnitary
 from pennylane2.typing import Bool, Complex, Float, Wire
