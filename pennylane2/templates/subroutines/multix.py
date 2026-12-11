@@ -77,8 +77,8 @@ class MultiX(Operator2):
         ``Adjoint(MultiX)`` has the ``to_base`` rule because MultiX is self-adjoint.
         ``Pow(MultiX)`` has ``reduce_period`` because its period is two.
         ``Controlled(MultiX)`` also has ``controlled_x``, which controls each selected X,
-        and ``ancilla_fanout``, which computes a shared control into zeroed work wires
-        before applying the selected CNOTs. ``ancilla_fanout`` requires at least two
+        and ``auxiliary_fanout``, which computes a shared control into zeroed work wires
+        before applying the selected CNOTs. ``auxiliary_fanout`` requires at least two
         controls and is available when the compiler is inactive.
         Use :func:`~.list_decomps` to inspect these rules.
 

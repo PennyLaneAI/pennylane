@@ -144,9 +144,9 @@ New features since last release
     the default ``method="deterministic"``.
 
   - ``method="mixed-fallback"`` implements the mixed fallback approximation (Section 3.5): each
-    rotation randomly applies one of two projective rotations on an ancilla qubit, followed by a
-    mixed diagonal fallback if measuring the ancilla signals failure. This roughly halves the
-    T-count of ``method="mixed"`` again, at the cost of one temporary ancilla qubit and a
+    rotation randomly applies one of two projective rotations on an auxiliary qubit, followed by a
+    mixed diagonal fallback if measuring the auxiliary signals failure. This roughly halves the
+    T-count of ``method="mixed"`` again, at the cost of one temporary auxiliary qubit and a
     mid-circuit measurement per rotation.
 
   .. code-block:: python

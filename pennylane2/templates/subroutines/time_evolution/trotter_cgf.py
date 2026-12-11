@@ -179,7 +179,7 @@ class TrotterCGF(Operator2):
         control-1 branch :math:`U^\dagger = e^{+iHt}`).
 
         In this decomposition, each diagonal rotation block is sandwiched by ``CNOT`` gates from the
-        control wire (an ancilla-system ``ZZ`` coupling).
+        control wire (a ``ZZ`` coupling between the auxiliary qubit and the system).
 
         .. code-block::
 
