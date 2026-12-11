@@ -168,7 +168,7 @@ New features since last release
   QNode prepares a few reusable catalyst states once (three, or one with ``"single-catalyst"``),
   at the cost of about one ``"mixed-fallback"`` rotation each, and all its rotations share them.
   `(#10757) <https://github.com/PennyLaneAI/pennylane/pull/10757>`__
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10762) <https://github.com/PennyLaneAI/pennylane/pull/10762>`__
 
   .. code-block:: python
 
