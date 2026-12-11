@@ -88,7 +88,7 @@ and our most recent `release notes <https://docs.pennylane.ai/en/stable/developm
 Installation
 -----------------------
 
-PennyLane requires Python version 3.11 and above. Installation of PennyLane, as well as all
+PennyLane requires Python version 3.12 and above. Installation of PennyLane, as well as all
 dependencies, can be done using pip:
 
 .. code-block:: bash

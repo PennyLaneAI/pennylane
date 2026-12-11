@@ -96,7 +96,6 @@ class Tracker:
       - RX: 1
     Measurement processes:
     - expval(PauliZ): 1
-    Total wires: 1
     Circuit Depth: 1
 
     We can see that calculating the gradient of ``circuit`` takes three total evaluations: one
@@ -161,7 +160,6 @@ class Tracker:
           - RX: 1
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: 1
     """
 

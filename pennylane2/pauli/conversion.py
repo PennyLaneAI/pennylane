@@ -22,9 +22,9 @@ from operator import matmul
 import numpy as np
 import scipy.sparse as sps
 
-import pennylane2 as qp
 from pennylane2 import math
 from pennylane2.core.pauli import PauliSentence, PauliWord
+from pennylane2.core.queuing import QueuingManager
 from pennylane2.math.utils import is_tracer
 from pennylane2.ops import Identity, LinearCombination, PauliX, PauliY, PauliZ, Prod, SProd, Sum
 from pennylane2.ops.qubit.matrix_ops import _walsh_hadamard_transform
@@ -256,7 +256,7 @@ def _generalized_pauli_decompose(
     coeffs = math.stack(coeffs)
 
     if not pauli:
-        with qp.QueuingManager.stop_recording():
+        with QueuingManager.stop_recording():
             obs = [reduce(matmul, [op_map[o](w) for o, w in obs_term]) for obs_term in obs]
 
     return (coeffs, obs)
@@ -443,7 +443,7 @@ def _generalized_pauli_decompose_sparse(  # pylint: disable=too-many-branches,to
         coeffs = math.cast(math.stack(coeffs), complex)
 
     if not pauli:
-        with qp.QueuingManager.stop_recording():
+        with QueuingManager.stop_recording():
             obs_terms = [reduce(matmul, [op_map[o](w) for o, w in term]) for term in obs_terms]
 
     return (coeffs, obs_terms)
@@ -630,8 +630,8 @@ def pauli_decompose(
             }
         )
 
-    with qp.queuing.QueuingManager.stop_recording():
-        return qp.Hamiltonian(coeffs, obs)
+    with QueuingManager.stop_recording():
+        return LinearCombination(coeffs, obs)
 
 
 def pauli_sentence(op):

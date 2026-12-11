@@ -252,13 +252,6 @@ class TestConfigSetup:
         processed = dev.setup_execution_config(config)
         assert processed.convert_to_numpy
 
-    def test_resolve_native_mcm_method(self):
-        """Tests that mcm_method="device" resolves to tree-traversal"""
-        config = ExecutionConfig(mcm_config=MCMConfig(mcm_method="device"))
-        dev = qp.device("default.qubit")
-        processed = dev.setup_execution_config(config)
-        assert processed.mcm_config.mcm_method == "tree-traversal"
-
     @pytest.mark.parametrize("shots, expected", [(None, "deferred"), (10, "one-shot")])
     def test_default_mcm_method_circuit(self, shots, expected):
         config = ExecutionConfig()
@@ -282,12 +275,11 @@ class TestConfigSetup:
         with pytest.raises(DeviceError, match="not supported on default.qubit"):
             dev.setup_execution_config(config)
 
-    @pytest.mark.parametrize("mcm_method", ["one-shot", "tree-traversal"])
-    def test_error_on_unsupported_postselect_mode(self, mcm_method):
+    def test_error_on_unsupported_postselect_mode(self):
         """Tests that fill-shots is not supported on anything but deferred."""
 
         config = ExecutionConfig(
-            mcm_config=MCMConfig(mcm_method=mcm_method, postselect_mode="fill-shots")
+            mcm_config=MCMConfig(mcm_method="one-shot", postselect_mode="fill-shots")
         )
         dev = qp.device("default.qubit")
         with pytest.raises(DeviceError, match="Using postselect_mode='fill-shots'"):

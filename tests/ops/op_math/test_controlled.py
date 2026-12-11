@@ -598,18 +598,6 @@ class TestControlledOperationProperties:
         op = Controlled(base, 2)
         assert op.grad_method == gm
 
-    def test_basis(self):
-        """Test that controlled mimics the basis attribute of the base op."""
-
-        class DummyOp(Operation):
-            num_wires = 1
-            basis = "Z"
-
-        base = DummyOp(1)
-        op = Controlled(base, 2)
-        with pytest.warns(qp.exceptions.PennyLaneDeprecationWarning):
-            assert op.basis == "Z"
-
     @pytest.mark.parametrize(
         "base, expected",
         [

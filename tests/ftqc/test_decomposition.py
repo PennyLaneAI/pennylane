@@ -149,7 +149,7 @@ class TestGateSetDecomposition:
             return qp.expval(qp.X(0)), qp.expval(qp.Y(0)), qp.expval(qp.Z(0))
 
         @diagonalize_mcms
-        @qp.qnode(dev, mcm_method="tree-traversal")
+        @qp.qnode(dev, mcm_method="deferred")
         def rot_mbqc(rot_xzx_gate):
             """This circuit accepts a RotXZX gate, and creates a circuit equivalent
             to performing state preparation and then applying the rotation gate,
@@ -577,7 +577,7 @@ def test_ppr_to_mbqc_conversion_to_mlir(seed):
 
     pytest.importorskip("catalyst")
 
-    @qp.qjit(target="mlir", capture=True)
+    @qp.qjit(target="mlir")
     @ppr_to_mbqc
     @qp.qnode(qp.device("lightning.qubit", wires=3, seed=seed), shots=1000)
     def circ():

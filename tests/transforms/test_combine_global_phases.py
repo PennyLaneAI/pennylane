@@ -161,7 +161,7 @@ def test_catalyst_integration():
     n = 3
     dev = qp.device("null.qubit", wires=n)
 
-    @qp.qjit(capture=True)
+    @qp.qjit
     @qp.transforms.combine_global_phases
     @qp.qnode(dev)
     def circuit():
@@ -174,5 +174,5 @@ def test_catalyst_integration():
 
         return qp.expval(qp.Z(0))
 
-    specs = qp.specs(circuit)()
+    specs = qp.analyze(circuit, level="device")()
     assert specs.resources.quantum_operations["GlobalPhase"] == 1

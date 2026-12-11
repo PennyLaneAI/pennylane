@@ -124,7 +124,7 @@ class TestDecomposition:
         """Test that each rule, compiled with qjit, gives the expected value and gates."""
         pytest.importorskip("catalyst")
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.decompose(gate_set=gate_set, fixed_decomps={qp.GivensPair: rule})
         @qp.qnode(qp.device("lightning.qubit", wires=6))
         def circuit(phi):

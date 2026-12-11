@@ -291,7 +291,7 @@ def test_mcm_validation():
         facade.setup_execution_config(config, tape)
 
     with pytest.raises(QuantumFunctionError, match="unsupported by the device"):
-        config = ExecutionConfig(mcm_config=MCMConfig(mcm_method="tree-traversal"))
+        config = ExecutionConfig(mcm_config=MCMConfig(mcm_method="device"))
         facade.setup_execution_config(config, tape)
 
 

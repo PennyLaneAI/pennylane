@@ -102,7 +102,7 @@ Args:
 
 .. code-block:: python
 
-    @qp.qjit(capture=True)
+    @qp.qjit
     @qp.decompose(gate_set={"RX", "RY", "RZ", "CNOT", "GlobalPhase"})
     @qp.qnode(qp.device("lightning.qubit", wires=2))
     def circuit():
@@ -110,7 +110,7 @@ Args:
         qp.CNOT([0, 1])
         return qp.expval(qp.Z(0))
 
-To exclude a registered rule from this pass, supply its name or callable in
+To exclude a registered rule from this pass, supply its name or rule object in
 ``exclude_decomps``, for example ``exclude_decomps={qp.CRX: ["to_h_crz"]}``.
 Use :func:`~pennylane2.decomposition.list_decomps` to inspect the available rules.
 
@@ -299,10 +299,10 @@ def _tape_decompose(  # pylint: disable=too-many-arguments
     2: ··· ──RY(1.57)─├GlobalPhase(-1.57)─────────────────────├GlobalPhase(-1.57)────────╰●──── ···
     3: ··· ───────────╰GlobalPhase(-1.57)──RZ(3.14)──RY(1.57)─╰GlobalPhase(-1.57)────────────── ···
     <BLANKLINE>
-    0: ··· ─╭U(M2)───────────────────────────────────────────────────────────┤
-    1: ··· ─│──────╭SWAP†──────────────────────╭(Rϕ(0.79))†─╭(Rϕ(1.57))†──H†─┤
-    2: ··· ─│──────│──────────╭(Rϕ(1.57))†──H†─│────────────╰(Rϕ(1.57))†─────┤
-    3: ··· ─╰●─────╰SWAP†──H†─╰(Rϕ(1.57))†─────╰(Rϕ(0.79))†──────────────────┤
+    0: ··· ─╭U(M2)─────────────────────────────────────────────────────┤
+    1: ··· ─│──────╭SWAP†────────────────────╭Rϕ(0.79)†─╭Rϕ(1.57)†──H†─┤
+    2: ··· ─│──────│──────────╭Rϕ(1.57)†──H†─│──────────╰●─────────────┤
+    3: ··· ─╰●─────╰SWAP†──H†─╰●─────────────╰●────────────────────────┤
     <BLANKLINE>
     M0 =
     [[-0.41614684+0.j          0.        -0.90929743j]
@@ -476,9 +476,6 @@ def _tape_decompose(  # pylint: disable=too-many-arguments
                 qp.CNOT(wires=[0, 1])
                 qp.IsingXX(0.5, wires=[0, 1])
                 return qp.state()
-
-        >>> qp.specs(qp.qjit(circuit, capture=False))().resources.quantum_operations
-        {'GlobalPhase': 6, 'CZ': 3, 'RX': 7, 'RZ': 12}
 
         **Degenerate Graph Solutions**
 

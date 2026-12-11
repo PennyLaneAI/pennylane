@@ -425,22 +425,6 @@ class TestAdjointOperation:
         for angle1, angle2 in zip(angles, reversed(base_angles)):
             assert angle1 == -angle2
 
-    @pytest.mark.parametrize(
-        "base, basis",
-        (
-            (qp.RX(1.234, wires=0), "X"),
-            (qp.PauliY(5), "Y"),
-            (qp.PhaseShift(4.56, wires=7), "Z"),
-            (qp.SX(1), "X"),
-        ),
-    )
-    def test_basis_property(self, base, basis):
-        op = Adjoint(base)
-        with pytest.warns(
-            qp.exceptions.PennyLaneDeprecationWarning, match="Operation.basis is deprecated"
-        ):
-            assert op.basis == basis
-
     def test_control_wires(self):
         """Test the control_wires of an adjoint are the same as the base op."""
         op = Adjoint(qp.CNOT(wires=(5, 7)))

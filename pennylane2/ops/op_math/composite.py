@@ -19,13 +19,11 @@ import abc
 import copy
 from collections.abc import Callable
 from functools import wraps
-from warnings import warn
 
 import pennylane2 as qp
 from pennylane2 import math
 from pennylane2.core.operator import Operator, Operator2
 from pennylane2.core.operator.base import _UNSET_BATCH_SIZE  # tach-ignore
-from pennylane2.exceptions import PennyLaneDeprecationWarning
 from pennylane2.pytrees import flatten, unflatten
 from pennylane2.wires import Wires
 
@@ -69,9 +67,9 @@ class CompositeOp(Operator):  # pylint: disable=too-many-instance-attributes
         new_leaves = []
         for leaf in leaves:
             if isinstance(leaf, Operator2):
-                if leaf.tracer is None:
+                if not leaf.has_tracer:
                     leaf._bind_primitive()  # pylint: disable=protected-access
-                new_leaves.append(leaf if leaf.tracer is None else leaf.tracer)
+                new_leaves.append(leaf.tracer if leaf.has_tracer else leaf)
             else:
                 new_leaves.append(leaf)
 
@@ -383,15 +381,6 @@ class CompositeOp(Operator):  # pylint: disable=too-many-instance-attributes
                 (str(self.name), str([hash(factor) for factor in self._sort(self.operands)]))
             )
         return self._hash
-
-    @property
-    def basis(self):  # pylint: disable=missing-function-docstring,useless-return
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return None
 
     @property
     @handle_recursion_error

@@ -132,8 +132,7 @@ the number of gates in the following quantum circuit can be reduced by almost a 
     compilation.
 
 For more details on :class:`~.CompilePipeline` and the available compilation transforms, visit
-`the compilation documentation
-<../code/qp_transforms.html#transforms-for-circuit-compilation>`_.
+:ref:`the compilation documentation <transform_library>`.
 
 Gate decompositions
 -------------------
@@ -398,11 +397,11 @@ adds the ``my_cnot1`` and ``my_cnot2`` decomposition rules to the ``qp.CNOT`` ga
 
 >>> qp.add_decomps(qp.CNOT, my_cnot1, my_cnot2)
 
-The newly added rules for the ``qp.CNOT`` operator can be verified or inspected
-with the :func:`~pennylane2.decomposition.list_decomps` function:
+Use :func:`~pennylane2.decomposition.list_decomps` to look up a registered rule by name
+and draw its circuit:
 
->>> my_new_rules = qp.list_decomps(qp.CNOT)[-2:]
->>> print(qp.draw(my_new_rules[1])(wires=[0, 1]))
+>>> rule = qp.list_decomps(qp.CNOT)["my_cnot2"]
+>>> print(qp.draw(rule)(wires=[0, 1]))
 0: ──────────────╭●──────────────┤  
 1: ──RY(1.57)──Z─╰Z──RY(1.57)──Z─┤ 
 

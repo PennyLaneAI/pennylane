@@ -16,7 +16,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from functools import partial
 from typing import TYPE_CHECKING
 
 from pennylane2 import capture
@@ -61,7 +60,7 @@ def _qnode_at_slice(qnode: QNode, level: slice) -> tuple[QNode, int]:
     return sliced_qnode, device_level(pipeline) if has_device_preprocessing else len(pipeline)
 
 
-def _run_resource_analysis(func, original_qnode, level, *args, **kwargs) -> tuple[
+def _run_resource_analysis(func, original_qnode, level, args, kwargs) -> tuple[
     SpecsResources | list[SpecsResources] | dict[str, SpecsResources | list[SpecsResources]],
     str | dict[int, str],
 ]:
@@ -98,8 +97,8 @@ def _run_resource_analysis(func, original_qnode, level, *args, **kwargs) -> tupl
         level_numbers,
         markers_by_level,
         level_to_name,
-        *args,
-        **kwargs,
+        args,
+        kwargs,
     )
 
     # The displayed level describes the circuit after the associated transform has been applied
@@ -116,11 +115,11 @@ def _run_resource_analysis(func, original_qnode, level, *args, **kwargs) -> tupl
     return resources, level_to_name
 
 
-def _analyze_qjit(func, level, *args, **kwargs) -> CircuitSpecs:
+def _analyze_qjit(func, level, args, kwargs) -> CircuitSpecs:
     """Compile a qjit'd QNode up to the given level and return the specs found by analyzing it."""
     original_qnode = unwrap_qjit_qnode(func, fn_name="qp.analyze")
 
-    resources, level = _run_resource_analysis(func, original_qnode, level, *args, **kwargs)
+    resources, level = _run_resource_analysis(func, original_qnode, level, args, kwargs)
 
     return build_circuit_specs(original_qnode, resources, level)
 
@@ -160,7 +159,7 @@ def analyze(
 
         dev = qp.device("null.qubit", wires=2)
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.merge_rotations
         @qp.transforms.cancel_inverses
         @qp.qnode(dev)
@@ -184,7 +183,6 @@ def analyze(
       - RX: 1
     Measurement processes:
     - probs(all wires): 1
-    Total wires: 2
     Circuit Depth: Not computed
 
     Using ``level="all"`` shows how the resources change after each transform:
@@ -209,7 +207,6 @@ def analyze(
       - RX                 |  2 |  2 |  1 |  1
     Measurement processes: |
     - probs(all wires)     |  1 |  1 |  1 |  1
-    Total wires            |  2 |  2 |  2 |  2
 
     The resources at a given level can be accessed with the name of the corresponding transform
     or marker:
@@ -228,12 +225,12 @@ def analyze(
 
         Since the circuit is not executed, some resources cannot be counted exactly:
 
-        * Resources inside a ``for`` loop whose number of iterations depends on runtime values
-          are counted symbolically, using :class:`~.resource.Expression` instances instead of
-          integers.
-        * Resources inside a ``while`` loop are counted as if only one iteration occurred.
-        * For conditional branches from ``if`` or ``switch`` statements, each gate is counted with
-          its maximum count across all branches, providing an upper bound.
+        * For ``for`` and ``while`` loops with unknown iteration counts, resource counts use
+          symbolic :class:`~.resource.Expression` instances. A ``num-iters`` :func:`~.hint`
+          supplies an estimated iteration count.
+        * Without branch probability hints, each gate in a conditional is counted at its maximum
+          across all branches. A ``branch-prob`` :func:`~.hint` lets the analysis weight branch
+          resources by their estimated probabilities.
 
         For example, the number of ``PauliX`` gates in the following circuit depends on the
         value of ``n``:
@@ -257,7 +254,6 @@ def analyze(
           - PauliX: a
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: Not computed
 
         Concrete values can be estimated by substituting each symbolic variable with an integer,
@@ -271,4 +267,7 @@ def analyze(
     """
     qnode, partial_args, partial_kwargs = unwrap_partial(qnode)
 
-    return apply_partial_args(partial(_analyze_qjit, qnode, level), partial_args, partial_kwargs)
+    def wrapper(*args, **kwargs):
+        return _analyze_qjit(qnode, level, args, kwargs)
+
+    return apply_partial_args(wrapper, partial_args, partial_kwargs)

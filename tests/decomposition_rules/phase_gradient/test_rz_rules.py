@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tests for ``qp.transforms.decompositions.make_rz_to_phase_gradient_decomp``"""
+"""Tests for ``qp.decomposition_rules.phase_gradient.make_rz_to_phase_gradient_decomp``"""
 
 from collections import Counter
 
@@ -22,14 +22,15 @@ import phase_gradient_helpers
 import pytest
 
 import pennylane2 as qp
-from pennylane2.testing import assert_valid_decomp_rule
-from pennylane2.transforms.decompositions import (
+from pennylane2.decomposition_rules.phase_gradient import (
     make_crz_to_phase_gradient_decomp,
     make_rz_to_phase_gradient_decomp,
     make_selectpaulirot_to_phase_gradient_decomp,
     phase_gradient_precision_stats,
     validate_phase_gradient_wires,
 )
+from pennylane2.decomposition_rules.phase_gradient.rz import _rz_phase_gradient
+from pennylane2.testing import assert_valid_decomp_rule
 from pennylane2.wires import WireError
 
 
@@ -406,7 +407,7 @@ def test_precision_stats_hint_weighted_resources():
         phase_gradient_precision_stats(angles, 4, qp.RZ),
     )
 
-    @qp.qjit(capture=True)
+    @qp.qjit
     @qp.qnode(qp.device("null.qubit", wires=12))
     def circuit(angles):
         qp.for_loop(len(angles))(lambda i: rule(angles[i], wires=[0]))()
@@ -419,3 +420,43 @@ def test_precision_stats_hint_weighted_resources():
         # Level 0 retains each basis-change block rather than decomposing its operands.
         expected.update(op.name for op in q.queue)
     assert qp.analyze(circuit, level=0)(angles).resources.counts == expected
+
+
+@pytest.mark.parametrize("p", [2, 3, 4])
+def test_units_rz_phase_gradient(p):
+    """Test the outputs of ``_rz_phase_gradient``. The fanout is a ``MultiX`` (one ``X`` per set bit
+    on the angle wires) controlled by the RZ target wire, over the full angle width."""
+
+    phi = (1 / 2 + 1 / 4 + 1 / 8 + 1 / 16 + 1 / 32) * 2 * np.pi
+
+    wire = 5
+    angle_wires = qp.wires.Wires([100 + i for i in range(p)])
+    phase_grad_wires = qp.wires.Wires([100 + len(angle_wires) + i for i in range(p)])
+    work_wires = qp.wires.Wires(
+        [100 + len(angle_wires) + len(phase_grad_wires) + i for i in range(p - 1)]
+    )
+
+    op = _rz_phase_gradient(
+        phi,
+        wire,
+        angle_wires=angle_wires,
+        phase_grad_wires=phase_grad_wires,
+        work_wires=work_wires,
+    )
+
+    expected_bits = qp.math.binary_decimals(phi, p, unit=2 * np.pi)
+    expected_targets = {angle_wires[i] for i, b in enumerate(expected_bits) if int(b)}
+
+    assert isinstance(op, qp.ops.op_math.ChangeOpBasis2)
+    operands = op.operands
+
+    # operands[0] and operands[2] are the (self-inverse) compute / uncompute controlled-MultiX fanouts.
+    for fanout in (operands[0], operands[2]):
+        assert isinstance(fanout.base, qp.MultiX)
+        assert fanout.control_wires == qp.wires.Wires(wire)  # controlled by the RZ target wire
+        assert fanout.base.wires == angle_wires
+        flipped = {angle_wires[i] for i, b in enumerate(fanout.base.bitstring) if int(b)}
+        assert flipped == expected_targets
+
+    assert isinstance(operands[1], qp.SemiAdder)
+    assert operands[1].wires == angle_wires + phase_grad_wires + work_wires

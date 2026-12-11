@@ -153,7 +153,8 @@ def construct_batch(qnode: QNode, level: str | int | slice = "user") -> Callable
               location of that marker.
             * ``int``: The number of transforms to apply from the start of the compile pipeline,
               e.g. ``level=0`` applies no transforms.
-            * ``slice``: A specific range of transforms, using standard 0-based Pythonic indexing.
+            * ``slice``: A range of transforms using zero-based indexing. Use non-negative bounds.
+              For example, ``slice(1, 3)`` selects the second and third transforms.
 
             .. note::
 

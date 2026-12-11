@@ -71,7 +71,7 @@ class TestAnalyze:  # pylint: disable=too-many-public-methods
             measurement_processes={"ExpectationMP": [], "SampleMP": [], "CountsMP": []},
         )
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.merge_rotations
         @qp.marker("cancelled")
         @qp.transforms.cancel_inverses
@@ -198,13 +198,34 @@ class TestAnalyze:  # pylint: disable=too-many-public-methods
         assert not concrete.is_symbolic
         assert concrete.counts == {"Hadamard": 1, "PauliX": 5}
 
-    @pytest.mark.parametrize(
-        "level", [0, "top", 2, "user", "cancelled", [0, "cancelled"], (0, 2), range(3), "all"]
-    )
-    def test_matches_specs(self, circuit, level):
-        """Test that analyze returns the same specs as qp.specs for the same level."""
+    def test_nested_symbolic_resources(self):
+        """Test that analyze preserves independent symbolic variables for nested dynamic loops
+        even when the QNode name sorts after the lifted loop names."""
 
-        assert qp.analyze(circuit, level=level)(0.1) == qp.specs(circuit, level=level)(0.1)
+        @qp.qjit
+        @qp.qnode(qp.device("null.qubit", wires=1))
+        def nested_circuit(n, m):
+            @qp.for_loop(n)
+            def outer(_):
+                qp.Hadamard(0)
+
+                @qp.for_loop(m)
+                def inner(_):
+                    qp.PauliX(0)
+
+                inner()
+
+            outer()
+            return qp.expval(qp.Z(0))
+
+        resources = qp.analyze(nested_circuit, level=0)(2, 3).resources
+
+        assert resources.is_symbolic
+        assert resources.vars == {"a", "b"}
+
+        concrete = resources.subs(a=2, b=3)
+        assert not concrete.is_symbolic
+        assert concrete.counts == {"Hadamard": 2, "PauliX": 6}
 
     def test_with_catalyst_passes(self):
         """Test that analyze counts the resources after each pass of a pipeline of Catalyst passes,
@@ -250,7 +271,7 @@ class TestAnalyze:  # pylint: disable=too-many-public-methods
         """Test that analyze counts device-level resources after a Clifford+T → PPR → PPM
         compilation pipeline."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.ppr_to_ppm
         @qp.transforms.to_ppr
         @qp.decompose(gate_set=qp.gate_sets.CLIFFORD_T)
@@ -286,6 +307,37 @@ class TestAnalyze:  # pylint: disable=too-many-public-methods
         specs = qp.analyze(partial(circuit, 0.1), level="user")()
 
         assert specs.resources.counts == self.USER_COUNTS
+
+    @pytest.mark.parametrize(
+        "keyword",
+        [
+            "func",
+            "level",
+            "original_qnode",
+            "qjit",
+            "level_to_markers",
+            "level_to_name",
+            "analysis_pass_name",
+            "analysis_pass_kwargs",
+        ],
+    )
+    @pytest.mark.parametrize("use_partial", [False, True])
+    def test_keyword_name_clashes(self, keyword, use_partial):
+        """Test circuit keywords and partial overrides that match analysis parameters."""
+
+        @qp.qjit(capture=True)
+        @qp.qnode(qp.device("null.qubit", wires=1))
+        def circuit(angle, **kwargs):
+            qp.RX(angle + kwargs[keyword], 0)
+            return qp.probs()
+
+        if use_partial:
+            analyzed = qp.analyze(partial(circuit, 0.1, **{keyword: 0.2}))
+            specs = analyzed(**{keyword: 0.3})
+        else:
+            specs = qp.analyze(circuit)(0.1, **{keyword: 0.3})
+
+        assert specs.resources.quantum_operations == {"RX": 1}
 
     # Only merge_rotations is applied, so the X gates are not cancelled
     MERGED_COUNTS = {"RX": 1, "PauliX": 2, "CNOT": 1}
@@ -454,7 +506,7 @@ class TestAnalyze:  # pylint: disable=too-many-public-methods
             def __init__(self, wires):
                 super().__init__(wires=wires)
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=1))
         def circuit():
             DummyOp(wires=0)
@@ -472,7 +524,7 @@ class TestAnalyzeHintIntegration:
     def test_for_loop_hint_outside(self):
         """Test for_loop hints."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=10))
         def c(n):
 
@@ -491,7 +543,7 @@ class TestAnalyzeHintIntegration:
     def test_for_loop_hint_inside(self):
         """Test for_loop hints where the loop itself is decorated."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=10))
         def c(n):
 
@@ -510,7 +562,7 @@ class TestAnalyzeHintIntegration:
     def test_while_loop_hint_outside(self):
         """Test while_loop hints."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=10))
         def c(n):
 
@@ -530,7 +582,7 @@ class TestAnalyzeHintIntegration:
     def test_while_loop_hint_inside(self):
         """Test while_loop hints where the loop itself is decorated."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=10))
         def c(n):
 
@@ -550,7 +602,7 @@ class TestAnalyzeHintIntegration:
     def test_cond_branch_prob_weighted_resources(self):
         """``branch-prob`` should weight resources instead of taking a max over branches."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=1))
         def circuit(m1, m2):
 
@@ -581,7 +633,7 @@ class TestAnalyzeHintIntegration:
     def test_cond_multiple_unhinted_branches(self):
         """Multiple unhinted branches should share remaining probability in specs."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=1))
         def circuit(m1, m2, m3):
 
@@ -616,7 +668,7 @@ class TestAnalyzeHintIntegration:
     def test_cond_branch_probs_sum_greater_than_one(self):
         """When hinted probs sum above 1, later branches are truncated in specs."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=1))
         def circuit(m1, m2):
 
@@ -647,7 +699,7 @@ class TestAnalyzeHintIntegration:
     def test_cond_low_branch_prob_rounds_resources_up(self):
         """Fractional resources from branch probabilities are rounded up."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("null.qubit", wires=1))
         def circuit(m):
 

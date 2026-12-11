@@ -567,6 +567,19 @@ class TestMiscMethods:
 
         assert qp.math.allclose(mat_eigvals, op.eigvals())
 
+    def test_eigvals_returned_as_list(self):
+        """Fractional powers support custom operators whose eigenvalues are lists."""
+
+        class ListZ(qp.PauliZ):
+            @staticmethod
+            def compute_eigvals(wires=None):  # pylint: disable=unused-argument
+                return [1, -1]
+
+        eigvals = qp.pow(ListZ(0), 0.5).eigvals()
+
+        assert qp.math.allclose(eigvals, [1, 1j])
+        assert qp.math.get_dtype_name(eigvals) == "complex128"
+
     def test_has_generator_true(self):
         """Test `has_generator` property carries over when base op defines generator."""
         base = qp.RX(0.5, 0)
@@ -896,21 +909,6 @@ class TestDecompositionExpand:
         assert len(q.queue) == z
         for applied_op in q.queue:
             qp.assert_equal(applied_op, base)
-
-
-@pytest.mark.parametrize("power_method", [Pow, pow_using_dunder_method, qp.pow])
-class TestOperationProperties:
-    """Test Operation specific properties."""
-
-    def test_basis(self, power_method):
-        """Test that the basis attribute is the same as the base op's basis attribute."""
-        base = qp.RX(1.2, wires=0)
-        op: Pow = power_method(base, 2.1)
-
-        with pytest.warns(
-            qp.exceptions.PennyLaneDeprecationWarning, match="Operation.basis is deprecated"
-        ):
-            assert base.basis == op.basis
 
 
 class TestIntegration:

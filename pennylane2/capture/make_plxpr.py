@@ -18,9 +18,8 @@ from collections.abc import Callable, Sequence
 
 import jax
 
-import pennylane2 as qp
-
 from .autograph import run_autograph
+from .switches import enabled
 
 
 def make_plxpr(func: Callable, static_argnums: int | Sequence[int] = (), autograph=True, **kwargs):
@@ -136,7 +135,7 @@ def make_plxpr(func: Callable, static_argnums: int | Sequence[int] = (), autogra
         [Array(8, dtype=int64, weak_type=True)]
 
     """
-    if not qp.capture.enabled():
+    if not enabled():
         raise RuntimeError(
             "Capturing PLxPR with ``make_plxpr`` requires PennyLane capture to be enabled. "
             "You can enable capture with ``qp.capture.enable()``"

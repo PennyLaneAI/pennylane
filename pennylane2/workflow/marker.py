@@ -69,9 +69,9 @@ def marker(obj: QNode | None = None, label: str | None = None) -> QNode | Callab
     ['nothing-applied', 'after-cancel-inverses', 'after-merge-rotations']
 
     These markers are then recognized by a few of our inspectability features.
-    For example, we can verify the circuit resources after the ``Hadamard`` gates  have been cancelled by using ``level="after-cancel-inverses"`` with :func:`~.specs`:
+    For example, we can verify the circuit resources after the ``Hadamard`` gates  have been cancelled by using ``level="after-cancel-inverses"`` with :func:`~.analyze`:
 
-    >>> print(qp.specs(qp.qjit(c), level="after-cancel-inverses")()) # or level=1
+    >>> print(qp.analyze(qp.qjit(c), level="after-cancel-inverses")()) # or level=1
     Device: null.qubit
     Device wires: 1
     Shots: Shots(total=None)
@@ -82,7 +82,6 @@ def marker(obj: QNode | None = None, label: str | None = None) -> QNode | Callab
       - RX: 2
     Measurement processes:
     - probs(all wires): 1
-    Total wires: 1
     Circuit Depth: Not computed
 
     Similarly, we can print the circuit after the ``merge_rotations`` transform has been applied by passing ``level="after-merge-rotations"`` to :func:`~.draw`:

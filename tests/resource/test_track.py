@@ -64,7 +64,7 @@ class TestTrack:
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     def test_with_and_without_capture(self):
-        """Test that track matches device-level specs with program capture enabled and disabled."""
+        """Test track with program capture enabled and disabled."""
 
         @qp.qjit(capture="global")
         @qp.qnode(qp.device("null.qubit", wires=2))
@@ -77,7 +77,6 @@ class TestTrack:
 
         assert results.shape == ()
         assert specs.resources.quantum_operations == {"RX": 1, "CNOT": 1}
-        assert specs == qp.specs(circuit, level="device")(0.1)
 
     def test_with_catalyst_passes_and_capture(self):
         """Test that track counts resources after a pipeline of Catalyst passes is applied to a
@@ -87,7 +86,7 @@ class TestTrack:
             catalyst.passes.cancel_inverses, catalyst.passes.merge_rotations
         )
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @pipeline
         @qp.qnode(qp.device("null.qubit", wires=2))
         def circuit(x):
@@ -103,13 +102,12 @@ class TestTrack:
         assert results.shape == ()
         assert specs.resources.quantum_operations == {"RX": 1, "CNOT": 1}
         assert specs.resources.circuit_depth == 2
-        assert specs == qp.specs(circuit, level="device")(0.5)
 
     def test_pbc_pipeline(self):
         """Test that track counts device-level resources after a Clifford+T → PPR → PPM
         compilation pipeline, including H/T from lowered magic-state fabrication."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.ppr_to_ppm
         @qp.transforms.to_ppr
         @qp.decompose(gate_set=qp.gate_sets.CLIFFORD_T)
@@ -146,6 +144,32 @@ class TestTrack:
 
         assert results.shape == (4,)
         assert specs.resources.counts == {"RX": 1, "RY": 1, "CNOT": 1}
+
+    @pytest.mark.parametrize("keyword", ["func", "level", "original_qnode"])
+    @pytest.mark.parametrize("use_partial", [False, True])
+    def test_keyword_name_clashes(self, keyword, use_partial):
+        """Test circuit keywords and partial overrides that match tracking parameters."""
+
+        @qp.qjit(capture=True)
+        @qp.qnode(qp.device("null.qubit", wires=1))
+        def circuit(angle, **kwargs):
+            qp.RX(angle, 0)
+
+            @qp.for_loop(0, kwargs[keyword])
+            def loop(_):
+                qp.X(0)
+
+            loop()
+            return qp.probs()
+
+        if use_partial:
+            tracked = qp.track(partial(circuit, 0.1, **{keyword: 2}))
+            results, specs = tracked(**{keyword: 3})
+        else:
+            results, specs = qp.track(circuit)(0.1, **{keyword: 3})
+
+        assert results.shape == (2,)
+        assert specs.resources.quantum_operations == {"RX": 1, "PauliX": 3}
 
     def test_device_level_number(self, circuit):
         """Test that the device level number is equivalent to level='device'."""

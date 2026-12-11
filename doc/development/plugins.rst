@@ -437,7 +437,7 @@ how to fill these fields. All headers and fields are generally required, unless 
     initial_state_prep = false
 
     # The methods of handling mid-circuit measurements that the device supports,
-    # e.g., "one-shot", "tree-traversal", "device", etc. An empty list indicates
+    # e.g., "one-shot", "device", etc. An empty list indicates
     # that the device does not support mid-circuit measurements.
     supported_mcm_methods = [ ]
 

@@ -52,6 +52,8 @@ class SignedOutSquare(_SquareArithmeticOp):
         work_wires (WiresLike): the auxiliary wires to use for the squaring.
             ``len(output_wires)`` work wires are required if ``output_wires_zeroed=False``,
             otherwise ``min(len(output_wires), len(x_wires))`` work wires are required.
+            For a single input wire, ``len(output_wires) - 1`` work wires are required if
+            ``output_wires_zeroed=False``, and none otherwise.
         output_wires_zeroed (bool): Whether the output wires are guaranteed to be in the state
             :math:`|0\rangle` initially. Defaults to ``False``.
 
@@ -223,6 +225,9 @@ class SignedOutSquare(_SquareArithmeticOp):
 
     @staticmethod
     def _min_work_wires(n, m, output_wires_zeroed):
+        if n == 1:
+            # The square is a CNOT (zeroed) or a SemiAdder (not zeroed) of the sign bit
+            return 0 if output_wires_zeroed else m - 1
         # Work wires required for the unsigned square (its input is reduced by one)
         # Work wires required for the first correction adder are `min(m-n, n)-1`, which is smaller
         # than `m` and smaller than `n`, so that the unsigned square always needs more work wires.

@@ -114,7 +114,7 @@ class TrotterCGF(Operator2):
     controlled via :class:`~.CRZ` and ``ctrl(IsingZZ(...))``. Note that the order of the keys in
     the ``quantum_operations`` dictionary is not guaranteed, so we sort it before printing:
 
-    >>> specs = qp.specs(trotter_circuit)()["resources"].quantum_operations
+    >>> specs = qp.track(trotter_circuit)()[1]["resources"].quantum_operations
     >>> dict(sorted(specs.items()))
     {'C(IsingZZ)': 99, 'CRZ': 60, 'Hadamard': 1, 'PhaseShift': 1, 'SingleExcitation': 132}
 
@@ -195,7 +195,7 @@ class TrotterCGF(Operator2):
                     \tilde{n}^{(\nu)}_{lp} \tilde{n}^{(\nu)}_{mq}
             \quad (\nu \ge 1) ,
 
-        with :math:`\tilde{n}^{(\nu)}_{lp} = \mathcal{U}^{(\nu,l)} n_{lp} \mathcal{U}^{(\nu,l)\dagger}`
+        with :math:`\tilde{n}^{(\nu)}_{lp} = \mathcal{U}^{(\nu,l)\dagger} n_{lp} \mathcal{U}^{(\nu,l)}`
         and the scalar :math:`C =` ``nuc_constant`` (handled in step 5). With
         :math:`n =` ``num_trotter_steps`` and step duration :math:`\Delta t = t/n`, :math:`e^{-iHt}` is
         approximated by :math:`n` repetitions of the second-order (Strang) step
@@ -228,7 +228,7 @@ class TrotterCGF(Operator2):
         rotations. The one-body and two-body leaves store their per-mode rotation with opposite
         conventions, so the emitted rotation is :class:`~.BasisRotation` ``(leaf_tensors[0][l])`` for
         the one-body fragment (eigenvectors on the columns) and :class:`~.BasisRotation`
-        ``(leaf_tensors[nu][l].T)`` for a two-body fragment (modal index on the rows). Consecutive
+        ``(leaf_tensors[nu][l].T)`` for a two-body fragment (orbitals on the rows). Consecutive
         fragment rotations telescope: at each fragment boundary the previous fragment's inverse
         rotation and the next fragment's rotation combine into a single per-mode
         :class:`~.BasisRotation`, so only one basis rotation is emitted per mode per boundary. The
@@ -337,4 +337,6 @@ class TrotterCGF(Operator2):
                 f"leaf_tensors.ndim == 4. Got core_tensors.ndim={Z.ndim}, "
                 f"leaf_tensors.ndim={U.ndim}. For electronic (CDF) Hamiltonians, use TrotterCDF."
             )
+        if hamiltonian.num_modals == 1:
+            raise ValueError("TrotterCGF requires at least two modals per mode.")
         super().__init__(evolution_time, num_trotter_steps, hamiltonian, wires, double_phase)

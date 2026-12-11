@@ -111,6 +111,37 @@ class TestSingleQubitFusion:
         wires_expected = [Wires(0), Wires([0, 1]), Wires([0]), Wires([])]
         compare_operation_lists(transformed_ops, names_expected, wires_expected)
 
+    @pytest.mark.parametrize(
+        "op",
+        [
+            qp.StatePrep([1.0, 0.0], wires=0),
+            qp.BasisState([0], wires=0),
+            qp.QubitDensityMatrix([[1.0, 0.0], [0.0, 0.0]], wires=0),
+            qp.AmplitudeDamping(0.1, wires=0),
+            qp.DepolarizingChannel(0.1, wires=0),
+        ],
+    )
+    @pytest.mark.parametrize("gates_before", [False, True])
+    def test_single_qubit_fusion_preserves_matrix_undefined_ops(self, op, gates_before):
+        """Operations without matrices are preserved and stop fusion on their wire."""
+        before = [qp.RX(0.1, wires=0), qp.RX(0.2, wires=0)] if gates_before else []
+        after = [qp.RX(0.3, wires=0), qp.RX(0.4, wires=0)]
+        tape = qp.tape.QuantumScript(before + [op] + after)
+
+        [transformed], _ = single_qubit_fusion(tape)
+
+        assert len(transformed.operations) == len(before) // 2 + 2
+        assert transformed.operations[int(gates_before)] is op
+        assert isinstance(transformed.operations[-1], qp.Rot)
+        assert qp.math.allclose(
+            qp.matrix(transformed.operations[-1]), qp.matrix(qp.tape.QuantumScript(after))
+        )
+        if gates_before:
+            assert isinstance(transformed.operations[0], qp.Rot)
+            assert qp.math.allclose(
+                qp.matrix(transformed.operations[0]), qp.matrix(qp.tape.QuantumScript(before))
+            )
+
     def test_single_qubit_fusion_exclude_gates(self):
         """Test that fusion is correctly skipped for gates explicitly on an
         exclusion list."""

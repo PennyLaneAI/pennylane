@@ -704,7 +704,7 @@ class TestNewVQE:
             qp.CNOT(wires=[0, 1])
             return qp.expval(H)
 
-        res = qp.specs(circuit, level="user")()
+        res = qp.analyze(circuit, level="user")()
 
         assert res["resources"] == qp.resource.SpecsResources(
             num_wires=2,

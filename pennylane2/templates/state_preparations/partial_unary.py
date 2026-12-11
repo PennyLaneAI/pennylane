@@ -220,7 +220,10 @@ class PUIsometryFinder:  # pylint: disable=too-many-instance-attributes
         # indices exceed int64 for n >= 64 and are already stored in an object array).
         self.tableau = np.array([int(x) for x in basis_states], dtype=self._packed_dtype)
         self.circuit = []  # Forward circuit realizing the isometry _to_ densified basis sates
-        self.fanout_bits = []  # Bit strings to use for Fanout operations in the circuit
+        # Bit strings to use for Fanout operations in the circuit, one row per Fanout. Each basis
+        # state is mapped by at most one Fanout, so we pre-allocate and trim the unused rows later.
+        self.fanout_bits = np.zeros((num_entries, self.n - 1), dtype=np.int8)
+        self._num_fanouts = 0
 
         # m is the maximal batch size for the partial unary iteration batches.
         # It is the largest power of 2 less than or equal to n_r, the remainder register size, but
@@ -302,8 +305,9 @@ class PUIsometryFinder:  # pylint: disable=too-many-instance-attributes
         column (per row), while the ``control`` column is left unchanged.
         """
         # Pad with zeros to allow for array casting later
-        self.circuit.append((1, control, len(self.fanout_bits), 0, 0))
-        self.fanout_bits.append(np.delete(bits, control))
+        self.circuit.append((1, control, self._num_fanouts, 0, 0))
+        self.fanout_bits[self._num_fanouts] = np.delete(bits, control)
+        self._num_fanouts += 1
 
         # Packed flip mask: all set bits of ``bits`` except the control bit.
         flip_mask = self._zero
@@ -451,10 +455,25 @@ class PUIsometryFinder:  # pylint: disable=too-many-instance-attributes
         self.fanout(actual_qubit, diff_bits)
 
     def find_isometry(self):
-        """Main method to find the isometry. See main docstring for a detailed description."""
+        """Main method to find the isometry. See main docstring for a detailed description.
+
+        This method modifies the tableau and trims the Fanout bit strings, so that it can only be
+        called once per ``PUIsometryFinder``.
+
+        Returns:
+            tuple[list[tuple[int]], np.ndarray, dict[int, int]]: The forward circuit realizing the
+            isometry, the bit strings of its Fanout operations, and the bijection :math:`f`.
+            Each operation in the circuit is a tuple of five integers, the operation type
+            (``0``: partial unary iterator, ``1``: Fanout, ``2``: SWAP, ``3``: Toffoli) followed by
+            its data, padded with zeros. The Fanout bit strings form an ``int8`` array of shape
+            ``(num_fanouts, n - 1)``, indexed by the Fanout operations in the circuit. The
+            bijection maps the position of each basis state in ``basis_states`` to the subspace
+            state it is mapped to.
+        """
         # Forward circuit realizing the isometry _to_ densified basis states. Separates out the
         # bit strings used for fanout operations.
         if self.m == 0:
+            self.fanout_bits = self.fanout_bits[:0].copy()
             return (
                 self.circuit,
                 self.fanout_bits,
@@ -535,6 +554,8 @@ class PUIsometryFinder:  # pylint: disable=too-many-instance-attributes
             # so we exactly set all other states that we did not take care of yet with this.
             bijection.setdefault(i, int(val))
 
+        # Copy to release the preallocated rows that were not used.
+        self.fanout_bits = self.fanout_bits[: self._num_fanouts].copy()
         return self.circuit, self.fanout_bits, bijection
 
 
@@ -567,13 +588,16 @@ class PartialUnaryStatePreparation(Operator2):
     Args:
         coefficients (tensor_like): Coefficients of the sparse state to prepare. The ordering should
             match that in ``indices``.
-        wires (qp.wires.WiresLike): Wires on which to prepare the state. All work wires will be
-            allocated dynamically with :func:`~.allocate`.
+        wires (qp.wires.WiresLike): Wires on which to prepare the state.
         indices (tuple[int]): Indices of the sparse state to prepare. The ordering should match
             that in ``coefficients``.
         work_wires (qp.wires.WiresLike): Work wires used for the state preparation. For
             :math:`|L|` entries in the state, :math:`\max(\lceil \log_2(|L|)\rceil-1, 1)` work wires
-            are needed. Adding more work wires reduces the depth and gate count of the circuit.
+            are needed, unless :math:`|L|=1` or the indices form an affine subspace, in which case
+            no work wires are needed. Missing work wires require dynamic allocation with
+            :func:`~.allocate`, which is currently not supported with ``qjit``.
+            Conversely, any provided work wires beyond the needed ones are used as additional
+            system wires by the isometry circuit, which may reduce its depth and gate count.
 
     .. warning::
 
@@ -626,7 +650,8 @@ class PartialUnaryStatePreparation(Operator2):
     supports, the isometry uses only ``X``, ``CNOT``, and ``SWAP`` gates, avoiding the
     ``QROM`` and Toffoli operations needed by the generic path.
 
-    The preparation circuit looks like this:
+    For the general example with ten indices from above, the preparation circuit uses ``QROM``
+    lookups and looks like this:
 
     >>> print(qp.draw(qp.transforms._tape_decompose(circuit, gate_set=qp.gate_sets.ROTATIONS_PLUS_CNOT, max_expansion=1), max_length=200, show_matrices=False)())
     0: ─╭MultiplexerStatePreparation(M0)─╭MultiX(M1)─╭◑────────╭MultiX(M1)─╭MultiX(M3)─╭MultiX(M4)─╭MultiX(M5)─╭◑────────╭MultiX(M5)─╭MultiX(M6)─╭MultiX(M7)─╭MultiX(M8)─╭◑────────╭MultiX(M8) ···
@@ -651,9 +676,9 @@ class PartialUnaryStatePreparation(Operator2):
 
     We can make out the dense state preparation on the *subspace register* ``0`` through ``3``,
     followed by the isometry circuit consisting of partial unary iteration circuits and ``CNOT``
-    blocks. The basis state preparations denoted as ``|Ψ⟩`` are layers of simple ``PauliX`` bit
-    flips that allow us to shift the range of the partial unary iterations to start from ``0``, and
-    thus to reuse generic :class:`~.Select` subroutines, independent of the actual iteration range.
+    blocks. The ``MultiX`` layers on the subspace register around each ``QROM`` are simple
+    ``PauliX`` bit flips that allow us to shift the range of the partial unary iterations to start
+    from ``0``, and thus to reuse generic decompositions.
 
     For more complex examples, the circuit may also contain :class:`~.SWAP` and/or Toffoli
     gates (in the form of :class:`~.MultiControlledX`):
@@ -697,7 +722,6 @@ class PartialUnaryStatePreparation(Operator2):
       - SWAP: 1
     Measurement processes:
     - state(all wires): 1
-    Total wires: 48
     Circuit Depth: Not computed
 
     Note that passing more work wires than the needed :math:`\max(\lceil \log_2(|L|)\rceil-1, 1)`
@@ -716,7 +740,6 @@ class PartialUnaryStatePreparation(Operator2):
       - SWAP: 16
     Measurement processes:
     - state(all wires): 1
-    Total wires: 48
     Circuit Depth: Not computed
 
     We used just ``160`` ``QROM``\ s instead of ``1207``, and as their size is dictated only by the

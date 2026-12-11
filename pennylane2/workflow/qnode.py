@@ -282,10 +282,8 @@ class QNode:  # pylint: disable=too-many-instance-attributes
             usage details, please refer to the :doc:`dynamic quantum circuits page </introduction/dynamic_quantum_circuits>`.
         mcm_method (str | None): The strategy for applying mid-circuit measurements.
             Available methods include ``"deferred"`` (to use the deferred
-            measurement principle), ``"one-shot"`` (to execute the circuit
-            for each shot separately when using finite shots), and
-            ``"tree-traversal"`` (visits the tree of possible MCM sequences,
-            only supported on ``default.qubit`` and ``lightning.qubit``).
+            measurement principle) and ``"one-shot"`` (to execute the circuit
+            for each shot separately when using finite shots).
             If not provided, the device will select the method automatically.
             For usage details, refer to the :doc:`dynamic quantum circuits page </introduction/dynamic_quantum_circuits>`.
         gradient_kwargs (dict): A dictionary of keyword arguments that are passed to the differentiation
