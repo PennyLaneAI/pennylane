@@ -31,9 +31,8 @@ def gridsynth_setup_inputs(
         tape (QNode): A quantum circuit.
         epsilon (float): The accuracy per rotation gate. Defaults to ``1e-4``. With
             ``"deterministic"``, each rotation has operator norm error at most ``epsilon``, and
-            therefore diamond norm error at most :math:`2\epsilon`. With ``"mixed"`` and
-            ``"mixed-fallback"``, the channel averaged over samples has diamond norm error at most
-            :math:`2\epsilon`.
+            therefore diamond norm error at most :math:`2\epsilon`. With the other methods, the
+            channel averaged over samples has diamond norm error at most :math:`2\epsilon`.
         ppr_basis (bool): If True, decompose into the PPR basis. If False, decompose into the Clifford+T basis. Defaults to ``False``.
         method (str): The synthesis method. ``"deterministic"`` (default) uses the standard
             Ross-Selinger discretization. ``"mixed"`` uses the mixed diagonal approximation
@@ -43,14 +42,20 @@ def gridsynth_setup_inputs(
             accuracy. ``"mixed-fallback"`` uses the mixed fallback approximation (Section 3.5).
             It randomly applies one of two projective rotations on an ancilla qubit, followed by
             a mixed diagonal fallback if measuring the ancilla signals failure. This roughly
-            halves the T-count of ``"mixed"`` again.
+            halves the T-count of ``"mixed"`` again. ``"catalysts"`` and ``"single-catalyst"``
+            use the catalytic mixed fallback protocols of
+            `arXiv:2612.13839 <https://arxiv.org/abs/2612.13839>`__, which add cheap phase gates
+            enabled by reusable catalyst states and roughly halve the T-count of
+            ``"mixed-fallback"`` again. ``"catalysts"`` uses three catalysts
+            (:math:`\Gamma_3`, :math:`B_+` and :math:`B_-`), and ``"single-catalyst"`` only
+            :math:`\Gamma_3`, which gives most of the reduction.
 
     .. note::
 
-        With ``method="mixed"`` or ``method="mixed-fallback"``, the gate sequence of each
-        rotation is sampled at execution time from the runtime random number generator, which is
-        seeded by the ``seed`` argument of :func:`~.qjit`. The accuracy guarantee holds for the
-        channel averaged over these samples, while each sampled sequence has an error of order
+        With every method but ``"deterministic"``, the gate sequence of each rotation is sampled
+        at execution time from the runtime random number generator, which is seeded by the
+        ``seed`` argument of :func:`~.qjit`. The accuracy guarantee holds for the channel averaged
+        over these samples, while each sampled sequence has an error of order
         :math:`\sqrt{\epsilon}`. By default, and with ``mcm_method="single-branch-statistics"``,
         a call samples one sequence per rotation, shared by all its shots. With
         ``mcm_method="one-shot"``, every shot samples its own.
@@ -58,9 +63,15 @@ def gridsynth_setup_inputs(
         With ``method="mixed-fallback"``, each rotation uses a temporary ancilla qubit and a
         mid-circuit measurement.
 
+        With ``method="catalysts"`` or ``method="single-catalyst"``, each QNode prepares the
+        catalyst states once, and all its rotations reuse them. The catalysts return to their state
+        after every use, and their preparation is not included in the T-count. Each rotation runs
+        a protocol of a few steps on a temporary ancilla qubit, with mid-circuit measurements.
+        Below an ``epsilon`` of ``1e-12``, these methods use ``"mixed-fallback"``.
+
         Resource estimates from :func:`~.analyze` report the expected gate counts, since the actual
-        sequences are only known at execution time. With ``method="mixed-fallback"``, they also
-        report one additional wire per rotation for its temporary ancilla.
+        sequences are only known at execution time. With the methods that use ancilla qubits, they
+        also report the expected ancilla allocations, and the catalysts, as additional wires.
 
     **Example**
 
@@ -81,8 +92,8 @@ def gridsynth_setup_inputs(
     >>> qjitted_circuit(1.1)
     Array([0.60282699-0.36962758j, 0.50758458+0.49227326j], dtype=complex128)
 
-    Mixed synthesis reaches the same accuracy with roughly half the T gates, and mixed fallback
-    synthesis with roughly half of that:
+    Mixed synthesis reaches the same accuracy with roughly half the T gates, mixed fallback
+    synthesis with roughly half of that, and catalytic synthesis with roughly half again:
 
     .. code-block:: python
 
@@ -94,19 +105,26 @@ def gridsynth_setup_inputs(
                 qp.RZ(x, 0)
                 return qp.expval(qp.Z(0))
 
-            return qp.analyze(circuit, level="user")(1.1).resources.quantum_operations["T"]
+            ops = qp.analyze(circuit, level="user")(1.1).resources.quantum_operations
+            return ops.get("T", 0) + ops.get("Adjoint(T)", 0)
 
     >>> t_count("deterministic"), t_count("mixed"), t_count("mixed-fallback")
     (63, 31, 16)
+    >>> t_count("single-catalyst"), t_count("catalysts")
+    (7, 6)
     """
     if not isinstance(ppr_basis, bool):
         raise ValueError(f"ppr_basis must be of type bool. Got {ppr_basis}")
     if not isinstance(epsilon, float):
         raise ValueError(f"epsilon must be of type float. Got {epsilon}.")
-    if method not in ("deterministic", "mixed", "mixed-fallback"):
+    if not 0 < epsilon < float("inf"):
         raise ValueError(
-            f"method must be 'deterministic', 'mixed' or 'mixed-fallback'. Got {method!r}."
+            "epsilon must be positive and finite, with values down to 1e-15 supported. "
+            f"Got {epsilon}."
         )
+    methods = ("deterministic", "mixed", "mixed-fallback", "catalysts", "single-catalyst")
+    if method not in methods:
+        raise ValueError(f"method must be one of {methods}. Got {method!r}.")
     return (), {"epsilon": epsilon, "ppr_basis": ppr_basis, "method": method}
 
 
