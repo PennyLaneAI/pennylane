@@ -2946,7 +2946,12 @@ Documentation 📝
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
-  
+
+* :func:`~.spin.emery` and :func:`~.spin.fermi_hubbard` now raise a ``ValueError`` when
+  ``coulomb`` is an array whose length does not match the number of lattice sites, instead of
+  raising an ``IndexError`` or silently ignoring extra entries.
+  `(#10763) <https://github.com/PennyLaneAI/pennylane/pull/10763>`__
+
 * Fixed :func:`~.single_qubit_fusion` to preserve single-wire state preparations and channels
   instead of attempting to extract rotation angles from operations without matrices.
   `(#10746) <https://github.com/PennyLaneAI/pennylane/pull/10746>`__
