@@ -1,5 +1,5 @@
-Release 2.0.0b1
-===============
+Release 2.0.0b1 (pre-release)
+=============================
 
 *Initial public open-beta release.*
 
