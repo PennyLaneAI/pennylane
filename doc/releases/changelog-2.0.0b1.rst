@@ -1611,9 +1611,9 @@ of performant compilation passes.
     the default ``method="deterministic"``.
 
   - ``method="mixed-fallback"`` implements the mixed fallback approximation (Section 3.5): each
-    rotation randomly applies one of two projective rotations on an ancilla qubit, followed by a
-    mixed diagonal fallback if measuring the ancilla signals failure. This roughly halves the
-    T-count of ``method="mixed"`` again, at the cost of one temporary ancilla qubit and a
+    rotation randomly applies one of two projective rotations on an auxiliary qubit, followed by a
+    mixed diagonal fallback if measuring the auxiliary signals failure. This roughly halves the
+    T-count of ``method="mixed"`` again, at the cost of one temporary auxiliary qubit and a
     mid-circuit measurement per rotation.
 
   .. code-block:: python
@@ -2001,8 +2001,8 @@ Documentation 📝
 * Removed ``qp.estimator`` from the public API documentation toctree.
   `(#10644) <https://github.com/PennyLaneAI/pennylane/pull/10644>`__
 
-* Operator docstrings have an "Available decompositions" table listing each of the
-  operator's decomposition rules, with a circuit diagram and the resources the rule uses.
+* Operator docstrings have an "Available decompositions" table showing selected
+  decomposition rules, with a circuit diagram and the resources the rule uses.
   This change only applies to operators that are subclasses of ``Operator2``.
   The tables are rendered by a ``decomposition-table`` Sphinx directive. Symbolic decomposition rules for operators (i.e.,
   ``"Adjoint(Operator)"``, ``"Controlled(Operator)"``, and ``"Pow(Operator)"``) are also displayed
@@ -2254,8 +2254,8 @@ in the process of creating PennyLane2, including the following:
   subclass with the same data and wires. Specialized comparisons for symbolic operators still apply.
   `(#9749) <https://github.com/PennyLaneAI/pennylane/pull/9749>`__
 
-* Two measurement processes of different mid-circuit measurement values could
-  have the same hash.
+* Two ``MeasurementProcess`` objects for different mid-circuit measurement values could have the
+  same hash.
   `(#9488) <https://github.com/PennyLaneAI/pennylane/pull/9488>`__
 
 * The ZX-calculus transforms could permute circuits on non-consecutive,
