@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import inspect
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from functools import update_wrapper
 from textwrap import dedent
@@ -35,6 +35,7 @@ from .resources import (
     CompressedResourceOp,
     Resources,
 )
+from .utils import _get_decomp_args
 
 
 @dataclass(frozen=True)
@@ -149,17 +150,16 @@ def register_resources(
     r"""Binds a quantum function to its required resources.
 
     Args:
-        ops (dict or Callable): a dictionary mapping unique operators within the given ``qfunc``
-            to their number of occurrences therein. If a function is provided instead of a static
-            dictionary, a dictionary must be returned from the function. For more information,
-            consult the "Quantum Functions as Decomposition Rules" section below.
+        ops (dict or Callable): a dictionary mapping operator types or abstract operator instances
+            to their number of occurrences within the given ``qfunc``. If a function is provided
+            instead of a static dictionary, a dictionary must be returned from the function. For more
+            information, consult the "Quantum Functions as Decomposition Rules" section below.
         qfunc (Callable): the quantum function that implements the decomposition. If ``None``,
             returns a decorator for acting on a function.
 
     Keyword Args:
         name (Optional(str)): Optional public rule name, if ``None``, use the function name with leading
-            underscores removed.
-            Names must be non-blank and must not start with an underscore.
+            underscores removed. Names must be non-blank and must not start with an underscore.
         work_wires (dict or Callable): a dictionary declaring the number of work wires of each type
             required to perform this decomposition. Accepted work wire types include ``"zeroed"``,
             ``"borrowed"``, ``"burnable"``, and ``"garbage"``. For more information, consult the
@@ -181,7 +181,7 @@ def register_resources(
     **Example**
 
     This function can be used as a decorator to bind a quantum function to its required resources
-    so that it can be used as a decomposition rule within the new graph-based decomposition system.
+    so that it can be used as a decomposition rule within the graph-based decomposition system.
 
     .. code-block:: python
 
@@ -193,19 +193,21 @@ def register_resources(
             qp.CZ(wires=wires)
             qp.H(wires=wires[1])
 
-        @qp.transforms._tape_decompose(gate_set={qp.CZ, qp.H}, fixed_decomps={qp.CNOT: my_cnot})
-        @qp.qnode(qp.device("default.qubit"))
+        qp.add_decomps(qp.CNOT, my_cnot)
+
+        @qp.qjit
+        @qp.decompose(gate_set={qp.CZ, qp.H}, fixed_decomps={qp.CNOT: my_cnot})
+        @qp.qnode(qp.device("lightning.qubit", wires=2))
         def circuit():
             qp.CNOT(wires=[0, 1])
             return qp.state()
 
-    >>> print(qp.draw(circuit, level="device")())
-    0: ────╭●────┤ ╭State
-    1: ──H─╰Z──H─┤ ╰State
+    >>> qp.estimate(circuit, target="user")().resources.quantum_operations
+    {'CZ': 1, 'Hadamard': 2}
 
     Alternatively, the decomposition rule can be created in-line:
 
-    >>> my_cnot = qp.register_resources({qp.H: 2, qp.CZ: 1}, my_cnot, name="my_cnot")
+    >>> my_cnot = qp.register_resources({qp.H: 2, qp.CZ: 1}, my_cnot)
 
     The public name is set by :func:`~pennylane2.register_resources`, independently of the function name.
 
@@ -228,9 +230,9 @@ def register_resources(
     .. details::
         :title: Quantum Functions as Decomposition Rules
 
-        Quantum functions representing decomposition rules within the new decomposition system
-        are expected to take ``(*op.parameters, op.wires, **op.hyperparameters)`` as arguments,
-        where ``op`` is an instance of the operator type that the decomposition is for.
+        Quantum functions representing decomposition rules are expected to take the same
+        arguments as the operator's constructor. Resource functions take the same arguments,
+        with dynamic data and wire registers represented by abstract inputs.
 
     .. details::
         :title: Operators with Dynamic Resource Requirements
@@ -239,12 +241,24 @@ def register_resources(
         operators have properties that directly affect the resource estimate of its decompositions,
         i.e., the types of gates that exist in the decomposition and their number of occurrences.
 
-        For each operator class, the set of parameters that affects the type of gates and their
-        number of occurrences in its decompositions is given by the ``resource_keys`` attribute.
+        Pass a function returning a resource dictionary when the gate counts depend on the
+        operator's arguments. Operator types can be used as keys when their signatures are fixed.
+        For operators with static or compilable arguments, or data shapes and wire sizes not fixed
+        by the operator type, use abstract operator instances instead. Supply concrete values for
+        static and compilable arguments, and fixed abstract types for dynamic data and wires.
 
-        .. seealso::
+        .. code-block:: python
 
-            :func:`~pennylane2.resource_rep`
+            from pennylane2.typing import Complex, Float, Wire
+
+            resources = {
+                qp.QubitUnitary(Complex[4, 4], wires=Wire[2]): 1,
+                qp.PauliRot(Float, "XYZ", wires=Wire[3]): 1,
+            }
+
+        These instances fix the unitary's matrix shape and wire size, and the Pauli rotation's
+        compilable Pauli word and wire size, without supplying a matrix or rotation angle.
+        See the :doc:`typing module </code/qp_typing>` for the abstract input types.
 
     .. details::
        :title: Dynamically Allocated Wires as a Resource
@@ -473,6 +487,9 @@ class DecompCollection:
     instance), :meth:`copy`, :meth:`append`, :meth:`extend`, ``+``, and ``+=``.  Duplicate names
     within a collection are rejected with a ``ValueError``.
 
+    ``rules - names`` returns a copy of ``rules`` without the named rules. The remaining rules
+    keep their order. Unknown names have no effect.
+
     .. important::
 
         A ``DecompCollection`` returned by :func:`~pennylane2.list_decomps` is a **copy** of the
@@ -566,6 +583,23 @@ class DecompCollection:
         """Return a copy of the DecompCollection."""
         return DecompCollection(self._decomps)
 
+    def applicable_to(self, op: Operator) -> DecompCollection:
+        """Return the applicable rules in a new collection, preserving their original order.
+
+        Args:
+            op (Operator): operator instance to check against each rule's conditions
+
+        **Example**
+
+        >>> rules = qp.list_decomps("Pow")
+        >>> [rule.name for rule in rules.applicable_to(qp.pow(qp.RX(0.5, 0), 2))]
+        ['repeat_base']
+
+        """
+        params, _, _ = _get_decomp_args(op)
+        new_rules = {k: rule for k, rule in self._decomps.items() if rule.is_applicable(**params)}
+        return DecompCollection(new_rules)
+
     def __contains__(self, other) -> bool:
         if isinstance(other, str):
             return other in self._decomps
@@ -588,6 +622,11 @@ class DecompCollection:
 
     def __add__(self, other: DecompCollection | Sequence[DecompositionRule]) -> DecompCollection:
         return DecompCollection(list(self) + list(other))
+
+    def __sub__(self, names: Iterable[str]) -> DecompCollection:
+        excluded = set(names)
+        new_rules = {name: rule for name, rule in self._decomps.items() if name not in excluded}
+        return DecompCollection(new_rules)
 
     def __radd__(self, other: DecompCollection | Sequence[DecompositionRule]) -> DecompCollection:
         return DecompCollection(list(other) + list(self))

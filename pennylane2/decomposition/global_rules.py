@@ -57,7 +57,7 @@ def add_decomps(op_type: type[Operator | Operator2] | str, *decomps: Decompositi
             A decomposition is a quantum function registered with a resource estimate using
             ``qp.register_resources``.
 
-    .. seealso:: :func:`~pennylane2.register_resources` and :class:`~pennylane2.list_decomps`
+    .. seealso:: :func:`~pennylane2.register_resources` and :func:`~pennylane2.list_decomps`
 
     **Example**
 
@@ -121,31 +121,29 @@ def _get_registered_decomps(op_name: str) -> DecompCollection:
     return _decompositions_var.get()[op_name].copy()
 
 
+GENERIC_NAMES = {"C": "ControlledOp", "Adjoint": "Adjoint", "Pow": "Pow"}
+
+
 @singledispatch
 def _list_decomps(op: type[Operator] | Operator | str) -> DecompCollection:
     """Retrieves decomposition rules before exclusion filtering."""
     if fixed_rule := get_fixed_decomp(op):
         return DecompCollection([fixed_rule])
     op_name = to_name(op)
-    if isinstance(op, str) and re.fullmatch(r"C\(.*\)", op_name):
-        return _list_control_decomps(op_name)
-    return _get_registered_decomps(op_name)
-
-
-def _list_control_decomps(op_name: str) -> DecompCollection:
-    """Lists custom rules and generic fallback candidates for a controlled operator name.
-
-    The generic fallbacks registered under ``"ControlledOp"`` are included. Their applicability
-    conditions are checked using operator arguments rather than the name alone.
-
-    Args:
-        op_name (str): operator name, including symbolic names such as ``"C(RX)"``
-    """
-    return _get_registered_decomps(op_name) + list_decomps("ControlledOp")
+    registered_rules = _get_registered_decomps(op_name)
+    if isinstance(op, str) and (match := re.fullmatch(r"(C|Adjoint|Pow)\(.*\)", op_name)):
+        modifier = match.group(1)
+        return registered_rules + list_decomps(GENERIC_NAMES[modifier])
+    return registered_rules
 
 
 def list_decomps(op: type[Operator] | Operator | str) -> DecompCollection:
     """Lists decomposition rules for an operator.
+
+    Symbolic names such as ``"Pow(RX)"`` include rules registered for that specific name
+    followed by candidates registered under ``"Pow"``. The corresponding generic names
+    for adjoints and controls are ``"Adjoint"`` and ``"ControlledOp"``. Pass an operator
+    instance to filter generic candidates by its arguments.
 
     Args:
         op (type or Operator or str): the operator or operator type to retrieve decomposition
@@ -198,7 +196,7 @@ def list_decomps(op: type[Operator] | Operator | str) -> DecompCollection:
     decomps = _list_decomps(op)
     excluded_rules = _excluded_decomps_var.get()
     if excluded := excluded_rules.get(to_name(op)):
-        return DecompCollection([rule for rule in decomps if rule.name not in excluded])
+        return decomps - excluded
     return decomps
 
 
@@ -221,9 +219,12 @@ class _DecompExclusion:
 def exclude_decomps(op: type[Operator] | Operator | str, *names: str) -> _DecompExclusion:
     """Excludes decomposition rules of an operator by name.
 
-    Excluded rules are not removed from the registry. They are hidden from :func:`~pennylane2.list_decomps`,
-    and are therefore not considered by the graph-based decomposition system. When used as a
-    context manager, the rules are excluded only within the context. This function is thread-safe.
+    Excluded rules remain registered and are hidden from :func:`~pennylane2.list_decomps`
+    and the Python decomposition graph. When used as a context manager, the restriction applies
+    only within the context. This function is thread-safe.
+
+    For compiled passes, use the ``exclude_decomps`` mapping of
+    :func:`~pennylane2.transforms.decompose` to restrict precompiled built-in rules.
 
     Args:
         op (type or Operator or str): the operator type to exclude decomposition rules for.
