@@ -3,22 +3,13 @@
 JAX interface
 =================
 
-.. important::
+Installing PennyLane also installs JAX. Import both packages to use the JAX interface.
 
-    To use the JAX interface in PennyLane, you must first
-    install ``jax`` and ``jaxlib`` with:
-    
-    .. code-block:: bash
+.. code-block:: python
 
-        pip install jax==0.7.1 jaxlib==0.7.1
-    
-    You can then import PennyLane and JAX as follows:
-
-    .. code::
-
-        import pennylane2 as qp
-        import jax
-        import jax.numpy as jnp
+    import pennylane2 as qp
+    import jax
+    import jax.numpy as jnp
 
 Born out of the autograd package, `JAX <https://jax.readthedocs.io/en/latest/index.html>`_ is the
 next generation of differentiable functional computation, adding support for powerful hardware
@@ -157,7 +148,7 @@ the ``@jax.jit`` decorator can be directly applied to the QNode.
 
 Randomness: Shots and Samples
 -----------------------------
-In JAX, there is no such thing as statefull randomness, meaning all random number generators must be
+In JAX, there is no such thing as stateful randomness, meaning all random number generators must be
 explicitly seeded. (See the `JAX random package documentation
 <https://jax.readthedocs.io/en/latest/jax.random.html?highlight=random#module-jax.random>`_ for more
 details).

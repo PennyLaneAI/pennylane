@@ -67,7 +67,7 @@ def pattern_matching_optimization(
 
     Raises:
         QuantumFunctionError: The pattern provided is not a valid QuantumScript or the pattern contains measurements or
-            the pattern does not implement identity or the circuit has less qubits than the pattern.
+            the pattern does not implement identity or the circuit has fewer qubits than the pattern.
 
     **Example**
 
@@ -124,8 +124,8 @@ def pattern_matching_optimization(
                 qp.S(wires=2)
                 return qp.expval(qp.X(0))
 
-        For optimizing the circuit given the following template of CNOTs we apply the ``pattern_matching``
-        transform.
+        To optimize the circuit using the S, S and Z identity pattern defined above, we apply the
+        ``pattern_matching_optimization`` transform.
 
         >>> qnode = qp.QNode(circuit, dev)
         >>> optimized_qnode = pattern_matching_optimization(qnode, pattern_tapes=[pattern])
@@ -141,7 +141,7 @@ def pattern_matching_optimization(
         2: ──Z─────╰Z─┤
 
         Note that with this pattern we also replace a ``pennylane2.S``, ``pennylane2.PauliZ`` sequence by
-        ``Adjoint(S)``. If one would like avoiding this, it possible to give a custom
+        ``Adjoint(S)``. If one would like to avoid this, it is possible to give a custom
         quantum cost dictionary with a negative cost for ``pennylane2.PauliZ``.
 
         >>> my_cost = {"PauliZ": -1 , "S": 1, "Adjoint(S)": 1}
@@ -167,7 +167,7 @@ def pattern_matching_optimization(
                 qp.CNOT(wires=[1, 4])
                 return qp.expval(qp.X(0))
 
-        We define a pattern that implement the identity:
+        We define a pattern that implements the identity:
 
         .. code-block:: python
 
@@ -187,8 +187,8 @@ def pattern_matching_optimization(
         >>> qnode = qp.QNode(circuit, dev)
         >>> optimized_qnode = pattern_matching_optimization(qnode, pattern_tapes=[cnot_pattern])
 
-        In our case, it is possible to find three CNOTs and replace this pattern with only two CNOTs and therefore
-        optimizing the circuit. The number of CNOTs in the circuit is reduced by one.
+        In our case, it is possible to find three CNOTs and replace this pattern with only two CNOTs,
+        thereby optimizing the circuit. The number of CNOTs in the circuit is reduced by one.
 
         >>> print(qp.draw(qnode)())
         0: ─╭X──────────╭X────┤  <X>

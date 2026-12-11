@@ -28,8 +28,8 @@ class SignedOutMultiplier(Operator2):
     r"""
     Implements signed out-place multiplication
 
-    This operator performs the modular multiplication of integers x and y modulo the two to the size of the output register
-    in the computational basis:
+    This operator performs the modular multiplication of integers x and y modulo two raised to the
+    number of output wires in the computational basis:
 
     .. math::
         |x,y,z\rangle \mapsto |x,y,(z + xy) \mod 2^{|z|}\rangle
@@ -121,6 +121,7 @@ class SignedOutMultiplier(Operator2):
 
                 :class:`~.SignedOutMultiplier` with ``output_wires_zeroed=True`` | :math:`1` | 1
                 :class:`~.SemiAdder` | :math:`1` | 1
+                :class:`Adjoint(SignedOutMultiplier) <.SignedOutMultiplier>` with ``output_wires_zeroed=True`` | :math:`1` | 1
 
             .. decomposition-rule:: zeroed
                 :image: /_static/decomposition_thumbnails/signed_out_multiplier_zeroed.svg
@@ -296,24 +297,23 @@ class SignedOutMultiplier(Operator2):
         If we have a non-zero initial state :math:`z_i` in the output register, we will end up with :math:`xy + z_i` in the
         output register once the template has executed. This requires more work wires and a more costly decomposition.
 
-        Basically, we use auxiliary registers to first 1) compute the multiplication of the operands into a zeroed register,
-        2) use an Adder to add :math:`z_i` to this result.
-
-        The product cache, ``work_wires[2:len(output_wires)+2]``, is retained after the addition.
+        Basically, we use auxiliary registers to 1) compute the multiplication of the operands into a zeroed register,
+        2) use an Adder to add this result to :math:`z_i`, and 3) uncompute the multiplication, which returns
+        the auxiliary register to :math:`|0\rangle`.
 
         .. code-block::
 
-            |x⟩ ───────────[n]─────────■────────────────────────────────────────────────────────
-                                       │
-            |y⟩ ───────────[m]─────────■────────────────────────────────────────────────────────
-                                   ┌───┴───┐
-            |0⟩ ───────────[k]─────┤Signed ├─────|x·y⟩ ───────■─────────────────────────────────
-                                   │ Mult  │                  │
-                                   └───────┘                  │
-            |z_s⟩ ─────────[1]────────────────────────────────┼─────────────────────────────────
+            |x⟩ ───────────[n]─────────■──────────────────────────────────■─────────────────
+                                       │                                  │
+            |y⟩ ───────────[m]─────────■──────────────────────────────────■─────────────────
+                                   ┌───┴───┐                          ┌───┴───┐
+            |0⟩ ───────────[k]─────┤Signed ├─────|x·y⟩ ───────■───────┤Signed ├────|0⟩ ─────
+                                   │ Mult  │                  │       │ Mult† │
+                                   └───────┘                  │       └───────┘
+            |z_s⟩ ─────────[1]────────────────────────────────┼─────────────────────────────
                                                               │
                                                             ┌─┴─┐
-            |z_i⟩ ─────────[k]──────────────────────────────┤ + ├──────|x·y + z_i⟩──────────────
+            |z_i⟩ ─────────[k]──────────────────────────────┤ + ├──────|x·y + z_i⟩ ─────────
                                                             └───┘
 
     """

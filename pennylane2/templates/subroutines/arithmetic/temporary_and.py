@@ -136,6 +136,32 @@ class TemporaryAND(Operator2):
                 :class:`PPR_8(-1, "ZY") <.PPR_8>` | :math:`2` | 2
                 :class:`PPR_8(1, "Y") <.PPR_8>` | :math:`1` | 1
                 :class:`~.X` | :math:`2z` | 2
+
+            .. decomposition-rule:: measurement
+                :image: /_static/decomposition_thumbnails/temporary_and_adjoint_measurement.svg
+                :region: adjoint
+
+                :class:`~.Hadamard` | :math:`1` | 1
+                :func:`Measurement with reset <.measure>` | :math:`1` | 1
+                :class:`~.CZ` (conditional) | :math:`1` | 1
+                :class:`~.X` (control-value flips) | :math:`2z` | 2
+
+            .. decomposition-rule:: to_ppm
+                :image: /_static/decomposition_thumbnails/temporary_and_adjoint_ppm.svg
+                :region: adjoint
+
+                :func:`PauliMeasure("X") <.pauli_measure>` | :math:`1` | 1
+                :func:`PauliMeasure("Z") <.pauli_measure>` | :math:`1` | 1
+                :class:`~.CZ` (conditional) | :math:`1` | 1
+                :class:`~.X` (conditional reset) | :math:`1` | 1
+                :class:`~.X` (control-value flips) | :math:`2z` | 2
+
+            .. decomposition-rule:: to_toffoli
+                :image: /_static/decomposition_thumbnails/temporary_and_toffoli.svg
+                :region: adjoint
+
+                :class:`~.Toffoli` | :math:`1` | 1
+                :class:`~.X` | :math:`2z` | 2
     """
 
     num_wires = 3
