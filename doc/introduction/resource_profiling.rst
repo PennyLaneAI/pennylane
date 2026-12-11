@@ -87,13 +87,13 @@ a warning.
 Analyzing resources of compiled programs
 ----------------------------------------
 
-The :func:`~pennylane2.analyze` function inspects the compiled program at a given stage of
-compilation (``level``) without executing it, where
+The :func:`~pennylane2.analyze` function performs a compile-time resource analysis of the program
+at a given stage of compilation (``level``), without executing it, where
 
 * ``level="top"`` (or ``0``): the circuit as written, before any compilation pass is applied.
-* ``level="user"``: the circuit after all user-specified passes.
-* ``level="device"``: the circuit after *all* compilation passes are applied, including the
-  passes the device applies, such as decomposing it into the operations it supports.
+* ``level="user"``: the circuit after all user-specified passes are applied.
+* ``level="device"``: the circuit after *all* compilation passes are applied, including those
+  performed during device preprocessing.
 
 For example, consider the following circuit, which contains a
 :func:`~pennylane2.transforms.cancel_inverses` pass that removes the two adjacent ``Toffoli`` gates:
@@ -144,7 +144,7 @@ Measurement processes:   |
 Symbolic resources
 ------------------
 
-Since neither :func:`~pennylane2.estimate` nor :func:`~pennylane2.analyze` executes the circuit, a
+Since :func:`~pennylane2.estimate` and :func:`~pennylane2.analyze` do not execute the circuit, a
 loop whose number of iterations depends on a runtime argument is counted *symbolically*. For
 example:
 
@@ -211,8 +211,7 @@ Circuit Depth: Not computed
 Tracking executions
 -------------------
 
-The :func:`~pennylane2.track` function counts the operations of an *executed* workflow.
-Additionally, it returns the result of the execution alongside the resources:
+The :func:`~pennylane2.track` function counts the operations of an *executed* workflow:
 
 .. code-block:: python
 
