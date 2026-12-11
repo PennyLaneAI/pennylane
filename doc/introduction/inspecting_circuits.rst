@@ -75,5 +75,4 @@ lowered to MLIR, and the ``mlir_opt`` property contains the program after all co
 Additional resources
 --------------------
 
-For more details on debugging compiled programs, see :doc:`sharp bits <sharp_bits>`. For more
-details on compilation, see :doc:`compiling workflows <compiling_workflows>`.
+For more details on debugging compiled programs, see :doc:`sharp bits <sharp_bits>`.

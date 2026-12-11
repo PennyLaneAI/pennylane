@@ -38,11 +38,6 @@ class SelectPauliRot(Operator2):
     the :math:`\{\alpha_i\}` are the rotation angles, and :math:`R_P` denotes a Pauli rotation
     about the Pauli operator :math:`P` applied to the target qubit.
 
-    .. figure:: ../../../doc/_static/templates/subroutines/select_pauli_rot.png
-                    :align: center
-                    :width: 70%
-                    :target: javascript:void(0);
-
     For more details, see `Möttönen and Vartiainen (2005), Fig 7a <https://arxiv.org/abs/quant-ph/0504100>`_.
 
     Args:

@@ -1991,7 +1991,7 @@ The resource estimation tools in the :mod:`~.estimator` module were originally p
   ``torch.float64``.
   [(#8124)](https://github.com/PennyLaneAI/pennylane/pull/8124)
 
-* The :doc:`Dynamic Quantum Circuits </introduction/dynamic_quantum_circuits>` page has been updated 
+* The Dynamic Quantum Circuits page has been updated 
   to include the latest device-dependent mid-circuit measurement method defaults.
   [(#8149)](https://github.com/PennyLaneAI/pennylane/pull/8149)
   [(#8444)](https://github.com/PennyLaneAI/pennylane/pull/8444)

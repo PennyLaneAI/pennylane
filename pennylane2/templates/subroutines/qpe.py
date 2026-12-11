@@ -24,11 +24,6 @@ class QuantumPhaseEstimation(Operator2):
     `quantum phase estimation <https://en.wikipedia.org/wiki/Quantum_phase_estimation_algorithm>`__
     circuit.
 
-    .. figure:: ../../_static/templates/subroutines/qpe.svg
-        :align: center
-        :width: 60%
-        :target: javascript:void(0);
-
     Args:
         unitary (Operator): the phase estimation unitary. The target wires of the phase estimation
             are the wires of this operator. To use a unitary matrix, wrap it in a

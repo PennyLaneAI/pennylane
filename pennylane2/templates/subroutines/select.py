@@ -27,11 +27,6 @@ class Select(Operator2):
 
     .. math:: Select|i\rangle \otimes |\psi\rangle = |i\rangle \otimes U_i |\psi\rangle
 
-    .. figure:: ../../../doc/_static/templates/subroutines/select.png
-                    :align: center
-                    :width: 70%
-                    :target: javascript:void(0);
-
     If the applied operations :math:`\{U_i\}` are all single-qubit Pauli rotations about the
     same axis, with the angle determined by the control wires, this is also called a
     **uniformly controlled rotation** gate.

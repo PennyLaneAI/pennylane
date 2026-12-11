@@ -6,8 +6,7 @@
 Compiling circuits
 ==================
 
-The :doc:`/introduction/compiling_workflows` page provides an overview of quantum
-just-in-time compilation with :func:`~pennylane2.qjit`. Here, "compilation" means
+Here, "compilation" means
 *quantum circuit transformations*, which can include pattern matching, gate
 cancellations, gate decomposition, and more.
 

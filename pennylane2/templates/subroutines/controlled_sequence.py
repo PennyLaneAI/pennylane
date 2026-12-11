@@ -26,12 +26,7 @@ class ControlledSequence(SymbolicOp2):
 
     Given an :class:`~.Operator` and a list of control wires, this template creates a sequence of
     controlled gates, one for each control wire, with the base :class:`~.Operator` raised to
-    decreasing powers of 2:
-
-    .. figure:: ../../_static/templates/subroutines/big_ctrl.png
-        :align: center
-        :width: 40%
-        :target: javascript:void(0);
+    decreasing powers of 2.
 
     Args:
         base (Operator): the phase estimation unitary, specified as an :class:`~.Operator`

@@ -9,8 +9,7 @@ around them.
 
 .. note::
 
-    For an introduction to compiling workflows, see :doc:`/introduction/compiling_workflows`. The
-    examples below assume ``import pennylane2 as qp``, ``import jax`` and
+    The examples below assume ``import pennylane2 as qp``, ``import jax`` and
     ``import jax.numpy as jnp``.
 
 Compile time vs. runtime

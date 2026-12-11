@@ -45,7 +45,7 @@ PennyLane in combination with JAX, we have to generate JAX-compatible quantum no
 Construction via the decorator
 ------------------------------
 
-The :ref:`QNode decorator <intro_vcirc_decorator>` is the recommended way for creating
+The QNode decorator is the recommended way for creating
 a JAX-capable QNode in PennyLane. Simply specify the ``interface='jax'`` keyword argument:
 
 .. code-block:: python

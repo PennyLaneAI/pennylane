@@ -45,31 +45,12 @@ class IQPEmbedding(Operator2):
     applied is either the default, or a custom pattern:
 
     * If ``pattern`` is not specified, the default pattern will be used, in which the entangling gates connect all
-      pairs of neighbours:
-
-      |
-
-      .. figure:: ../../_static/templates/embeddings/iqp.png
-          :align: center
-          :width: 50%
-          :target: javascript:void(0);
-
-      |
+      pairs of neighbours.
 
     * Else, ``pattern`` is a list of index pairs ``[[a, b], [c, d], ...]`` into ``wires``, applying
       the entangler on ``(wires[a], wires[b])``, ``(wires[c], wires[d])``, etc. For example,
-      ``pattern = [[0, 1], [1, 2]]`` produces the following entangler pattern:
-
-      |
-
-      .. figure:: ../../_static/templates/embeddings/iqp_custom.png
-          :align: center
-          :width: 50%
-          :target: javascript:void(0);
-
-      |
-
-      Since diagonal gates commute, the order of the entanglers does not change the result.
+      ``pattern = [[0, 1], [1, 2]]`` applies entanglers on ``(wires[0], wires[1])`` and
+      ``(wires[1], wires[2])``. Since diagonal gates commute, the order of the entanglers does not change the result.
 
     Args:
         features (tensor_like): tensor of features to encode
