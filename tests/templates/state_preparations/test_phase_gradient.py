@@ -85,7 +85,7 @@ def test_decomposition_prepares_state(rule, num_wires, use_qjit):
 
     if use_qjit:
         circuit = qp.transforms.to_ppr(qp.decompose(circuit, **decompose_kwargs))
-        circuit = qp.qjit(circuit, capture=True)
+        circuit = qp.qjit(circuit)
 
     else:
         # pylint: disable-next=protected-access

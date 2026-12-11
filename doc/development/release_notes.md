@@ -1,9 +1,9 @@
 Release notes
 -------------
 
-This page contains the release notes for PennyLane.
+Release notes for PennyLane2.
 
-.. include:: ../releases/changelog-dev.rst
+.. include:: ../releases/changelog-2.0.0b1.rst
 
 .. mdinclude:: ../releases/changelog-0.45.0.md
 

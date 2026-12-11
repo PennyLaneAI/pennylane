@@ -103,8 +103,8 @@ class OneBodyBlockEncoding(Operator2):
 
     Implements :math:`\hat{B} = -\,\text{PREP}^\dagger \cdot \text{SEL} \cdot \text{PREP}`,
     following `arXiv:2602.20270 <https://arxiv.org/abs/2602.20270>`_ (Fig. 12). The
-    :math:`|\vec 0\rangle` block of :math:`\hat{B}` on ``prep_wires`` is :math:`\hat O / \lambda`,
-    where :math:`\hat O` is the non-identity part of a one-body operator
+    :math:`|\vec 0\rangle` block of :math:`\hat{B}` on ``prep_wires`` approximates
+    :math:`\hat O / \lambda`, where :math:`\hat O` is the non-identity part of a one-body operator
 
     .. math::
 
@@ -127,12 +127,17 @@ class OneBodyBlockEncoding(Operator2):
 
     The normalization of the block-encoding is :math:`\lambda = \sum_p |\mu_p|`. The leading minus
     sign of :math:`\hat{B}` is applied as a :class:`~.GlobalPhase`, costing no gates, and is what
-    makes the encoded block :math:`+\hat O / \lambda` rather than :math:`-\hat O / \lambda`.
+    gives the encoded block the sign of :math:`+\hat O / \lambda`.
+
+    At finite ``alias_sampling_nbits``, the normalized weights :math:`|\mu_p|/\lambda` are
+    approximated by the probabilities prepared by :class:`~.AliasSampling`. The encoded block
+    equals :math:`\hat O / \lambda` when those weights are represented exactly; otherwise it
+    encodes the corresponding approximation. See :class:`~.AliasSampling` for the precision bound.
 
     This is the block-encoding only, not the qubitization walk operator: composing it with a
     reflection about :math:`|\vec 0\rangle` on ``prep_wires`` gives the walk operator of Sec. III A
-    of the same reference, whose powers block-encode Chebyshev polynomials of
-    :math:`\hat O / \lambda`.
+    of the same reference, whose powers block-encode Chebyshev polynomials of the encoded
+    approximation to :math:`\hat O / \lambda`.
 
     Use :func:`~.one_body_block_encoding_wires` for the required register sizes.
 
@@ -160,8 +165,8 @@ class OneBodyBlockEncoding(Operator2):
             occupied) is shared
         work_wires (WiresLike): work wires that start in :math:`|0\rangle` and are returned to
             :math:`|0\rangle`. At least :math:`\lceil \log_2 n_\text{orbs} \rceil` of them are
-            required; extra wires are forwarded to the internal :class:`~.QROM` and
-            :class:`~.Select` to lower the T-gate count
+            required; extra wires are forwarded to the internal :class:`~.AliasSampling` and
+            :class:`~.QROM` to lower the T-gate count
 
     Raises:
         ValueError: if ``op_matrix`` is not a nested ``tuple``, or is not square, not real, not

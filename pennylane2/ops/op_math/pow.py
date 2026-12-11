@@ -18,13 +18,14 @@ This submodule defines the symbolic operation that stands for the power of an op
 import copy
 from typing import Union
 
+from jax._src.core import trace_state_clean
 from scipy.linalg import fractional_matrix_power
 
 import pennylane2 as qp
 from pennylane2 import math
 from pennylane2.core.apply import apply
 from pennylane2.core.operator import Operation, Operator, Operator2, abstractify
-from pennylane2.core.queuing import QueuingManager
+from pennylane2.core.queuing import QueuingManager, remove_from_program
 from pennylane2.exceptions import (
     AdjointUndefinedError,
     DecompositionUndefinedError,
@@ -53,27 +54,6 @@ def pow(base, z=1, lazy=True) -> Operator:
 
     Returns:
         Operator
-
-    .. note::
-
-        This operator supports a batched base, a batched coefficient and a combination of both:
-
-        >>> op = qp.pow(qp.RX([1, 2, 3], wires=0), z=4)
-        >>> qp.matrix(op).shape  # doctest: +SKIP
-        (3, 2, 2)
-        >>> op = qp.pow(qp.RX(1, wires=0), z=[1, 2, 3])
-        >>> qp.matrix(op).shape  # doctest: +SKIP
-        (3, 2, 2)
-        >>> op = qp.pow(qp.RX([1, 2, 3], wires=0), z=[4, 5, 6])
-        >>> qp.matrix(op).shape  # doctest: +SKIP
-        (3, 2, 2)
-
-        But it doesn't support batching of operators:
-
-        >>> op = qp.pow([qp.RX(1, wires=0), qp.RX(2, wires=0)], z=4)
-        Traceback (most recent call last):
-            ...
-        AttributeError: 'list' object has no attribute 'name'
 
     .. seealso:: :class:`~.Pow`, :meth:`~.Operator.pow`.
 
@@ -105,7 +85,16 @@ def pow(base, z=1, lazy=True) -> Operator:
         pow_op = pow_ops[0]
     else:
         pow_op = qp.prod(*pow_ops)
-    QueuingManager.remove(base)
+
+    remove_from_program(base)
+
+    if (
+        qp.capture.enabled()
+        and not trace_state_clean()
+        and isinstance(pow_op, Operator2)
+        and not pow_op.has_tracer
+    ):
+        return apply(pow_op)
 
     return pow_op
 
@@ -150,6 +139,7 @@ class Pow(ScalarSymbolicOp):
         different based on ``base``'s inheritance.  We cache the different types in private class
         variables so that:
 
+        >>> op = qp.RX(1.2, wires=0)
         >>> z = 2
         >>> Pow(op, z).__class__ is Pow(op, z).__class__
         True
@@ -320,6 +310,8 @@ class Pow(ScalarSymbolicOp):
 
     def eigvals(self):
         base_eigvals = self.base.eigvals()
+        if isinstance(base_eigvals, list):
+            base_eigvals = qp.math.array(base_eigvals)
         is_single_precision = math.get_dtype_name(base_eigvals) in ("float32", "complex64")
         complex_dtype = "complex64" if is_single_precision else "complex128"
         return math.cast(base_eigvals, complex_dtype) ** self.z
