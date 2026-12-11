@@ -74,23 +74,42 @@ class MultiX(Operator2):
     .. details::
         :title: Available decompositions
 
-        ``Adjoint(MultiX)`` has the ``to_base`` rule because MultiX is self-adjoint.
-        ``Pow(MultiX)`` has ``reduce_period`` because its period is two.
-        ``Controlled(MultiX)`` also has ``controlled_x``, which controls each selected X,
-        and ``auxiliary_fanout``, which computes a shared control into zeroed work wires
-        before applying the selected CNOTs. ``auxiliary_fanout`` requires at least two
-        controls and is available when the compiler is inactive.
-        Use :func:`~.list_decomps` to inspect these rules.
-
         .. decomposition-table:: qp.MultiX
             :stacked:
-            :symbols: :math:`n` wires and bitstring :math:`\mathbf{b}`
+            :symbols: :math:`n` target wires and bitstring :math:`\mathbf{b}`,
+                :math:`c` control wires and :math:`n_0` zero-valued controls
             :example: :math:`\mathbf{b}=(1, 0, 1)`
 
             .. decomposition-rule:: to_x
                 :image: /_static/decomposition_thumbnails/multix_conditional_x.svg
 
                 :class:`~.X` | :math:`\sum_i b_i \leq n` (one per :math:`b_i=1`) | 2
+
+            .. decomposition-rule:: to_base
+                :image: /_static/decomposition_thumbnails/multix_to_base.svg
+                :region: adjoint
+
+                :class:`~.MultiX` | :math:`1` | 1
+
+            .. decomposition-rule:: controlled_x
+                :image: /_static/decomposition_thumbnails/multix_controlled_x.svg
+                :region: controlled
+                :where: the circuit shows :math:`c=2` and :math:`n_0=0`
+
+                :class:`~.PauliX` with :math:`c` controls | :math:`\sum_i b_i \leq n` | 2
+                :class:`~.PauliX` (control-value flips) | :math:`2n_0` | 0
+
+            .. decomposition-rule:: auxiliary_fanout
+                :image: /_static/decomposition_thumbnails/multix_auxiliary_fanout.svg
+                :region: controlled
+                :requires: :math:`c-1` zeroed work wires
+                :where: :math:`c \geq 2` and the compiler is inactive. The circuit shows
+                    :math:`c=2` and :math:`n_0=0`.
+
+                :class:`~.TemporaryAND` | :math:`c-1` | 1
+                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`c-1` | 1
+                :class:`~.CNOT` | :math:`\sum_i b_i \leq n` | 2
+                :class:`~.PauliX` (control-value flips) | :math:`2n_0` | 0
 
             .. decomposition-rule:: lattice_surgery_ppm
                 :image: /_static/decomposition_thumbnails/multix_lattice_surgery_ppm.svg
@@ -105,6 +124,16 @@ class MultiX(Operator2):
                 :class:`~.MultiX` (conditional) | :math:`1` | 1
                 :class:`~.GlobalPhase` (conditional) | :math:`1` | 1
                 :class:`~.PauliX` (control-value flips) | :math:`\leq 2` | 0
+
+            .. decomposition-rule:: reduce_period
+                :image: /_static/decomposition_thumbnails/multix_to_base.svg
+                :region: pow
+                :where: :math:`z` is a scalar power with :math:`z \geq 2` or :math:`z < 0`,
+                    and :math:`r=z\bmod 2`. No gates are emitted when :math:`r=0`.
+                    The circuit shows :math:`z=3`.
+
+                :class:`~.MultiX` | :math:`1` if :math:`r=1` | 1
+                :class:`~.MultiX` raised to :math:`r` | :math:`1` if :math:`r\notin\{0,1\}` | 0
 
         For :math:`c > 1` controls, supplying at least :math:`c - 1` zeroed work wires to
         :func:`~.ctrl` through ``work_wires`` and ``work_wire_type="zeroed"`` allows the

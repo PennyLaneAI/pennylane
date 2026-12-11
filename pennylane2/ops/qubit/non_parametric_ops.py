@@ -695,10 +695,6 @@ class PauliZ(Operator2):
     .. details::
         :title: Available decompositions
 
-        With two control wires, ``Controlled(PauliZ)`` also has the ``to_ccz`` rule,
-        which emits one :class:`~.CCZ`. The ``to_mcx`` rule emits one :class:`~.CZ`
-        for a single control. Each zero-valued control adds two :class:`~.PauliX` gates.
-
         .. decomposition-table:: qp.PauliZ
 
             .. decomposition-rule:: to_ps
@@ -733,7 +729,8 @@ class PauliZ(Operator2):
                 :region: controlled
                 :where: :math:`c \geq 2` is the number of control wires, each control wire with
                     control value :math:`0` adds two :class:`~.PauliX` gates, not included in the
-                    counts, and the circuit shows :math:`c = 3`
+                    counts, and the circuit shows :math:`c = 3`. With one control, the rule
+                    emits one :class:`~.CZ`.
 
                 :class:`~.Hadamard` | :math:`2`
                 :class:`~.MultiControlledX` | :math:`1`
@@ -1340,10 +1337,6 @@ class SWAP(Operator2):
 
     .. details::
         :title: Available decompositions
-
-        With one control wire, ``Controlled(SWAP)`` also has the ``to_cswap`` rule,
-        which emits one :class:`~.CSWAP`. A zero-valued control adds two
-        :class:`~.PauliX` gates.
 
         .. decomposition-table:: qp.SWAP
 
