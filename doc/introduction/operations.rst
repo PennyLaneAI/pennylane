@@ -102,7 +102,7 @@ Other gates
     ~pennylane2.DiagonalQubitUnitary
     ~pennylane2.BlockEncode
     ~pennylane2.BasisState
-    ~pennylane2.ops.ChangeOpBasis2
+    ChangeOpBasis2
 
 :html:`</div>`
 
@@ -123,7 +123,7 @@ The following operations can be the argument of certain
     ~pennylane2.PauliX
     ~pennylane2.PauliY
     ~pennylane2.PauliZ
-    ~pennylane2.ops.LinearCombination
+    LinearCombination
 
 :html:`</div>`
 
