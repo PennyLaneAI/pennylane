@@ -2936,7 +2936,7 @@ Bug fixes 🐛
   
 * Fixed :func:`~.registers` raising an ``IndexError`` when the last register in a nested group
   has zero wires.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10756) <https://github.com/PennyLaneAI/pennylane/pull/10756>`__
 
 * Fixed :func:`~.single_qubit_fusion` to preserve single-wire state preparations and channels
   instead of attempting to extract rotation angles from operations without matrices.
