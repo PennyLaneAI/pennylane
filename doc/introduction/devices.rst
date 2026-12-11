@@ -44,55 +44,6 @@ include:
       `Catalyst configuration file <https://github.com/PennyLaneAI/pennylane-lightning/blob/main/pennylane_lightning/lightning_gpu/lightning_gpu.toml>`__
       for natively supported instructions.
 
-  * - ``braket.aws.qubit``
-
-    - Interact with quantum computing hardware devices and simulators through Amazon Braket. To use
-      this device with PennyLane2, make sure to install the
-      `PennyLane-Braket plugin <https://amazon-braket-pennylane-plugin-python.readthedocs.io/en/stable/>`__.
-      See the
-      `Catalyst configuration file <https://github.com/PennyLaneAI/catalyst/blob/main/runtime/lib/backend/openqasm/braket_aws_qubit.toml>`__
-      for natively supported instructions.
-
-  * - ``braket.local.qubit``
-
-    - Run gate-based circuits on the Braket SDK's local simulator. To use
-      this device with PennyLane2, make sure to install the
-      `PennyLane-Braket plugin <https://amazon-braket-pennylane-plugin-python.readthedocs.io/en/stable/>`__.
-      See the
-      `Catalyst configuration file <https://github.com/PennyLaneAI/catalyst/blob/main/runtime/lib/backend/openqasm/braket_local_qubit.toml>`__
-      for natively supported instructions.
-
-  * - ``qrack.simulator``
-
-    - `Qrack <https://github.com/unitaryfund/qrack>`__ is a GPU-accelerated quantum computer
-      simulator with many novel optimizations including hybrid stabilizer simulation. To use this
-      device with PennyLane2, make sure to install the
-      `PennyLane-Qrack plugin <https://pennylane-qrack.readthedocs.io/en/stable/>`__, and check out
-      the `QJIT compilation with Qrack and Catalyst tutorial <https://pennylane.ai/qml/demos/qrack/>`__.
-
-      See the `Catalyst configuration file <https://github.com/unitaryfund/pennylane-qrack/blob/master/pennylane_qrack/QrackDeviceConfig.toml>`__
-      for natively supported instructions.
-
-  * - ``oqc.cloud``
-
-    - Execute on `Oxford Quantum Circuits (OQC) <https://www.oqc.tech/>`__ superconducting hardware,
-      via `OQC Cloud <https://docs.oqc.app>`__. To use OQC Cloud with PennyLane2, simply `install the
-      client <https://docs.oqc.app/installation.html>`__, ensure your credentials are set as
-      environment variables, and use the ``backend`` argument to specify the OQC backend to use:
-
-      .. code-block:: python
-
-          import os
-          os.environ["OQC_EMAIL"] = "your_email"
-          os.environ["OQC_PASSWORD"] = "your_password"
-          os.environ["OQC_URL"] = "oqc_url"
-
-          dev = qp.device("oqc.cloud", backend="lucy", wires=2)
-
-      To specify ``shots``, please use the :func:`pennylane2.set_shots` function.
-      See the `Catalyst configuration file <https://github.com/PennyLaneAI/catalyst/blob/main/frontend/catalyst/third_party/oqc/src/oqc.toml>`__
-      for natively supported instructions.
-
   * - ``null.qubit``
 
     - A device that performs no numerical operations, useful for resource estimation and benchmarking.
