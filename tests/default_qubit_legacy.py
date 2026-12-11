@@ -707,7 +707,6 @@ class DefaultQubitLegacy(QubitDevice):
             supports_analytic_computation=True,
             supports_broadcasting=True,
             returns_state=True,
-            passthru_devices={},
         )
         return capabilities
 

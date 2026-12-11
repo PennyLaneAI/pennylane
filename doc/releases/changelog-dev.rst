@@ -1781,6 +1781,11 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
+* Legacy devices no longer support ``diff_method="backprop"``. The ``LegacyDeviceFacade`` no longer
+  reads the ``passthru_interface`` and ``passthru_devices`` capabilities, and ``diff_method="best"``
+  on a legacy device now resolves to ``"device"`` or ``"parameter-shift"``.
+  `(#10759) <https://github.com/PennyLaneAI/pennylane/pull/10759>`__
+
 * ``qp.specs`` has been removed. Use :func:`~.track` to execute a ``qjit``-compiled QNode and obtain
   its device-level resources, or :func:`~.analyze` to estimate its resources at any ``level``
   without executing it. The ``compute_depth`` option has no replacement; :func:`~.track` always

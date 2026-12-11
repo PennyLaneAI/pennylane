@@ -390,10 +390,6 @@ class TestGradientSupport:
             config = dev.setup_execution_config(ExecutionConfig(gradient_method="adjoint"))
             dev.preprocess(config)
 
-        with pytest.raises(DeviceError):
-            config = dev.setup_execution_config(ExecutionConfig(gradient_method="backprop"))
-            dev.preprocess(config)
-
     def test_adjoint_support(self):
         """Test that the facade can handle devices that support adjoint."""
 
@@ -467,31 +463,3 @@ class TestGradientSupport:
         processed_config = dev.setup_execution_config(config)
         assert processed_config.use_device_gradient is True
         assert processed_config.grad_on_execution is True
-
-    def test_no_backprop_with_sparse_hamiltonian(self):
-        """Test that backpropagation is not supported with SparseHamiltonian."""
-
-        class BackpropDevice(DummyDevice):
-            _capabilities = {"passthru_interface": "autograd"}
-
-        H = qp.SparseHamiltonian(qp.X.compute_sparse_matrix(), wires=0)
-        x = qp.numpy.array(0.1)
-        tape = qp.tape.QuantumScript([qp.RX(x, 0)], [qp.expval(H)])
-        dev = LegacyDeviceFacade(BackpropDevice())
-        assert not dev.supports_derivatives(ExecutionConfig(gradient_method="backprop"), tape)
-
-        tape2 = qp.tape.QuantumScript([qp.RX(x, 0)], [qp.expval(qp.Z(0))])
-        assert dev.supports_derivatives(ExecutionConfig(gradient_method="backprop"), tape2)
-
-    def test_passthru_interface_no_substitution(self):
-        """Test that if the passthru interface is set, no substitution occurs."""
-
-        class BackpropDevice(DummyDevice):
-            _capabilities = {"passthru_interface": "autograd"}
-
-        dev = LegacyDeviceFacade(BackpropDevice(wires=2, shots=None))
-
-        assert dev.supports_derivatives(qp.devices.ExecutionConfig(gradient_method="backprop"))
-
-        config = qp.devices.ExecutionConfig(gradient_method="backprop", use_device_gradient=True)
-        assert dev.setup_execution_config(config) is config  # unchanged
