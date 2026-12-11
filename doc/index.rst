@@ -101,7 +101,8 @@ Getting started
 Get up and running quickly with PennyLane2 by following our
 :doc:`quantum circuits quickstart <introduction/circuits>`,
 designed to introduce key features and help you start building quantum circuits right away.
-If you are coming from PennyLane Classic, see :doc:`introduction/coming_from_classic`.
+If you are coming from PennyLane Classic, see our :doc:`introduction/coming_from_classic`
+document for help converting your code to PennyLane2.
 
 Whether you're exploring quantum machine learning, quantum computing, or quantum chemistry,
 PennyLane2 offers a wide range of tools and resources to support your research.
@@ -201,6 +202,7 @@ PennyLane2 is **free** and **open source**, released under the Apache License, V
    introduction/compiling_circuits
    introduction/compiling_workflows
    introduction/sharp_bits
+   introduction/resource_profiling
    introduction/importing_workflows
    introduction/coming_from_classic
    introduction/data

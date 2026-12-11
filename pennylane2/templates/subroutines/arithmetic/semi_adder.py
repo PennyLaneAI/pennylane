@@ -70,7 +70,7 @@ class SemiAdder(Operator2):
         >>> print(circuit())
         [[0 0 0 1 1 1]]
 
-    The result :math:`[[0 0 0 1 1 1]]`, is the binary representation of :math:`3 + 4 = 7`.
+    The result :math:`[[0 0 0 1 1 1]]` is the binary representation of :math:`3 + 4 = 7`.
 
     Note that the result is computed modulo :math:`2^{\text{len(y_wires)}}` which makes the computed value dependent on the size of the ``y_wires`` register. This behavior is demonstrated in the following example.
 
@@ -118,6 +118,22 @@ class SemiAdder(Operator2):
                 :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`n - 1` | 2
                 :class:`~.CNOT` | :math:`n + 5\ell - 5 + [m \geq n]` | 9
 
+            .. decomposition-rule:: controlled_carry_ladder
+                :image: /_static/decomposition_thumbnails/semi_adder_controlled_carry_ladder.svg
+                :lightbox:
+                :region: controlled
+                :requires: :math:`n-1` zeroed work wires
+                :where: :math:`c \geq 1` control wires, :math:`n_0` zero-valued controls,
+                    :math:`\ell=\min(m,n-1)`, and :math:`[m \geq n]` is 1 if :math:`m \geq n`
+                    and 0 otherwise. :math:`N=6(\ell-1)+2[m \geq n]`.
+                    The circuit shows :math:`c=1` and :math:`n_0=0`.
+
+                :class:`~.TemporaryAND` | :math:`n-1` | 2
+                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`n-1` | 2
+                :class:`~.CNOT` | :math:`N` | 8
+                :class:`~.CNOT` with :math:`c` additional controls | :math:`n` | 3
+                :class:`~.PauliX` (control-value flips) | :math:`2n_0` | 0
+
         The PPM circuits below use one-bit registers. The uncontrolled example reduces to
         addition modulo two and needs no :class:`~.PPR_8` rotations.
         Read the controlled circuit panels from top to bottom; wires absent from a panel
@@ -134,7 +150,7 @@ class SemiAdder(Operator2):
             .. decomposition-rule:: semi_adder_ppm
                 :image: /_static/decomposition_thumbnails/semi_adder_ppm.svg
                 :lightbox:
-                :requires: capture or an active compiler, and :math:`n + 1` zeroed work wires
+                :requires: :math:`n + 1` zeroed work wires
 
                 :class:`~.PPR_8` | :math:`4n - 4` | 0
                 :func:`PauliMeasure <.pauli_measure>` | :math:`\leq 10n - 6` | :math:`\leq 4`
@@ -146,7 +162,7 @@ class SemiAdder(Operator2):
                 :image: /_static/decomposition_thumbnails/semi_adder_controlled_ppm.svg
                 :lightbox:
                 :region: controlled
-                :requires: capture or an active compiler, and :math:`n + c + 1` zeroed work wires
+                :requires: :math:`n + c + 1` zeroed work wires
                 :where: :math:`c \geq 1` is the number of control wires; the circuit shows
                     :math:`c = 1`. Each control value :math:`0` adds two :class:`~.X` gates
                     beyond the counts shown.

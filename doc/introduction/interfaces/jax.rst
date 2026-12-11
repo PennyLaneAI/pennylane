@@ -148,7 +148,7 @@ the ``@jax.jit`` decorator can be directly applied to the QNode.
 
 Randomness: Shots and Samples
 -----------------------------
-In JAX, there is no such thing as statefull randomness, meaning all random number generators must be
+In JAX, there is no such thing as stateful randomness, meaning all random number generators must be
 explicitly seeded. (See the `JAX random package documentation
 <https://jax.readthedocs.io/en/latest/jax.random.html?highlight=random#module-jax.random>`_ for more
 details).

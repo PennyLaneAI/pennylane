@@ -41,8 +41,8 @@ def gridsynth_setup_inputs(
             applies either an under- or an over-rotated sequence, additionally twirled over the
             group :math:`\{I, S, Z, S^\dagger\}`. This roughly halves the T-count at the same
             accuracy. ``"mixed-fallback"`` uses the mixed fallback approximation (Section 3.5).
-            It randomly applies one of two projective rotations on an ancilla qubit, followed by
-            a mixed diagonal fallback if measuring the ancilla signals failure. This roughly
+            It randomly applies one of two projective rotations on an auxiliary qubit, followed by
+            a mixed diagonal fallback if measuring the auxiliary signals failure. This roughly
             halves the T-count of ``"mixed"`` again.
 
     .. note::
@@ -55,12 +55,12 @@ def gridsynth_setup_inputs(
         a call samples one sequence per rotation, shared by all its shots. With
         ``mcm_method="one-shot"``, every shot samples its own.
 
-        With ``method="mixed-fallback"``, each rotation uses a temporary ancilla qubit and a
+        With ``method="mixed-fallback"``, each rotation uses a temporary auxiliary qubit and a
         mid-circuit measurement.
 
         Resource estimates from :func:`~.analyze` report the expected gate counts, since the actual
         sequences are only known at execution time. With ``method="mixed-fallback"``, they also
-        report one additional wire per rotation for its temporary ancilla.
+        report one additional wire per rotation for its temporary auxiliary.
 
     **Example**
 

@@ -90,7 +90,7 @@ class SelectPauliRot(Operator2):
         .. decomposition-table:: qp.SelectPauliRot
             :stacked:
             :symbols: :math:`c \geq 1` control wires and rotation axis :math:`P` (``rot_axis``)
-            :example: :math:`c=1`, :math:`P=Y`
+            :example: :math:`c=1`, :math:`P=Y`, ``angles=[1.0, 2.0]``
 
             .. decomposition-rule:: gray_code
                 :image: /_static/decomposition_thumbnails/select_pauli_rot_cnot_ladder.svg
