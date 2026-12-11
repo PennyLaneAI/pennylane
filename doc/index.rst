@@ -203,6 +203,7 @@ PennyLane2 is **free** and **open source**, released under the Apache License, V
    introduction/sharp_bits
    introduction/resource_profiling
    introduction/importing_workflows
+   introduction/applications
    introduction/coming_from_classic
    introduction/data
    introduction/logging

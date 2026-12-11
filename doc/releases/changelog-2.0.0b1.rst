@@ -2024,6 +2024,7 @@ Documentation 📝
 
 * The "Using PennyLane2" and "Development" sections are revamped to include updated information on
   fundamental parts of the PennyLane2 interface and new development standards.
+  `(#10464) <https://github.com/PennyLaneAI/pennylane/pull/10464>`__
   `(#10466) <https://github.com/PennyLaneAI/pennylane/pull/10466>`__
   `(#10475) <https://github.com/PennyLaneAI/pennylane/pull/10475>`__
   `(#10476) <https://github.com/PennyLaneAI/pennylane/pull/10476>`__
