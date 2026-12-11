@@ -668,7 +668,7 @@ def add_decomps(op_type: type[Operator | Operator2] | str, *decomps: Decompositi
             A decomposition is a quantum function registered with a resource estimate using
             ``qp.register_resources``.
 
-    .. seealso:: :func:`~pennylane2.register_resources` and :class:`~pennylane2.list_decomps`
+    .. seealso:: :func:`~pennylane2.register_resources` and :func:`~pennylane2.list_decomps`
 
     **Example**
 
@@ -706,7 +706,7 @@ def add_decomps(op_type: type[Operator | Operator2] | str, *decomps: Decompositi
 
     .. code-block:: python
 
-        @register_resources({qp.RY: 1}, name="adjoint_ry")
+        @qp.register_resources({qp.RY: 1}, name="adjoint_ry")
         def adjoint_ry(base):
             qp.RY(-base.phi, wires=base.wires)
 
@@ -830,9 +830,12 @@ class _DecompExclusion:
 def exclude_decomps(op: type[Operator] | Operator | str, *names: str) -> _DecompExclusion:
     """Excludes decomposition rules of an operator by name.
 
-    Excluded rules are not removed from the registry. They are hidden from :func:`~pennylane2.list_decomps`,
-    and are therefore not considered by the graph-based decomposition system. When used as a
-    context manager, the rules are excluded only within the context. This function is thread-safe.
+    Excluded rules remain registered and are hidden from :func:`~pennylane2.list_decomps`
+    and the Python decomposition graph. When used as a context manager, the restriction applies
+    only within the context. This function is thread-safe.
+
+    For compiled passes, use the ``exclude_decomps`` mapping of
+    :func:`~pennylane2.transforms.decompose` to restrict precompiled built-in rules.
 
     Args:
         op (type or Operator or str): the operator type to exclude decomposition rules for.

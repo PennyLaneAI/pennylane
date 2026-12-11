@@ -15,6 +15,7 @@ be installed alongside PennyLane:
 
 * `numpy <http://numpy.org/>`_ >= 2.0
 * `scipy <http://scipy.org/>`_
+* `JAX <https://docs.jax.dev/>`_ == 0.7.1, which also installs ``jaxlib``
 * `NetworkX <https://networkx.github.io/>`_
 * `rustworkx <https://github.com/Qiskit/rustworkx>`_ >= 0.14.0
 * `autograd <https://github.com/HIPS/autograd>`_ < 1.9
@@ -43,12 +44,7 @@ The following Python packages are optional:
 Interface dependencies
 ~~~~~~~~~~~~~~~~~~~~~~
 
-For development of the PyTorch and JAX interfaces, there are additional
-requirements which must be installed manually:
-
-* **JAX interface**: ``jax`` and ``jaxlib`` == 0.7.1
-
-* **PyTorch interface**: ``pytorch``
+To develop the PyTorch interface, install ``torch`` separately.
 
 Installation
 ------------

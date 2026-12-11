@@ -139,15 +139,19 @@ def assert_valid_decomp_rule(
     """Check that a decomposition rule is consistent with the operator it decomposes.
 
     Rules must accept positional arguments for compatibility with Catalyst. The remaining checks
-    are skipped if the rule is not applicable to ``op``. Otherwise, the gate counts declared by the
-    rule's resource function must match the operations the rule produces, and the matrix of the
-    decomposition must match the matrix of ``op``.
+    are skipped if the rule is not applicable to ``op``. The declared resource estimate is matched
+    against the actual operators produced by the decomposition rule. The count must match exactly
+    unless ``exact=False`` was set when registering resources via :func:`~pennylane2.decomposition.register_resources`,
+    in which case it is sufficient if all the gate types produced by the decomposition are
+    accounted for in the resource estimate. Additionally, if the operator has a matrix definition,
+    the equivalent matrix produced by the decomposition is compared against that definition,
+    unless ``check_matrix=False`` or if the decomposition rule contains mid-circuit measurements.
 
     Args:
         op (Operator): the operator to decompose
         rule (DecompositionRule): a decomposition rule for ``op``
-        check_matrix (bool): If ``True``, the matrix of the decomposition is compared with the
-            matrix of ``op``. Defaults to ``True``.
+        check_matrix (bool): If ``True``, check that the decomposition matches the matrix definition
+            of the operator if one exists, and the rule contains no mid-circuit measurements.
 
     Raises:
         AssertionError: if the rule is not consistent with ``op``
@@ -257,8 +261,8 @@ def assert_decomposable(op: Operator, check_matrix: bool = True) -> None:
 
     Args:
         op (Operator): the operator to decompose
-        check_matrix (bool): If ``True``, the matrix of each decomposition is compared with the
-            matrix of ``op``. Defaults to ``True``.
+        check_matrix (bool): If ``True``, check that the decomposition matches the matrix definition
+            of the operator if one exists, and the rule contains no mid-circuit measurements.
 
     Raises:
         AssertionError: if no registered rule is applicable to ``op``, or if an applicable rule

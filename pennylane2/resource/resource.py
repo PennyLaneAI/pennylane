@@ -757,6 +757,7 @@ class CircuitSpecs:
         **Example**
 
         >>> from pennylane2.resource import SpecsResources, CircuitSpecs
+        >>> from pennylane2.core.shots import Shots
         >>> specs = CircuitSpecs(
         ...     device_name="default.qubit",
         ...     num_device_wires=2,

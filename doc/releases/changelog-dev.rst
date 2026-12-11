@@ -530,6 +530,7 @@ New features since last release
 * A new arithmetic template called :class:`~.SignedOutMultiplier` has been added that multiplies numbers encoded in the
   input registers using a two's complement.
   `(#9458) <https://github.com/PennyLaneAI/pennylane/pull/9458>`__
+  `(#10743) <https://github.com/PennyLaneAI/pennylane/pull/10743>`__
 
   .. code-block:: python
 
@@ -602,10 +603,12 @@ New features since last release
   `(#9003) <https://github.com/PennyLaneAI/pennylane/pull/9003>`__
   `(#9558) <https://github.com/PennyLaneAI/pennylane/pull/9558>`__
   `(#9769) <https://github.com/PennyLaneAI/pennylane/pull/9769>`__
+  `(#10743) <https://github.com/PennyLaneAI/pennylane/pull/10743>`__
 
 * A new :func:`~.single_qubit_zyz_angles` function that returns the pre-defined rotation angles
   of a ZYZ decomposition of a single-qubit operator has been added.
   `(#9502) <https://github.com/PennyLaneAI/pennylane/pull/9502>`__
+  `(#10746) <https://github.com/PennyLaneAI/pennylane/pull/10746>`__
 
   .. code-block:: pycon
 
@@ -620,6 +623,7 @@ New features since last release
   :class:`~.resource.CircuitSpecs`. This is the same device-level tracking that the now removed ``qp.specs``
 performed with ``level="device"``, but the result of the circuit execution is no longer discarded.
   `(#10228) <https://github.com/PennyLaneAI/pennylane/pull/10228>`__
+  `(#10738) <https://github.com/PennyLaneAI/pennylane/pull/10738>`__
 
   .. code-block:: python
 
@@ -647,6 +651,8 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
   in ``level``.
   `(#10237) <https://github.com/PennyLaneAI/pennylane/pull/10237>`__
   `(#10285) <https://github.com/PennyLaneAI/pennylane/pull/10285>`__
+  `(#10738) <https://github.com/PennyLaneAI/pennylane/pull/10738>`__
+  `(#10748) <https://github.com/PennyLaneAI/pennylane/pull/10748>`__
 
   .. code-block:: python
 
@@ -679,6 +685,7 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
   :func:`~pennylane2.estimate` requires a QNode compiled with ``qp.qjit`` and program capture enabled.
   `(#10296) <https://github.com/PennyLaneAI/pennylane/pull/10296>`__
   `(#10572) <https://github.com/PennyLaneAI/pennylane/pull/10572>`__
+  `(#10738) <https://github.com/PennyLaneAI/pennylane/pull/10738>`__
 
 
   Consider the following circuit.
@@ -2709,6 +2716,7 @@ Internal changes ⚙️
     `(#9966) <https://github.com/PennyLaneAI/pennylane/pull/9966>`__
     `(#10710) <https://github.com/PennyLaneAI/pennylane/pull/10710>`__
     `(#10693) <https://github.com/PennyLaneAI/pennylane/pull/10693>`__
+    `(#10712) <https://github.com/PennyLaneAI/pennylane/pull/10712>`__
 
   - Composite operators with :class:`~.Operator2` instances as the base.
     `(#10027) <https://github.com/PennyLaneAI/pennylane/pull/10027>`__
@@ -2926,6 +2934,10 @@ Documentation 📝
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
+  
+* Fixed :func:`~.single_qubit_fusion` to preserve single-wire state preparations and channels
+  instead of attempting to extract rotation angles from operations without matrices.
+  `(#10746) <https://github.com/PennyLaneAI/pennylane/pull/10746>`__
 
 * Fixed :class:`~.SignedOutMultiplier` with zeroed output to compute the product modulo the
   full output-register size, including products with zero and products that overflow the signed range.
@@ -3090,7 +3102,10 @@ Bug fixes 🐛
 
 * Fixed ``qp.math.ceil_log2`` returning results that were off by one
   for inputs with more significant bits than a float can hold, like ``2 ** 53 + 1``.
+  ``qp.math.floor_log2`` also handles positive fractions, unsigned JIT inputs, and large
+  eager JAX integers correctly.
   `(#10101) <https://github.com/PennyLaneAI/pennylane/pull/10101>`__
+  `(#10754) <https://github.com/PennyLaneAI/pennylane/pull/10754>`__
 
 * :func:`~.allocate` with zero wires no longer queues or captures :class:`~.allocation.Allocate`
   and :class:`~.allocation.Deallocate` instructions, including when used as a context manager.
