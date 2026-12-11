@@ -155,17 +155,16 @@ def register_resources(
     r"""Binds a quantum function to its required resources.
 
     Args:
-        ops (dict or Callable): a dictionary mapping unique operators within the given ``qfunc``
-            to their number of occurrences therein. If a function is provided instead of a static
-            dictionary, a dictionary must be returned from the function. For more information,
-            consult the "Quantum Functions as Decomposition Rules" section below.
+        ops (dict or Callable): a dictionary mapping operator types or abstract operator instances
+            to their number of occurrences within the given ``qfunc``. If a function is provided
+            instead of a static dictionary, a dictionary must be returned from the function. For more
+            information, consult the "Quantum Functions as Decomposition Rules" section below.
         qfunc (Callable): the quantum function that implements the decomposition. If ``None``,
             returns a decorator for acting on a function.
 
     Keyword Args:
         name (Optional(str)): Optional public rule name, if ``None``, use the function name with leading
-            underscores removed.
-            Names must be non-blank and must not start with an underscore.
+            underscores removed. Names must be non-blank and must not start with an underscore.
         work_wires (dict or Callable): a dictionary declaring the number of work wires of each type
             required to perform this decomposition. Accepted work wire types include ``"zeroed"``,
             ``"borrowed"``, ``"burnable"``, and ``"garbage"``. For more information, consult the
@@ -187,7 +186,7 @@ def register_resources(
     **Example**
 
     This function can be used as a decorator to bind a quantum function to its required resources
-    so that it can be used as a decomposition rule within the new graph-based decomposition system.
+    so that it can be used as a decomposition rule within the graph-based decomposition system.
 
     .. code-block:: python
 
@@ -199,19 +198,21 @@ def register_resources(
             qp.CZ(wires=wires)
             qp.H(wires=wires[1])
 
-        @qp.transforms._tape_decompose(gate_set={qp.CZ, qp.H}, fixed_decomps={qp.CNOT: my_cnot})
-        @qp.qnode(qp.device("default.qubit"))
+        qp.add_decomps(qp.CNOT, my_cnot)
+
+        @qp.qjit
+        @qp.decompose(gate_set={qp.CZ, qp.H}, fixed_decomps={qp.CNOT: my_cnot})
+        @qp.qnode(qp.device("lightning.qubit", wires=2))
         def circuit():
             qp.CNOT(wires=[0, 1])
             return qp.state()
 
-    >>> print(qp.draw(circuit, level="device")())
-    0: ────╭●────┤ ╭State
-    1: ──H─╰Z──H─┤ ╰State
+    >>> qp.estimate(circuit, target="user")().resources.quantum_operations
+    {'CZ': 1, 'Hadamard': 2}
 
     Alternatively, the decomposition rule can be created in-line:
 
-    >>> my_cnot = qp.register_resources({qp.H: 2, qp.CZ: 1}, my_cnot, name="my_cnot")
+    >>> my_cnot = qp.register_resources({qp.H: 2, qp.CZ: 1}, my_cnot)
 
     The public name is set by :func:`~pennylane2.register_resources`, independently of the function name.
 
@@ -234,9 +235,9 @@ def register_resources(
     .. details::
         :title: Quantum Functions as Decomposition Rules
 
-        Quantum functions representing decomposition rules within the new decomposition system
-        are expected to take ``(*op.parameters, op.wires, **op.hyperparameters)`` as arguments,
-        where ``op`` is an instance of the operator type that the decomposition is for.
+        Quantum functions representing decomposition rules are expected to take the same
+        arguments as the operator's constructor. Resource functions take the same arguments,
+        with dynamic data and wire registers represented by abstract inputs.
 
     .. details::
         :title: Operators with Dynamic Resource Requirements
@@ -245,12 +246,24 @@ def register_resources(
         operators have properties that directly affect the resource estimate of its decompositions,
         i.e., the types of gates that exist in the decomposition and their number of occurrences.
 
-        For each operator class, the set of parameters that affects the type of gates and their
-        number of occurrences in its decompositions is given by the ``resource_keys`` attribute.
+        Pass a function returning a resource dictionary when the gate counts depend on the
+        operator's arguments. Operator types can be used as keys when their signatures are fixed.
+        For operators with static or compilable arguments, or data shapes and wire sizes not fixed
+        by the operator type, use abstract operator instances instead. Supply concrete values for
+        static and compilable arguments, and fixed abstract types for dynamic data and wires.
 
-        .. seealso::
+        .. code-block:: python
 
-            :func:`~pennylane2.resource_rep`
+            from pennylane2.typing import Complex, Float, Wire
+
+            resources = {
+                qp.QubitUnitary(Complex[4, 4], wires=Wire[2]): 1,
+                qp.PauliRot(Float, "XYZ", wires=Wire[3]): 1,
+            }
+
+        These instances fix the unitary's matrix shape and wire size, and the Pauli rotation's
+        compilable Pauli word and wire size, without supplying a matrix or rotation angle.
+        See the :doc:`typing module </code/qp_typing>` for the abstract input types.
 
     .. details::
        :title: Dynamically Allocated Wires as a Resource
@@ -655,7 +668,7 @@ def add_decomps(op_type: type[Operator | Operator2] | str, *decomps: Decompositi
             A decomposition is a quantum function registered with a resource estimate using
             ``qp.register_resources``.
 
-    .. seealso:: :func:`~pennylane2.register_resources` and :class:`~pennylane2.list_decomps`
+    .. seealso:: :func:`~pennylane2.register_resources` and :func:`~pennylane2.list_decomps`
 
     **Example**
 
@@ -693,7 +706,7 @@ def add_decomps(op_type: type[Operator | Operator2] | str, *decomps: Decompositi
 
     .. code-block:: python
 
-        @register_resources({qp.RY: 1}, name="adjoint_ry")
+        @qp.register_resources({qp.RY: 1}, name="adjoint_ry")
         def adjoint_ry(base):
             qp.RY(-base.phi, wires=base.wires)
 
@@ -817,9 +830,12 @@ class _DecompExclusion:
 def exclude_decomps(op: type[Operator] | Operator | str, *names: str) -> _DecompExclusion:
     """Excludes decomposition rules of an operator by name.
 
-    Excluded rules are not removed from the registry. They are hidden from :func:`~pennylane2.list_decomps`,
-    and are therefore not considered by the graph-based decomposition system. When used as a
-    context manager, the rules are excluded only within the context. This function is thread-safe.
+    Excluded rules remain registered and are hidden from :func:`~pennylane2.list_decomps`
+    and the Python decomposition graph. When used as a context manager, the restriction applies
+    only within the context. This function is thread-safe.
+
+    For compiled passes, use the ``exclude_decomps`` mapping of
+    :func:`~pennylane2.transforms.decompose` to restrict precompiled built-in rules.
 
     Args:
         op (type or Operator or str): the operator type to exclude decomposition rules for.

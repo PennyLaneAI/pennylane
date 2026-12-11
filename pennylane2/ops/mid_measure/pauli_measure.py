@@ -33,7 +33,8 @@ from pennylane2.wires import Wires, WiresLike
 
 from .measurement_value import MeasurementValue
 
-_VALID_PAULI_CHARS = "XYZ"
+_VALID_PAULI_CHARS = "XYZI"
+_VALID_PAULI_CHARS_LEGACY = "XYZ"
 
 
 class PauliMeasure(Operator2):
@@ -49,7 +50,7 @@ class PauliMeasure(Operator2):
         meas_uid: str | None = None,
     ):
 
-        if not all(c in _VALID_PAULI_CHARS for c in pauli_word):
+        if not all(c in _VALID_PAULI_CHARS_LEGACY for c in pauli_word):
             raise ValueError(
                 f'The given Pauli word "{pauli_word}" contains characters that '
                 "are not allowed. Allowed characters are X, Y and Z."
@@ -149,8 +150,13 @@ def pauli_measure(pauli_word: str, wires: WiresLike, postselect: int | None = No
         MeasurementValue: A reference to the future result of the Pauli product measurement
 
     Raises:
-        ValueError: if the Pauli word has characters other than X, Y and Z.
+        ValueError: if the Pauli word has characters other than X, Y, Z, and I.
         ValueError: if the number of wires does not match the length of the Pauli word.
+
+    .. warning::
+
+        - When not using :func:`pennylane.qjit`, ``I`` is not allowed in the Pauli word.
+        - Postselection is not supported when using :func:`pennylane.qjit`.
 
     **Example:**
 
@@ -192,6 +198,13 @@ def pauli_measure(pauli_word: str, wires: WiresLike, postselect: int | None = No
 
     if capture_enabled():
         wires = _setup_wires(wires)
+
+        if not all(c in _VALID_PAULI_CHARS for c in pauli_word):
+            raise ValueError(
+                f'The given Pauli word "{pauli_word}" contains characters that '
+                "are not allowed. Allowed characters are X, Y, Z, and I."
+            )
+
         return pauli_measure_prim.bind(*wires, pauli_word=pauli_word, postselect=postselect)
 
     if active_jit := compiler.active_compiler():
