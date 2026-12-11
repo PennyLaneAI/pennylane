@@ -165,18 +165,20 @@ New features since last release
 * :func:`~.transforms.gridsynth` has two new methods, ``method="catalysts"`` and
   ``method="single-catalyst"``, which roughly halve the T-count of ``method="mixed-fallback"``
   with the catalytic protocols of `arXiv:2612.13839 <https://arxiv.org/abs/2612.13839>`__. Each
-  QNode prepares a few reusable catalyst states once (three, or one with ``"single-catalyst"``,
-  which gives most of the reduction), and all its rotations share them.
+  QNode prepares a few reusable catalyst states once (three, or one with ``"single-catalyst"``),
+  at the cost of about one ``"mixed-fallback"`` rotation each, and all its rotations share them.
   `(#10757) <https://github.com/PennyLaneAI/pennylane/pull/10757>`__
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
 
   .. code-block:: python
 
-      def t_count(method):
+      def t_count(method, num_rotations):
           @qp.qjit(target="mlir")
           @qp.transforms.gridsynth(epsilon=1e-6, method=method)
           @qp.qnode(qp.device("null.qubit", wires=1))
           def circuit(x: float):
-              qp.RZ(x, 0)
+              for _ in range(num_rotations):
+                  qp.RZ(x, 0)
               return qp.expval(qp.Z(0))
 
           ops = qp.analyze(circuit, level="user")(1.1).resources.quantum_operations
@@ -184,8 +186,9 @@ New features since last release
 
   .. code-block:: pycon
 
-      >>> t_count("mixed-fallback"), t_count("single-catalyst"), t_count("catalysts")
-      (16, 7, 6)
+      >>> methods = ("mixed-fallback", "single-catalyst", "catalysts")
+      >>> [(t_count(m, 1), t_count(m, 100)) for m in methods]
+      [(16, 1524), (22, 667), (52, 643)]
 
 * Added a decomposition of ``Adjoint(TemporaryAND)`` to PPMs (:func:`~.pauli_measure`)
   and a :class:`~.CZ` gate, as an alternative to the existing decomposition using

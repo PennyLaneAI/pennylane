@@ -65,9 +65,10 @@ def gridsynth_setup_inputs(
 
         With ``method="catalysts"`` or ``method="single-catalyst"``, each QNode prepares the
         catalyst states once, and all its rotations reuse them. The catalysts return to their state
-        after every use, and their preparation is not included in the T-count. Each rotation runs
-        a protocol of a few steps on a temporary ancilla qubit, with mid-circuit measurements.
-        Below an ``epsilon`` of ``1e-12``, these methods use ``"mixed-fallback"``.
+        after every use. Preparing them costs about one ``"mixed-fallback"`` rotation per catalyst,
+        which is included in the T-count, so they pay off for QNodes with several rotations. Each
+        rotation runs a protocol of a few steps on a temporary ancilla qubit, with mid-circuit
+        measurements. Below an ``epsilon`` of ``1e-12``, these methods use ``"mixed-fallback"``.
 
         Resource estimates from :func:`~.analyze` report the expected gate counts, since the actual
         sequences are only known at execution time. With the methods that use ancilla qubits, they
@@ -92,17 +93,18 @@ def gridsynth_setup_inputs(
     >>> qjitted_circuit(1.1)
     Array([0.60282699-0.36962758j, 0.50758458+0.49227326j], dtype=complex128)
 
-    Mixed synthesis reaches the same accuracy with roughly half the T gates, mixed fallback
-    synthesis with roughly half of that, and catalytic synthesis with roughly half again:
+    Mixed synthesis reaches the same accuracy with roughly half the T gates, and mixed fallback
+    synthesis with roughly half of that:
 
     .. code-block:: python
 
-        def t_count(method):
+        def t_count(method, num_rotations=1):
             @qp.qjit(target="mlir")
             @qp.transforms.gridsynth(epsilon=1e-6, method=method)
             @qp.qnode(qp.device("null.qubit", wires=1))
             def circuit(x: float):
-                qp.RZ(x, 0)
+                for _ in range(num_rotations):
+                    qp.RZ(x, 0)
                 return qp.expval(qp.Z(0))
 
             ops = qp.analyze(circuit, level="user")(1.1).resources.quantum_operations
@@ -110,8 +112,13 @@ def gridsynth_setup_inputs(
 
     >>> t_count("deterministic"), t_count("mixed"), t_count("mixed-fallback")
     (63, 31, 16)
-    >>> t_count("single-catalyst"), t_count("catalysts")
-    (7, 6)
+
+    Catalytic synthesis roughly halves the T-count of mixed fallback synthesis again, once the
+    catalysts are prepared:
+
+    >>> methods = ("mixed-fallback", "single-catalyst", "catalysts")
+    >>> [(t_count(m, 1), t_count(m, 100)) for m in methods]
+    [(16, 1524), (22, 667), (52, 643)]
     """
     if not isinstance(ppr_basis, bool):
         raise ValueError(f"ppr_basis must be of type bool. Got {ppr_basis}")
