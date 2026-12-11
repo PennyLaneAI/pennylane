@@ -206,7 +206,7 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
 
         **Decomposing Operators**
 
-        More information and specifics on how to define decomposition rules for operators is found
+        More information and specifics on how to define decomposition rules for operators are found
         in the :mod:`pennylane2.decomposition` module. A brief synopsis is offered here.
 
         Adding a decomposition rule to an existing or a custom operator can be done by defining two

@@ -344,7 +344,7 @@ def _multi_temporary_and_all_ones(
 ):
     """Controlled decomposition using a ``TemporaryAND`` ladder.
 
-    Assumes all control values are 1 and returns the last ancilla as the
+    Assumes all control values are 1 and returns the last auxiliary as the
     effective control target. Compatible with QJIT: the ladder is expressed
     via ``control_flow.for_loop`` when running under tracing.
     """

@@ -576,9 +576,9 @@ def select_thc_standard(  # pylint: disable=too-many-arguments
     )
 
     # 3. Exchange the two indices and the two spin flags, and flip the qubit that
-    #    controls the mu <-> nu swap. This is the "X on the ancilla qubit and swapping the mu and nu
-    #    registers" step between Eqs. (38) and (39) of arXiv:2011.03494, and it is what makes
-    #    SELECT self-inverse.
+    #    controls the mu <-> nu swap. This applies X to the auxiliary qubit and swaps the mu and nu
+    #    registers, implementing the step between Eqs. (38) and (39) of arXiv:2011.03494
+    #    that makes SELECT self-inverse.
     _index_swaps(mu_wires, nu_wires, edge, spin1, spin2, work_wires)
     X(swap)
 

@@ -208,8 +208,8 @@ class TrotterCDF(Operator2):
         of `Fig. 6 of arXiv:2506.15784 <https://arxiv.org/abs/2506.15784>`__, which realizes
         :math:`\text{diag}(U, U^\dagger)` (control-0 branch :math:`U = e^{-iHt}`, control-1 branch :math:`U^\dagger = e^{+iHt}`).
 
-        In this decomposition, each diagonal rotation block is sandwiched by ``CNOT`` gates from the control wire (an
-        ancilla-system ``ZZ`` coupling).
+        In this decomposition, each diagonal rotation block is sandwiched by ``CNOT`` gates from
+        the control wire (a ``ZZ`` coupling between the auxiliary qubit and the system).
 
         .. code-block::
 
