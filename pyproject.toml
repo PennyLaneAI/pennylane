@@ -18,9 +18,9 @@ dependencies = [
     "appdirs",
     "autoray>=0.8.4,<=0.8.10",
     "cachetools",
-    "pennylane-lightning>=0.46.0.dev0",
+    "pennylane-lightning>=0.46.0b3",
     # Catalyst only publishes wheels for Linux x86_64/aarch64 and macOS arm64.
-    "pennylane-catalyst>=0.16.0.dev0; (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')) or (sys_platform == 'darwin' and platform_machine == 'arm64')",
+    "pennylane-catalyst>=0.16.0b3; (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')) or (sys_platform == 'darwin' and platform_machine == 'arm64')",
     "requests",
     "typing_extensions",
     "packaging",
