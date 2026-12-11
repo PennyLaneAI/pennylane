@@ -2947,7 +2947,7 @@ Bug fixes 🐛
 * Fixed :meth:`~.Exp.eigvals` to compute eigenvalues in a promoted dtype, so an
   integer coefficient no longer truncates the spectrum and a real coefficient no
   longer drops the imaginary part of complex eigenvalues.
-  `(#XXXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXXX>`__
+  `(#10764) <https://github.com/PennyLaneAI/pennylane/pull/10764>`__
 
 * Fixed :func:`~.single_qubit_fusion` to preserve single-wire state preparations and channels
   instead of attempting to extract rotation angles from operations without matrices.
