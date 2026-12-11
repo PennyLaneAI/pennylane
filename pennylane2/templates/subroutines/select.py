@@ -45,7 +45,7 @@ class Select(Operator2):
         work_wires (Union[Wires, Sequence[int], or int]): auxiliary wire(s) that may be
             utilized during the decomposition of the operator into native operations.
             For details, see the section on the unary iterator decomposition below.
-        partial (bool): Whether the state on the wires provided in ``control`` are compatible with
+        partial (bool): Whether the state on the wires provided in ``control`` is compatible with
             a `partial Select <https://pennylane.ai/compilation/partial-select>`__ decomposition.
             See the note below for details.
 

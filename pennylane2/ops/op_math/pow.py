@@ -108,6 +108,7 @@ class Pow(ScalarSymbolicOp):
 
     **Example**
 
+    >>> from pennylane2.ops.op_math import Pow
     >>> sqrt_x = Pow(qp.X(0), 0.5)
     >>> sqrt_x.decomposition()
     [SX(0)]

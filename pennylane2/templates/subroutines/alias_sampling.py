@@ -189,7 +189,7 @@ def _validate_probs(probs):
 
 
 class AliasSampling(Operator2):
-    r"""Prepare a state with real and positive amplitudes via coherent alias sampling.
+    r"""Prepare a state with real and non-negative amplitudes via coherent alias sampling.
 
     Starting from all-zeros, the circuit of Figure 11 in
     `arXiv:1805.03662 <https://arxiv.org/abs/1805.03662>`_ prepares

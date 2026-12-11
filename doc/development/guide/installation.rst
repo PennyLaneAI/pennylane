@@ -8,7 +8,7 @@ PennyLane requires `Python <http://python.org/>`_ >= 3.12 to be installed.
 
 After installing Python, we recommend using any virtual environment manager to install and manage
 dependencies. See the `Python documentation <https://docs.python.org/3/tutorial/venv.html>`_
-for more an example.
+for an example.
 
 The following Python packages are hard dependencies, and will automatically
 be installed alongside PennyLane:
@@ -66,7 +66,7 @@ importing PennyLane in Python.
 
     Due to the use of :ref:`entry points <installing_plugin>` to install
     plugins, changes to PennyLane device class locations or shortnames
-    requires ``pip install -e .`` to be re-run in the plugin repository
+    require ``pip install -e .`` to be re-run in the plugin repository
     for the changes to take effect.
 
 Apart from the core packages needed to run PennyLane, some extra packages need
