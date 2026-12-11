@@ -32,24 +32,12 @@ A set of transforms to perform basic circuit compilation tasks.
 .. autosummary::
     :toctree: api
 
-    ~compile
     ~transforms.cancel_inverses
     ~transforms.combine_global_phases
-    ~transforms.commute_controlled
     ~transforms.decompose
-    ~transforms._tape_decompose
     ~transforms.disentangle_cnot
     ~transforms.disentangle_swap
-    ~transforms.merge_amplitude_embedding
     ~transforms.merge_rotations
-    ~transforms.pattern_matching_optimization
-    ~transforms.remove_barrier
-    ~transforms.match_relative_phase_toffoli
-    ~transforms.match_controlled_iX_gate
-    ~transforms.single_qubit_fusion
-    ~transforms.transpile
-    ~transforms.undo_swaps
-    ~transforms.unitary_to_rot
 
 Compilation passes for Clifford+T decomposition and Pauli-based computation
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -61,7 +49,6 @@ These compilation passes decompose or manipulate quantum circuits in the
 .. autosummary::
     :toctree: api
 
-    ~clifford_t_decomposition
     ~gridsynth
     ~transforms.ppm_compilation
     ~transforms.to_ppr
@@ -76,32 +63,6 @@ arithmetic via a `phase gradient state <https://pennylane.ai/compilation/phase-g
 using the phase-gradient decomposition rules in :mod:`pennylane2.decomposition_rules` with the
 graph-based decomposition system.
 
-Compilation passes using ZX calculus
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-There is a set of transforms that use
-`ZX calculus <https://pennylane.ai/compilation/zx-calculus-intermediate-representation/compilation>`_
-to optimize circuits.
-
-.. currentmodule:: pennylane2.transforms
-.. autosummary::
-    :toctree: api
-
-    zx.optimize_t_count
-    zx.push_hadamards
-    zx.reduce_non_clifford
-    zx.todd
-
-The following utility functions assist when working explicitly with ZX diagrams, for example when
-writing custom ZX compilation passes. Also see the section on intermediate representations below.
-
-.. currentmodule:: pennylane2
-.. autosummary::
-    :toctree: api
-
-    ~transforms.to_zx
-    ~transforms.from_zx
-
 Compilation passes for other intermediate representations
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -113,10 +74,7 @@ produce a new quantum circuit:
 .. autosummary::
     :toctree: api
 
-    ~transforms.parity_matrix
     ~transforms.parity_synth
-    ~transforms.phase_polynomial
-    ~transforms.rowcol
 
 In addition, there are the following utility functions to traverse a graph:
 
@@ -137,19 +95,8 @@ information from a circuit, and more.
 .. autosummary::
     :toctree: api
 
-    ~batch_params
     ~batch_partial
-    ~batch_input
-    ~transforms.broadcast_expand
-    ~transforms.sign_expand
-    ~transforms.convert_to_numpy_parameters
-    ~defer_measurements
-    ~transforms.diagonalize_measurements
-    ~transforms.split_non_commuting
     ~transforms.split_to_single_terms
-    ~apply_controlled_Q
-    ~quantum_monte_carlo
-    ~transforms.resolve_dynamic_wires
 
 The following transforms only accept QNodes, and return new transformed functions that compute the
 desired quantity.
@@ -170,24 +117,6 @@ and decompositions within the larger PennyLane codebase.
 
     ~transforms.pattern_matching
 
-There are also utility functions that take a circuit and return a DAG.
-
-.. autosummary::
-    :toctree: api
-
-    ~transforms.commutation_dag
-    ~transforms.CommutationDAG
-    ~transforms.CommutationDAGNode
-
-The following utility functions can be used to inspect the decomposition graph and understand how it chooses
-decomposition rules for operators in the circuit:
-
-.. autosummary::
-   :toctree: api
-
-   ~transforms.decomp_inspector
-   ~transforms.DecompGraphInspector
-
 Chaining circuit transforms together
 ------------------------------------
 
@@ -204,7 +133,7 @@ Custom transforms
 
 ``qp.transform`` can be used to define custom transformations that work with PennyLane QNodes and
 quantum functions; such transformations can map a circuit to one or many new circuits alongside
-associated classical post-processing. See :ref:`custom_transforms` for more details.
+associated classical post-processing.
 
 .. autosummary::
     :toctree: api
@@ -223,16 +152,15 @@ Transforms developer classes
 
 .. _transforms:
 
-Transforming circuits in PennyLane
-----------------------------------
+Transforming circuits in PennyLane2
+-----------------------------------
 
-A quantum transform is a crucial concept in PennyLane, and refers to mapping a quantum
+A quantum transform is a crucial concept in PennyLane2, and refers to mapping a quantum
 circuit to one or more circuits, alongside a classical post-processing function.
 Once a transform is registered with PennyLane, the transformed circuits will be executed,
 and the classical post-processing function automatically applied to the outputs.
-This becomes particularly valuable when a transform generates multiple circuits,
-requiring a method to aggregate or reduce the results (e.g., applying the parameter-shift
-rule or computing the expectation value of a Hamiltonian term-by-term).
+For example, transforms can cancel adjacent inverse gates, merge rotations, or decompose
+operations into a target gate set.
 
 .. note::
 
@@ -243,19 +171,16 @@ Transforms can be applied on QNodes using the decorator syntax:
 
 .. code-block:: python
 
-    dev = qp.device("default.qubit", wires=2)
+    dev = qp.device("lightning.qubit", wires=2)
 
-    @qp.transforms.split_non_commuting
+    @qp.qjit
+    @qp.transforms.cancel_inverses
     @qp.qnode(dev)
-    def circuit(params):
-        qp.RX(params[0], wires=0)
-        qp.RZ(params[1], wires=1)
-        return [
-            qp.expval(qp.X(0)),
-            qp.expval(qp.Y(1)),
-            qp.expval(qp.Z(0) @ qp.Z(1)),
-            qp.expval(qp.X(0) @ qp.Z(1) + 0.5 * qp.Y(1) + qp.Z(0)),
-        ]
+    def circuit(x):
+        qp.Hadamard(wires=0)
+        qp.Hadamard(wires=0)
+        qp.RX(x, wires=1)
+        return qp.expval(qp.Z(1))
 
 Passing arguments to transforms
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -263,24 +188,20 @@ Passing arguments to transforms
 We can pass additional arguments to a transform that accepts them, which binds them with
 the transform, creating a :class:`~pennylane2.transforms.core.BoundTransform`, which can
 then be applied on a ``QNode``. In the following example, we pass the keyword argument
-``grouping_strategy="wires"`` to the :func:`~.split_non_commuting` transform, which splits
-a circuit into tapes measuring groups of commuting observables.
+``gate_set={"RX", "RZ", "CNOT", "GlobalPhase"}`` to the :func:`~.transforms.decompose`
+transform, which decomposes the operations in a circuit into the given gate set.
 
 .. code-block:: python
 
-    dev = qp.device("default.qubit", wires=2)
+    dev = qp.device("lightning.qubit", wires=2)
 
-    @qp.transforms.split_non_commuting(grouping_strategy="wires")
+    @qp.qjit
+    @qp.transforms.decompose(gate_set={"RX", "RZ", "CNOT", "GlobalPhase"})
     @qp.qnode(dev)
-    def circuit(params):
-        qp.RX(params[0], wires=0)
-        qp.RZ(params[1], wires=1)
-        return [
-            qp.expval(qp.X(0)),
-            qp.expval(qp.Y(1)),
-            qp.expval(qp.Z(0) @ qp.Z(1)),
-            qp.expval(qp.X(0) @ qp.Z(1) + 0.5 * qp.Y(1) + qp.Z(0)),
-        ]
+    def circuit(x):
+        qp.Hadamard(wires=0)
+        qp.CRX(x, wires=[0, 1])
+        return qp.expval(qp.Z(1))
 
 .. _composing_transforms:
 
@@ -294,10 +215,11 @@ to maximize gate reduction before execution.
 
 .. code-block:: python
 
-    dev = qp.device("default.qubit", wires=1)
+    dev = qp.device("lightning.qubit", wires=1)
 
+    @qp.qjit
     @qp.transforms.merge_rotations
-    @qp.transforms.cancel_inverses(recursive=True)
+    @qp.transforms.cancel_inverses
     @qp.qnode(device=dev)
     def circuit(x, y):
         qp.X(wires=0)
@@ -314,10 +236,10 @@ will merge the two RX rotations into a single RX gate.
 
 Alternatively, multiple transforms can be chained together to create a :class:`~.CompilePipeline`:
 
->>> pipeline = qp.transforms.cancel_inverses(recursive=True) + qp.transforms.merge_rotations
+>>> pipeline = qp.transforms.cancel_inverses + qp.transforms.merge_rotations
 >>> print(pipeline)
 CompilePipeline(
-  [0] cancel_inverses(recursive=True),
+  [0] cancel_inverses(),
   [1] merge_rotations()
 )
 
@@ -326,6 +248,7 @@ circuit with each pass within the pipeline sequentially.
 
 .. code-block:: python
 
+    @qp.qjit
     @pipeline
     @qp.qnode(device=dev)
     def circuit(x, y):
@@ -336,75 +259,6 @@ circuit with each pass within the pipeline sequentially.
         qp.RX(x, wires=0)
         qp.RX(y, wires=0)
         return qp.expval(qp.Z(0))
-
-.. _custom_transforms:
-
-Creating your own transform
----------------------------
-
-To streamline the creation of transforms and ensure their versatility across various
-circuit abstractions in PennyLane, the :func:`pennylane2.transform` is available.
-
-This decorator registers transforms that accept a :class:`~.QuantumScript` as its
-primary input and returns a sequence of :class:`~.QuantumScript` and an associated
-processing function.
-
-To illustrate the process of creating a quantum transform, let's consider an example.
-Suppose we want a transform that removes all :class:`~.RX` operations from a given
-circuit. In this case, we merely need to filter the original :class:`~.QuantumScript`
-and return a new one without the filtered operations. As we don't require a specific
-processing function in this scenario, we include a function that simply returns the
-first and only result.
-
-.. code-block:: python
-
-    from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
-    from pennylane2.typing import PostprocessingFn
-
-    @qp.transform
-    def remove_rx(tape: QuantumScript) -> tuple[QuantumScriptBatch, PostprocessingFn]:
-
-        operations = filter(lambda op: op.name != "RX", tape.operations)
-        new_tape = tape.copy(operations=operations)
-
-        def null_postprocessing(results):
-            return results[0]
-
-        return [new_tape], null_postprocessing
-
-The ``@qp.transform`` decorator makes it applicable to a :class:`~.QNode`:
-
-.. code-block:: python
-
-    @remove_rx
-    @qp.qnode(qp.device("default.qubit"))
-    def circuit():
-        qp.RX(0.5, wires=0)
-        qp.RY(0.5, wires=1)
-        qp.CNOT([0, 1])
-        return qp.expval(qp.Z(0))
-
-For a more advanced example, let's consider a transform that sums a circuit with its
-adjoint. We define the adjoint of the tape operations, create a new tape with these
-new operations, and return both tapes. The processing function then sums the results
-of the original and the adjoint tape. In this example, we use ``qp.transform`` in
-the form of a decorator in order to turn the custom function into a quantum transform.
-
-.. code-block:: python
-
-    from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
-    from pennylane2.typing import PostprocessingFn
-
-    @qp.transform
-    def sum_circuit_and_adjoint(tape: QuantumScript) -> tuple[QuantumScriptBatch, PostprocessingFn]:
-
-        operations = [qp.adjoint(op) for op in tape.operation]
-        new_tape = tape.copy(operations=operations)
-
-        def sum_postprocessing(results):
-            return qp.sum(results)
-
-        return [tape, new_tape], sum_postprocessing
 
 Additional information
 ----------------------

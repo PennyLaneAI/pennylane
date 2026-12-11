@@ -191,22 +191,17 @@ PennyLane2 is **free** and **open source**, released under the Apache License, V
    :hidden:
 
    introduction/circuits
-   introduction/interfaces
    introduction/operations
    introduction/subroutines
    introduction/measurements
    introduction/devices
-   introduction/dynamic_quantum_circuits
    introduction/inspecting_circuits
    introduction/qjit
    introduction/compiling_circuits
-   introduction/compiling_workflows
-   introduction/sharp_bits
    introduction/resource_profiling
-   introduction/importing_workflows
-   introduction/coming_from_classic
    introduction/data
-   introduction/logging
+   introduction/coming_from_classic
+   introduction/sharp_bits
 
 .. toctree::
    :maxdepth: 1
@@ -215,7 +210,6 @@ PennyLane2 is **free** and **open source**, released under the Apache License, V
 
    development/release_notes.md
    development/deprecations
-   news/new_opmath
 
 .. toctree::
    :maxdepth: 1
@@ -225,6 +219,7 @@ PennyLane2 is **free** and **open source**, released under the Apache License, V
    development/guide
    development/plugins
    development/adding_operators
+   development/logging
 
 .. toctree::
    :maxdepth: 1
@@ -238,21 +233,15 @@ PennyLane2 is **free** and **open source**, released under the Apache License, V
    code/qp_data
    code/qp_decomposition
    code/qp_decomposition_rules
-   code/qp_debugging
-   code/qp_drawer
    code/qp_fermi
-   code/qp_gradients
-   code/qp_io
    code/qp_labs
    code/qp_liealg
    code/qp_logging
    code/qp_math
-   code/qp_numpy
    code/qp_ops_op_math
    code/qp_pauli
    code/qp_qchem
    code/qp_resource
-   code/qp_shadows
    code/qp_spin
    code/qp_testing
    code/qp_transforms
@@ -273,7 +262,6 @@ PennyLane2 is **free** and **open source**, released under the Apache License, V
    code/qp_gate_sets
    code/qp_measurements
    code/qp_pytrees
-   code/qp_tape
    code/qp_templates_core
    code/qp_typing
    code/qp_wires
