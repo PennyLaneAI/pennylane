@@ -48,6 +48,12 @@ class TestGridsynth:
         bound_t = gridsynth(1e-6, False, "mixed-fallback")
         assert bound_t.kwargs == {"epsilon": 1e-6, "ppr_basis": False, "method": "mixed-fallback"}
 
+        bound_t = gridsynth(1e-6, True, "catalysts")
+        assert bound_t.kwargs == {"epsilon": 1e-6, "ppr_basis": True, "method": "catalysts"}
+
+        bound_t = gridsynth(1e-6, False, "single-catalyst")
+        assert bound_t.kwargs == {"epsilon": 1e-6, "ppr_basis": False, "method": "single-catalyst"}
+
     def test_bad_inputs(self):
         """Test that bad inputs raise errors."""
 
@@ -57,8 +63,19 @@ class TestGridsynth:
         with pytest.raises(ValueError, match="epsilon must be of type float."):
             gridsynth(epsilon="a")
 
-        with pytest.raises(ValueError, match="method must be 'deterministic', 'mixed' or"):
+        with pytest.raises(ValueError, match="method must be one of"):
             gridsynth(method="rus")
+
+    @pytest.mark.parametrize(
+        "method", ["deterministic", "mixed", "mixed-fallback", "catalysts", "single-catalyst"]
+    )
+    @pytest.mark.parametrize("epsilon", [float("nan"), float("inf"), 0.0, -1e-4])
+    def test_invalid_epsilon(self, epsilon, method):
+        """Test that a non-positive or non-finite epsilon raises an error."""
+        with pytest.raises(
+            ValueError, match="epsilon must be positive and finite, with values down to 1e-15"
+        ):
+            gridsynth(epsilon=epsilon, method=method)
 
 
 def _specs_t_count(method):
@@ -73,7 +90,7 @@ def _specs_t_count(method):
 
     resources = qp.analyze(circuit, level="user")(1.1).resources.quantum_operations
     assert "RZ" not in resources
-    return resources["T"]
+    return resources.get("T", 0) + resources.get("Adjoint(T)", 0)
 
 
 @pytest.mark.catalyst
@@ -88,3 +105,11 @@ def test_mixed_fallback_method_reduces_t_count_in_specs():
     """Test that specs reports roughly half the T gates for the mixed fallback method compared
     to the mixed method at the same epsilon."""
     assert _specs_t_count("mixed-fallback") < 0.6 * _specs_t_count("mixed")
+
+
+@pytest.mark.catalyst
+@pytest.mark.parametrize("method", ["catalysts", "single-catalyst"])
+def test_catalytic_methods_reduce_t_count_in_specs(method):
+    """Test that specs reports roughly half the T gates for the catalytic methods compared to
+    the mixed fallback method at the same epsilon."""
+    assert _specs_t_count(method) < 0.6 * _specs_t_count("mixed-fallback")
