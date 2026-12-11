@@ -16,7 +16,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from functools import partial
 from typing import TYPE_CHECKING
 
 from pennylane2 import capture
@@ -61,7 +60,7 @@ def _qnode_at_slice(qnode: QNode, level: slice) -> tuple[QNode, int]:
     return sliced_qnode, device_level(pipeline) if has_device_preprocessing else len(pipeline)
 
 
-def _run_resource_analysis(func, original_qnode, level, *args, **kwargs) -> tuple[
+def _run_resource_analysis(func, original_qnode, level, args, kwargs) -> tuple[
     SpecsResources | list[SpecsResources] | dict[str, SpecsResources | list[SpecsResources]],
     str | dict[int, str],
 ]:
@@ -98,8 +97,8 @@ def _run_resource_analysis(func, original_qnode, level, *args, **kwargs) -> tupl
         level_numbers,
         markers_by_level,
         level_to_name,
-        *args,
-        **kwargs,
+        args,
+        kwargs,
     )
 
     # The displayed level describes the circuit after the associated transform has been applied
@@ -116,11 +115,11 @@ def _run_resource_analysis(func, original_qnode, level, *args, **kwargs) -> tupl
     return resources, level_to_name
 
 
-def _analyze_qjit(func, level, *args, **kwargs) -> CircuitSpecs:
+def _analyze_qjit(func, level, args, kwargs) -> CircuitSpecs:
     """Compile a qjit'd QNode up to the given level and return the specs found by analyzing it."""
     original_qnode = unwrap_qjit_qnode(func, fn_name="qp.analyze")
 
-    resources, level = _run_resource_analysis(func, original_qnode, level, *args, **kwargs)
+    resources, level = _run_resource_analysis(func, original_qnode, level, args, kwargs)
 
     return build_circuit_specs(original_qnode, resources, level)
 
@@ -268,4 +267,7 @@ def analyze(
     """
     qnode, partial_args, partial_kwargs = unwrap_partial(qnode)
 
-    return apply_partial_args(partial(_analyze_qjit, qnode, level), partial_args, partial_kwargs)
+    def wrapper(*args, **kwargs):
+        return _analyze_qjit(qnode, level, args, kwargs)
+
+    return apply_partial_args(wrapper, partial_args, partial_kwargs)

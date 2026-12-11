@@ -41,6 +41,12 @@ class RZLayer(Operator2):
     >>> qp.RZLayer(0.5, wires=[0, 1, 2]).decomposition()
     [RZ(0.5, wires=[0]), RZ(0.5, wires=[1]), RZ(0.5, wires=[2])]
 
+    The Hamming-weight-phasing decomposition requires :math:`a` clean work wires, with :math:`a`
+    defined below. It uses the supplied ``work_wires`` and dynamically allocates any missing
+    wires when the execution workflow supports allocation. With Catalyst, this decomposition is
+    only available when all :math:`a` work wires are supplied; otherwise the ``to_rz``
+    decomposition is used.
+
     .. details::
         :title: Available decompositions
 
