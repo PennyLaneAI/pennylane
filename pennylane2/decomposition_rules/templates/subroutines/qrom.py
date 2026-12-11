@@ -355,31 +355,31 @@ def _build_flag(extra_wires, work_wires):
     """Build a flag wire that is 1 iff all extra control wires are 0.
 
     A single extra wire is flipped in place so that ``flag == 1`` iff it was 0; two or more are
-    folded with a ladder of ``AND`` gates into an ancilla work wire. Returns ``(flag, core_work)``,
-    where ``core_work`` are the work wires left to drive the inner unary iterator.
+    folded with a ladder of ``AND`` gates into an auxiliary work wire. Returns
+    ``(flag, core_work)``, where ``core_work`` are the work wires left to drive the inner unary iterator.
     """
     num_control_wires_extra = len(extra_wires)
     if num_control_wires_extra == 1:
         X(extra_wires[0])
         return extra_wires[0], work_wires
 
-    anc_work, core_work = (
+    aux_work, core_work = (
         work_wires[: num_control_wires_extra - 1],
         work_wires[num_control_wires_extra - 1 :],
     )
 
     # Each node is ``(wire, sat_value)``: the subtree rooted at ``wire`` reports "all extra wires
-    # zero" when ``wire == sat_value``. Raw extra wires are satisfied at 0; ancillas written by an
-    # ``AND`` are satisfied at 1. Combine nodes pairwise, level by level, into a balanced tree.
+    # zero" when ``wire == sat_value``. Raw extra wires are satisfied at 0; auxiliary qubits
+    # written by an ``AND`` are satisfied at 1. Combine nodes pairwise into a balanced tree.
     nodes = [(w, 0) for w in extra_wires]
-    anc_iter = iter(anc_work)
+    aux_iter = iter(aux_work)
     while len(nodes) > 1:
         next_nodes = []
         for i in range(0, len(nodes) - 1, 2):
             (w0, v0), (w1, v1) = nodes[i], nodes[i + 1]
-            anc = next(anc_iter)
-            TemporaryAND([w0, w1, anc], control_values=[v0, v1])
-            next_nodes.append((anc, 1))
+            auxiliary_wire = next(aux_iter)
+            TemporaryAND([w0, w1, auxiliary_wire], control_values=[v0, v1])
+            next_nodes.append((auxiliary_wire, 1))
         if len(nodes) % 2:  # carry the unpaired node up to the next level
             next_nodes.append(nodes[-1])
         nodes = next_nodes
