@@ -73,7 +73,7 @@ compile your hybrid workflows:
 .. note::
 
     The ``jax.numpy`` interface is recommended for expressing numeric arrays
-    in PennyLane2, though there can be tradeoffs. See :doc:`program capture sharp bits </news/program_capture_sharp_bits>` for more
+    in PennyLane2, though there can be tradeoffs. See :doc:`sharp bits </introduction/sharp_bits>` for more
     details.
 
 The :func:`~pennylane2.qjit` decorator can also be used on hybrid functions -- that is,
@@ -179,5 +179,5 @@ be hashable, and the function is recompiled whenever their value changes:
 
 A Python ``if`` or ``for`` that depends on a *dynamic* argument cannot be
 evaluated during tracing; use ``@qp.qjit(autograph=True)`` to convert it into
-compiled control flow. See the Catalyst
-:doc:`sharp bits <catalyst:dev/sharp_bits>` page for more details.
+compiled control flow. See the
+:doc:`sharp bits </introduction/sharp_bits>` page for more details.

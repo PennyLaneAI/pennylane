@@ -200,6 +200,7 @@ PennyLane2 is **free** and **open source**, released under the Apache License, V
    introduction/qjit
    introduction/compiling_circuits
    introduction/compiling_workflows
+   introduction/sharp_bits
    introduction/importing_workflows
    introduction/coming_from_classic
    introduction/data
@@ -213,7 +214,6 @@ PennyLane2 is **free** and **open source**, released under the Apache License, V
    development/release_notes.md
    development/deprecations
    news/new_opmath
-   news/program_capture_sharp_bits
 
 .. toctree::
    :maxdepth: 1

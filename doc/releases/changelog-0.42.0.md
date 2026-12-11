@@ -1330,7 +1330,7 @@ please consult the :doc:`deprecations and removals page </development/deprecatio
 * The usage examples for `qml.decomposition.DecompositionGraph` have been updated.
   [(#7692)](https://github.com/PennyLaneAI/pennylane/pull/7692)
 
-* The entry in the :doc:`/news/program_capture_sharp_bits` has been updated to include additional 
+* The entry in the :doc:`/introduction/sharp_bits` has been updated to include additional 
   supported lightning devices (`lightning.kokkos` and `lightning.gpu`).
   [(#7674)](https://github.com/PennyLaneAI/pennylane/pull/7674)
 
@@ -1338,7 +1338,7 @@ please consult the :doc:`deprecations and removals page </development/deprecatio
   commonly used symbols for Select-applying, or -multiplexing, an operator. 
   [(#7464)](https://github.com/PennyLaneAI/pennylane/pull/7464)
   
-* The entry in the :doc:`/news/program_capture_sharp_bits` page for transforms has been updated; 
+* The entry in the :doc:`/introduction/sharp_bits` page for transforms has been updated; 
   non-native transforms being applied to QNodes wherein operators have dynamic wires can lead to 
   incorrect results.
   [(#7426)](https://github.com/PennyLaneAI/pennylane/pull/7426)
@@ -1350,7 +1350,7 @@ please consult the :doc:`deprecations and removals page </development/deprecatio
   circuit drawings now render in a way that's easier to read.
   [(#7419)](https://github.com/PennyLaneAI/pennylane/pull/7419)
 
-* The entry in the :doc:`/news/program_capture_sharp_bits` page for using program capture with 
+* The entry in the :doc:`/introduction/sharp_bits` page for using program capture with 
   Catalyst has been updated. Instead of using ``qjit(experimental_capture=True)``, Catalyst is now 
   compatible with the global toggles ``qml.capture.enable()`` and ``qml.capture.disable()`` for 
   enabling and disabling program capture.

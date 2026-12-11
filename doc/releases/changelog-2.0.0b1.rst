@@ -2026,6 +2026,7 @@ Documentation 📝
   `(#10475) <https://github.com/PennyLaneAI/pennylane/pull/10475>`__
   `(#10476) <https://github.com/PennyLaneAI/pennylane/pull/10476>`__
   `(#10477) <https://github.com/PennyLaneAI/pennylane/pull/10477>`__
+  `(#10474) <https://github.com/PennyLaneAI/pennylane/pull/10474>`__
   `(#10571) <https://github.com/PennyLaneAI/pennylane/pull/10571>`__
 
 * The ``level`` argument of :func:`~.drawer.draw`, :func:`~.drawer.draw_mpl`, and
