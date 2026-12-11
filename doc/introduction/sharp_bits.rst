@@ -447,27 +447,42 @@ PennyLane Classic transforms" section of :doc:`/introduction/coming_from_classic
 Compiled transforms also do not accept every Python option. For example,
 ``cancel_inverses(recursive=True)`` fails to compile.
 
-Measurements
+Shot vectors
 ------------
 
-Statistics of the result of a :func:`~pennylane2.measure`, such as ``qp.expval(m)``, are only
-supported with shots and ``mcm_method="one-shot"``. Without them, compilation fails. For the
-available methods, see :doc:`/introduction/measurements`.
-
-A QNode cannot return different measurement types from different branches of :func:`~.cond`,
-because the branches return values of different types and shapes. Return all of the measurements
-from one return statement instead:
+Shot vectors, such as ``qp.set_shots((5, 5))``, are not supported:
 
 .. code-block:: python
 
     @qp.qjit
-    @qp.set_shots(10)
-    @qp.qnode(qp.device("lightning.qubit", wires=2))
-    def circuit(x):
-        qp.RX(x, wires=0)
-        return {"samples": qp.sample(), "expval": qp.expval(qp.Z(0))}
+    @qp.set_shots((5, 5))
+    @qp.qnode(qp.device("lightning.qubit", wires=1))
+    def circuit():
+        qp.Hadamard(0)
+        return qp.expval(qp.Z(0))
 
-Shot vectors, such as ``qp.set_shots((5, 5))``, are not supported.
+>>> circuit()  # doctest: +SKIP
+NotImplementedError: shot vectors are not yet supported for catalyst conversion.
+
+To get one estimate per batch of shots, take samples with the total number of shots and split them
+into batches:
+
+.. code-block:: python
+
+    @qp.qjit
+    def batched_expval():
+
+        @qp.set_shots(10)
+        @qp.qnode(qp.device("lightning.qubit", wires=1))
+        def circuit():
+            qp.Hadamard(0)
+            return qp.sample(wires=0)
+
+        samples = circuit().reshape(2, 5)
+        return jnp.mean(1 - 2 * samples, axis=1)
+
+>>> batched_expval()  # doctest: +SKIP
+Array([-0.2,  0.2], dtype=float64)
 
 .. _sharp_bits_dynamic_shapes:
 
