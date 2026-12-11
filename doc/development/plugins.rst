@@ -234,9 +234,9 @@ All headers and fields are required unless stated otherwise.
     # Observables supported by the device for measurements. The observables defined
     # in this section should have the following format:
     #
-    #   OBSERVABLE = { conditions = [ CONDS ] }
+    #   OBSERVABLE = { properties = [ PROPS ], conditions = [ CONDS ] }
     #
-    # where CONDS is zero or more comma-separated quoted strings, same as above.
+    # where PROPS and CONDS are zero or more comma-separated quoted strings, same as above.
     #
     # CONDS: constraints on the support for each observable.
     #        - "analytic" or "finiteshots": if this observable is only supported in
@@ -246,9 +246,14 @@ All headers and fields are required unless stated otherwise.
     #
     [operators.observables]
 
-    PauliX = { }
-    PauliY = { }
-    PauliZ = { }
+    Identity = { properties = [ "differentiable" ] }
+    PauliX = { properties = [ "differentiable" ] }
+    PauliY = { properties = [ "differentiable" ] }
+    PauliZ = { properties = [ "differentiable" ] }
+    Hadamard = { properties = [ "differentiable" ] }
+    Hermitian = { properties = [ "differentiable" ] }
+    Hamiltonian = { properties = [ "differentiable" ], conditions = [ "terms-commute" ] }
+    LinearCombination = { properties = [ "differentiable" ] }
     Sum = { conditions = [ "terms-commute" ] }
     SProd = { }
     Prod = { }
@@ -299,21 +304,6 @@ All headers and fields are required unless stated otherwise.
     # e.g., "one-shot", "device", etc. An empty list indicates
     # that the device does not support mid-circuit measurements.
     supported_mcm_methods = [ ]
-
-    # Observables supported by the QuantumDevice.
-    [operators.observables]
-
-    Identity               = { properties = [ "differentiable" ] }
-    PauliX                 = { properties = [ "differentiable" ] }
-    PauliY                 = { properties = [ "differentiable" ] }
-    PauliZ                 = { properties = [ "differentiable" ] }
-    Hadamard               = { properties = [ "differentiable" ] }
-    Hermitian              = { properties = [ "differentiable" ] }
-    Hamiltonian            = { properties = [ "differentiable" ] }
-    LinearCombination      = { properties = [ "differentiable" ] }
-
-
-
 
 
 The configuration file is also loaded into the
