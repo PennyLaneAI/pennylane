@@ -8,7 +8,7 @@
     <img src="https://img.shields.io/codecov/c/github/PennyLaneAI/pennylane/main.svg?logo=codecov&style=flat-square" />
   </a>
   <!-- ReadTheDocs -->
-  <a href="https://docs.pennylane.ai/en/stable">
+  <a href="https://docs.pennylane.ai/en/latest">
     <img src="https://readthedocs.com/projects/xanaduai-pennylane/badge/?version=latest&style=flat-square" />
   </a>
   <!-- PyPI -->
