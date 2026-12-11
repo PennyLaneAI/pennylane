@@ -61,6 +61,26 @@ def test_work_wires():
     assert ops[2].work_wires == work_wire
 
 
+def test_map_wires():
+    """Test that map_wires also maps auxiliary work wires."""
+    op = qp.GroverOperator(wires=(0, 1, 2, 3), work_wires=(4,))
+
+    wire_map = {0: 10, 1: 11, 2: 12, 3: 13, 4: 14}
+    mapped_op = op.map_wires(wire_map)
+
+    assert mapped_op.wires == qp.wires.Wires((10, 11, 12, 13))
+    assert mapped_op.work_wires == qp.wires.Wires((14,))
+
+    assert op.wires == qp.wires.Wires((0, 1, 2, 3))
+    assert op.work_wires == qp.wires.Wires((4,))
+
+    mcx = next(
+        gate for gate in mapped_op.decomposition()
+        if isinstance(gate, MultiControlledX)
+    )
+    assert mcx.work_wires == qp.wires.Wires((14,))
+
+
 def test_work_wires_None():
     """Test that work wires of None are not inpreted as work wires."""
     op = qp.GroverOperator(wires=(0, 1, 2, 3), work_wires=None)
