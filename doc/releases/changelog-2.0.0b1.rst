@@ -1944,6 +1944,7 @@ Improvements 🛠
 
 * Updated ``qp.registers`` to accept empty registers (e.g., `qp.registers({"algo_wires": 5, "work_wires": 0})).
   `(#9543) <https://github.com/PennyLaneAI/pennylane/pull/9543>`__
+  `(#10756) <https://github.com/PennyLaneAI/pennylane/pull/10756>`__
 
 * Removed instances of using the deprecated way to set shots on a device ``device(..., shots=...)``.
   `(#9495) <https://github.com/PennyLaneAI/pennylane/pull/9495>`__
@@ -2019,6 +2020,7 @@ Documentation 📝
   `(#10436) <https://github.com/PennyLaneAI/pennylane/pull/10436>`__
   `(#10453) <https://github.com/PennyLaneAI/pennylane/pull/10453>`__
   `(#10740) <https://github.com/PennyLaneAI/pennylane/pull/10740>`__
+  `(#10751) <https://github.com/PennyLaneAI/pennylane/pull/10751>`__
 
 * The "Using PennyLane2" and "Development" sections are revamped to include updated information on
   fundamental parts of the PennyLane2 interface and new development standards.
