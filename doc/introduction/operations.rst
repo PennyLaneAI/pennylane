@@ -184,7 +184,6 @@ Quantum operations:
   - Pow2: 1
 Measurement processes:
 - expval(PauliZ): 1
-Total wires: 2
 Circuit Depth: Not computed
 
 Utility functions

@@ -66,7 +66,6 @@ def gridsynth_setup_inputs(
 
     .. code-block:: python
 
-        @qp.qjit
         @qp.qnode(qp.device("lightning.qubit", wires=1))
         def circuit(x):
             qp.Hadamard(0)
@@ -78,7 +77,7 @@ def gridsynth_setup_inputs(
         qjitted_circuit = qp.qjit(gridsynth_circuit)
 
     >>> circuit(1.1)
-    Array([0.60282587-0.36959568j, 0.5076395 +0.49224195j], dtype=complex128)
+    array([0.60282587-0.36959568j, 0.5076395 +0.49224195j])
     >>> qjitted_circuit(1.1)
     Array([0.60282699-0.36962758j, 0.50758458+0.49227326j], dtype=complex128)
 

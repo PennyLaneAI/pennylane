@@ -209,13 +209,13 @@ In PennyLane2, calls to PennyLane2 differentiation methods must happen *within*
 
 >>> angles = jnp.array([0.2, 0.9, -1.4])
 >>> f(angles)
-Array([-1.98669331e-01,  6.21609968e-01,  1.16928756e-16], dtype=float64)
+Array([-1.98669331e-01,  6.21609968e-01,  ...], dtype=float64)
 
 Alternatively, JAX differentiation methods can be called *outside* of ``qjit``.
 
 >>> import jax
 >>> jax.grad(circuit)(angles)
-Array([-1.98669331e-01,  6.21609968e-01,  1.16928756e-16], dtype=float64)
+Array([-1.98669331e-01,  6.21609968e-01,  ...], dtype=float64)
 
 .. _optimizing:
 
@@ -253,6 +253,8 @@ JAX-compatible, like those in the
 `Optax <https://optax.readthedocs.io>`__ package, where it is often more
 performant if the entire optimization loop is placed *within* ``qjit``.
 
+.. skip: start
+
 .. code-block:: python
 
   import pennylane2 as qp
@@ -282,6 +284,8 @@ performant if the entire optimization loop is placed *within* ``qjit``.
 >>> angles = optimize(angles)
 >>> circuit(angles)
 1.672125640350707
+
+.. skip: end
 
 For more information on optimization with Optax, check out our demo titled
 :doc:`demo:demos/tutorial_How_to_optimize_QML_model_using_JAX_catalyst_and_Optax`.

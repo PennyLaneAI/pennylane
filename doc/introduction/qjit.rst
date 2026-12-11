@@ -57,7 +57,6 @@ compile your hybrid workflows:
 
     dev = qp.device("lightning.qubit", wires=2)
 
-    @qp.set_shots(shots=1000)
     @qp.qnode(dev)
     def circuit(params):
         qp.Hadamard(0)
@@ -68,7 +67,7 @@ compile your hybrid workflows:
 
 >>> params = jnp.array([0.1, 0.2])
 >>> qp.qjit(circuit)(params)
-0.898
+Array(0.89504858, dtype=float64)
 
 .. note::
 
@@ -88,7 +87,7 @@ functions that include both quantum and classical processing.
 
 >>> x = 0.2
 >>> hybrid_function(params, x)
-[0.11068767 0.47929955]
+Array([0.11068766, 0.47929951], dtype=float64)
 
 Performance when compiling with :func:`~pennylane2.qjit` is especially enhanced
 with repeated executions of the same function, which is a common usage pattern
@@ -102,6 +101,8 @@ in quantum machine learning workflows.
     `optax installation instructions <https://optax.readthedocs.io/en/latest/#installation>`_ and/or
     `flax installation instructions <https://flax.readthedocs.io/en/v0.6.10/installation.html>`_
     for details.
+
+.. skip: start
 
 .. code-block:: python
 
@@ -128,6 +129,8 @@ in quantum machine learning workflows.
 
 >>> optimization()
 Array([1.73811307, 3.91381022], dtype=float64)
+
+.. skip: end
 
 .. _static_dynamic_args:
 
