@@ -219,10 +219,8 @@ ways, including:
   Of its remaining rules, the cheapest remaining path is ``to_rz_ry``, with two :class:`~pennylane2.RY`, two
   :class:`~pennylane2.RZ`, and two :class:`~pennylane2.CNOT` gates.
 
-  .. code-block:: pycon
-
-    >>> qp.analyze(circuit)(0.5, 0.3).resources.quantum_operations
-    {'CNOT': 4, 'GlobalPhase': 1, 'RX': 1, 'RY': 4, 'RZ': 4}
+  >>> qp.analyze(circuit)(0.5, 0.3).resources.quantum_operations
+  {'CNOT': 4, 'GlobalPhase': 1, 'RX': 1, 'RY': 4, 'RZ': 4}
 
 * **Target gate set weights**: It is typical for certain gates to be more costly
   than others (e.g., :class:`~pennylane2.T` and :class:`~pennylane2.Toffoli` gates
@@ -247,7 +245,5 @@ ways, including:
         qp.Toffoli(wires=[0,1,2])
         return qp.expval(qp.Z(0))
 
-  .. code-block:: pycon
-
-    >>> qp.analyze(circuit)().resources.quantum_operations
-    {'GlobalPhase': 1, 'RY': 1, 'RZ': 1, 'Toffoli': 1}
+  >>> qp.analyze(circuit)().resources.quantum_operations
+  {'GlobalPhase': 1, 'RY': 1, 'RZ': 1, 'Toffoli': 1}

@@ -98,6 +98,8 @@ Defining circuits
 
 Here is a typical PennyLane Classic circuit:
 
+.. skip: next
+
 .. code-block:: python
 
     import pennylane as qp
@@ -167,6 +169,8 @@ Taking gradients
 
 Here is a simple PennyLane Classic circuit that we take the gradient of:
 
+.. skip: next
+
 .. code-block:: python
 
   import pennylane as qp
@@ -179,11 +183,9 @@ Here is a simple PennyLane Classic circuit that we take the gradient of:
       qp.RZ(angles[2], wires=0)
       return qp.expval(qp.Z(0) + qp.X(1))
 
-.. code-block:: pycon
-
-  >>> angles = np.array([0.2, 0.9, -1.4], requires_grad=True)
-  >>> qp.grad(circuit)(angles)
-  [-1.98669331e-01  6.21609968e-01 -2.71082344e-17]
+>>> angles = np.array([0.2, 0.9, -1.4], requires_grad=True)  # doctest: +SKIP
+>>> qp.grad(circuit)(angles)  # doctest: +SKIP
+[-1.98669331e-01  6.21609968e-01 -2.71082344e-17]
 
 In PennyLane2, calls to PennyLane2 differentiation methods must happen *within*
 ``qjit``.
@@ -205,19 +207,15 @@ In PennyLane2, calls to PennyLane2 differentiation methods must happen *within*
       grad = qp.grad(circuit)
       return grad(angles)
 
-.. code-block:: pycon
-
-  >>> angles = jnp.array([0.2, 0.9, -1.4])
-  >>> f(angles)
-  [-1.98669331e-01  6.21609968e-01  1.16928756e-16]
+>>> angles = jnp.array([0.2, 0.9, -1.4])
+>>> f(angles)
+Array([-1.98669331e-01,  6.21609968e-01,  1.16928756e-16], dtype=float64)
 
 Alternatively, JAX differentiation methods can be called *outside* of ``qjit``.
 
-.. code-block:: pycon
-
-  >>> import jax
-  >>> jax.grad(circuit)(angles)
-  [-1.98669331e-01  6.21609968e-01  1.16928756e-16]
+>>> import jax
+>>> jax.grad(circuit)(angles)
+Array([-1.98669331e-01,  6.21609968e-01,  1.16928756e-16], dtype=float64)
 
 .. _optimizing:
 
@@ -226,6 +224,8 @@ Optimizing circuits
 
 Here is a simple circuit that is optimized with ``qp.AdamOptimizer`` from
 PennyLane Classic:
+
+.. skip: next
 
 .. code-block:: python
 
@@ -245,10 +245,8 @@ PennyLane Classic:
   for _ in range(10):
       angles = opt.step(circuit, angles)
 
-.. code-block:: pycon
-
-  >>> circuit(angles)
-  tensor(1.67218462, requires_grad=True)
+>>> circuit(angles)  # doctest: +SKIP
+tensor(1.67218462, requires_grad=True)
 
 With PennyLane2, optimization is supported with optimizers that are
 JAX-compatible, like those in the
@@ -281,11 +279,9 @@ performant if the entire optimization loop is placed *within* ``qjit``.
 
       return angles
 
-.. code-block:: pycon
-
-  >>> angles = optimize(angles)
-  >>> circuit(angles)
-  1.672125640350707
+>>> angles = optimize(angles)
+>>> circuit(angles)
+1.672125640350707
 
 For more information on optimization with Optax, check out our demo titled
 :doc:`demo:demos/tutorial_How_to_optimize_QML_model_using_JAX_catalyst_and_Optax`.
