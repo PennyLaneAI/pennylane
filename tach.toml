@@ -94,7 +94,7 @@ cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 [[modules]]
 path = "pennylane2.core.measurements"
 layer = "core"
-depends_on = ["pennylane2.capture",  "pennylane2.math", "pennylane2.wires", "pennylane2.exceptions",  "pennylane2.operation2", "pennylane2.core.operator", "pennylane2.core.queuing", "pennylane2.typing", "pennylane2.pytrees"]
+depends_on = ["pennylane2.capture",  "pennylane2.math", "pennylane2.wires", "pennylane2.exceptions",  "pennylane2.core.operator", "pennylane2.core.queuing", "pennylane2.typing", "pennylane2.pytrees"]
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 
 [[interfaces]]
@@ -233,7 +233,7 @@ cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 [[modules]]
 path = "pennylane2.measurements"
 layer = "core"
-depends_on = ["pennylane2.core.measurements", "pennylane2.core.shots", "pennylane2.capture", "pennylane2.math", "pennylane2.wires", "pennylane2.exceptions", "pennylane2.operation", "pennylane2.core.operator", "pennylane2.ops", "pennylane2.core.queuing", "pennylane2.typing", "pennylane2.pytrees"]
+depends_on = ["pennylane2.core.measurements", "pennylane2.core.shots", "pennylane2.math", "pennylane2.wires", "pennylane2.exceptions", "pennylane2.core.operator", "pennylane2.ops", "pennylane2.core.queuing", "pennylane2.typing"]
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 
 ## AUXILIARY module(s)
@@ -345,7 +345,7 @@ path = "pennylane2.operation"
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 
 [[interfaces]]
-expose = ["operation_derivative", "is_trainable"]
+expose = ["operation_derivative"]
 from = ["pennylane2.operation"]
 
 [[modules]]
@@ -381,7 +381,7 @@ path = "pennylane2.resource"
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 
 [[interfaces]]
-expose = ["SpecsResources", "SymbolicSpecsResources", "CircuitSpecs", "resources_from_tape", "Expression", "analyze", "estimate", "specs", "track"]
+expose = ["SpecsResources", "CircuitSpecs", "resources_from_tape", "Expression", "analyze", "estimate", "track"]
 from = ["pennylane2.resource"]
 
 [[modules]]
