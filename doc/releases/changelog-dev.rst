@@ -167,7 +167,7 @@ New features since last release
   with the catalytic protocols of `arXiv:2612.13839 <https://arxiv.org/abs/2612.13839>`__. Each
   QNode prepares a few reusable catalyst states once (three, or one with ``"single-catalyst"``,
   which gives most of the reduction), and all its rotations share them.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10757) <https://github.com/PennyLaneAI/pennylane/pull/10757>`__
 
   .. code-block:: python
 
