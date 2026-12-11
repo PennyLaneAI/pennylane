@@ -2338,6 +2338,9 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
+* Breaks up `decomposition_rule.py` to maintain reasonable file lenths.
+  [(#10758)](https://github.com/PennyLaneAI/pennylane/pull/10758)
+
 * Operator consumers now use ``Operator2.has_tracer`` when program capture is enabled to check
   whether an operator's  ``tracer`` is valid.
   `(#10590) <https://github.com/PennyLaneAI/pennylane/pull/10590>`__
