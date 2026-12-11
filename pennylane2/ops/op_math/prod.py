@@ -57,7 +57,6 @@ def prod(*ops, lazy=True):
             Alternatively, a single qfunc that queues operators can be passed to this function.
 
     Keyword Args:
-        id (str or None): id for the product operator. Default is None.
         lazy=True (bool): If ``lazy=False``, a simplification will be performed such that when any
             of the operators is already a product operator, its operands will be used instead.
 

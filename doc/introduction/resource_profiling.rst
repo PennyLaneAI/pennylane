@@ -66,7 +66,6 @@ For example, consider the following circuit, which contains a
       - T: 8
     Measurement processes:
     - expval(PauliZ): 1
-    Total wires: 4
     Circuit Depth: Not computed
 
 The estimate starts from the circuit as written (``level="top"``), so both ``Toffoli`` gates are
@@ -145,7 +144,6 @@ Passing a sequence of levels shows how each compilation pass changes the resourc
       - SWAP                 |  0 |  0 |  1
     Measurement processes:   |
     - expval(PauliZ)         |  1 |  1 |  1
-    Total wires              |  4 |  4 |  4
 
 .. _resource_profiling_symbolic:
 
@@ -190,7 +188,6 @@ resulting resource estimates contain a symbolic variable:
       - T: 4*a
     Measurement processes:
     - expval(PauliZ): 1
-    Total wires: 4
     Circuit Depth: Not computed
     >>> resources = qp.analyze(loop_circuit, level="top")(5)
     >>> print(resources)
@@ -206,7 +203,6 @@ resulting resource estimates contain a symbolic variable:
       - Toffoli: a
     Measurement processes:
     - expval(PauliZ): 1
-    Total wires: 4
     Circuit Depth: Not computed
 
 A value can be substituted for each symbolic variable with ``subs``:
@@ -220,7 +216,6 @@ A value can be substituted for each symbolic variable with ``subs``:
       - Toffoli: 1,000
     Measurement processes:
     - expval(PauliZ): 1
-    Total wires: 4
     Circuit Depth: Not computed
 
 Tracking executions
@@ -264,7 +259,6 @@ Additionally, it returns the result of the execution alongside the resources:
       - Hadamard: 3
     Measurement processes:
     - expval(PauliZ): 1
-    Total wires: 4
     Circuit Depth: 7
 
 Note that ``result`` has the shape and type of the real result, but not its value.
@@ -288,7 +282,6 @@ resources can be counted without symbolic expressions in the output. For example
       - Hadamard: 1
     Measurement processes:
     - expval(PauliZ): 1
-    Total wires: 4
     Circuit Depth: 6
 
 Additional resources

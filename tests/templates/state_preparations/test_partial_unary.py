@@ -501,6 +501,21 @@ class TestPartialUnaryStatePreparation:
         target[list(indices)] = coefficients
         assert np.allclose(circuit()[::4], target)
 
+    @pytest.mark.parametrize("coefficient", [1.0, -1.0, 1j, np.exp(0.7j)])
+    def test_single_index_global_phase(self, coefficient):
+        """Test that the phase of the coefficient is applied for a single index."""
+        coefficients = np.array([coefficient])
+        dev = qp.device("default.qubit", wires=3)
+
+        @qp.qnode(dev)
+        def circuit():
+            PartialUnaryStatePreparation(coefficients, range(3), (5,), [])
+            return qp.state()
+
+        target = np.zeros(8, dtype=complex)
+        target[5] = coefficient
+        assert np.allclose(circuit(), target)
+
     def test_isometry_is_cached(self):
         """Test that the isometry is found only once when the decomposition of the same
         operator is applied repeatedly, and found again for a different operator."""
@@ -593,7 +608,7 @@ class TestPartialUnaryStatePreparation:
         def dense_state(values):
             return _partial_unary_dense_state(values, bijection, n_subspace)
 
-        compiled = catalyst.qjit(dense_state, capture=True)
+        compiled = catalyst.qjit(dense_state)
 
         assert qp.math.allclose(dense_state(coefficients), expected)
         assert qp.math.allclose(compiled(coefficients), expected)

@@ -86,7 +86,7 @@ def cgf_reference_hamiltonian_leaves(ham):
     :class:`~.BasisRotation`\\ s and ``D_frag`` the diagonal generator from the Implementation
     Details. The one-body and two-body leaves follow *opposite* modal conventions: the one-body
     leaf stores its eigenvectors as columns, so ``B_0`` uses ``leaf_tensors[0][l]`` directly,
-    while each two-body leaf stores the modal index on its rows, so ``B_frag`` uses
+    while each two-body leaf stores its orbitals on its rows, so ``B_frag`` uses
     ``leaf_tensors[frag][l]^T``. The diagonal generators are
     ``D_0 = sum_{l,p} (-Z0[l,l,p,p] / 2) Z_{lp}`` for the one-body fragment and
     ``D_frag = sum_{l>m} sum_{p,q} (Z[frag][l,m][p,q] / 4) Z_{lp} Z_{mq}`` for the two-body
@@ -278,6 +278,14 @@ class TestInitialization:
 
         with pytest.raises(ValueError, match=match):
             qp.TrotterCGF(evolution_time=0.1, num_trotter_steps=123, hamiltonian=ham, wires=(0, 1))
+
+    def test_single_modal_raises(self):
+        """Test that a single modal per mode is rejected."""
+        ham = qp.CGFHamiltonian(
+            core_tensors=np.ones((2, 2, 2, 1, 1)), leaf_tensors=np.ones((2, 2, 1, 1))
+        )
+        with pytest.raises(ValueError, match="at least two modals"):
+            qp.TrotterCGF(0.1, 1, ham, wires=(0, 1))
 
 
 @pytest.mark.usefixtures("enable_and_disable_capture")

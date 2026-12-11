@@ -60,11 +60,20 @@ class TestGridsynth:
         with pytest.raises(ValueError, match="method must be 'deterministic', 'mixed' or"):
             gridsynth(method="rus")
 
+    @pytest.mark.parametrize("method", ["deterministic", "mixed", "mixed-fallback"])
+    @pytest.mark.parametrize("epsilon", [float("nan"), float("inf"), 0.0, -1e-4])
+    def test_invalid_epsilon(self, epsilon, method):
+        """Test that a non-positive or non-finite epsilon raises an error."""
+        with pytest.raises(
+            ValueError, match="epsilon must be positive and finite, with values down to 1e-15"
+        ):
+            gridsynth(epsilon=epsilon, method=method)
+
 
 def _specs_t_count(method):
     """T-count that specs reports for one rotation synthesized with ``method``."""
 
-    @qp.qjit(capture=True, target="mlir")
+    @qp.qjit(target="mlir")
     @qp.transforms.gridsynth(epsilon=1e-6, method=method)
     @qp.qnode(qp.device("null.qubit", wires=1))
     def circuit(x: float):
