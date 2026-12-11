@@ -23,7 +23,7 @@ from packaging.version import Version
 
 from pennylane2.exceptions import CompileError
 
-PL_CATALYST_MIN_VERSION = Version("0.15.0")
+PL_CATALYST_MIN_VERSION = Version("0.16.0b3")
 
 
 @dataclasses.dataclass
