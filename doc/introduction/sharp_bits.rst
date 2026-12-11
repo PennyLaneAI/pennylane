@@ -100,7 +100,34 @@ tracer:
 TracerBoolConversionError: Attempted boolean conversion of traced array with shape bool[]...
 
 Additionally, a Python ``for`` loop over a fixed range won't cause errors, but its structure is
-unrolled at compile time, which makes long loops expensive.
+unrolled at compile time, which makes long loops expensive. A Python ``for`` loop over a range
+whose bound is a function argument fails, because ``range`` needs a concrete integer:
+
+.. code-block:: python
+
+    @qp.qjit
+    def f(n):
+        total = 0.0
+        for i in range(n):
+            total += i
+        return total
+
+>>> f(3)  # doctest: +SKIP
+TracerIntegerConversionError: The __index__() method was called on traced array with shape int64[]...
+
+Inside a QNode, the same loop raises a ``CaptureError``:
+
+.. code-block:: python
+
+    @qp.qjit
+    @qp.qnode(qp.device("lightning.qubit", wires=1))
+    def circuit(n):
+        for i in range(n):
+            qp.RX(0.1, wires=0)
+        return qp.expval(qp.Z(0))
+
+>>> circuit(3)  # doctest: +SKIP
+CaptureError: Autograph must be used when Python control flow is dependent on a dynamic variable (a function input)...
 
 To preserve program structure and still have fully functional control flow, use :func:`~.cond`,
 :func:`~.for_loop` and :func:`~.while_loop` instead. Here is an example using :func:`~.cond`, where
@@ -142,8 +169,8 @@ AutoGraph: Use Python control flow and preserve structure
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 By using ``@qp.qjit(autograph=True)``, PennyLane2 converts Python control flow under the hood into
-their equivalents above. By default, ``autograph=False``. For example, the ``if`` example above works
-with AutoGraph:
+the equivalent functions above. By default, ``autograph=False``. For example, the ``if`` example
+above works with AutoGraph:
 
 >>> @qp.qjit(autograph=True)
 ... def f(x):
@@ -212,9 +239,32 @@ Array(0.5, dtype=float64)
 A static argument must be passed by position. Calling the function with it as a keyword argument
 fails to compile, with either option.
 
-To compile ahead of time, annotate the arguments with types, such as
-``x: jax.ShapeDtypeStruct((), jnp.float64)``. Calling the function with arguments that do not match
-the annotations triggers a recompilation.
+To compile ahead of time, annotate the arguments with types, such as ``x: float`` or
+``x: jax.core.ShapedArray((3,), jnp.float64)``. The function is then compiled when it is decorated.
+Calling it with arguments that do not match the annotations triggers a recompilation, with a
+warning.
+
+>>> @qp.qjit
+... def f(x: float):
+...     print("Compiling...")
+...     return x ** 2
+Compiling...
+>>> f(2.0)
+Array(4., dtype=float64)
+
+To keep the annotations but compile on the first call instead, pass
+``enable_aot_compilation=False``:
+
+>>> @qp.qjit(enable_aot_compilation=False)
+... def g(x: float):
+...     print("Compiling...")
+...     return x ** 2
+>>> g(2.0)
+Compiling...
+Array(4., dtype=float64)
+
+A function with static arguments is never compiled ahead of time, because the values of the static
+arguments are needed to compile it.
 
 Function and operator arguments
 -------------------------------
@@ -261,6 +311,8 @@ data in the auxiliary data. The function is recompiled only when the static data
 Devices and wires
 -----------------
 
+For a list of supported devices, see :doc:`/introduction/devices`.
+
 A device used inside :func:`~.qjit` must have its wires specified, and the wire labels must be
 integers:
 
@@ -275,7 +327,27 @@ integers:
 >>> circuit()  # doctest: +SKIP
 NotImplementedError: devices must specify wires for integration with program capture.
 
-For a list of supported devices, see :doc:`/introduction/devices`.
+Inside :func:`~.qjit`, wires requested with :func:`~.allocate` are *added* to the device wires rather
+than taken from them. For example, the circuit below allocates a new wire on the device
+(initialized with a single wire):
+
+.. code-block:: python
+
+    @qp.qjit
+    @qp.qnode(qp.device("lightning.qubit", wires=1))
+    def circuit():
+        with qp.allocate(1) as q:
+            qp.X(q[0])
+            qp.CNOT(wires=[q[0], 0])
+            qp.X(q[0])
+        return qp.probs(wires=0)
+
+>>> circuit()
+Array([0., 1.], dtype=float64)
+
+The ``state="any"`` option of :func:`~.allocate` is not supported, and raises a
+``CompileError``. The default ``state="zero"`` must be used. Lastly, the ``restored=True/False``
+toggle is not used; subsequent calls to :func:`~.allocate` will always allocate new wires.
 
 Gradients and JAX transforms
 ----------------------------
@@ -304,6 +376,44 @@ Array(-0.70710678, dtype=float64)
 to quantum code raises a ``NotImplementedError``. Applying ``jax.grad`` to a compiled function from
 outside :func:`~.qjit` also fails, with an ``AttributeError``. Gradients of circuits with mid-circuit
 measurements are not supported.
+
+Some control flow cannot be differentiated, with either the ``adjoint`` or ``parameter-shift``
+method. A circuit that calls :func:`~.adjoint` on an operator *class* or a quantum function, as in
+``qp.adjoint(qp.RY)(x, wires=0)``, fails to compile, even when the adjoint operator has no trainable
+parameters:
+
+.. code-block:: python
+
+    @qp.qnode(qp.device("lightning.qubit", wires=1), diff_method="adjoint")
+    def circuit(x):
+        qp.adjoint(qp.RY)(x, wires=0)
+        return qp.expval(qp.Z(0))
+
+>>> qp.qjit(qp.grad(circuit))(0.5)  # doctest: +SKIP
+CompileError: catalyst failed with error code 1: ...
+
+Pass an operator instance instead, as in ``qp.adjoint(qp.RY(x, wires=0))``.
+
+A :func:`~.while_loop` whose body depends on a trainable parameter also fails to compile:
+
+.. code-block:: python
+
+    @qp.qnode(qp.device("lightning.qubit", wires=1), diff_method="adjoint")
+    def circuit(x):
+
+        @qp.while_loop(lambda i: i < 3)
+        def loop(i):
+            qp.RX(x, wires=0)
+            return i + 1
+
+        loop(0)
+        return qp.expval(qp.Z(0))
+
+>>> qp.qjit(qp.grad(circuit))(0.5)  # doctest: +SKIP
+CompileError: catalyst failed with error code 1: Failed to run pipeline: GradientLoweringStage...
+
+When the number of iterations is known, use :func:`~.for_loop` instead. :func:`~.for_loop`,
+:func:`~.cond` and :func:`~.ctrl` can be differentiated.
 
 .. _sharp_bits_broadcasting:
 
