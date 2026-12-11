@@ -272,7 +272,7 @@ def decode(  # pylint: disable=too-many-arguments
         )
         dev = qp.Backline(controller=con, coprocessors=[coproc], transport="rdma")
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(dev)
         def circuit(syndrome):
             # one round: stage the syndrome, post it, wait for the correction

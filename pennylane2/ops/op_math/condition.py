@@ -491,7 +491,7 @@ def cond(
         the Catalyst compiler. See :func:`catalyst.cond` for more details.
 
         Please see the Catalyst :doc:`quickstart guide <catalyst:dev/quick_start>`,
-        as well as the :doc:`sharp bits and debugging tips <catalyst:dev/sharp_bits>`.
+        as well as the :doc:`sharp bits </introduction/sharp_bits>`.
 
     .. note::
 
@@ -747,7 +747,7 @@ def cond(
 
             dev = qp.device("lightning.qubit", wires=1)
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.qnode(dev)
             def circuit(m1, m2):
 
@@ -776,7 +776,6 @@ def cond(
           - PauliZ: 10
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: Not computed
 
         The count for each operator is the largest encountered across all three branches. To prevent this overcounting,
@@ -786,7 +785,7 @@ def cond(
 
             dev = qp.device("lightning.qubit", wires=1)
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.qnode(dev)
             def circuit(m1, m2):
 
@@ -817,7 +816,6 @@ def cond(
           - PauliZ: 2
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: Not computed
 
         Due to the presence of a compiler hint, the resources are now weighted by the branch probabilities.

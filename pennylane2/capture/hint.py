@@ -213,7 +213,7 @@ def hint(f_or_hints, hints: dict[str, Any] | None = None):
 
         .. code-block:: python
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.qnode(qp.device('lightning.qubit', wires=10))
             def c(n):
 
@@ -240,7 +240,6 @@ def hint(f_or_hints, hints: dict[str, Any] | None = None):
           - PauliY: a
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 10
         Circuit Depth: Not computed
 
         The concrete ``10`` corresponds to the hinted loop, contrasting the symbolic ``a`` from the
@@ -270,7 +269,7 @@ def hint(f_or_hints, hints: dict[str, Any] | None = None):
 
             import pennylane2 as qp
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.qnode(qp.device("lightning.qubit", wires=2))
             def circuit():
                 qp.H(0)
@@ -324,7 +323,7 @@ def hint(f_or_hints, hints: dict[str, Any] | None = None):
 
         .. code-block:: python
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.qnode(qp.device('lightning.qubit', wires=10))
             def c(n):
 
@@ -343,7 +342,7 @@ def hint(f_or_hints, hints: dict[str, Any] | None = None):
 
         .. code-block:: python
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.qnode(qp.device('null.qubit', wires=10))
             def c(n):
 
