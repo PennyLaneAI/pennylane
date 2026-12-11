@@ -100,13 +100,9 @@ def registers(register_dict):
                 inner_register_dict = _registers(register_wires, _start_wire_index)
                 wire_vals = [w for reg in inner_register_dict.values() for w in reg.tolist()]
                 all_reg.update(inner_register_dict)
-                all_reg[register_name] = Wires(
-                    range(
-                        _start_wire_index,
-                        all_reg[next(reversed(inner_register_dict))].labels[-1] + 1,
-                    )
-                )
-                _start_wire_index = wire_vals[-1] + 1
+                end_wire_index = max(wire_vals) + 1 if wire_vals else _start_wire_index
+                all_reg[register_name] = Wires(range(_start_wire_index, end_wire_index))
+                _start_wire_index = end_wire_index
             elif isinstance(register_wires, int):
                 if register_wires < 0:
                     raise ValueError(
