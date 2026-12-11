@@ -81,8 +81,8 @@ def ctrl(op, control: Any, control_values=None, work_wires=None, work_wire_type=
         See :func:`catalyst.ctrl` for more details.
 
         Please see the Catalyst :doc:`quickstart guide <catalyst:dev/quick_start>`,
-        as well as the :doc:`sharp bits and debugging tips <catalyst:dev/sharp_bits>`
-        page for an overview of the differences between Catalyst and PennyLane.
+        as well as the :doc:`sharp bits </introduction/sharp_bits>`
+        page for an overview of the restrictions on compiled PennyLane2 programs.
 
     Args:
         op (function or :class:`~.operation.Operator`): A single operator or a function that applies pennylane2 operators.

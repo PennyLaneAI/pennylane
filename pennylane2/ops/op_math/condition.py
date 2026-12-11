@@ -491,7 +491,7 @@ def cond(
         the Catalyst compiler. See :func:`catalyst.cond` for more details.
 
         Please see the Catalyst :doc:`quickstart guide <catalyst:dev/quick_start>`,
-        as well as the :doc:`sharp bits and debugging tips <catalyst:dev/sharp_bits>`.
+        as well as the :doc:`sharp bits </introduction/sharp_bits>`.
 
     .. note::
 
