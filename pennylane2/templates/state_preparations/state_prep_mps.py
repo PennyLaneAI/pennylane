@@ -259,8 +259,9 @@ class MPSPrep(Operator2):
             np.array([[-1.0, -0.0], [-0.0, -1.0]]),
         ]
 
-        dev = qp.device("default.qubit", wires=4)
+        dev = qp.device("lightning.qubit", wires=4)
 
+        @qp.qjit
         @qp.qnode(dev)
         def circuit():
             qp.MPSPrep(mps, wires=[1, 2, 3], work_wires=[0])

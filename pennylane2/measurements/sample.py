@@ -292,10 +292,10 @@ def sample(
 
     .. code-block:: python
 
-        dev = qp.device("default.qubit", seed=42, wires=2)
+        dev = qp.device("lightning.qubit", wires=2)
 
-        @qp.set_shots(shots=4)
-        @qp.qnode(dev)
+        @qp.qjit(seed=42)
+        @qp.qnode(dev, shots=4)
         def circuit(x):
             qp.RX(x, wires=0)
             qp.Hadamard(wires=1)
@@ -305,10 +305,10 @@ def sample(
     Executing this QNode:
 
     >>> circuit(0.5)
-    array([[0, 1],
+    Array([[0, 0],
            [0, 0],
-           [0, 1],
-           [0, 1]])
+           [0, 0],
+           [0, 1]], dtype=int64)
 
     .. details::
             :title: Setting the precision of the samples

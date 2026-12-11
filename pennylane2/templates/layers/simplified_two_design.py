@@ -39,15 +39,6 @@ class SimplifiedTwoDesign(Operation):
     Each layer consists of an "even" part whose entanglers start with the first qubit,
     and an "odd" part that starts with the second qubit.
 
-    This is an example of two layers, including the initial layer:
-
-    .. figure:: ../../_static/templates/layers/simplified_two_design.png
-        :align: center
-        :width: 40%
-        :target: javascript:void(0);
-
-    |
-
     The argument ``initial_layer_weights`` contains the rotation angles of the initial layer of Pauli-Y rotations,
     while ``weights`` contains the pairs of Pauli-Y rotation angles of the respective layers. Each layer takes
     :math:`\lfloor M/2 \rfloor + \lfloor (M-1)/2 \rfloor = M-1` pairs of angles, where :math:`M` is the number of wires.

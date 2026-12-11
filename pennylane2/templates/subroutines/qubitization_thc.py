@@ -278,11 +278,12 @@ class QubitizationTHC(Operator2):
         gradient = wires["gradient_wires"]
 
 
+        @qp.qjit
         @qp.transforms._tape_decompose(
             gate_set=qp.gate_sets.ROTATIONS_PLUS_CNOT,
             stopping_condition=lambda op: len(op.wires) <= 3,
         )
-        @qp.qnode(qp.device("default.qubit"))
+        @qp.qnode(qp.device("lightning.qubit", wires=sum(sizes.values())))
         def circuit():
             qp.PhaseGradientStatePrep(gradient)
             qp.QubitizationTHC(

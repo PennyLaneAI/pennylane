@@ -112,7 +112,7 @@ class QROM(Operator2):
 
         bitstrings = ["010", "111", "110", "000"]
 
-        @qp.qnode(qp.device("default.qubit"), shots=1)
+        @qp.qnode(qp.device("lightning.qubit", wires=6), shots=1)
         def circuit():
             qp.BasisState([1, 0], wires=[0, 1])
             qp.BasisState([1, 0, 1], wires=[2, 3, 4])

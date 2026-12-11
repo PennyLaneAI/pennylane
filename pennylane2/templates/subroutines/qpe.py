@@ -24,11 +24,6 @@ class QuantumPhaseEstimation(Operator2):
     `quantum phase estimation <https://en.wikipedia.org/wiki/Quantum_phase_estimation_algorithm>`__
     circuit.
 
-    .. figure:: ../../_static/templates/subroutines/qpe.svg
-        :align: center
-        :width: 60%
-        :target: javascript:void(0);
-
     Args:
         unitary (Operator): the phase estimation unitary. The target wires of the phase estimation
             are the wires of this operator. To use a unitary matrix, wrap it in a
@@ -97,7 +92,7 @@ class QuantumPhaseEstimation(Operator2):
             n_estimation_wires = 5
             estimation_wires = range(1, n_estimation_wires + 1)
 
-            dev = qp.device("default.qubit", wires=n_estimation_wires + 1)
+            dev = qp.device("lightning.qubit", wires=n_estimation_wires + 1)
 
             @qp.qnode(dev)
             def circuit():
@@ -128,7 +123,7 @@ class QuantumPhaseEstimation(Operator2):
             estimation_wires = range(2, n_estimation_wires + 2)
             target_wires = [0, 1]
 
-            dev = qp.device("default.qubit", wires=n_estimation_wires + 2)
+            dev = qp.device("lightning.qubit", wires=n_estimation_wires + 2)
 
             @qp.qnode(dev)
             def circuit():

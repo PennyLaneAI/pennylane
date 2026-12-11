@@ -197,9 +197,10 @@ def qsvt(
 
         hamiltonian = qp.dot([0.3, 0.7], [qp.Z(1), qp.X(1) @ qp.Z(2)])
 
-        dev = qp.device("default.qubit")
+        dev = qp.device("lightning.qubit")
 
 
+        @qp.qjit
         @qp.qnode(dev)
         def circuit():
             qp.qsvt(hamiltonian, poly, encoding_wires=[0], block_encoding="prepselprep")
@@ -232,8 +233,9 @@ def qsvt(
 
             hamiltonian = qp.dot([0.3, 0.4, 0.3], [qp.Z(2), qp.X(2) @ qp.Z(3), qp.X(2)])
 
-            dev = qp.device("default.qubit")
+            dev = qp.device("lightning.qubit")
 
+            @qp.qjit
             @qp.qnode(dev)
             def circuit():
                 qp.qsvt(hamiltonian, poly, encoding_wires=[0, 1], block_encoding="prepselprep")
@@ -261,8 +263,9 @@ def qsvt(
 
             A = np.array([[-0.1, 0, 0, 0.1], [0, 0.2, 0, 0], [0, 0, -0.2, -0.2], [0.1, 0, -0.2, -0.1]])
 
-            dev = qp.device("default.qubit")
+            dev = qp.device("lightning.qubit")
 
+            @qp.qjit
             @qp.qnode(dev)
             def circuit():
                 qp.qsvt(A, poly, encoding_wires=[0, 1, 2, 3, 4], block_encoding="fable")
@@ -366,7 +369,7 @@ class QSVT(Operator2):
 
     To implement QSVT in a circuit, we can use the following method:
 
-    >>> dev = qp.device("default.qubit", wires=[0])
+    >>> dev = qp.device("lightning.qubit", wires=[0])
     >>> block_encoding = qp.Hadamard(wires=0)  # note H is a block encoding of 1/sqrt(2)
     >>> phase_shifts = [qp.RZ(-2 * theta, wires=0) for theta in (1.23, -0.5, 4)]  # -2*theta to match convention
 
@@ -377,7 +380,7 @@ class QSVT(Operator2):
     ...
 
     >>> example_circuit()
-    np.float64(0.5403...)
+    0.5403...
 
     We can visualize the circuit as follows:
 
@@ -440,7 +443,7 @@ class QSVT(Operator2):
                 for i in range(len(angles))
             ]
 
-            dev = qp.device("default.qubit")
+            dev = qp.device("lightning.qubit", wires=2)
             @qp.qnode(dev)
             def circuit():
                 qp.QSVT(block_encode, projectors)
@@ -470,7 +473,7 @@ class QSVT(Operator2):
                 for i in range(len(angles))
             ]
 
-            dev = qp.device("default.qubit")
+            dev = qp.device("lightning.qubit", wires=4)
 
             @qp.qnode(dev)
             def circuit():
@@ -1029,7 +1032,8 @@ def transform_angles(angles, routine1, routine2):
 
             projectors = [qp.PCPhase(angle, dim=1, wires=0) for angle in qsvt_angles]
 
-            @qp.qnode(qp.device("default.qubit"))
+            @qp.qjit
+            @qp.qnode(qp.device("lightning.qubit"))
             def circuit_qsvt():
                 qp.QSVT(block_encoding, projectors)
                 return qp.state()
@@ -1138,7 +1142,8 @@ def poly_to_angles(poly, routine, angle_solver="root-finding", **kwargs):
             block_encoding = qp.RX(2 * np.arccos(x), wires=0)
             projectors = [qp.PCPhase(angle, dim=1, wires=0) for angle in qsvt_angles]
 
-            @qp.qnode(qp.device("default.qubit"))
+            @qp.qjit
+            @qp.qnode(qp.device("lightning.qubit"))
             def circuit_qsvt():
                 qp.QSVT(block_encoding, projectors)
                 return qp.state()

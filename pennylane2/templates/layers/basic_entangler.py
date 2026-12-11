@@ -30,11 +30,6 @@ class BasicEntanglerLayers(Operation):
     The ring of CNOT gates connects every qubit with its neighbour,
     with the last qubit being considered as a neighbour to the first qubit.
 
-    .. figure:: ../../_static/templates/layers/basic_entangler.png
-        :align: center
-        :width: 40%
-        :target: javascript:void(0);
-
     The number of layers :math:`L` is determined by the first dimension of the argument ``weights``.
     When using a single wire, the template only applies the single
     qubit gates in each layer.
@@ -43,12 +38,7 @@ class BasicEntanglerLayers(Operation):
 
         This template follows the convention of dropping the entanglement between the last and the first
         qubit when using only two wires, so the entangler is not repeated on the same wires.
-        In this case, only one CNOT gate is applied in each layer:
-
-        .. figure:: ../../_static/templates/layers/basic_entangler_2wires.png
-            :align: center
-            :width: 30%
-            :target: javascript:void(0);
+        In this case, only one CNOT gate is applied in each layer.
 
     Args:
         weights (tensor_like): Weight tensor of shape ``(L, len(wires))``. Each weight is used as a parameter

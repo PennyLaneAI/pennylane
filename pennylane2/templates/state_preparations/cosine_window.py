@@ -33,11 +33,6 @@ class CosineWindow(StatePrepBase):
 
         |\psi\rangle = \sqrt{2^{1-m}} \sum_{k=0}^{2^m-1} \cos(\frac{\pi k}{2^m} - \frac{\pi}{2}) |k\rangle,
 
-    .. figure:: ../../_static/templates/state_preparations/cosine_window.png
-        :align: center
-        :width: 65%
-        :target: javascript:void(0);
-
     .. note::
 
         The wave function is shifted by :math:`\frac{\pi}{2}` units so that the window is centered.

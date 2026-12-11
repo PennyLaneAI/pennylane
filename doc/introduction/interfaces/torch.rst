@@ -23,7 +23,7 @@ the QNode decorator or QNode class constructor.
 Construction via keyword
 ------------------------
 
-The :ref:`QNode decorator <intro_vcirc_decorator>` is the recommended way for creating
+The QNode decorator is the recommended way for creating
 :class:`QNode <pennylane2.QNode>` objects in PennyLane. The only change required to construct a PyTorch-capable
 QNode is to specify the ``interface='torch'`` keyword argument:
 
@@ -52,7 +52,7 @@ The interface can also be automatically determined when the ``QNode`` is called.
 if you provide parameters.
 
 PyTorch-capable QNodes can also be created using the
-:ref:`QNode class constructor <intro_vcirc_qnode>`:
+QNode class constructor:
 
 .. code-block:: python
 

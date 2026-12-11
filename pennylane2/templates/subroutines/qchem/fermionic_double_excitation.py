@@ -422,24 +422,12 @@ class FermionicDoubleExcitation(Operation):
         \hat{X}_s \hat{X}_r \hat{X}_q \hat{Y}_p - \mathrm{H.c.}  ) \Big\}
 
     The quantum circuit to exponentiate the tensor product of Pauli matrices entering
-    the latter equation is shown below (see `arXiv:1805.04340 <https://arxiv.org/abs/1805.04340>`_):
-
-    |
-
-    .. figure:: ../../_static/templates/subroutines/double_excitation_unitary.png
-        :align: center
-        :width: 60%
-        :target: javascript:void(0);
-
-    |
-
+    the latter equation is described in `arXiv:1805.04340 <https://arxiv.org/abs/1805.04340>`_.
     As explained in `Seely et al. (2012) <https://arxiv.org/abs/1208.5986>`_,
     the exponential of a tensor product of Pauli-Z operators can be decomposed in terms of
-    :math:`2(n-1)` CNOT gates and a single-qubit Z-rotation referred to as :math:`U_\theta` in
-    the figure above. If there are :math:`X` or:math:`Y` Pauli matrices in the product, the
-    Hadamard (:math:`H`) or :math:`R_x` gate has to be applied to change to the :math:`X`
-    or :math:`Y` basis, respectively. The latter operations are denoted as
-    :math:`U_1`, :math:`U_2`, :math:`U_3` and :math:`U_4` in the figure above. See the
+    :math:`2(n-1)` CNOT gates and a single-qubit Z-rotation. If there are :math:`X` or :math:`Y` Pauli
+    matrices in the product, the Hadamard (:math:`H`) or :math:`R_x` gate has to be applied
+    to change to the :math:`X` or :math:`Y` basis, respectively. See the
     Usage Details section for more details.
 
     Args:
@@ -480,8 +468,7 @@ class FermionicDoubleExcitation(Operation):
         #. For a given quadruple ``[s, r, q, p]`` with :math:`p>q>r>s`, seventy-two single-qubit
            and ``16*(len(wires1)-1 + len(wires2)-1 + 1)`` CNOT operations are applied.
            Consecutive CNOT gates act on qubits with indices between ``s`` and ``r`` and
-           ``q`` and ``p`` while a single CNOT acts on wires ``r`` and ``q``. The operations
-           performed across these qubits are shown in dashed lines in the figure above.
+           ``q`` and ``p`` while a single CNOT acts on wires ``r`` and ``q``.
 
         An example of how to use this template is shown below:
 

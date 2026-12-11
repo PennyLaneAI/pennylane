@@ -197,9 +197,10 @@ def measure(
 
     .. code-block:: python
 
-        dev = qp.device("default.qubit", wires=3)
+        dev = qp.device("lightning.qubit", wires=3)
 
-        @qp.qnode(dev)
+        @qp.qjit(seed=42)
+        @qp.qnode(dev, shots=10000, mcm_method="one-shot")
         def func(x, y):
             qp.RY(x, wires=0)
             qp.CNOT(wires=[0, 1])
@@ -212,7 +213,7 @@ def measure(
 
     >>> pars = np.array([0.643, 0.246])
     >>> func(*pars)
-    array([0.901..., 0.0983...])
+    Array([0.8997, 0.1003], dtype=float64)
 
     Wires can be reused after measurement. Moreover, measured wires can be reset
     to the :math:`|0 \rangle` state by setting ``reset=True``.
@@ -244,7 +245,6 @@ def measure(
     Mid-circuit measurement results can be processed with the usual measurement functions such as
     :func:`~.expval`. For QNodes with finite shots, :func:`~.sample` applied to a mid-circuit measurement
     result will return a binary sequence of samples.
-    See :ref:`here <mid_circuit_measurements_statistics>` for more details.
 
     .. Note ::
 

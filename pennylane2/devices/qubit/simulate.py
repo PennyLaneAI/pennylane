@@ -267,8 +267,7 @@ def simulate(
             keep the same number of shots. Default is ``None``.
         mcm_method (str): Strategy to use when executing circuits with mid-circuit measurements.
             ``"deferred"`` is ignored. If mid-circuit measurements are found in the circuit,
-            the device will use the ``"one-shot"`` method. For usage details, please refer to the
-            :doc:`dynamic quantum circuits page </introduction/dynamic_quantum_circuits>`.
+            the device will use the ``"one-shot"`` method.
 
     Returns:
         tuple(TensorLike): The results of the simulation

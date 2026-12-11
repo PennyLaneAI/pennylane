@@ -223,11 +223,6 @@ class QuantumMonteCarlo(Operation):
 
         \mu = \sum_{i \in X} p(i) f(i).
 
-    .. figure:: ../../_static/templates/subroutines/qmc.svg
-        :align: center
-        :width: 60%
-        :target: javascript:void(0);
-
     Args:
         probs (array): input probability distribution as a flat array
         func (callable): input function :math:`f` defined on the set of integers

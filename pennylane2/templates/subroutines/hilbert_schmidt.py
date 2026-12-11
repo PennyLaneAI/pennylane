@@ -42,14 +42,7 @@ class HilbertSchmidt(Operation):
     The quantity :math:`\frac{1}{d^2} \left|Tr(V^{\dagger}U)\right|^2` is obtained by executing the Hilbert-Schmidt Test.
 
     It is equivalent to taking the outcome probability of the state :math:`|0 ... 0\rangle`
-    for the following circuit:
-
-    .. figure:: ../../_static/templates/subroutines/hst.png
-        :align: center
-        :width: 80%
-        :target: javascript:void(0);
-
-    It defines our decomposition for the Hilbert-Schmidt Test template.
+    for the circuit that defines the decomposition of this template.
 
     Args:
         V (Operator or Iterable[Operator]): The operators that represent the unitary `V`.
@@ -272,11 +265,6 @@ class LocalHilbertSchmidt(HilbertSchmidt):  # pylint: disable=abstract-method
     LHST is used as a distance between `U` and `V`. It is similar to the Hilbert-Schmidt test, but the measurement is
     made only on one qubit at the end of the circuit. The LHST cost is always smaller than the HST cost and is useful
     for large unitaries.
-
-    .. figure:: ../../_static/templates/subroutines/lhst.png
-        :align: center
-        :width: 80%
-        :target: javascript:void(0);
 
     Args:
         V (Operator or Iterable[Operator]): The operators that represent the approximate compiled unitary `V`.
