@@ -84,14 +84,14 @@ as :func:`~pennylane2.transforms.cancel_inverses`, are skipped. With a gate set 
 ``fixed_decomps`` and ``exclude_decomps`` arguments of :func:`~pennylane2.decompose` are ignored, with
 a warning.
 
-Estimating with abstract data
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Using abstract types
+~~~~~~~~~~~~~~~~~~~~
 
-Resource estimation does not need the numbers inside a circuit, only their shapes. Instead of
-concrete values, operators can take *abstract* inputs from the :doc:`typing </code/qp_typing>`
-module, such as ``qp.typing.Float`` for real-valued data and ``qp.typing.Wire`` for wires. This
-removes the need to load or prepare data that only affects the numerical result, not the gate
-counts.
+Resource estimation can often still be performed with abstract data; the shapes of inputs rather
+than all known values. Instead of concrete values, operators can take *abstract* inputs from the
+:doc:`typing </code/qp_typing>` module, such as ``qp.typing.Float`` for real-valued data and
+``qp.typing.Wire`` for wires. This removes the need to load or prepare data that only affects the
+numerical result, not the gate counts.
 
 For example, the following circuit prepares a state on 5 wires, applies one ``Toffoli`` per wire,
 and measures a ``Z`` observable. No state vector, wire labels or angles are defined:
