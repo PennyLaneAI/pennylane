@@ -1521,6 +1521,7 @@ Improvements 🛠
 
 * Updated ``qp.registers`` to accept empty registers (e.g., `qp.registers({"algo_wires": 5, "work_wires": 0})).
   `(#9543) <https://github.com/PennyLaneAI/pennylane/pull/9543>`__
+  `(#10756) <https://github.com/PennyLaneAI/pennylane/pull/10756>`__
 
 * Removed instances of using the deprecated way to set shots on a device ``device(..., shots=...)``.
   `(#9495) <https://github.com/PennyLaneAI/pennylane/pull/9495>`__
@@ -2934,10 +2935,6 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
-* Fixed :func:`~.registers` raising an ``IndexError`` when the last register in a nested group
-  has zero wires.
-  `(#10756) <https://github.com/PennyLaneAI/pennylane/pull/10756>`__
-
 * Fixed :func:`~.single_qubit_fusion` to preserve single-wire state preparations and channels
   instead of attempting to extract rotation angles from operations without matrices.
   `(#10746) <https://github.com/PennyLaneAI/pennylane/pull/10746>`__
