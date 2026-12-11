@@ -84,6 +84,61 @@ as :func:`~pennylane2.transforms.cancel_inverses`, are skipped. With a gate set 
 ``fixed_decomps`` and ``exclude_decomps`` arguments of :func:`~pennylane2.decompose` are ignored, with
 a warning.
 
+Estimating with abstract data
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Resource estimation does not need the numbers inside a circuit, only their shapes. Instead of
+concrete values, operators can take *abstract* inputs from the :doc:`typing </code/qp_typing>`
+module, such as ``qp.typing.Float`` for real-valued data and ``qp.typing.Wire`` for wires. This
+removes the need to load or prepare data that only affects the numerical result, not the gate
+counts.
+
+For example, the following circuit prepares a state on 5 wires, applies one ``Toffoli`` per wire,
+and measures a ``Z`` observable. No state vector, wire labels or angles are defined:
+
+.. code-block:: python
+
+    import pennylane2 as qp
+
+    num_wires = 5
+
+    @qp.qjit
+    @qp.qnode(qp.device("lightning.qubit", wires=num_wires))
+    def circuit():
+        qp.MultiplexerStatePreparation(
+            qp.typing.Float[2**num_wires], wires=qp.typing.Wire[num_wires]
+        )
+
+        for _ in range(num_wires):
+            qp.Toffoli(qp.typing.Wire[3])
+
+        return qp.expval(qp.Z(qp.typing.Wire[1]))
+
+Here ``qp.typing.Float[2**num_wires]`` stands for a real array with ``2**num_wires`` entries, and
+``qp.typing.Wire[3]`` for three wires. Passing the circuit to :func:`~pennylane2.estimate` projects it
+onto the ``CLIFFORD_T_PLUS_RZ`` gate set:
+
+>>> target = qp.gate_sets.CLIFFORD_T_PLUS_RZ
+>>> resources = qp.estimate(circuit, target=target)()
+>>> print(resources)
+Device: lightning.qubit
+Device wires: 5
+Shots: Shots(total=None)
+Level: top
+<BLANKLINE>
+Quantum operations:
+- Total: 156
+  - Adjoint(S): 5
+  - Adjoint(T): 15
+  - CNOT: 60
+  - Hadamard: 20
+  - RZ: 31
+  - S: 5
+  - T: 20
+Measurement processes:
+- expval(PauliZ): 1
+Circuit Depth: Not computed
+
 Analyzing resources of compiled programs
 ----------------------------------------
 
