@@ -27,7 +27,7 @@ from pennylane2.decomposition import (
     register_condition,
     register_resources,
 )
-from pennylane2.decomposition.global_rules import (
+from pennylane2.decomposition.global_registry import (
     _get_registered_decomps,
     _list_decomps,
     get_fixed_decomp,

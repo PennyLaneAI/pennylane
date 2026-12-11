@@ -23,7 +23,7 @@ from pennylane2.decomposition import (
     register_condition,
     register_resources,
 )
-from pennylane2.decomposition.global_rules import _list_decomps, get_fixed_decomp
+from pennylane2.decomposition.global_registry import _list_decomps, get_fixed_decomp
 from pennylane2.decomposition.resources import resolve_work_wire_type
 from pennylane2.ops.op_math.controlled import _resolve_ctrl_values
 from pennylane2.ops.op_math.controlled_ops import MultiControlledX

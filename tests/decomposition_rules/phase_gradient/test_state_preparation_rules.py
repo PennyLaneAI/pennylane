@@ -21,7 +21,7 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.core.operator import abstractify
-from pennylane2.decomposition.global_rules import _fix_decomp
+from pennylane2.decomposition.global_registry import _fix_decomp
 from pennylane2.decomposition_rules.phase_gradient.state_preparation import (
     _jones_num_rounds,
     _jones_register_sizes,

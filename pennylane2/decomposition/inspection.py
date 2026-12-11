@@ -24,7 +24,7 @@ from pennylane2.core import queuing
 from pennylane2.core.operator import Operator, abstractify
 
 from .decomposition_rule import DecompositionRule
-from .global_rules import list_decomps
+from .global_registry import list_decomps
 from .resources import CompressedResourceOp, _gate_count_dict_to_str
 from .utils import _get_decomp_args
 
