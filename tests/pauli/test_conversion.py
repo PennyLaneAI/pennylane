@@ -323,6 +323,25 @@ class TestDecomposition:  # pylint: disable=too-many-public-methods
             assert pw in result
             assert np.allclose(result[pw], coeff)
 
+    @pytest.mark.parametrize("shape", [(2, 2), (4, 4)])
+    @pytest.mark.parametrize("check_hermitian", [True, False])
+    def test_zero_matrix(self, shape, check_hermitian):
+        """Test that the zero matrix decomposes into an empty sum, as it does for sparse input."""
+        sps = pytest.importorskip("scipy.sparse")
+        zeros = np.zeros(shape)
+
+        op = qp.pauli_decompose(zeros, check_hermitian=check_hermitian)
+        coeffs, obs = op.terms()
+        assert len(coeffs) == 0
+        assert len(obs) == 0
+        qp.assert_equal(
+            op, qp.pauli_decompose(sps.csr_matrix(zeros), check_hermitian=check_hermitian)
+        )
+
+        ps = qp.pauli_decompose(zeros, check_hermitian=check_hermitian, pauli=True)
+        assert isinstance(ps, PauliSentence)
+        assert len(ps) == 0
+
     def test_sparse_non_hermitian(self):
         """Test that sparse non-Hermitian matrices can be decomposed with check_hermitian=False."""
         sps = pytest.importorskip("scipy.sparse")
