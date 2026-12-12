@@ -31,9 +31,8 @@ from pennylane2._grad import jacobian
 from pennylane2.allocation import Allocate
 from pennylane2.core import apply, queuing
 from pennylane2.core.operator import Operator, Operator1, Operator2, abstractify
-from pennylane2.decomposition import has_decomp, list_decomps
-from pennylane2.decomposition.decomposition_rule import _get_registered_decomps
-from pennylane2.decomposition.resources import CompressedResourceOp
+from pennylane2.decomposition import CompressedResourceOp, has_decomp, list_decomps
+from pennylane2.decomposition.global_registry import _get_registered_decomps
 from pennylane2.decomposition.utils import _get_decomp_args, to_name
 from pennylane2.devices import device
 from pennylane2.exceptions import (

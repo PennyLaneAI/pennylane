@@ -17,16 +17,18 @@
 from pennylane2 import control_flow, math, ops
 from pennylane2.core.apply import apply
 from pennylane2.core.operator import abstractify
-from pennylane2.decomposition.decomposition_rule import (
+from pennylane2.decomposition import (
     DecompCollection,
     DecompositionRule,
+    list_decomps,
+    register_condition,
+    register_resources,
+)
+from pennylane2.decomposition.global_registry import (
     _get_registered_decomps,
     _list_decomps,
     add_decomps,
     get_fixed_decomp,
-    list_decomps,
-    register_condition,
-    register_resources,
 )
 from pennylane2.decomposition.utils import to_name
 from pennylane2.ops.op_math import adjoint

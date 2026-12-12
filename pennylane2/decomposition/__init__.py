@@ -225,35 +225,30 @@ described in :ref:`Defining Decomposition Rules <decomps_rules>`.
 """
 
 from pennylane2.exceptions import DecompositionError
-
-from .all_decomps import all_decomps
-from .decomposition_graph import DecompGraphSolution, DecompositionGraph
-from .decomposition_rule import (
-    DecompCollection,
-    DecompositionRule,
-    add_decomps,
-    exclude_decomps,
-    has_decomp,
-    inspect_decomps,
-    list_decomps,
-    local_decomps,
-    register_condition,
-    register_resources,
-)
 from .gate_set import GateSet
-from .resources import (
-    CompressedResourceOp,
-    Resources,
-    adjoint_resource_rep,
-    adjoint_subroutine_resource_rep,
-    change_op_basis_resource_rep,
-    change_op_basis_subroutine_resource_rep,
-    controlled_resource_rep,
-    pow_resource_rep,
-    resource_rep,
-    subroutine_resource_rep,
-)
 from .utils import (
     register_signature,
     signature_registry,
 )
+from .decomposition_graph import DecompositionGraph, DecompGraphSolution
+from .resources import (
+    Resources,
+    resource_rep,
+    controlled_resource_rep,
+    adjoint_resource_rep,
+    pow_resource_rep,
+    CompressedResourceOp,
+    change_op_basis_resource_rep,
+    subroutine_resource_rep,
+    adjoint_subroutine_resource_rep,
+    change_op_basis_subroutine_resource_rep,
+)
+from .decomposition_rule import (
+    register_resources,
+    register_condition,
+    DecompositionRule,
+    DecompCollection,
+)
+from .global_registry import add_decomps, list_decomps, exclude_decomps, has_decomp, local_decomps
+from .inspection import inspect_decomps
+from .all_decomps import all_decomps
