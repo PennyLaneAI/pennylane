@@ -409,6 +409,115 @@ class TestMatrix:
             op.sparse_matrix(wire_order=[0, 1])
 
 
+class TestEigvals:
+    """Test that ``Exp.eigvals`` uses a promoted dtype.
+
+    An integer coefficient must not truncate the spectrum, and a real
+    coefficient must not discard complex eigenvalues.
+    """
+
+    def test_integer_coefficient_does_not_truncate(self):
+        """Integer coefficients promote to floating point instead of truncating."""
+        op = qp.exp(0.5 * qp.Z(0), 2)
+        eigvals = op.eigvals()
+        expected = np.exp(2 * np.array([0.5, -0.5]))
+
+        assert qp.math.allclose(eigvals, expected)
+        assert qp.math.allclose(eigvals, np.diag(op.matrix()))
+        assert not np.issubdtype(qp.math.toarray(eigvals).dtype, np.integer)
+
+    def test_real_coefficient_preserves_complex_eigenvalues(self):
+        """Real coefficients keep the imaginary part of a complex spectrum."""
+        op = qp.exp(qp.S(0), 0.5)
+        eigvals = op.eigvals()
+        expected = np.exp(0.5 * np.array([1, 1j]))
+
+        assert qp.math.is_complex_dtype(eigvals)
+        assert qp.math.allclose(eigvals, expected)
+        assert qp.math.allclose(eigvals, np.diag(op.matrix()))
+
+    def test_integer_coefficient_expectation(self):
+        """Analytic expectations use the untruncated exponential spectrum."""
+        observable = qp.exp(0.5 * qp.Z(0), 2)
+
+        @qp.qnode(qp.device("default.qubit", wires=1))
+        def circuit(flip):
+            if flip:
+                qp.X(0)
+            return qp.expval(observable)
+
+        assert qp.math.allclose(circuit(False), np.e)
+        assert qp.math.allclose(circuit(True), np.exp(-1))
+
+    def test_batched_integer_coefficient(self):
+        """Broadcast integer coefficients do not truncate each spectrum."""
+        coeffs = np.array([1, 2])
+        op = qp.exp(0.5 * qp.Z(0), coeffs)
+        base = np.array([0.5, -0.5])
+        expected = np.stack([np.exp(c * base) for c in coeffs])
+
+        assert qp.math.allclose(op.eigvals(), expected)
+
+    def test_complex_coefficient_promotes_real_spectrum(self):
+        """A complex coefficient promotes a real spectrum to complex."""
+        op = qp.exp(qp.Z(0), 0.5j)
+        eigvals = op.eigvals()
+        expected = np.exp(0.5j * np.array([1.0, -1.0]))
+
+        assert qp.math.is_complex_dtype(eigvals)
+        assert qp.math.allclose(eigvals, expected)
+
+    @pytest.mark.parametrize(
+        "interface",
+        (
+            "autograd",
+            pytest.param("jax", marks=pytest.mark.jax),
+            pytest.param("torch", marks=pytest.mark.torch),
+        ),
+    )
+    def test_promoted_dtype_interfaces(self, interface):
+        """Integer and real coefficients promote correctly on each interface."""
+        if interface == "autograd":
+            integer = qp.numpy.array(2)
+            real = qp.numpy.array(0.5)
+        elif interface == "jax":
+            import jax.numpy as jnp
+
+            integer = jnp.array(2)
+            real = jnp.array(0.5)
+        else:
+            import torch
+
+            integer = torch.tensor(2)
+            real = torch.tensor(0.5)
+
+        integer_op = qp.exp(0.5 * qp.Z(0), integer)
+        integer_eigvals = integer_op.eigvals()
+        assert qp.math.allclose(integer_eigvals, np.exp(2 * np.array([0.5, -0.5])))
+        assert qp.math.allclose(integer_eigvals, qp.math.diag(integer_op.matrix()))
+
+        real_op = qp.exp(qp.S(0), real)
+        real_eigvals = real_op.eigvals()
+        assert qp.math.is_complex_dtype(real_eigvals)
+        assert qp.math.allclose(real_eigvals, np.exp(0.5 * np.array([1, 1j])))
+        assert qp.math.allclose(real_eigvals, qp.math.diag(real_op.matrix()))
+
+    def test_tensorflow_promoted_dtype(self):
+        """TensorFlow coefficients use the same promoted spectrum."""
+        tf = pytest.importorskip("tensorflow")
+
+        integer_op = qp.exp(0.5 * qp.Z(0), tf.constant(2))
+        integer_eigvals = integer_op.eigvals()
+        assert qp.math.allclose(integer_eigvals, np.exp(2 * np.array([0.5, -0.5])))
+        assert qp.math.allclose(integer_eigvals, qp.math.diag(integer_op.matrix()))
+
+        real_op = qp.exp(qp.S(0), tf.constant(0.5))
+        real_eigvals = real_op.eigvals()
+        assert qp.math.is_complex_dtype(real_eigvals)
+        assert qp.math.allclose(real_eigvals, np.exp(0.5 * np.array([1, 1j])))
+        assert qp.math.allclose(real_eigvals, qp.math.diag(real_op.matrix()))
+
+
 class TestDecomposition:
     """Test the decomposition of the `Exp` gate."""
 

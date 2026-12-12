@@ -170,6 +170,31 @@ def exp(op, coeff: float = 1.0):
     return Exp(op, coeff)
 
 
+def _exp_spectrum_dtype(base_eigvals, coeff):
+    """Dtype name for ``exp(coeff * base_eigvals)``.
+
+    ``None`` means the eigenvalues should be cast to the coefficient dtype.
+    An integer coefficient must not truncate the spectrum, and a real
+    coefficient must not discard complex eigenvalues. Integers are promoted
+    to floating point, which ``exp`` requires.
+    """
+    base_dtype = np.dtype(math.get_dtype_name(base_eigvals))
+    coeff_dtype = np.dtype(math.get_dtype_name(coeff))
+
+    if base_dtype.kind == "c" and coeff_dtype.kind == "c":
+        return None
+    if base_dtype.kind == "c":
+        return base_dtype.name
+    if coeff_dtype.kind == "c":
+        return np.promote_types(base_dtype, coeff_dtype).name
+    if coeff_dtype.kind in "iub":
+        if base_dtype.kind in "iub":
+            wide = max(base_dtype.itemsize, coeff_dtype.itemsize) >= 8
+            return "float64" if wide else "float32"
+        return base_dtype.name
+    return None
+
+
 class Exp(ScalarSymbolicOp, Operation):
     """A symbolic operator representing the exponential of a operator.
 
@@ -443,7 +468,13 @@ class Exp(ScalarSymbolicOp, Operation):
 
         """
         base_eigvals = math.convert_like(self.base.eigvals(), self.coeff)
-        base_eigvals = math.cast_like(base_eigvals, self.coeff)
+        # Promote instead of casting to the coefficient dtype. That cast
+        # truncates integer coefficients and drops imaginary parts.
+        dtype = _exp_spectrum_dtype(base_eigvals, self.coeff)
+        if dtype is None:
+            base_eigvals = math.cast_like(base_eigvals, self.coeff)
+        elif dtype != math.get_dtype_name(base_eigvals):
+            base_eigvals = math.cast(base_eigvals, dtype)
         if math.ndim(self.scalar) > 0:
             # exp coeff is broadcasted
             return math.stack([math.exp(c * base_eigvals) for c in self.coeff])
