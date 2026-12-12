@@ -159,7 +159,7 @@ class SampleMP(SampleMeasurement):
             Dictionary where counts_to_map has been reordered according to wire_order
         """
         with QueuingManager.stop_recording():
-            helper_counts = CountsMP(wires=self.wires, all_outcomes=False)
+            helper_counts = CountsMP(wires=self.wires or None)
         return helper_counts.process_counts(counts_to_map, wire_order)
 
     def _compute_outcome_sample(self, outcome: str) -> list:

@@ -875,6 +875,7 @@ class TestProbs:  # pylint: disable=too-many-public-methods
     @pytest.mark.parametrize(
         "wires, expected",
         [
+            (None, [0.1, 0.0, 0.0, 0.1, 0.2, 0.2, 0.1, 0.3]),
             (
                 (0, 1, 2),
                 [0.1, 0.2, 0.0, 0.1, 0.0, 0.2, 0.1, 0.3],

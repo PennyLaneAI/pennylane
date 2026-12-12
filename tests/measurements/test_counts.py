@@ -992,26 +992,28 @@ class TestProcessCounts:
 
         assert counts == expected
 
-    def test_all_outcomes_is_true(self):
+    @pytest.mark.parametrize("wires", [None, (0, 1)])
+    def test_all_outcomes_is_true(self, wires):
         """When all_outcomes is True, 0 count should be added to missing outcomes in the counts dictionary"""
 
         counts_to_process = {"00": 100, "10": 100}
         wire_order = qp.wires.Wires((0, 1))
 
-        actual = qp.counts(wires=wire_order, all_outcomes=True).process_counts(
+        actual = qp.counts(wires=wires, all_outcomes=True).process_counts(
             counts_to_process, wire_order=wire_order
         )
 
         expected_counts = {"00": 100, "01": 0, "10": 100, "11": 0}
         assert actual == expected_counts
 
-    def test_all_outcomes_is_false(self):
-        """When all_outcomes is True, 0 count should be removed from the counts dictionary"""
+    @pytest.mark.parametrize("wires", [None, (0, 1)])
+    def test_all_outcomes_is_false(self, wires):
+        """When all_outcomes is False, 0 count should be removed from the counts dictionary"""
 
         counts_to_process = {"00": 0, "01": 0, "10": 0, "11": 100}
         wire_order = qp.wires.Wires((0, 1))
 
-        actual = qp.counts(wires=wire_order, all_outcomes=False).process_counts(
+        actual = qp.counts(wires=wires, all_outcomes=False).process_counts(
             counts_to_process, wire_order=wire_order
         )
 
