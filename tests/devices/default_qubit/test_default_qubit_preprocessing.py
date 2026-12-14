@@ -411,13 +411,23 @@ class TestPreprocessing:
         res = stopping_condition(op)
         assert res == expected
 
-    @pytest.mark.torch
+    @pytest.mark.jax
     def test_trainable_pow_not_accepted(self):
-        """Test that a Pow operator with trainable data is not accepted."""
-        import torch
+        """Test that a Pow operator with trainable data is not accepted.
 
-        op = qp.pow(qp.RX(torch.tensor(1.1, requires_grad=True), 0), 3)
-        assert not stopping_condition(op)
+        JAX data is only trainable while it is traced, so the operator is built inside ``jax.grad``.
+        """
+        import jax
+
+        accepted = []
+
+        def cost(angle):
+            op = qp.pow(qp.RX(angle, 0), 3)
+            accepted.append(stopping_condition(op))
+            return angle
+
+        jax.grad(cost)(1.1)
+        assert accepted == [False]
 
     @pytest.mark.torch
     def test_adjoint_only_one_wire(self):
