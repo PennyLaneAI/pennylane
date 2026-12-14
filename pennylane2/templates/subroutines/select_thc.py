@@ -249,7 +249,8 @@ class SelectTHC(Operator2):
         wires = qp.registers(sizes)
         n_total = sum(sizes.values())
 
-        @qp.qnode(qp.device("default.qubit", wires=n_total))
+        @qp.qjit
+        @qp.qnode(qp.device("lightning.qubit", wires=n_total))
         def circuit():
             qp.X(wires["flag_wires"][0])              # success flag
             for w in wires["flag_wires"][3:]:              # the two spin flags

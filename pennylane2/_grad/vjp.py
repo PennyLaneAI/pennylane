@@ -125,8 +125,8 @@ def vjp(f, params, cotangents, method=None, h=None, argnums=None):
         See :func:`catalyst.vjp` for more details.
 
         Please see the Catalyst :doc:`quickstart guide <catalyst:dev/quick_start>`,
-        as well as the :doc:`sharp bits and debugging tips <catalyst:dev/sharp_bits>`
-        page for an overview of the differences between Catalyst and PennyLane.
+        as well as the :doc:`sharp bits </introduction/sharp_bits>`
+        page for an overview of the restrictions on compiled PennyLane2 programs.
 
     Args:
         f(Callable): Function-like object to calculate VJP for

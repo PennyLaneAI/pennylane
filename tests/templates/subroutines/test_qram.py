@@ -27,7 +27,8 @@ from pennylane2.measurements import probs, state
 from pennylane2.ops import CH, CSWAP, CZ, SWAP, Controlled, MultiControlledX, X
 from pennylane2.templates import BasisEmbedding
 from pennylane2.templates.subroutines.qram import BBQRAM, FFQRAM, HybridQRAM, SelectOnlyQRAM
-from pennylane2.testing import assert_decomposable, assert_valid
+from pennylane2.testing import assert_decomposable, assert_valid, decomp_rule_to_tape
+from pennylane2.typing import AbstractArray, AbstractWires, Float, Wire
 
 has_jax = True
 try:
@@ -1245,27 +1246,56 @@ def test_select_decomposition_new(
 
 
 @pytest.mark.usefixtures("enable_and_disable_capture")
-def test_ffqram_standard_validity():
+@pytest.mark.parametrize(
+    ("amplitudes", "wires", "address"),
+    [
+        (np.sqrt([0.3, 0.7]), [0, 1, 2, 3], ["000", "001"]),
+        (np.array([-0.5, 0.5, 0.1]), [5, 4, 2], ((1, 0), (0, 1), (1, 1))),
+    ],
+)
+def test_ffqram_standard_validity(amplitudes, wires, address):
     """Check the operation using the assert_valid function."""
-    op = FFQRAM([np.sqrt(0.3), np.sqrt(0.7)], wires=[0, 1, 2, 3], address=["000", "001"])
+    op = FFQRAM(amplitudes, wires=wires, address=address)
     assert_valid(op)
+
+
+@pytest.mark.parametrize("address", [["10", "01"], ((1, 0), (0, 1))])
+def test_ffqram_address_is_canonicalized(address):
+    """Check that all supported address formats are stored as a hashable tuple of tuples."""
+    op = FFQRAM(np.array([0.6, 0.8]), wires=[0, 1, 2], address=address)
+    assert op.address == ((1, 0), (0, 1))
+    assert all(isinstance(bit, int) for addr_bits in op.address for bit in addr_bits)
+    assert op.compilable_args == {"address": ((1, 0), (0, 1))}
+
+
+@pytest.mark.parametrize("amplitudes", [Float[3], np.array([0.1, 0.2, 0.3])])
+@pytest.mark.parametrize("wires", [Wire[4], [0, 1, 2, 3]])
+def test_ffqram_abstract_init(amplitudes, wires):
+    """Check that FFQRAM can be initialized with abstract amplitudes and wires."""
+    address = ((0, 0, 0), (0, 1, 0), (1, 1, 1))
+    op = FFQRAM(amplitudes, wires, address)
+    assert len(op.wires) == 4
+    assert op.address == address
+    assert op.is_fully_abstract == (
+        isinstance(amplitudes, AbstractArray) and isinstance(wires, AbstractWires)
+    )
 
 
 @pytest.mark.parametrize(
     ("amplitudes", "address", "wires"),
     [
         (
-            [np.sqrt(0.3), np.sqrt(0.7)],
+            np.sqrt([0.3, 0.7]),
             ["1", "0"],  # single address wire
             registers({"address": 1, "register": 1}),
         ),
         (
-            [np.sqrt(0.6), np.sqrt(1.4)],  # un-normalized amplitudes
-            np.array([[0, 0, 0], [0, 0, 1]]),  # tensor-like address
+            np.sqrt([0.6, 1.4]),  # un-normalized amplitudes
+            ((0, 0, 0), (0, 0, 1)),  # tuple address
             registers({"address": 3, "register": 1}),
         ),
         (
-            [-np.sqrt(0.3), -np.sqrt(0.2), np.sqrt(0.5)],  # negative amplitudes
+            np.array([-np.sqrt(0.3), -np.sqrt(0.2), np.sqrt(0.5)]),  # negative amplitudes
             ["1110", "0101", "0010"],
             registers({"address": 4, "register": 1}),
         ),
@@ -1300,17 +1330,17 @@ def test_ffqram_postselected_probabilities(amplitudes, address, wires):
     ("amplitudes", "address", "wires"),
     [
         (
-            [np.sqrt(0.3), np.sqrt(0.7)],
+            np.sqrt([0.3, 0.7]),
             ["1", "0"],
             registers({"address": 1, "register": 1}),
         ),
         (
-            [np.sqrt(0.6), np.sqrt(1.4)],
-            np.array([[0, 0, 0], [0, 0, 1]]),
+            np.sqrt([0.6, 1.4]),
+            ((0, 0, 0), (0, 0, 1)),
             registers({"address": 3, "register": 1}),
         ),
         (
-            [-np.sqrt(0.3), -np.sqrt(0.2), np.sqrt(0.5)],
+            np.array([-np.sqrt(0.3), -np.sqrt(0.2), np.sqrt(0.5)]),
             ["1110", "0101", "0010"],
             registers({"address": 4, "register": 1}),
         ),
@@ -1338,22 +1368,22 @@ def test_ffqram_success_probability(amplitudes, address, wires):
     ("amplitudes", "address", "error_msg"),
     [
         (
-            [np.sqrt(0.3), np.sqrt(0.7)],
+            np.sqrt([0.3, 0.7]),
             ["000"],
             "The number of amplitudes must equal the number of addresses.",
         ),
         (
-            [np.sqrt(0.3)] * 9,
+            np.full(9, np.sqrt(0.3)),
             ["000"] * 9,
             "The number of entries cannot exceed 2 ** num_address_wires.",
         ),
         (
-            [np.sqrt(0.3), np.sqrt(0.7)],
+            np.sqrt([0.3, 0.7]),
             ["00", "01"],
             "Address bitstring length must equal the number of address wires.",
         ),
         (
-            [np.sqrt(0.3), np.sqrt(0.7)],
+            np.sqrt([0.3, 0.7]),
             ["000", "000"],
             "Addresses must be unique.",
         ),
@@ -1368,8 +1398,8 @@ def test_ffqram_init_validation_errors(amplitudes, address, error_msg):
 @pytest.mark.parametrize(
     "amplitudes",
     [
-        [0.0, 0.0],
-        [[0.0, 0.0], [np.sqrt(0.3), np.sqrt(0.7)]],
+        np.array([0.0, 0.0]),
+        np.array([[0.0, 0.0], [np.sqrt(0.3), np.sqrt(0.7)]]),
     ],
 )
 def test_ffqram_decomposition_zero_norm_error(amplitudes):
@@ -1380,52 +1410,55 @@ def test_ffqram_decomposition_zero_norm_error(amplitudes):
         op.decomposition()
 
 
+def _ffqram_expected_state(amplitudes, address):
+    """Expected state of the address and register wires after applying FFQRAM."""
+    num_address_wires = len(address[0])
+    amplitudes = np.asarray(amplitudes) / np.linalg.norm(amplitudes)
+    expected_state = np.zeros((2**num_address_wires, 2))
+    expected_state[:, 0] = 1
+    for addr_bits, amplitude in zip(address, amplitudes, strict=True):
+        address_int = int("".join(map(str, addr_bits)), 2)
+        expected_state[address_int] = [np.sqrt(1 - amplitude**2), amplitude]
+    return expected_state.flatten() / np.sqrt(2**num_address_wires)
+
+
 class TestFFQRAMDecomposition:
     """Tests that FFQRAM defines the correct decomposition."""
 
-    def test_decomposition_contents(self):
-        """Checks the decomposition for a standard FF-QRAM example."""
-        amplitudes = [-np.sqrt(0.3), np.sqrt(0.7)]
-        op = FFQRAM(amplitudes, wires=[0, 1, 2, 3], address=["000", "001"])
-        operations = op.decomposition()
+    AMPLITUDES_AND_ADDRESSES = [
+        (np.array([-np.sqrt(0.3), np.sqrt(0.7)]), ((0, 0, 0), (0, 0, 1))),
+        (np.array([0.5, -1.0, 2.0]), ((1, 1, 0), (0, 1, 0), (0, 0, 1))),
+        (np.array([1.0]), ((1, 0, 1),)),
+    ]
 
-        gate_names = [gate.name for gate in operations]
-        assert {name: gate_names.count(name) for name in set(gate_names)} == {
-            "Hadamard": 3,
-            "PauliX": 10,
-            "C(RY)": 2,
-        }
-        expected_angles = 2 * np.arcsin(amplitudes)
-        cry_angles = [gate.parameters[0] for gate in operations if gate.name == "C(RY)"]
-        assert np.allclose(np.sort(cry_angles), np.sort(expected_angles))
+    @pytest.mark.parametrize(("amplitudes", "address"), AMPLITUDES_AND_ADDRESSES)
+    def test_decomposition_prepares_state(self, amplitudes, address):
+        """Test that the decomposition rule prepares the expected (signed) state."""
+        op = FFQRAM(amplitudes, wires=[0, 1, 2, 3], address=address)
+        [rule] = qp.list_decomps(FFQRAM)
+        tape = decomp_rule_to_tape(op, rule)
 
         @qnode(dev)
         def circuit():
-            for gate in operations:
+            for gate in tape.operations:
                 apply(gate)
             return state()
 
-        expected_state = np.zeros(2**4)
-        base_amplitude = 1 / np.sqrt(2**3)
+        assert np.allclose(circuit(), _ffqram_expected_state(amplitudes, address))
 
-        for address_int in range(2**3):
-            expected_state[2 * address_int] = base_amplitude
+    @pytest.mark.catalyst
+    @pytest.mark.parametrize(("amplitudes", "address"), AMPLITUDES_AND_ADDRESSES)
+    def test_qjit(self, amplitudes, address):
+        """Test that FFQRAM can be compiled with qjit, with the amplitudes as a dynamic input."""
 
-        for address_, amplitude in zip(["000", "001"], amplitudes, strict=True):
-            address_int = int(address_, 2)
-            # |addr, 1>
-            expected_state[2 * address_int + 1] = amplitude * base_amplitude
-            # |addr, 0>
-            expected_state[2 * address_int] = np.sqrt(1 - amplitude**2) * base_amplitude
+        @qp.qjit
+        @qnode(qp.device("lightning.qubit", wires=4))
+        def circuit(amplitudes):
+            FFQRAM(amplitudes, wires=range(4), address=address)
+            return state()
 
-        assert np.allclose(circuit(), expected_state)
-
-    @pytest.mark.usefixtures("enable_and_disable_capture")
-    def test_decomposition_new(self):
-        """Tests the decomposition rule implemented with the new system."""
-        op = FFQRAM([np.sqrt(0.3), np.sqrt(0.7)], wires=[0, 1, 2, 3], address=["000", "001"])
-
-        assert_decomposable(op)
+        res = circuit(amplitudes)
+        assert np.allclose(res, _ffqram_expected_state(amplitudes, address))
 
     @pytest.mark.pl2do(reason="we will come back to broadcasting later")
     def test_decomposition_broadcasted(self):
