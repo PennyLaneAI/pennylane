@@ -24,18 +24,19 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.core.operator import Operator, Operator2, abstractify
-from pennylane2.decomposition.decomposition_rule import (
+from pennylane2.decomposition import (
     DecompCollection,
     DecompositionRule,
-    WorkWireSpec,
-    _fix_decomp,
-    _get_registered_decomps,
-    _list_decomps,
-    _verify_is_abstract_and_fixed,
+    Resources,
     register_condition,
     register_resources,
 )
-from pennylane2.decomposition.resources import Resources
+from pennylane2.decomposition.decomposition_rule import WorkWireSpec, _verify_is_abstract_and_fixed
+from pennylane2.decomposition.global_registry import (
+    _fix_decomp,
+    _get_registered_decomps,
+    _list_decomps,
+)
 from pennylane2.decomposition.utils import to_name
 from pennylane2.decomposition_rules.op_math.adjoint2 import adjoint_cancel
 from pennylane2.decomposition_rules.op_math.controlled2 import (

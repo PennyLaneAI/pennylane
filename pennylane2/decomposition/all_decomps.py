@@ -17,8 +17,7 @@ and rules.
 """
 
 from pennylane2.core.operator import Operator2, abstractify
-
-from .decomposition_rule import DecompositionRule, list_decomps
+from pennylane2.decomposition import DecompositionRule, list_decomps
 
 
 def _recursive_all_decomps(op: Operator2, rules_map: dict, skip_ops):
