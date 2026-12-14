@@ -123,6 +123,7 @@ class SuperpositionTHC(Operator2):
 
         dev = qp.device("lightning.qubit", wires=2 * n + 3 * n + 5)
 
+        @qp.qjit
         @qp.qnode(dev)
         def circuit():
             qp.SuperpositionTHC(M, N, mu_wires, nu_wires, work_wires)

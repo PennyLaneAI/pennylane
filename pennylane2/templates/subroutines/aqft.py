@@ -43,8 +43,9 @@ class AQFT(Operator2):
     .. code-block:: python
 
         wires = 3
-        dev = qp.device('default.qubit', wires=wires)
+        dev = qp.device('lightning.qubit', wires=wires)
 
+        @qp.qjit
         @qp.qnode(dev)
         def circuit_aqft():
             qp.X(0)
@@ -54,8 +55,8 @@ class AQFT(Operator2):
 
 
     >>> np.round(circuit_aqft(), 8)
-    array([ 0.5 +0.j  , -0.25-0.25j,  0.  +0.j  , -0.25+0.25j,  0.5 +0.j  ,
-        -0.25-0.25j,  0.  +0.j  , -0.25+0.25j])
+    Array([ 0.5 +0.j  , -0.25-0.25j,  0.  +0.j  , -0.25+0.25j,  0.5 +0.j  ,
+           -0.25-0.25j,  0.  +0.j  , -0.25+0.25j], dtype=complex128)
 
     .. details::
         :title: Available decompositions
@@ -89,7 +90,8 @@ class AQFT(Operator2):
 
             .. code-block:: python
 
-                @qp.qnode(qp.device('default.qubit'))
+                @qp.qjit
+                @qp.qnode(qp.device('lightning.qubit', wires=4))
                 def circ():
                     qp.AQFT(order=2, wires=range(4))
                     return qp.probs()

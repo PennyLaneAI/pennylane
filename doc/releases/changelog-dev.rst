@@ -144,9 +144,9 @@ New features since last release
     the default ``method="deterministic"``.
 
   - ``method="mixed-fallback"`` implements the mixed fallback approximation (Section 3.5): each
-    rotation randomly applies one of two projective rotations on an ancilla qubit, followed by a
-    mixed diagonal fallback if measuring the ancilla signals failure. This roughly halves the
-    T-count of ``method="mixed"`` again, at the cost of one temporary ancilla qubit and a
+    rotation randomly applies one of two projective rotations on an auxiliary qubit, followed by a
+    mixed diagonal fallback if measuring the auxiliary signals failure. This roughly halves the
+    T-count of ``method="mixed"`` again, at the cost of one temporary auxiliary qubit and a
     mid-circuit measurement per rotation.
 
   .. code-block:: python
@@ -1531,6 +1531,7 @@ Improvements 🛠
 
 * Updated ``qp.registers`` to accept empty registers (e.g., `qp.registers({"algo_wires": 5, "work_wires": 0})).
   `(#9543) <https://github.com/PennyLaneAI/pennylane/pull/9543>`__
+  `(#10756) <https://github.com/PennyLaneAI/pennylane/pull/10756>`__
 
 * Removed instances of using the deprecated way to set shots on a device ``device(..., shots=...)``.
   `(#9495) <https://github.com/PennyLaneAI/pennylane/pull/9495>`__
@@ -2926,8 +2927,8 @@ Documentation 📝
   repr.
   `(#10284) <https://github.com/PennyLaneAI/pennylane/pull/10284>`__
 
-* Operator documentation now has an "Available decompositions" table listing each of the
-  operator's decomposition rules, with a circuit diagram and the resources the rule uses.
+* Operator documentation now has an "Available decompositions" table showing selected
+  decomposition rules, with a circuit diagram and the resources the rule uses.
   This change only applies to operators that are subclasses of ``Operator2``.
   The tables are rendered by a new ``decomposition-table`` Sphinx directive, and their diagrams are
   drawn with :func:`~pennylane2.draw_mpl`. Symbolic decomposition rules for operators (i.e.,
@@ -2937,6 +2938,7 @@ Documentation 📝
   `(#10382) <https://github.com/PennyLaneAI/pennylane/pull/10382>`__
   `(#10383) <https://github.com/PennyLaneAI/pennylane/pull/10383>`__
   `(#10416) <https://github.com/PennyLaneAI/pennylane/pull/10416>`__
+  `(#10419) <https://github.com/PennyLaneAI/pennylane/pull/10419>`__
   `(#10420) <https://github.com/PennyLaneAI/pennylane/pull/10420>`__
   `(#10421) <https://github.com/PennyLaneAI/pennylane/pull/10421>`__
   `(#10433) <https://github.com/PennyLaneAI/pennylane/pull/10433>`__
@@ -2944,6 +2946,7 @@ Documentation 📝
   `(#10453) <https://github.com/PennyLaneAI/pennylane/pull/10453>`__
   `(#10435) <https://github.com/PennyLaneAI/pennylane/pull/10435>`__
   `(#10740) <https://github.com/PennyLaneAI/pennylane/pull/10740>`__
+  `(#10751) <https://github.com/PennyLaneAI/pennylane/pull/10751>`__
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
@@ -3144,7 +3147,7 @@ Bug fixes 🐛
   `(#10132) <https://github.com/PennyLaneAI/pennylane/pull/10132>`__
   `(#10151) <https://github.com/PennyLaneAI/pennylane/pull/10151>`__
 
-* Fix ``qp.eigvals`` returns ``NaN`` for a legal fractional power operator.
+* Fixed a bug where ``qp.eigvals`` returned ``NaN`` for a legal fractional power operator.
   `(#9802) <https://github.com/PennyLaneAI/pennylane/pull/9802>`__
   `(#10139) <https://github.com/PennyLaneAI/pennylane/pull/10139>`__
   `(#10736) <https://github.com/PennyLaneAI/pennylane/pull/10736>`__
@@ -3267,8 +3270,8 @@ Bug fixes 🐛
   :func:`~.controlled_resource_rep`, causing mismatches in the decomposition resource graph.
   `(#9460) <https://github.com/PennyLaneAI/pennylane/pull/9460>`__
 
-* Fixes a bug where two ``MeasurementProcess`` of taken of different mid-circuit measurement
-  values sometimes incorrectly have the same hash.
+* Fixed a bug where two ``MeasurementProcess`` objects referring to different mid-circuit
+  measurement values sometimes incorrectly had the same hash.
   `(#9488) <https://github.com/PennyLaneAI/pennylane/pull/9488>`__
 
 * Fixed a bug where :func:`~.two_qubit_decomposition` would raise a
