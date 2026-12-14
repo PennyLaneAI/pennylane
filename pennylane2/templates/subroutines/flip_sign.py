@@ -55,8 +55,9 @@ class FlipSign(Operator2):
     .. code-block:: python
 
         num_wires = 2
-        dev = qp.device("default.qubit", wires=num_wires)
+        dev = qp.device("lightning.qubit", wires=num_wires)
 
+        @qp.qjit
         @qp.qnode(dev)
         def circuit():
             for wire in range(num_wires):
@@ -67,7 +68,7 @@ class FlipSign(Operator2):
     The result for the above circuit is:
 
     >>> circuit()
-    array([ 0.5+0.j,  0.5+0.j, -0.5+0.j,  0.5+0.j])
+    Array([ 0.5+0.j,  0.5+0.j, -0.5-0.j,  0.5+0.j], dtype=complex128)
 
     .. details::
         :title: Available decompositions
