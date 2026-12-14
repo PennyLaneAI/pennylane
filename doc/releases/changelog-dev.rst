@@ -2949,13 +2949,9 @@ Bug fixes 🐛
 ~~~~~~~~~~~~
   
 * Fixed ``num-iters`` hint handling for :func:`~.for_loop` and :func:`~.while_loop`.
-  Stacked hints on loop bodies now use outer-hint precedence consistently with hints on
-  loop callables, including mixed spellings such as ``num-iters`` and ``num_iters``.
-  Applying an empty or unrelated hint to a loop now preserves its existing iteration estimate.
-  Nonfinite values now raise a clear ``ValueError`` naming the invalid value instead of
-  an internal JSON parsing error during :func:`~.analyze` or :func:`~.estimate`.
-  The loop examples now include the required ``jax.numpy`` imports, and the hint documentation
-  explains accepted values, fractional-count rounding, and dependent inner loops.
+  Stacked hints consistently use outer-hint precedence across spelling variants, empty or
+  unrelated hints preserve existing estimates, and nonfinite values raise a clear ``ValueError``.
+  Updated examples and clarified accepted values, fractional rounding, and dependent inner loops.
   `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
 
 * Fixed :func:`~.single_qubit_fusion` to preserve single-wire state preparations and channels
