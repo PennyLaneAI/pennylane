@@ -855,6 +855,24 @@ def test_pytree_inputs():
 class TestForLoopHintsCapture:
     """Tests that ``num-iters`` reaches the for-loop capture primitive."""
 
+    @pytest.mark.parametrize("inner_key", ["num-iters", "num_iters"])
+    @pytest.mark.parametrize("outer_key", ["num-iters", "num_iters"])
+    @pytest.mark.parametrize("hint_on_body", [False, True])
+    def test_stacked_hint_spellings(self, inner_key, outer_key, hint_on_body):
+        """Stacked body hints have the same outer-wins precedence as loop hints."""
+        def body(_, value):
+            return value + 1
+
+        if hint_on_body:
+            body = qp.hint(qp.hint(body, {inner_key: 7}), {outer_key: 10})
+            loop = qp.for_loop(3)(body)
+        else:
+            loop = qp.for_loop(3)(body)
+            loop = qp.hint(qp.hint(loop, {inner_key: 7}), {outer_key: 10})
+
+        jaxpr = jax.make_jaxpr(loop)(0)
+        assert jaxpr.eqns[0].params["estimated_iterations"] == 10
+
     def test_estimated_iterations_in_jaxpr(self):
         """``num-iters`` should become ``estimated_iterations`` on ``for_loop``."""
 

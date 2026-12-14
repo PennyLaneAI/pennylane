@@ -102,6 +102,35 @@ def test_for_loop_python_fallback():
 class TestForLoopHints:
     """Tests for ``num-iters`` compiler hints on :func:`~.for_loop`."""
 
+    @pytest.mark.parametrize("num_iters", [None, 0, 7])
+    @pytest.mark.parametrize("hints", [{}, {"unknown_hint": 1}])
+    def test_nonapplicable_hint_preserves_estimate(self, num_iters, hints):
+        """An empty or unrelated hint leaves the existing iteration hint unchanged."""
+        @qp.hint({"num-iters": num_iters})
+        @qp.for_loop(3)
+        def loop(_, value):
+            return value + 1
+
+        updated = qp.hint(loop, hints)
+
+        assert updated.num_iters_hint == num_iters
+        assert loop.num_iters_hint == num_iters
+        assert updated(0) == 3
+
+    @pytest.mark.parametrize("key", ["num-iters", "num_iters"])
+    @pytest.mark.parametrize("num_iters", [None, 0, 4])
+    def test_applicable_hint_overrides_estimate(self, key, num_iters):
+        """An explicit iteration hint still replaces the previous estimate."""
+        @qp.hint({"num-iters": 7})
+        @qp.for_loop(3)
+        def loop(_, value):
+            return value + 1
+
+        updated = qp.hint(loop, {key: num_iters})
+
+        assert updated.num_iters_hint == num_iters
+        assert loop.num_iters_hint == 7
+
     def test_typo_on_hinted_body_is_canonicalized(self):
         """A typo'd key on a HintedCallable body should still set the hint."""
 

@@ -115,7 +115,7 @@ def while_loop(cond_fn, allow_array_resizing: Literal["auto", True, False] = "au
             return qp.expval(qp.Z(0))
 
     >>> circuit(1.6)
-    -0.02919952
+    -0.02919952...
 
     ``while_loop`` is also :func:`~.qjit` compatible; when used with the
     :func:`~.qjit` decorator, the while loop will not be unrolled, and instead
@@ -171,23 +171,19 @@ def while_loop(cond_fn, allow_array_resizing: Literal["auto", True, False] = "au
         - expval(PauliZ): 1
         Circuit Depth: Not computed
 
+        See :func:`~.hint` for accepted iteration estimates, fractional-count rounding,
+        and limitations when an inner loop depends on the outer loop's state.
+
         **Dynamic Shape Support:**
 
         .. note::
 
             The following examples may yield different outputs depending on how the
-            workflow function is executed. For instance, the function can be run
-            directly as:
-
-            >>> arg = 2
-            >>> workflow(arg)
-
-            Alternatively, the function can be traced with ``jax.make_jaxpr`` to produce a JAXPR representation,
-            which captures the abstract computational graph for the given input and generates the abstract shapes.
-            The resulting JAXPR can then be evaluated using ``qp.capture.eval_jaxpr``:
-
-            >>> jaxpr = jax.make_jaxpr(workflow)(arg)
-            >>> qp.capture.eval_jaxpr(jaxpr.jaxpr, jaxpr.consts, arg)
+            workflow function is executed. After defining a ``workflow`` below, call
+            ``workflow(2)`` to run it directly. Alternatively, trace it with
+            ``jaxpr = jax.make_jaxpr(workflow)(2)`` to capture the abstract computational
+            graph and shapes, then evaluate it with
+            ``qp.capture.eval_jaxpr(jaxpr.jaxpr, jaxpr.consts, 2)``.
 
         A dynamically shaped array is an array whose shape depends on an abstract value. This is
         an experimental jax mode that can be turned on with:
@@ -473,5 +469,5 @@ def _apply_hint_to_while_loop(
         f.cond_fn,
         f.body_fn,
         allow_array_resizing=f.allow_array_resizing,
-        num_iters_hint=hints.get("num-iters", None),
+        num_iters_hint=hints.get("num-iters", f.num_iters_hint),
     )

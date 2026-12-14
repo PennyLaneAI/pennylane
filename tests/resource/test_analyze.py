@@ -524,7 +524,7 @@ class TestLoopHintValidation:
     """Loop hints are validated before resource analysis reaches the compiler."""
 
     @staticmethod
-    def make_circuit(loop_type, hint_on_body, num_iters):
+    def make_circuit(loop_type, hint_on_body, num_iters, extra_hints=None):
         """Construct a circuit with a hint on either the loop or its body."""
 
         @qp.qjit
@@ -548,6 +548,8 @@ class TestLoopHintValidation:
                 loop = decorator(qp.hint(body, {"num-iters": num_iters}))
             else:
                 loop = qp.hint(decorator(body), {"num-iters": num_iters})
+            if extra_hints is not None:
+                loop = qp.hint(loop, extra_hints)
             loop(0)
             return qp.probs(wires=0)
 
@@ -569,6 +571,18 @@ class TestLoopHintValidation:
         resources = resource_method(circuit)(2).resources
 
         assert resources.quantum_operations == {"PauliX": 2 if num_iters == 2 else 3}
+
+    @pytest.mark.parametrize("hints", [{}, {"unknown_hint": 1}])
+    def test_nonapplicable_hint_preserves_counts(
+        self, loop_type, hint_on_body, resource_method, hints
+    ):
+        """Empty and unrelated hints preserve concrete resource estimates."""
+        circuit = self.make_circuit(loop_type, hint_on_body, 7, extra_hints=hints)
+
+        resources = resource_method(circuit)(2).resources
+
+        assert resources.quantum_operations == {"PauliX": 7}
+        assert not resources.is_symbolic
 
 
 @pytest.mark.catalyst

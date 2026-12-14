@@ -126,6 +126,8 @@ def for_loop(
 
     .. code-block:: python
 
+        import jax.numpy as jnp
+
         dev = qp.device("lightning.qubit", wires=1)
 
         @qp.qnode(dev)
@@ -172,15 +174,17 @@ def for_loop(
         Symbolic Variables: a
         Quantum operations:
         - Total: a
-        - RX: a
+          - RX: a
         Measurement processes:
         - expval(PauliZ): 1
         Circuit Depth: Not computed
 
-        To resolve symbolic expressions directly, :func:`~.hint` can be used indicate the likely number of iterations
+        To resolve symbolic expressions directly, :func:`~.hint` can be used to indicate the likely number of iterations
         on the loop:
 
         .. code-block:: python
+
+            import jax.numpy as jnp
 
             dev = qp.device("lightning.qubit", wires=1)
 
@@ -209,23 +213,19 @@ def for_loop(
         - expval(PauliZ): 1
         Circuit Depth: Not computed
 
+        See :func:`~.hint` for accepted iteration estimates, fractional-count rounding,
+        and limitations when an inner loop depends on the outer loop's index.
+
         **Dynamic Shapes Support:**
 
         .. note::
 
             The following examples may yield different outputs depending on how the
-            workflow function is executed. For instance, the function can be run
-            directly as:
-
-            >>> arg = 2
-            >>> workflow(arg)
-
-            Alternatively, the function can be traced with ``jax.make_jaxpr`` to produce a JAXPR representation,
-            which captures the abstract computational graph and generates the abstract shapes.
-            The resulting JAXPR can then be evaluated using ``qp.capture.eval_jaxpr``:
-
-            >>> jaxpr = jax.make_jaxpr(workflow)(arg)
-            >>> qp.capture.eval_jaxpr(jaxpr.jaxpr, jaxpr.consts, arg)
+            workflow function is executed. After defining a ``workflow`` below, call
+            ``workflow(2)`` to run it directly. Alternatively, trace it with
+            ``jaxpr = jax.make_jaxpr(workflow)(2)`` to capture the abstract computational
+            graph and shapes, then evaluate it with
+            ``qp.capture.eval_jaxpr(jaxpr.jaxpr, jaxpr.consts, 2)``.
 
         The following discussion applies to :func:`~.qjit`
         with Catalyst.
@@ -612,5 +612,5 @@ def _apply_hint_to_for_loop(
         f.step,
         f.body_fn,
         allow_array_resizing=f.allow_array_resizing,
-        num_iters_hint=hints.get("num-iters", None),
+        num_iters_hint=hints.get("num-iters", f.num_iters_hint),
     )
