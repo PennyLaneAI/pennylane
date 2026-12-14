@@ -842,7 +842,7 @@ def test_ppm_decomposition(op_type, rule_name, seed):
     init_state = rng.random(4) + 1j * rng.random(4)
     init_state /= np.linalg.norm(init_state)
 
-    @qp.qjit(capture=True)
+    @qp.qjit
     @qp.qnode(qp.device("lightning.qubit", wires=[0, 1, 2]))
     def circuit():
         qp.StatePrep(init_state, [0, 1])

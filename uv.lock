@@ -2174,7 +2174,7 @@ wheels = [
 
 [[package]]
 name = "pennylane-catalyst"
-version = "0.16.0.dev165"
+version = "0.16.0rc7"
 source = { registry = "https://test.pypi.org/simple/" }
 dependencies = [
     { name = "diastatic-malt" },
@@ -2186,28 +2186,33 @@ dependencies = [
     { name = "xdsl-jax" },
 ]
 wheels = [
-    { url = "https://test-files.pythonhosted.org/packages/16/e0/1f8d6bd4d9a3093b21908b1ace39075bb5cdaca4ccb19ad6503b6ce11369/pennylane_catalyst-0.16.0.dev165-cp312-abi3-macosx_13_0_arm64.whl", hash = "sha256:05df6a24df203f274da78b6a3b9f6c58b3120b595742870f82166d32dc86fce7", size = 78236941, upload-time = "2026-12-05T04:00:20.717Z" },
-    { url = "https://test-files.pythonhosted.org/packages/74/1a/f61de4fc340edd3338d82b7921b70ea5da0324d4fa8865495a7816e18a56/pennylane_catalyst-0.16.0.dev165-cp312-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:6a0358315b1df1bb9a7c5526a59c94d62ebfb99f8df0b1b8f39b6727aef88d54", size = 89644592, upload-time = "2026-12-05T04:00:25.553Z" },
+    { url = "https://test-files.pythonhosted.org/packages/6d/cb/35412cb4ba5adc15a8d028da1b7aff6f27afcb62c8ef7768b0fac515834c/pennylane_catalyst-0.16.0rc7-cp312-abi3-macosx_13_0_arm64.whl", hash = "sha256:d01b270689e2ed4109d0c32df7340a77ea3989929990551eb71d3abc25430810", size = 78237679, upload-time = "2026-12-12T17:43:09.23Z" },
+    { url = "https://test-files.pythonhosted.org/packages/70/90/cb7d4e6b6158c763a82a4ebbb980a8954fa85f186c5579effdf4054a5b53/pennylane_catalyst-0.16.0rc7-cp312-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:e92e3aece8e32ac84ac7d7d09565672f79980313e55e696d08d7b6272d4a4d3d", size = 89732322, upload-time = "2026-12-12T17:43:13.937Z" },
+    { url = "https://test-files.pythonhosted.org/packages/ec/96/90a6e43260f51ce9708d537a4a82a8f90dd6b0b1e97cd8537a9ba4813fe7/pennylane_catalyst-0.16.0rc7-cp312-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:34c8a8c1eebabe2a2352df555bbe42ae3dab16167a04825fdd5220454c844f7b", size = 89646907, upload-time = "2026-12-12T17:43:18.002Z" },
 ]
 
 [[package]]
 name = "pennylane-lightning"
-version = "0.46.0.dev56"
+version = "0.46.0rc6"
 source = { registry = "https://test.pypi.org/simple/" }
 dependencies = [
     { name = "pennylane2" },
     { name = "scipy-openblas32" },
 ]
 wheels = [
-    { url = "https://test-files.pythonhosted.org/packages/cd/a0/eeca976197b12e7a428d163c8d4ef2b213aac92f00461b1d073d853b271a/pennylane_lightning-0.46.0.dev56-cp312-cp312-macosx_15_0_arm64.whl", hash = "sha256:8318ae32755e932d00d7ca9bc70d205aee05d7ed3a93a87e25ea648838879d81", size = 1635789, upload-time = "2026-12-04T19:14:06.861Z" },
-    { url = "https://test-files.pythonhosted.org/packages/33/dd/546cabf3ed1e8016498eafed4a7dadc9eb55eeb8989d10f8ea59b4fe4a09/pennylane_lightning-0.46.0.dev56-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:bf9f567259e84e09e1531fde8b312b80db44607e8951dcc7652a10f1ed3284dc", size = 1941725, upload-time = "2026-12-04T19:14:32.387Z" },
-    { url = "https://test-files.pythonhosted.org/packages/94/de/9be895845f566fd3212eb1784d63e49babfcef56e60709f0e01b477de235/pennylane_lightning-0.46.0.dev56-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:015b276c51d5ab8e1e45daa53c18ae52a89f7608076d78420e20f613f929e88f", size = 2494181, upload-time = "2026-12-04T19:15:47.332Z" },
-    { url = "https://test-files.pythonhosted.org/packages/50/69/41de4cc7412153232aabc0a3cf2987548d1b072201d618baabb862323b1a/pennylane_lightning-0.46.0.dev56-cp313-cp313-macosx_15_0_arm64.whl", hash = "sha256:b76289c8adde086906fecdaebacb8ac64979aa6ffba971d7bb71777144eb281f", size = 1635671, upload-time = "2026-12-04T19:14:15.261Z" },
-    { url = "https://test-files.pythonhosted.org/packages/3f/83/0d27b9b84063a2842a16d1e7d92948a4b2f855e43299806674460ef40300/pennylane_lightning-0.46.0.dev56-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:970b7d03ccf36093237077404a322b8b0920c8a2080c26fdf419edcaaac94655", size = 1941686, upload-time = "2026-12-04T19:14:28.205Z" },
-    { url = "https://test-files.pythonhosted.org/packages/58/10/a274059373e831772b1ed6d2ef4a3e9ef94fae993abc6b91db9406b118a7/pennylane_lightning-0.46.0.dev56-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:00718740e1418c4262fecc6aa4ac4ae3f425b8fb12bfd7d4a23a9161ad94276b", size = 2494214, upload-time = "2026-12-04T19:15:44.591Z" },
-    { url = "https://test-files.pythonhosted.org/packages/d0/56/aaa67d855c61792702045339ff2f8cd64394bc1b6aed1d7897ac5e977c86/pennylane_lightning-0.46.0.dev56-cp314-cp314-macosx_15_0_arm64.whl", hash = "sha256:0da78869492aec6f66b8176da1ecf0f7f9882a86ebaf29a0d3b0ab1922149e7e", size = 1635986, upload-time = "2026-12-04T19:14:17.815Z" },
-    { url = "https://test-files.pythonhosted.org/packages/45/3b/1fdfcb2850c84f70d09f921c6f07811ccd48c80ee5fa8f5f481462b067a1/pennylane_lightning-0.46.0.dev56-cp314-cp314-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:929fc1abf5f35ce7869d092fac043090f8d79b2dfd8d1cc2f00271dbdec45a03", size = 1941980, upload-time = "2026-12-04T19:14:32.794Z" },
-    { url = "https://test-files.pythonhosted.org/packages/22/33/a76618a585305451a5bbb7dddf5b5824d1682fcc566f1088a7899e7e21d8/pennylane_lightning-0.46.0.dev56-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:3f8368258c97745f12d15d41b505734bf129a8f3bd554addd65f26f6a3386440", size = 2494162, upload-time = "2026-12-04T19:15:47.283Z" },
+    { url = "https://test-files.pythonhosted.org/packages/00/d1/d81e4539e9828d5d2143ff8c926d22c39ac0661559cde7a2a91376b0ccbc/pennylane_lightning-0.46.0rc6-cp312-cp312-macosx_15_0_arm64.whl", hash = "sha256:1797bdfcef7481155bf52f29d6da6bf074d743adfe5f931fa887f075c793c5f1", size = 1635736, upload-time = "2026-12-12T17:22:48.213Z" },
+    { url = "https://test-files.pythonhosted.org/packages/27/57/5d1211b5464145134d249da73a7a694721f41cde4bcc52bb5e362582fbbe/pennylane_lightning-0.46.0rc6-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:1a584b0e6a91dda7722d49cff5c4f37a71aa29cdf9bbb9644ee66134e8eaa6bc", size = 1941653, upload-time = "2026-12-12T17:22:50.328Z" },
+    { url = "https://test-files.pythonhosted.org/packages/d3/0f/2585f011402fdd873cbd98f25c1d23c994e4ce7785287937a054aafdfacf/pennylane_lightning-0.46.0rc6-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:d09562a61a76921d0dc29d7b59ca4eca8dec6858c91fd8222b5e18c3a3b46f46", size = 2494110, upload-time = "2026-12-12T17:22:51.486Z" },
+    { url = "https://test-files.pythonhosted.org/packages/cf/08/fa2de68411db0576719820d7362a57759bafbbd573cdd5d702011511abe7/pennylane_lightning-0.46.0rc6-cp312-cp312-win_amd64.whl", hash = "sha256:3a444599cd1d9f75f7d94123ac6e23e6a44955ae9d1fd64f385f5b1726a98998", size = 5441494, upload-time = "2026-12-12T17:22:53.107Z" },
+    { url = "https://test-files.pythonhosted.org/packages/84/00/349be0f2603827d279440ecb3fcd4d496262404148da2a62c7eb6249241a/pennylane_lightning-0.46.0rc6-cp313-cp313-macosx_15_0_arm64.whl", hash = "sha256:1060a40055ba99f600e93143c25e392eaa0f87b66d96f1038ce7b85ab5b4eb50", size = 1635617, upload-time = "2026-12-12T17:22:54.868Z" },
+    { url = "https://test-files.pythonhosted.org/packages/ae/ef/dc46e8797809dd64882723eead938f2e9bf657398bb435042a8d9412c9ac/pennylane_lightning-0.46.0rc6-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:5f2b1fe7566921c664ce46be7184c71e04404761a3052bd937a6e0fd3b700b85", size = 1941615, upload-time = "2026-12-12T17:22:56.036Z" },
+    { url = "https://test-files.pythonhosted.org/packages/33/a5/8e9beb891e30448a5a5f00c916c47c29a48af8be8cd76cac4514fcb2890a/pennylane_lightning-0.46.0rc6-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:978c4a8a0f9258c4f5084de88b75fc0356683009dd41c1df5c8dcc77bca0d357", size = 2494140, upload-time = "2026-12-12T17:22:58.053Z" },
+    { url = "https://test-files.pythonhosted.org/packages/f2/db/547eb5832f942ac965e451f63896509620039fd4344cdc2c6a2223b1a68d/pennylane_lightning-0.46.0rc6-cp313-cp313-win_amd64.whl", hash = "sha256:f52b756d37b4992839be0b5d951c174ddb0dc2d550c6a6e804bd7655bdc1e6af", size = 5441367, upload-time = "2026-12-12T17:22:59.321Z" },
+    { url = "https://test-files.pythonhosted.org/packages/f0/b4/f73f883096b968ef9f71f18a5dcb34b6167f45e64d5e02120bb410ccda1e/pennylane_lightning-0.46.0rc6-cp314-cp314-macosx_15_0_arm64.whl", hash = "sha256:e0da86cfc6de3d0551886a82e4ce628b048ed191204bacb85d4768264d3e7c17", size = 1635932, upload-time = "2026-12-12T17:23:00.642Z" },
+    { url = "https://test-files.pythonhosted.org/packages/e0/e4/f67341fdeac24bfcf02a1036417ab6ed8b7169c8fb81b1f5e892ae4071df/pennylane_lightning-0.46.0rc6-cp314-cp314-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:c8ace370be8bfa12768779bcc94bf12166c2b485aecf340147e8e1590d3ec6ff", size = 1941909, upload-time = "2026-12-12T17:23:01.711Z" },
+    { url = "https://test-files.pythonhosted.org/packages/19/57/c7565d4c00a2e14a1f3e7f9d191fa5b5dbd33b9f61c9a479913011d456fe/pennylane_lightning-0.46.0rc6-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:bc34423d710e2ef7f87eb332fa901db688560c1e5305186c53bdfb3a5ebe060e", size = 2494089, upload-time = "2026-12-12T17:23:03.392Z" },
+    { url = "https://test-files.pythonhosted.org/packages/ff/bc/d36fc195e1e2c8c53d6e572245094370012631df25ec0f41b146b585509e/pennylane_lightning-0.46.0rc6-cp314-cp314-win_amd64.whl", hash = "sha256:184ccea109d5d5bc737837365072fc112a73e9f8d8a1f2712131266ec73c3e77", size = 5470673, upload-time = "2026-12-12T17:23:04.662Z" },
+    { url = "https://test-files.pythonhosted.org/packages/47/e6/29c3290f700154091cc6c5c580a4e38bab82323f05d022696940c74d0bb4/pennylane_lightning-0.46.0rc6-py3-none-any.whl", hash = "sha256:f3ab004c86e75b0a95177a2d659d80e91bd0079c6c9b6cd8ad71c4ecd3519ce7", size = 960146, upload-time = "2026-12-12T17:23:05.853Z" },
 ]
 
 [[package]]

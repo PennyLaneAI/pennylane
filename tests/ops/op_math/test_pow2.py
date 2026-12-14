@@ -346,8 +346,51 @@ def test_eigvals_fractional_power_negative_eigenvalue_2(z, power_method):
     assert np.allclose(eigvals, np.diag(qp.matrix(op)))
 
 
+@pytest.mark.parametrize(
+    "exponent, expected", [(0.5, False), (-0.5, False), (2, True), (np.array(2), True)]
+)
+def test_hermiticity_of_power(exponent, expected):
+    """Only integer powers of X are guaranteed to remain Hermitian."""
+    op = qp.pow(qp.X(0), exponent)
+    assert op.is_verified_hermitian == expected
+    assert qp.is_hermitian(op) == expected
+    assert qp.is_hermitian(qp.adjoint(op)) == expected
+    assert qp.is_hermitian(qp.ctrl(op, 1)) == expected
+
+
 class TestCapture:
     """Tests Capture"""
+
+    @pytest.mark.capture
+    @pytest.mark.parametrize("exponent", [0, 1, 2, 0.5])
+    @pytest.mark.parametrize("preconstructed", [False, True])
+    def test_eager_power_replaces_base(self, exponent, preconstructed):
+        """The simplified power appears exactly once, at its point of use."""
+        outside = qp.X(0)
+
+        def circuit():
+            base = outside if preconstructed else qp.X(0)
+            qp.H(0)
+            qp.pow(base, exponent, lazy=False)
+
+        trace = jax.make_jaxpr(circuit)()
+        tape = qp.testing.plxpr_to_tape(trace.jaxpr, trace.consts)
+        expected = fractional_matrix_power(qp.X.compute_matrix(), exponent) @ qp.H.compute_matrix()
+        assert np.allclose(qp.matrix(tape, wire_order=[0]), expected)
+
+    @pytest.mark.capture
+    @pytest.mark.parametrize("exponent", [0.25, 2])
+    def test_adjoint_of_eager_power(self, exponent):
+        """The fallback wrapper and multi-gate result can be consumed by another modifier."""
+
+        def circuit():
+            qp.adjoint(qp.pow(qp.ISWAP([0, 1]), exponent, lazy=False))
+
+        trace = jax.make_jaxpr(circuit)()
+        tape = qp.testing.plxpr_to_tape(trace.jaxpr, trace.consts)
+        expected = fractional_matrix_power(qp.ISWAP.compute_matrix(), exponent).conj().T
+        assert len(tape.operations) == 1
+        assert np.allclose(qp.matrix(tape, wire_order=[0, 1]), expected)
 
     @pytest.mark.jax
     def test_pow_2_eigvals_is_jittable(self):

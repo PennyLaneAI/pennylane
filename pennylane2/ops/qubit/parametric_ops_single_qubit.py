@@ -933,9 +933,9 @@ class U1(Operator2):
             .. decomposition-rule:: negate_angle
                 :image: /_static/decomposition_thumbnails/u1_adjoint.svg
                 :region: adjoint
+                :where: ``phi`` changes sign
 
                 :class:`~.U1` | :math:`1`
-                :where: ``phi`` changes sign
 
             .. decomposition-rule:: scale_angle
                 :image: /_static/decomposition_thumbnails/u1_pow.svg
@@ -1058,7 +1058,7 @@ class U2(Operator2):
             .. decomposition-rule:: invert_angles
                 :image: /_static/decomposition_thumbnails/u2_adjoint.svg
                 :region: adjoint
-                :where: the angles change to :math:`\delta \rightarrow \pi - \delta` and  :math:`\phi \rightarrow \pi - \phi` (both :math:`\text{mod} 2 \pi`)
+                :where: the angles change to :math:`\phi' = \pi - \delta` and :math:`\delta' = \pi - \phi` (both :math:`\text{mod} 2 \pi`)
 
                 :class:`~.U2` | :math:`1`
     """
@@ -1179,7 +1179,7 @@ class U3(Operator2):
             .. decomposition-rule:: invert_angles
                 :image: /_static/decomposition_thumbnails/u3_adjoint.svg
                 :region: adjoint
-                :where: :math:`\theta` stays the same, but :math:`\delta \rightarrow \pi - \delta` and  :math:`\phi \rightarrow \pi - \phi` (both :math:`\text{mod} 2 \pi`)
+                :where: :math:`\theta` stays the same, but :math:`\phi' = \pi - \delta` and :math:`\delta' = \pi - \phi` (both :math:`\text{mod} 2 \pi`)
 
                 :class:`~.U3` | :math:`1`
     """

@@ -318,7 +318,7 @@ class TestStatePrepIntegration:
 
         state = input_type([1, 0, 0, 0])
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("lightning.qubit", wires=2))
         def circuit():
             qp.StatePrep(state, wires=[0, 1])
@@ -335,7 +335,7 @@ class TestStatePrepIntegration:
 
         state = input_type([1, 0])
 
-        @qp.qjit(capture=True, target="mlir")
+        @qp.qjit(target="mlir")
         @qp.qnode(qp.device("lightning.qubit", wires=2))
         def circuit():
             qp.BasisState(state, wires=[0, 1])

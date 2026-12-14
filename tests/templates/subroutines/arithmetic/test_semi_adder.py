@@ -706,7 +706,7 @@ class TestControlledSemiAdderPPM:
         rule = qp.list_decomps("C(SemiAdder)")["flip_zero_ctrl_values(controlled_semi_adder_ppm)"]
         base = qp.SemiAdder(wires["x"], wires["y"], wires["work"])
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.to_ppr
         @qp.decompose(
             gate_set={
@@ -743,7 +743,7 @@ class TestControlledSemiAdderPPM:
         work_wires = list(range(6, 11))
         base = qp.SemiAdder([2, 3], [4, 5], work_wires[:num_base_work])
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.to_ppr
         @qp.decompose(gate_set={"PPR_8", "PauliMeasure", "PauliX", "PauliZ", "GlobalPhase"})
         @qp.qnode(qp.device("lightning.qubit", wires=11))
@@ -782,7 +782,7 @@ class TestControlledSemiAdderPPM:
             qp.ctrl(semi_adder_standard, control=[0, 1])([2, 3], [4, 5], [6])
             return qp.state()
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.to_ppr
         @qp.decompose(
             gate_set={
@@ -818,7 +818,7 @@ class TestControlledSemiAdderPPM:
         num_wires = len(wires["control"] + wires["x"] + wires["y"] + wires["work"])
         base = qp.SemiAdder(wires["x"], wires["y"], wires["work"])
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.to_ppr
         @qp.decompose(gate_set={"PPR_8", "PauliMeasure", "PauliX", "PauliZ", "GlobalPhase"})
         @qp.qnode(qp.device("null.qubit", wires=num_wires))
@@ -837,7 +837,7 @@ class TestControlledSemiAdderPPM:
         wires = qp.registers({"control": 3, "x": 1, "y": 2})
         base = qp.SemiAdder(wires["x"], wires["y"])
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.to_ppr
         @qp.decompose(gate_set={"PPR_8", "PauliMeasure", "PauliX", "PauliZ", "GlobalPhase"})
         @qp.qnode(qp.device("lightning.qubit", wires=6))
@@ -901,7 +901,7 @@ class TestControlledSemiAdderPPM:
             "GlobalPhase": 0,
         }
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.to_ppr
         @qp.decompose(gate_set=gate_set)
         @qp.qnode(qp.device("lightning.qubit", wires=num_wires))
@@ -1011,7 +1011,7 @@ class TestSemiAdderPPM:
             semi_adder_standard(x_wires, y_wires, work_wires[: num_y_wires - 1])
             return qp.state()
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.to_ppr
         @qp.qnode(qp.device("lightning.qubit", wires=num_wires))
         def ppm():
@@ -1042,7 +1042,7 @@ class TestSemiAdderPPM:
         work_wires = list(range(num_x_wires + num_y_wires, num_x_wires + 2 * num_y_wires + 1))
         num_wires = num_x_wires + 2 * num_y_wires + 1
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.to_ppr
         @qp.qnode(qp.device("lightning.qubit", wires=num_wires))
         def circuit():

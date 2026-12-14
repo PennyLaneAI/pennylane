@@ -94,16 +94,20 @@ class OutSquare(_SquareArithmeticOp):
     .. seealso:: :class:`~.OutMultiplier`, :class:`~.SemiAdder` , and :class:`~.Multiplier`.
 
     Args:
-        x_wires (WiresLike): wires that store the integer :math:`x`.
+        x_wires (WiresLike): wires that store the unsigned integer :math:`x` in big-endian order.
         output_wires (WiresLike): wires that store the squaring result. If the register initially
             encodes a non-zero value :math:`y`, the solution will be added to this value.
             If the register is guaranteed to be in the zero state, it is recommended to set
             ``output_wires_zeroed=True``.
-        work_wires (WiresLike): the auxiliary wires to use for the squaring.
+        work_wires (WiresLike): auxiliary wires that start in :math:`|0\rangle` and are returned
+            to :math:`|0\rangle`.
             :math:`m-1` work wires are required if ``output_wires_zeroed=False``,
             otherwise :math:`\min(\max(m-4, 0), n-1)` work wires are required.
         output_wires_zeroed (bool): Whether the output wires are guaranteed to be in the state
             :math:`|0\rangle` initially. Defaults to ``False``.
+
+    Raises:
+        ValueError: if too few work wires are supplied or any registers overlap
 
     **Example**
 
@@ -185,12 +189,12 @@ class OutSquare(_SquareArithmeticOp):
         the information to the template:
 
         >>> print(qp.analyze(circuit)(False).resources.quantum_operations)
-        {'CNOT': 238, 'GlobalPhase': 442, 'MidCircuitMeasure': 28, 'RX': 302, 'RY': 84, 'RZ': 308}
+        {'CNOT': 210, 'GlobalPhase': 470, 'MidCircuitMeasure': 28, 'RX': 302, 'RY': 140, 'RZ': 280}
 
         When we do pass the information, we reduce the required resources by a lot:
 
         >>> print(qp.analyze(circuit)(True).resources.quantum_operations)
-        {'CNOT': 116, 'GlobalPhase': 203, 'MidCircuitMeasure': 7, 'RX': 111, 'RY': 43, 'RZ': 170}
+        {'CNOT': 109, 'GlobalPhase': 210, 'MidCircuitMeasure': 7, 'RX': 111, 'RY': 57, 'RZ': 163}
 
         Of course, both decompositions are correctly implementing the squaring operation:
 

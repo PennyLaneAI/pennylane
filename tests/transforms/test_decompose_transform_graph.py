@@ -123,7 +123,6 @@ def test_compiled_decompose_exclusions(use_name):
             gate_set=gate_set,
             exclude_decomps={qp.CRX: [rule.name if use_name else rule]},
         ),
-        capture=True,
         target="mlir",
     )
     assert qp.analyze(excluded_circuit, level="user")().resources.quantum_operations == {
@@ -131,9 +130,7 @@ def test_compiled_decompose_exclusions(use_name):
         "CZ": 2,
     }
 
-    unrestricted_circuit = qp.qjit(
-        qp.decompose(circuit, gate_set=gate_set), capture=True, target="mlir"
-    )
+    unrestricted_circuit = qp.qjit(qp.decompose(circuit, gate_set=gate_set), target="mlir")
     assert qp.analyze(unrestricted_circuit, level="user")().resources.quantum_operations == {
         "Hadamard": 2,
         "CRZ": 1,

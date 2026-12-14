@@ -88,10 +88,10 @@ class PhaseGradientStatePrep(StatePrepBase2):
     ...     gate_set={"Hadamard", "PauliZ", "Adjoint(S)", "SemiAdder", "MidMeasure"},
     ...     fixed_decomps={qp.PhaseGradientStatePrep: rule},
     ... )
-    ... @qp.qnode(qp.device("null.qubit", wires=14))
+    ... @qp.qnode(qp.device("null.qubit", wires=14), shots=10, mcm_method="one-shot")
     ... def distilled_circuit():
     ...     qp.PhaseGradientStatePrep(registers["grad"])
-    ...     return qp.state()
+    ...     return qp.sample()
     """
 
     arg_specs = {"wires": Wire[-1]}
