@@ -79,7 +79,7 @@ passes on a QNode:
         qp.RX(y, wires=0)
         return qp.expval(qp.Z(0))
 
->>> qp.analyze(circuit, level="all")(0.1, 0.2)
+>>> print(qp.analyze(circuit, level="all")(0.1, 0.2))
 Device: lightning.qubit
 Device wires: 1
 Shots: Shots(total=None)

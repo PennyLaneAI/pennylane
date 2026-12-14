@@ -1056,6 +1056,16 @@ Improvements 🛠
   gate with a dot on each control wire and a dagger (†) on the target gate.
   `(#10711) <https://github.com/PennyLaneAI/pennylane/pull/10711>`__
 
+* Resource reports from :func:`~.analyze` now show the total number of Pauli product
+  measurements of different weights as a ``PPM`` row, with the ``PPM-w<n>`` counts listed under
+  it, sorted by weight.
+  `(#10689) <https://github.com/PennyLaneAI/pennylane/pull/10689>`__
+
+* The ``"measurement"`` decomposition of :class:`~.QROM` no longer pads the bitstrings with zeros
+  up to the next power of two. It now uses as many :class:`~.TemporaryAND` gates as the
+  ``"unary_iteration"`` decomposition, e.g., 9 instead of 13 for 9 bitstrings.
+  `(#10688) <https://github.com/PennyLaneAI/pennylane/pull/10688>`__
+
 * Added a decomposition rule for :class:`Adjoint(SemiAdder) <~.SemiAdder>` that sandwiches a
   :class:`~.SemiAdder` with :class:`~.MultiX` on the ``y`` register, realizing
   :math:`y - x = \overline{(\overline{y}+x)}`. This lets adjoint addition reuse forward
@@ -2329,6 +2339,9 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
+* Breaks up `decomposition_rule.py` to maintain reasonable file lenths.
+  `(#10758) <https://github.com/PennyLaneAI/pennylane/pull/10758>`__
+
 * Operator consumers now use ``Operator2.has_tracer`` when program capture is enabled to check
   whether an operator's  ``tracer`` is valid.
   `(#10590) <https://github.com/PennyLaneAI/pennylane/pull/10590>`__
@@ -2523,7 +2536,7 @@ Internal changes ⚙️
       :class:`~.TrotterCGF`, :class:`~.OutSquare`, :class:`~.SignedOutSquare`, :class:`~.Incrementer`, :class:`~.TrotterVibronic`,
       :class:`~.PartialUnaryStatePreparation`, :class:`~.Select`, :class:`~.QuantumPhaseEstimation`, :class:`~.IQP`,
       :class:`~.QSVT`, :class:`~.BlockEncode`, :class:`~.MPSPrep`, :class:`~.IQPEmbedding`, :class:`~.ControlledSequence`,
-      :class:`~.PhaseAdder`, :class:`~.Adder`
+      :class:`~.PhaseAdder`, :class:`~.Adder`, :class:`~.FFQRAM`
 
     `(#9896) <https://github.com/PennyLaneAI/pennylane/pull/9896>`__
     `(#10164) <https://github.com/PennyLaneAI/pennylane/pull/10164>`__
@@ -2567,6 +2580,7 @@ Internal changes ⚙️
     `(#10459) <https://github.com/PennyLaneAI/pennylane/pull/10459>`__
     `(#10240) <https://github.com/PennyLaneAI/pennylane/pull/10240>`__
     `(#10587) <https://github.com/PennyLaneAI/pennylane/pull/10587>`__
+    `(#10701) <https://github.com/PennyLaneAI/pennylane/pull/10701>`__
 
   - Quantum chemistry operators are ported:
 

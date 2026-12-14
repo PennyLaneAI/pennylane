@@ -25,7 +25,7 @@ from pennylane2 import capture, math
 from pennylane2.core import queuing
 from pennylane2.core.operator import Operator, Operator1, Operator2, abstractify
 from pennylane2.decomposition import DecompositionRule, list_decomps
-from pennylane2.decomposition.decomposition_rule import _decomp_contains_mcm
+from pennylane2.decomposition.inspection import _decomp_contains_mcm
 from pennylane2.decomposition.utils import _get_decomp_args
 from pennylane2.ops import Projector
 from pennylane2.ops import functions as op_funcs
