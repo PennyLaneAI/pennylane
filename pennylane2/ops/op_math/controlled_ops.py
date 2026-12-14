@@ -752,7 +752,7 @@ class CCZ(Controlled2):
 
         import pennylane2 as qp
 
-        dev = qp.device("lightning.qubit")
+        dev = qp.device("lightning.qubit", wires=3)
 
         @qp.set_shots(1)
         @qp.qnode(dev)
@@ -896,7 +896,7 @@ class CNOT(Controlled2):
 
         import pennylane2 as qp
 
-        dev = qp.device("lightning.qubit")
+        dev = qp.device("lightning.qubit", wires=2)
 
         @qp.set_shots(1)
         @qp.qnode(dev)
@@ -1046,7 +1046,7 @@ class Toffoli(Controlled2):
 
         import pennylane2 as qp
 
-        dev = qp.device("lightning.qubit")
+        dev = qp.device("lightning.qubit", wires=3)
 
         @qp.set_shots(1)
         @qp.qnode(dev)

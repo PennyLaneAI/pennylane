@@ -84,7 +84,7 @@ class OutMultiplier(Operator2):
         output_wires = [6, 7, 8, 9]
         work_wires = [5, 10]
 
-        dev = qp.device("default.qubit")
+        dev = qp.device("lightning.qubit", wires=11)
 
         @qp.qnode(dev, shots=1)
         def circuit():
@@ -190,7 +190,7 @@ class OutMultiplier(Operator2):
             output_wires = [6, 7, 8, 9]
             work_wires = [5, 10]
 
-            dev = qp.device("default.qubit")
+            dev = qp.device("lightning.qubit", wires=11)
 
             @qp.qnode(dev, shots=1)
             def circuit():

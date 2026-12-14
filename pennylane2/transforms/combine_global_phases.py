@@ -52,8 +52,9 @@ def combine_global_phases(tape: QuantumScript) -> tuple[QuantumScriptBatch, Post
 
     .. code-block:: python
 
-        dev = qp.device("default.qubit", wires=3)
+        dev = qp.device("lightning.qubit", wires=3)
 
+        @qp.qjit
         @qp.transforms.combine_global_phases
         @qp.qnode(dev)
         def circuit():

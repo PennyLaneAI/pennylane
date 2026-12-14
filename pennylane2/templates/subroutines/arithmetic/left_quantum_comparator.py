@@ -57,7 +57,7 @@ class LeftQuantumComparator(Operator2):
 
         import pennylane2 as qp
 
-        @qp.qnode(qp.device("default.qubit"))
+        @qp.qnode(qp.device("lightning.qubit", wires=13))
         def circuit():
             x_wires = [0, 3, 6, 9]
             y_wires = [1, 4, 7, 10]
