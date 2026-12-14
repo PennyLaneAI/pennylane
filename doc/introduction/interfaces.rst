@@ -52,8 +52,8 @@ optimization of arbitrary hybrid circuits by making use of the library's native 
 
 When specifying an interface, the objects of the chosen framework are converted
 into NumPy objects and are passed to a device in most cases. Exceptions include
-cases when the devices support end-to-end computations in a framework. Such
-devices may be referred to as backpropagation or passthru devices.
+cases when the devices support end-to-end computations in a framework, such as
+``default.qubit`` with ``diff_method="backprop"``.
 
 See the links below for walkthroughs of each specific interface:
 
