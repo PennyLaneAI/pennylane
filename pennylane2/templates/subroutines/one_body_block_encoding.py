@@ -188,7 +188,8 @@ class OneBodyBlockEncoding(Operator2):
         req = qp.one_body_block_encoding_wires(len(op_matrix), alias_sampling_nbits=2)
         all_wires = qp.registers(req)
 
-        @qp.qnode(qp.device("default.qubit", wires=sum(req.values())))
+        @qp.qjit
+        @qp.qnode(qp.device("lightning.qubit", wires=sum(req.values())))
         def circuit():
             qp.OneBodyBlockEncoding(op_matrix, 2, **all_wires)
             return qp.probs(wires=all_wires["prep_wires"])
