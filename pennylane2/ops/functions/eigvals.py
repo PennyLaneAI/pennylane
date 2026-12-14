@@ -39,7 +39,7 @@ def eigvals(op: qp.operation.Operator, k=1, which="SA") -> TensorLike:
           :math:`k` is equal or larger than :math:`N - 1`, the regular ``qp.math.linalg.eigvalsh``
           is applied on the dense matrix. For more details see the ``scipy.sparse.linalg.eigsh``
           `documentation <https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.linalg.eigsh.html#scipy.sparse.linalg.eigsh>`_.
-        - A second-quantized :mod:`molecular Hamiltonian <pennylane2.qchem.molecular_hamiltonian>` is
+        - A second-quantized :func:`molecular Hamiltonian <pennylane2.qchem.molecular_hamiltonian>` is
           independent of the number of electrons and its eigenspectrum contains the energies of the
           neutral and charged molecules. Therefore, the `smallest` eigenvalue returned by ``qp.eigvals``
           for a molecular Hamiltonian might not always correspond to the neutral molecule.
@@ -69,6 +69,7 @@ def eigvals(op: qp.operation.Operator, k=1, which="SA") -> TensorLike:
 
     It can also be used in a functional form:
 
+    >>> import torch
     >>> x = torch.tensor(0.6, requires_grad=True)
     >>> eigval_fn = qp.eigvals(qp.RX)
     >>> eigval_fn(x, wires=0)
