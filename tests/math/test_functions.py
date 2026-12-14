@@ -1302,9 +1302,9 @@ def test_get_dtype_name(x, expected):
         (2, True),
         (2.0, False),
         (True, True),
-        (onp.int32(-2), True),
-        (onp.array([1, 2], dtype=onp.uint8), True),
-        (onp.bool_(True), False),
+        (np.int32(-2), True),
+        (np.array([1, 2], dtype=np.uint8), True),
+        (np.bool_(True), False),
         (jnp.array(2), True),
         (torch.tensor(2), True),
         (torch.tensor(2.0), False),
@@ -1585,8 +1585,8 @@ class TestDelete:
 
     def test_numpy_keyword_arguments(self):
         """Test that NumPy accepts the same keyword argument names as ``numpy.delete``."""
-        result = fn.delete(arr=onp.arange(5), obj=[1, 3], axis=0, like="numpy")
-        assert onp.array_equal(result, onp.array([0, 2, 4]))
+        result = fn.delete(arr=np.arange(5), obj=[1, 3], axis=0, like="numpy")
+        assert np.array_equal(result, np.array([0, 2, 4]))
 
 
 where_data = [

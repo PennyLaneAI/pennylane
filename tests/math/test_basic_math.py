@@ -78,7 +78,7 @@ class TestFloorLog2:
 
 
 @pytest.mark.parametrize(
-    "n, expected", [(0.5, -1), (0.25, -2), (0.3, -2), (onp.nextafter(0.5, 0), -2)]
+    "n, expected", [(0.5, -1), (0.25, -2), (0.3, -2), (np.nextafter(0.5, 0), -2)]
 )
 def test_floor_log2_positive_fraction(n, expected):
     """Test negative exponents, including rounding just below a power of two."""
