@@ -1781,6 +1781,13 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
+* Removed ``qp.metric_tensor``, ``qp.adjoint_metric_tensor`` and their aliases in ``qp.gradients``,
+  along with ``qp.gradients.classical_fisher``, ``qp.gradients.quantum_fisher``,
+  ``qp.gradients.param_shift_hessian``, ``qp.gradients.spsa_grad`` and ``qp.gradients.hadamard_grad``.
+  QNodes no longer accept ``"spsa"``, ``"hadamard"``, ``"reversed-hadamard"``, ``"direct-hadamard"``
+  or ``"reversed-direct-hadamard"`` as a ``diff_method``.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * ``qp.specs`` has been removed. Use :func:`~.track` to execute a ``qjit``-compiled QNode and obtain
   its device-level resources, or :func:`~.analyze` to estimate its resources at any ``level``
   without executing it. The ``compute_depth`` option has no replacement; :func:`~.track` always

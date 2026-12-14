@@ -1585,12 +1585,7 @@ class Operation(Operator):
     * :attr:`~.Operation.parameter_frequencies`
     * :attr:`~.Operation.generator`
 
-    Note that ``grad_recipe`` takes precedence when computing parameter-shift
-    derivatives. Finally, these optional class attributes are used by certain
-    transforms and gradient methods.
-    For details on how they are used during differentiation and other transforms,
-    please see the documentation for :class:`~.gradients.param_shift` and
-    :class:`~.metric_tensor`.
+    For :func:`~.gradients.param_shift`, ``grad_recipe`` takes precedence.
 
     Args:
         *params (tuple[tensor_like]): trainable parameters

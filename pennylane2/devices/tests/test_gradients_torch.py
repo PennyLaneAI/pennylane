@@ -22,20 +22,15 @@ torch = pytest.importorskip("torch")
 
 
 @pytest.mark.usefixtures("validate_diff_method")
-@pytest.mark.parametrize("diff_method", ["backprop", "parameter-shift", "hadamard"])
+@pytest.mark.parametrize("diff_method", ["backprop", "parameter-shift"])
 class TestGradients:
     """Test various gradient computations."""
 
     def test_basic_grad(self, diff_method, device, tol, shots):
         """Test a basic function with one RX and one expectation."""
-        wires = 2 if diff_method == "hadamard" else 1
-        dev = device(wires=wires)
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            tol += 0.01
-            gradient_kwargs["aux_wire"] = 1
+        dev = device(wires=1)
 
-        @qp.qnode(dev, shots=shots, diff_method=diff_method, gradient_kwargs=gradient_kwargs)
+        @qp.qnode(dev, shots=shots, diff_method=diff_method)
         def circuit(x):
             qp.RX(x, 0)
             return qp.expval(qp.Z(0))
@@ -103,16 +98,11 @@ class TestGradients:
 
     def test_probs(self, diff_method, device, tol, shots):
         """Test differentiation of a circuit returning probs()."""
-        wires = 3 if diff_method == "hadamard" else 2
-        dev = device(wires=wires)
+        dev = device(wires=2)
         x = torch.tensor(0.543, requires_grad=True)
         y = torch.tensor(-0.654, requires_grad=True)
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["aux_wire"] = 2
-
-        @qp.qnode(dev, shots=shots, diff_method=diff_method, gradient_kwargs=gradient_kwargs)
+        @qp.qnode(dev, shots=shots, diff_method=diff_method)
         def circuit(x, y):
             qp.RX(x, wires=[0])
             qp.RY(y, wires=[1])
@@ -138,23 +128,16 @@ class TestGradients:
         assert isinstance(res[1], torch.Tensor)
         assert res[1].shape == (2,)
 
-        if diff_method == "hadamard" and "raket" in dev.name:
-            pytest.xfail(reason="braket gets wrong results for hadamard here")
         assert np.allclose(res[0], expected.T[0], atol=tol, rtol=0)
         assert np.allclose(res[1], expected.T[1], atol=tol, rtol=0)
 
     def test_multi_meas(self, diff_method, device, tol, shots):
         """Test differentiation of a circuit with both scalar and array-like returns."""
-        wires = 3 if diff_method == "hadamard" else 2
-        dev = device(wires=wires)
+        dev = device(wires=2)
         x = torch.tensor(0.543, requires_grad=True)
         y = torch.tensor(-0.654, requires_grad=True)
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["aux_wire"] = 2
-
-        @qp.qnode(dev, shots=shots, diff_method=diff_method, gradient_kwargs=gradient_kwargs)
+        @qp.qnode(dev, shots=shots, diff_method=diff_method)
         def circuit(x, y):
             qp.RX(x, wires=[0])
             qp.RY(y, wires=[1])
@@ -186,16 +169,9 @@ class TestGradients:
 
     def test_hessian(self, diff_method, device, tol, shots):
         """Test hessian computation."""
-        wires = 3 if diff_method == "hadamard" else 1
-        dev = device(wires=wires)
+        dev = device(wires=1)
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
-
-        @qp.qnode(
-            dev, shots=shots, diff_method=diff_method, max_diff=2, gradient_kwargs=gradient_kwargs
-        )
+        @qp.qnode(dev, shots=shots, diff_method=diff_method, max_diff=2)
         def circuit(x):
             qp.RY(x[0], wires=0)
             qp.RX(x[1], wires=0)

@@ -44,22 +44,6 @@ Gradient transforms
 
     finite_diff
     param_shift
-    param_shift_hessian
-    spsa_grad
-    hadamard_grad
-
-Metric tensors
-^^^^^^^^^^^^^^
-.. currentmodule:: pennylane2
-
-.. autosummary::
-    :toctree: api
-
-    metric_tensor
-    adjoint_metric_tensor
-
-.. currentmodule:: pennylane2.gradients
-
 
 Utility functions
 ^^^^^^^^^^^^^^^^^
@@ -84,8 +68,6 @@ Utility functions
     batch_jvp
     jvp
     classical_jacobian
-    classical_fisher
-    quantum_fisher
 
 
 Registering autodifferentiation gradients
@@ -155,7 +137,7 @@ framework.
         qp.RX(weights[2], wires=1)
         return qp.probs(wires=1)
 
->>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
+>>> weights = qp.numpy.array([0.1, 0.2, 0.3], requires_grad=True)
 >>> circuit(weights)
 tensor([0.9658079, 0.0341921], requires_grad=True)
 >>> qp.gradients.param_shift(circuit)(weights)
@@ -226,7 +208,7 @@ gradients to be computed:
         qp.RX(weights[2], wires=1)
         return qp.expval(qp.Z(1))
 
->>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
+>>> weights = qp.numpy.array([0.1, 0.2, 0.3], requires_grad=True)
 >>> circuit(weights)
 tensor(0.9316158, requires_grad=True)
 >>> qp.gradients.param_shift(circuit)(weights)  # gradient
@@ -251,7 +233,7 @@ Another way to compute higher-order derivatives is by passing the ``max_diff`` a
         qp.RX(weights[2], wires=1)
         return qp.expval(qp.Z(1))
 
->>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
+>>> weights = qp.numpy.array([0.1, 0.2, 0.3], requires_grad=True)
 >>> qp.jacobian(qp.jacobian(circuit))(weights)  # hessian
 array([[-0.9316158 ,  0.01894799,  0.0289147 ],
        [ 0.01894799, -0.9316158 ,  0.05841749],
@@ -269,7 +251,7 @@ a datastructure representing variational quantum algorithms:
 
 .. code-block:: python
 
-    weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
+    weights = qp.numpy.array([0.1, 0.2, 0.3], requires_grad=True)
 
     ops = [
         qp.RX(weights[0], wires=0),
@@ -301,9 +283,7 @@ the gradient:
 
 >>> dev = qp.device("default.qubit")
 >>> fn(qp.execute(gradient_tapes, dev, None))
-(tensor(-0.09347337, requires_grad=True),
- tensor(-0.18884787, requires_grad=True),
- tensor(-0.28818254, requires_grad=True))
+(array(-0.09347337), array(-0.18884787), array(-0.28818254))
 
 Note that the post-processing function ``fn`` returned by the
 gradient transform is applied to the flat list of results returned
@@ -321,7 +301,7 @@ can be created:
     from pennylane2.core.qscript import QuantumScriptBatch
     from pennylane2.typing import PostprocessingFn
 
-    @transform
+    @qp.transform
     def my_custom_gradient(tape: qp.tape.QuantumScript, **kwargs) -> tuple[QuantumScriptBatch, PostprocessingFn]:
         ...
         return gradient_tapes, processing_fn
@@ -334,17 +314,9 @@ For more details, please see the :func:`qp.transform <pennylane2.transform>`
 documentation.
 """
 
-from . import (
-    finite_difference,
-    hadamard_gradient,
-    parameter_shift,
-    parameter_shift_hessian,
-    spsa_gradient,
-)
-from .adjoint_metric_tensor import adjoint_metric_tensor
+from . import finite_difference, parameter_shift
 from .classical_jacobian import classical_jacobian
 from .finite_difference import finite_diff, finite_diff_coeffs, finite_diff_jvp
-from .fisher import classical_fisher, quantum_fisher
 from .general_shift_rules import (
     eigvals_to_frequencies,
     generate_multi_shift_rule,
@@ -353,10 +325,6 @@ from .general_shift_rules import (
     generate_shifted_tapes,
 )
 from .gradient_transform import SUPPORTED_GRADIENT_KWARGS
-from .hadamard_gradient import hadamard_grad
 from .jvp import batch_jvp, compute_jvp_multi, compute_jvp_single, jvp
-from .metric_tensor import metric_tensor
 from .parameter_shift import param_shift, parameter_frequencies
-from .parameter_shift_hessian import param_shift_hessian
-from .spsa_gradient import spsa_grad
 from .vjp import batch_vjp, compute_vjp_multi, compute_vjp_single, vjp

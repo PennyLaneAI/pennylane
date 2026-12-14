@@ -36,13 +36,8 @@ def test_supported_gradient_kwargs():
     registered as supported gradient kwargs, and no others."""
     # Collect all gradient transforms
 
-    # Non-diff_methods to skip
-    methods_to_skip = ("metric_tensor", "classical_fisher", "quantum_fisher")
-
     grad_transforms = []
     for attr in dir(qp.gradients):
-        if attr in methods_to_skip:
-            continue
         obj = getattr(qp.gradients, attr)
         if isinstance(obj, Transform):
             grad_transforms.append(obj)
@@ -64,7 +59,6 @@ def test_supported_gradient_kwargs():
 def test_repr():
     """Test the repr method of gradient transforms."""
     assert repr(qp.gradients.param_shift) == "<transform: param_shift>"
-    assert repr(qp.gradients.spsa_grad) == "<transform: spsa_grad>"
     assert repr(qp.gradients.finite_diff) == "<transform: finite_diff>"
 
 

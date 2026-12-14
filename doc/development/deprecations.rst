@@ -923,7 +923,7 @@ Completed deprecation cycles
   - Removed in v0.35
 
 * Passing additional arguments to a transform that decorates a QNode should now be done through use
-  of ``functools.partial``. For example, the :func:`~pennylane2.metric_tensor` transform has an
+  of ``functools.partial``. For example, the ``qml.metric_tensor`` transform has an
   optional ``approx`` argument which should now be set using:
 
   .. code-block:: python
