@@ -458,6 +458,10 @@ class TrotterCDF(Operator2):
                 f"leaf_tensors.ndim == 3. Got core_tensors.ndim={Z.ndim}, "
                 f"leaf_tensors.ndim={U.ndim}. For vibrational (CGF) Hamiltonians, use TrotterCGF."
             )
+        if hamiltonian.num_orbitals == 1:
+            raise ValueError(
+                "TrotterCDF requires at least two orbitals, i.e., two qubits per spin channel."
+            )
         wires = Wires(wires)
         work_wires = Wires(work_wires)
         validate_no_wire_overlaps({"wires": wires, "work_wires": work_wires})

@@ -127,28 +127,27 @@ def while_loop(cond_fn, allow_array_resizing: Literal["auto", True, False] = "au
     .. details::
         :title: Usage Details
 
-        **Compiler Hints and Resource Profling:**
+        **Compiler Hints and Resource Profiling:**
 
-        When running resource analysis on a qjit workflow, the resource analysis assumes
-        a single run of the while loop. Calling :func:`~.analyze` on the ``circuit`` above, we get
+        Without a compiler hint, :func:`~.analyze` represents the unknown iteration count
+        symbolically. For the ``circuit`` above, ``a`` is the number of times the loop runs.
 
-        >>> print(qp.analyze(qp.qjit(circuit, capture=True))(1.1).resources)
+        >>> print(qp.analyze(qp.qjit(circuit))(1.1).resources)
+        Symbolic Variables: a
         Quantum operations:
-        - Total: 1
-          - RX: 1
+        - Total: a
+          - RX: a
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: Not computed
 
-        In this case, :func:`~.hint` can be used indicate the likely number of iterations
-        on the loop:
+        Use :func:`~.hint` to supply an estimated iteration count.
 
         .. code-block:: python
 
             dev = qp.device("lightning.qubit", wires=1)
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.qnode(dev)
             def circuit(x: float):
 
@@ -164,13 +163,12 @@ def while_loop(cond_fn, allow_array_resizing: Literal["auto", True, False] = "au
 
                 return qp.expval(qp.Z(0))
 
-        >>> print(qp.analyze(qp.qjit(circuit, capture=True))(0.5).resources)
+        >>> print(qp.analyze(circuit)(1.1).resources)
         Quantum operations:
         - Total: 15
           - RX: 15
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: Not computed
 
         **Dynamic Shape Support:**

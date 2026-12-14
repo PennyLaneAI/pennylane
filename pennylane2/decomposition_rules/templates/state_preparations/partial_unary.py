@@ -150,7 +150,7 @@ def _partial_unary_state_prep_standard_resources(coefficients, wires, indices, w
     num_entries = len(indices)
     num_wires = 1 if isinstance(wires, int) else len(wires)
     if num_entries == 1:
-        return {templates.MultiX(Bool[num_wires], Wire[num_wires]): 1}
+        return {templates.MultiX(Bool[num_wires], Wire[num_wires]): 1, ops.GlobalPhase: 1}
 
     n_subspace = max(math.ceil_log2(num_entries), 1)
     is_affine = _is_affine_subspace(indices, n_subspace)
@@ -297,6 +297,7 @@ def _partial_unary_state_prep_core(coefficients, wires, indices, work_wires):
     num_entries = len(indices)
     if num_entries == 1:
         templates.MultiX(math.int_to_binary(indices[0], len(wires)), wires)
+        ops.GlobalPhase(-math.angle(coefficients[0]))
         return
 
     n_subspace = max(math.ceil_log2(num_entries), 1)

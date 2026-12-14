@@ -15,6 +15,8 @@
 # pylint: disable=too-few-public-methods,protected-access,wrong-import-position
 
 
+from copy import copy, deepcopy
+
 import numpy as np
 import pytest
 from operator2_utils import (
@@ -102,6 +104,22 @@ class TestCaptureBasics:
         jax.core.Trace.invalidate(op.tracer._trace)
         assert op.tracer is not None
         assert not op.has_tracer
+
+    @pytest.mark.parametrize("copy_op", [copy, deepcopy])
+    def test_copy_discards_tracer(self, copy_op):
+        """Taking the adjoint of a copy preserves the original gate in the circuit."""
+
+        def circuit():
+            original = DynOp(0.5, wires=0)
+            copied = copy_op(original)
+            assert copied.tracer is None
+            qp.adjoint(copied)
+            assert original.has_tracer
+
+        original_eqn, adjoint_eqn = jax.make_jaxpr(circuit)().eqns
+        assert original_eqn.params["op_cls"] is adjoint_eqn.params["op_cls"] is DynOp
+        assert not original_eqn.params["adjoint"]
+        assert adjoint_eqn.params["adjoint"]
 
     def test_queued_during_capture(self):
         """Test that constructing an operator during capture still queues it."""

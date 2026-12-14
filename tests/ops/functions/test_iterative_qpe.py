@@ -289,7 +289,7 @@ class TestCaptureIQPE:
     def test_qjit_integration(self, num_iters):
         """Test that this subroutine can be used with QJIT."""
 
-        @qp.qjit(capture=True, target="mlir", collect_decomp_rules=False)
+        @qp.qjit(target="mlir", collect_decomp_rules=False)
         @qp.set_shots(10)
         @qp.qnode(qp.device("null.qubit", wires=2))
         def c():

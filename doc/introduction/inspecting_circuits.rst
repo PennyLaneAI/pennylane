@@ -31,7 +31,7 @@ Extracting properties of a circuit
 ----------------------------------
 
 The :func:`~pennylane2.track` transform takes a
-QNode and creates a function that returns
+``qjit``-compiled QNode and creates a function that returns
 the result of executing it along with details about the QNode, including circuit depth,
 number of gates and measurements, and device info.
 
@@ -57,7 +57,7 @@ For example:
 >>> len(result)
 2
 >>> circuit_specs.resources.quantum_operations
-{'CRY': 1, 'Toffoli': 1, 'Rot': 1, 'RX': 1}
+{'CRY': 1, 'Rot': 1, 'Toffoli': 1, 'RX': 1}
 
 Resources are tracked by mock-executing the circuit on ``null.qubit``, so ``result`` has the
 shape and dtype of the real result, but not its values.
@@ -108,7 +108,6 @@ Quantum operations:
   - Hadamard: a
 Measurement processes:
 - expval(PauliZ): 1
-Total wires: 4
 Circuit Depth: Not computed
 
 The :func:`~pennylane2.estimate` function provides fast resource estimates of a quantum circuit by
@@ -119,7 +118,7 @@ set will analyze decomposition pathways to that gate set on the uncompiled circu
 
 .. code-block:: python
 
-    @qp.qjit(capture=True)
+    @qp.qjit
     @qp.transforms.cancel_inverses
     @qp.qnode(dev)
     def circuit(x):
@@ -139,7 +138,6 @@ Quantum operations:
   - RX: 1
 Measurement processes:
 - expval(PauliZ): 1
-Total wires: 4
 Circuit Depth: Not computed
 
 Note that both ``PauliX`` gates are counted (:func:`~.cancel_inverses` is ignored with

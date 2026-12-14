@@ -1421,6 +1421,25 @@ def test_get_dtype_name(x, expected):
 
 
 @pytest.mark.parametrize(
+    "value, expected",
+    [
+        (2, True),
+        (2.0, False),
+        (True, True),
+        (onp.int32(-2), True),
+        (onp.array([1, 2], dtype=onp.uint8), True),
+        (onp.bool_(True), False),
+        (jnp.array(2), True),
+        (torch.tensor(2), True),
+        (torch.tensor(2.0), False),
+    ],
+)
+def test_is_integer(value, expected):
+    """Integer types are recognized independently of the numerical value."""
+    assert fn.is_integer(value) is expected
+
+
+@pytest.mark.parametrize(
     "obj, expected_is_complex",
     [
         (1.0, False),
@@ -1680,13 +1699,18 @@ class TestTake:
         assert np.array_equal(fn.take(x, indices=3, axis=-1), [3, 7])
 
 
-class TestDelete:  # pylint: disable=too-few-public-methods
+class TestDelete:
     """Tests for the qp.math.delete function."""
 
     def test_numpy_accepts_assume_unique_indices(self):
         """Test that NumPy accepts the JAX-only assume_unique_indices keyword."""
         array = onp.arange(5)
         result = fn.delete(array, [1, 3], assume_unique_indices=True)
+        assert onp.array_equal(result, onp.array([0, 2, 4]))
+
+    def test_numpy_keyword_arguments(self):
+        """Test that NumPy accepts the same keyword argument names as ``numpy.delete``."""
+        result = fn.delete(arr=onp.arange(5), obj=[1, 3], axis=0, like="numpy")
         assert onp.array_equal(result, onp.array([0, 2, 4]))
 
 

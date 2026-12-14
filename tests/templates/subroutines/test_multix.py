@@ -698,7 +698,7 @@ class TestControlledMultiXLatticeSurgeryPPM:
         initial_state /= np.linalg.norm(initial_state)
         auxiliary_state = qp.math.array([1, 0])
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("lightning.qubit", wires=num_wires + 1))
         def circuit(bitstring, control_values):
             qp.StatePrep(initial_state, wires=range(num_wires))
