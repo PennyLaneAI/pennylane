@@ -1107,7 +1107,7 @@ class PrepTHC(ResourceOperator):
 
         gate_list.append(qre.GateCount(hadamard, 2 * m_register))
 
-        # Rotate and invert the rotation of ancilla to obtain amplitude of success
+        # Rotate and invert the rotation of the auxiliary qubit to obtain the success amplitude
         gate_list.append(Allocate(coeff_precision))
         gate_list.append(qre.GateCount(toffoli, 2 * (coeff_precision - 3)))
         gate_list.append(Deallocate(coeff_precision))
@@ -1222,7 +1222,7 @@ class PrepTHC(ResourceOperator):
 
         gate_list.append(qre.GateCount(hadamard, 2 * m_register))
 
-        # Rotate and invert the rotation of ancilla to obtain amplitude of success
+        # Rotate and invert the rotation of the auxiliary qubit to obtain the success amplitude
         gate_list.append(Allocate(coeff_precision))
         gate_list.append(qre.GateCount(toffoli, 2 * (coeff_precision - 3)))
         gate_list.append(Deallocate(coeff_precision))

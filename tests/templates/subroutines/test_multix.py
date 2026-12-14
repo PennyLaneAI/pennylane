@@ -501,7 +501,8 @@ class TestDecomposition:
 
         assert_decomposable(op)
 
-    def test_controlled_multi_control_ladder_uses_fewer_non_clifford_gates(self):
+    @pytest.mark.parametrize("fixed_decomps", [None, {"C(MultiX)": "auxiliary_fanout"}])
+    def test_controlled_multi_control_ladder_uses_fewer_non_clifford_gates(self, fixed_decomps):
         """With a work wire available, a multi-control C(MultiX) loads the multi-control
         structure once (as a TemporaryAND ladder) and fans it out to the targets with CNOTs,
         instead of repeating a MultiControlledX once per target bit."""
@@ -514,6 +515,7 @@ class TestDecomposition:
             # though this concrete, all-1-control circuit never emits one.
             gate_set={"TemporaryAND", "Adjoint(TemporaryAND)", "CNOT", "PauliX"},
             num_work_wires=len(control) - 1,
+            fixed_decomps=fixed_decomps,
         )
         @qp.qnode(qp.device("null.qubit", wires=11))
         def circuit():

@@ -303,7 +303,7 @@ def register_resources(
               }
 
           @qp.register_condition(_condition_fn)
-          @qp.register_resources(ops=_ops_fn, work_wires={"zeroed": 1}, name="ancilla_controlled_rot")
+          @qp.register_resources(ops=_ops_fn, work_wires={"zeroed": 1}, name="aux_controlled_rot")
           def _controlled_rot_standard(base, control_wires, **_):
               wires = control_wires + base.wires
               with allocate(1, state="zero", restored=True) as work_wires:
