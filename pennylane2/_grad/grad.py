@@ -12,29 +12,19 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-This submodule contains the autograd wrappers :class:`grad` and :func:`jacobian`
+This submodule contains the differentiation wrappers :class:`grad` and :func:`jacobian`
 """
 
 import inspect
 import numbers
-import warnings
 from collections.abc import Iterable, Sequence
 from functools import wraps
 
 import jax
-from autograd import jacobian as _jacobian
-from autograd.core import make_vjp as _make_vjp
-from autograd.extend import vspace
-from autograd.numpy.numpy_boxes import ArrayBox
-from autograd.wrap_util import unary_to_nary
 from jax.tree_util import tree_flatten, tree_leaves, tree_unflatten, treedef_tuple
 
 from pennylane2 import capture
 from pennylane2.compiler import compiler
-from pennylane2.math.interface_utils import get_interface
-
-make_vjp = unary_to_nary(_make_vjp)
-
 
 jacobian_prim = capture.QpPrimitive("jacobian")
 jacobian_prim.multiple_results = True
@@ -95,14 +85,6 @@ def _setup_argnums(argnums: int | Sequence[int] | None) -> tuple[tuple[int, ...]
     if not all(isinstance(a, int) for a in argnums):
         raise ValueError(f"argnums should be an integer or a Sequence of integers, got {argnums}")
     return argnums, argnums_is_int
-
-
-def _use_jax(args: tuple, kwargs: dict) -> bool:
-    """Detect JAX inputs and reject mixed Autograd/JAX inputs."""
-    interfaces = {get_interface(leaf) for leaf in tree_leaves((args, kwargs))}
-    if {"autograd", "jax"} <= interfaces:
-        raise ValueError("Autograd and JAX inputs cannot be mixed. Use a single interface.")
-    return "jax" in interfaces
 
 
 def _args_and_argnums(args, argnums):
@@ -219,14 +201,14 @@ def _capture_diff(func, *, argnums=None, scalar_out: bool = False, method=None, 
     return new_func
 
 
-class grad:  # pylint: disable=too-many-instance-attributes
+class grad:  # pylint: disable=too-few-public-methods
     """Returns a callable that computes the gradient of a function with a real scalar output.
 
     Args:
         func (function): A Python function or QNode that returns a real scalar and may
             combine quantum and classical computations.
         argnums (int, Sequence[int], None): Indices of the positional arguments to differentiate.
-            If ``None``, argument selection depends on the input interface.
+            If ``None``, the first positional argument is differentiated.
         method (str): Gradient method for :func:`~.qjit`: ``"auto"`` or ``"fd"``.
             Leave unset for non-compiled functions.
         h (float): Step size for finite differences within :func:`~.qjit`.
@@ -279,21 +261,12 @@ class grad:  # pylint: disable=too-many-instance-attributes
     .. details::
         :title: Usage Details
 
-        Supports JAX, Autograd, and :func:`~.qjit`. For vector-valued outputs, use
-        :func:`pennylane2.jacobian`.
+        Outside of :func:`~.qjit`, differentiation is performed with ``jax.grad``.
+        For vector-valued outputs, use :func:`pennylane2.jacobian`.
 
-        With JAX inputs, as within :func:`~.qjit`, the first positional argument is
-        differentiated by default, following JAX. Use ``argnums`` to select positional
-        arguments explicitly.
-
-        For eager differentiation, JAX and Autograd inputs cannot be mixed in the same call.
-        Ordinary NumPy arrays and Python constants can accompany either interface.
-
-        Other inputs, such as Python scalars and NumPy arrays, are differentiated with
-        Autograd. In this case, ``argnums`` must be specified, and the function must be
-        written with operations that Autograd can trace, such as ``autograd.numpy``.
-        QNodes do not support Autograd. With Autograd, the most recent forward value is
-        available via the :attr:`~.forward` property.
+        As in JAX and within :func:`~.qjit`, the first positional argument is
+        differentiated by default. Use ``argnums`` to select positional arguments
+        explicitly.
 
         With :func:`~.qjit`, ``method`` selects the differentiation method:
 
@@ -315,8 +288,6 @@ class grad:  # pylint: disable=too-many-instance-attributes
     """
 
     def __init__(self, func, argnums=None, h=None, method=None):
-        self._forward = None
-        self._grad_fn = None
         self._h = h
         self._method = method
 
@@ -326,45 +297,13 @@ class grad:  # pylint: disable=too-many-instance-attributes
         # just the validation
         _setup_argnums(argnums)
 
-        if self._argnums is not None:
-            # If the differentiable argnum is provided, we can construct
-            # the gradient function at once during initialization.
-            # Known pylint issue with function signatures and decorators:
-            # pylint: disable-next=unexpected-keyword-arg,no-value-for-parameter
-            self._grad_fn = self._grad_with_forward(func, argnum=self._argnums)
-
-        # need to preserve input siganture for use in catalyst AOT compilation, but
-        # get rid of return annotation to placate autograd
+        # need to preserve input signature for use in catalyst AOT compilation,
+        # without the return annotation
         self.__signature__ = inspect.signature(self._func).replace(
             return_annotation=inspect.Signature.empty
         )
         fn_name = getattr(self._func, "__name__", repr(self._func))
         self.__name__ = f"<grad: {fn_name}>"
-
-    def _get_grad_fn(self, args):
-        """Get the required gradient function.
-
-        * If the differentiable argnums was provided on initialization,
-          this has been pre-computed and is available via self._grad_fn
-
-        * Otherwise, we must dynamically construct the gradient function by
-          inspecting as to which of the parameter arguments are marked
-          as differentiable.
-        """
-        if self._grad_fn is not None:
-            return self._grad_fn, self._argnums
-
-        # Inspect the arguments for differentiability, and
-        # compute the autograd gradient function with required argnums
-        # dynamically.
-        argnums = _get_argnum(args)
-
-        if len(argnums) == 1:
-            argnums = argnums[0]
-
-        # Known pylint issue with function signatures and decorators:
-        # pylint: disable-next=unexpected-keyword-arg,no-value-for-parameter
-        return self._grad_with_forward(self._func, argnum=argnums), argnums
 
     def __call__(self, *args, **kwargs):
         if active_jit := compiler.active_compiler():
@@ -384,93 +323,15 @@ class grad:  # pylint: disable=too-many-instance-attributes
         if self._h:
             raise ValueError(f"h = {self._h} unsupported without QJIT. Must be ``None``.")
 
-        if _use_jax(args, kwargs):
-            argnums, unpack = _setup_argnums(self._argnums)
-            return jax.grad(self._func, argnums=argnums[0] if unpack else argnums)(*args, **kwargs)
-
-        return self._autograd_call(*args, **kwargs)
-
-    def _autograd_call(self, *args, **kwargs):
-        """Evaluates the gradient function, and saves the function value
-        calculated during the forward pass in :attr:`.forward`."""
-        grad_fn, argnum = self._get_grad_fn(args)
-
-        if not isinstance(argnum, int) and not argnum:
-            warnings.warn(
-                "Attempted to differentiate a function with no trainable parameters. "
-                "If this is unintended, please specify trainable parameters via the "
-                "'argnums' keyword."
-            )
-            self._forward = self._func(*args, **kwargs)
-            return ()
-
-        grad_value, ans = grad_fn(*args, **kwargs)  # pylint: disable=not-callable
-        self._forward = ans
-
-        return grad_value
-
-    @property
-    def forward(self):
-        """The last forward value computed by Autograd, or ``None`` before such a call.
-
-        JAX differentiation and compiled executions do not update this value.
-        """
-        return self._forward
-
-    @staticmethod
-    @unary_to_nary
-    def _grad_with_forward(fun, x):
-        """This function is a replica of ``autograd.grad``, with the only
-        difference being that it returns both the gradient *and* the forward pass
-        value."""
-        vjp, ans = _make_vjp(fun, x)
-
-        if vspace(ans).size != 1:
-            raise TypeError(
-                "Grad only applies to real scalar-output functions. "
-                "Try jacobian, elementwise_grad or holomorphic_grad."
-            )
-
-        grad_value = vjp(vspace(ans).ones())
-        return grad_value, ans
-
-
-def _error_if_not_array(f):
-    """A function decorator that raises an error if the function output is not an autograd, pennylane2, or numpy array."""
-
-    @wraps(f)
-    def new_f(*args, **kwargs):
-        output = f(*args, **kwargs)
-        if output.__class__.__module__.split(".")[0] not in {"autograd", "pennylane2", "numpy"}:
-            raise ValueError(
-                f"autograd can only differentiate with respect to arrays, not {type(output)}. Ensure the output class is an autograd array."
-            )
-        return output
-
-    return new_f
-
-
-def _get_argnum(args):
-    """Inspect the arguments for differentiability and return the
-    corresponding indices."""
-    argnum = []
-
-    for idx, arg in enumerate(args):
-        if isinstance(arg, ArrayBox):
-            if arg.dtype.name[:3] == "int":
-                raise ValueError("Autograd does not support differentiation of ints.")
-            argnum.append(idx)
-
-    return argnum
+        argnums, unpack = _setup_argnums(self._argnums)
+        return jax.grad(self._func, argnums=argnums[0] if unpack else argnums)(*args, **kwargs)
 
 
 class jacobian:  # pylint: disable=too-few-public-methods
     """Returns the Jacobian as a callable function of vector-valued (functions of) QNodes.
-    This function dispatches to JAX when passed JAX arrays.
-    With JAX inputs, as within :func:`~.qjit`, the first positional argument is
-    differentiated by default, following JAX. Other inputs are differentiated with
-    Autograd, which requires ``argnums``. Use ``argnums`` to select
-    positional arguments explicitly. This function also supports :func:`~.qjit`.
+    Outside of :func:`~.qjit`, this function uses ``jax.jacobian``. As in JAX and within
+    :func:`~.qjit`, the first positional argument is differentiated by default. Use
+    ``argnums`` to select positional arguments explicitly.
 
     .. note::
 
@@ -491,9 +352,7 @@ class jacobian:  # pylint: disable=too-few-public-methods
         argnums (int, Sequence[int], None): Which argument(s) to take the Jacobian
             with respect to. If a sequence is given, the Jacobian corresponding
             to all marked inputs and all output elements is returned. If ``None``,
-            JAX inputs and :func:`~.qjit` programs differentiate the first positional
-            argument, following JAX, while Autograd only differentiates arguments that are
-            already being traced by Autograd.
+            the first positional argument is differentiated.
 
         method (str): Specifies the gradient method when used with the :func:`~.qjit`
             decorator. Outside of :func:`~.qjit`, this keyword argument
@@ -517,28 +376,18 @@ class jacobian:  # pylint: disable=too-few-public-methods
         function: the function that returns the Jacobian of the input function with respect to the
         arguments in argnums
 
-    .. note::
-
-        With Autograd, this function can only differentiate built-in scalar
-        or NumPy array arguments.
-
-    For ``argnums=None``, JAX inputs and :func:`~.qjit` programs differentiate only the
-    first positional argument, as ``jax.jacobian`` does. With Autograd, only arguments that
-    are already being traced by Autograd are differentiated. To differentiate several
-    arguments in every case, pass their indices as ``argnums``.
+    For ``argnums=None``, only the first positional argument is differentiated, as
+    ``jax.jacobian`` does. To differentiate several arguments, pass their indices as
+    ``argnums``.
 
     The returned function takes the same arguments as the original function.
-    With JAX, its result preserves the output pytree, with a derivative for each
+    Its result preserves the output pytree, with a derivative for each
     selected argument at every output leaf. For scalar arguments ``x`` and ``y``,
     outputs ``(x**2, x*y)`` with ``argnums=(0, 1)`` produce ``((2*x, 0), (y, x))``.
     The tuple nesting reflects the output and argument structure. Each array leaf
     has shape ``(*output leaf shape, *input leaf shape)``, which is ``()`` in this
     scalar example. A single integer ``argnums``, or ``None``, omits the argument
     tuple at each output leaf.
-
-    With Autograd, the result is a tuple with one entry per differentiated argument,
-    each with shape ``(*output shape, *argument shape)``. The tuple is unpacked
-    when ``argnums`` is an integer or a single trainable argument is inferred.
 
     **Example**
 
@@ -705,8 +554,8 @@ class jacobian:  # pylint: disable=too-few-public-methods
         self._method = method
         self._h = h
 
-        # need to preserve input siganture for use in catalyst AOT compilation, but
-        # get rid of return annotation to placate autograd
+        # need to preserve input signature for use in catalyst AOT compilation,
+        # without the return annotation
         self.__signature__ = inspect.signature(self._func).replace(
             return_annotation=inspect.Signature.empty
         )
@@ -732,40 +581,5 @@ class jacobian:  # pylint: disable=too-few-public-methods
         if self._h:
             raise ValueError(f"h = {self._h} unsupported without QJIT. Must be ``None``.")
 
-        if _use_jax(args, kwargs):
-            argnums, unpack = _setup_argnums(self._argnums)
-            return jax.jacobian(self._func, argnums=argnums[0] if unpack else argnums)(
-                *args, **kwargs
-            )
-
-        return self._autograd_call(*args, **kwargs)
-
-    def _autograd_call(self, *args, **kwargs):
-        """Compute the autograd Jacobian.
-
-        This wrapper function is returned to the user instead of autograd.jacobian,
-        so that we can take into account cases where the user computes the
-        jacobian function once, but then calls it with arguments that change
-        in differentiability.
-        """
-        if self._argnums is None:
-            # Infer which arguments to consider trainable
-            _argnums = _get_argnum(args)
-            # Infer whether to unpack from the inferred argnum
-            unpack = len(_argnums) == 1
-        else:
-            # For a single integer as argnum, unpack the Jacobian tuple
-            unpack = isinstance(self._argnums, int)
-            _argnums = [self._argnums] if unpack else self._argnums
-
-        if not _argnums:
-            warnings.warn(
-                "Attempted to differentiate a function with no trainable parameters. "
-                "If this is unintended, please specify trainable parameters via the "
-                "'argnums' keyword."
-            )
-        jac = tuple(
-            _jacobian(_error_if_not_array(self._func), arg)(*args, **kwargs) for arg in _argnums
-        )
-
-        return jac[0] if unpack else jac
+        argnums, unpack = _setup_argnums(self._argnums)
+        return jax.jacobian(self._func, argnums=argnums[0] if unpack else argnums)(*args, **kwargs)

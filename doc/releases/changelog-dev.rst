@@ -1787,7 +1787,9 @@ Breaking changes 💔
 * The ``pennylane2.numpy`` module (``qp.numpy``) has been removed, including its Autograd-backed
   ``tensor`` class with the ``requires_grad`` attribute and its ``fft``, ``linalg`` and ``random``
   wrappers. Use standard NumPy for non-differentiable data, and JAX or PyTorch for automatic
-  differentiation.
+  differentiation. :func:`~.grad` and :func:`~.jacobian` now always differentiate with JAX
+  outside :func:`~.qjit`, and no longer fall back to Autograd or provide the ``forward``
+  property. The ``autograd`` package is no longer a dependency.
   `(#10633) <https://github.com/PennyLaneAI/pennylane/pull/10633>`__
 
 * ``qp.specs`` has been removed. Use :func:`~.track` to execute a ``qjit``-compiled QNode and obtain

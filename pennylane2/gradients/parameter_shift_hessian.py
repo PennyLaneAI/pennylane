@@ -523,10 +523,10 @@ def param_shift_hessian(
     ...     qp.CRY(x[1], wires=[0, 1])
     ...     return qp.expval(qp.Z(0) @ qp.Z(1))
 
-    >>> x = np.array([0.5, 0.2], requires_grad=True)
+    >>> x = torch.tensor([0.5, 0.2], dtype=torch.float64, requires_grad=True)
     >>> qp.gradients.param_shift_hessian(circuit)(x)
-    ((array(-0.86883595), array(0.04762358)),
-     (array(0.04762358), array(0.05998862)))
+    (((tensor(-0.8688, dtype=torch.float64), tensor(0.0476, dtype=torch.float64)),
+      (tensor(0.0476, dtype=torch.float64), tensor(0.0600, dtype=torch.float64))),)
 
     .. details::
         :title: Usage Details
@@ -542,8 +542,8 @@ def param_shift_hessian(
         >>> all(isinstance(tape, qp.core.QuantumScript) for tape in hessian_tapes)
         True
         >>> postproc_fn(qp.execute(hessian_tapes, dev, None))
-        ((array(-0.86883595), array(0.04762358)),
-         (array(0.04762358), array(0.05998862)))
+        ((tensor(-0.8688, dtype=torch.float64), tensor(0.0476, dtype=torch.float64)),
+         (tensor(0.0476, dtype=torch.float64), tensor(0.0600, dtype=torch.float64)))
 
         The Hessian tapes can be inspected via their draw function, which reveals the different
         gate arguments generated from parameter-shift rules (we only draw the first four out of
@@ -595,8 +595,8 @@ def param_shift_hessian(
 
         >>> hessian_tapes, postproc_fn = qp.gradients.param_shift_hessian(tape, argnum=(1,))
         >>> postproc_fn(qp.execute(hessian_tapes, dev, None))
-        ((tensor(0., requires_grad=True), tensor(0., requires_grad=True)),
-         (tensor(0., requires_grad=True), array(0.05998862)))
+        ((tensor(0., dtype=torch.float64), tensor(0., dtype=torch.float64)),
+         (tensor(0., dtype=torch.float64), tensor(0.0600, dtype=torch.float64)))
 
     """
     # Perform input validation before generating tapes.

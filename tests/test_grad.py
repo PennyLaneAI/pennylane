@@ -155,19 +155,16 @@ def test_value_and_grad_without_qjit():
 
 
 @pytest.mark.jax
-def test_jax_grad_keywords_without_forward_cache():
-    """JAX gradients respect keyword arguments without caching forward values."""
+def test_jax_grad_keywords():
+    """JAX gradients respect keyword arguments."""
 
     def cost(first, second, *, scale):
         return first**2 + scale * first * second
 
     first, second = jax.numpy.array(2.0), jax.numpy.array(3.0)
     derivative = qp.grad(cost, argnums=0)
-    assert derivative.forward is None
     assert qp.math.allclose(derivative(first, second, scale=4.0), 16.0)
-    assert derivative.forward is None
     assert qp.math.allclose(jax.jit(derivative)(first, second, scale=4.0), 16.0)
-    assert derivative.forward is None
 
 
 @pytest.mark.jax
@@ -249,8 +246,9 @@ def test_jax_pytree_jacobian():
     assert qp.math.allclose(result["square"]["value"], 4.0)
 
 
-def test_autograd_jacobian_with_iterator_argnums():
-    """Backend selection and repeated calls reuse all indices from a one-shot iterator."""
+@pytest.mark.jax
+def test_jacobian_with_iterator_argnums():
+    """Repeated calls reuse all indices from a one-shot iterator."""
     derivative = qp.jacobian(lambda x, y: x**2 + x * y, argnums=iter((0, 1)))
     x, y = np.array(2.0), np.array(3.0)
     assert qp.math.allclose(derivative(x, y), (7.0, 2.0))

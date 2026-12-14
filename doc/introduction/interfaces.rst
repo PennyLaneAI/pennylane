@@ -251,6 +251,8 @@ rules; these can be applied *directly* to QNodes:
 
 .. code-block:: python
 
+    import jax.numpy as jnp
+
     dev = qp.device("default.qubit", wires=2)
 
     @qp.qnode(dev)
@@ -261,17 +263,16 @@ rules; these can be applied *directly* to QNodes:
         qp.RX(weights[2], wires=1)
         return qp.probs(wires=1)
 
->>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
+>>> weights = jnp.array([0.1, 0.2, 0.3])
 >>> circuit(weights)
-tensor([0.9658079, 0.0341921], requires_grad=True)
+Array([0.9658079, 0.0341921], dtype=float32)
 >>> qp.gradients.param_shift(circuit)(weights)
-(tensor([-0.04673668,  0.04673668], requires_grad=True),
- tensor([-0.09442394,  0.09442394], requires_grad=True),
- tensor([-0.14409127,  0.14409127], requires_grad=True))
+Array([[-0.04673669, -0.09442392, -0.14409125],
+       [ 0.04673675,  0.09442398,  0.14409128]], dtype=float32)
 
 Note that, while gradient transforms allow quantum gradient rules to be applied directly to QNodes,
 this is not a replacement --- and should not be used instead of --- standard training workflows (for example,
-``qp.grad()`` if using Autograd, or ``loss.backward()`` for PyTorch).
+``qp.grad()`` if using JAX, or ``loss.backward()`` for PyTorch).
 This is because gradient transforms do not take into account classical computation nodes, and only
 support gradients of QNodes.
 For more details on available gradient transforms, as well as learning how to define your own
@@ -296,19 +297,17 @@ gradients to be computed:
         qp.RX(weights[2], wires=1)
         return qp.expval(qp.PauliZ(1))
 
->>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
+>>> weights = jnp.array([0.1, 0.2, 0.3])
 >>> circuit(weights)
-tensor(0.9316158, requires_grad=True)
+Array(0.9316158, dtype=float32)
 >>> qp.gradients.param_shift(circuit)(weights)  # gradient
-(tensor(-0.09347337, requires_grad=True),
- tensor(-0.18884787, requires_grad=True),
- tensor(-0.28818254, requires_grad=True))
+Array([-0.09347343, -0.1888479 , -0.28818253], dtype=float32)
 >>> def f(weights):
-...     return np.stack(qp.gradients.param_shift(circuit)(weights))
+...     return jnp.stack(qp.gradients.param_shift(circuit)(weights))
 >>> qp.jacobian(f)(weights)  # hessian
-array([[[-0.9316158 ,  0.01894799,  0.0289147 ],
-        [ 0.01894799, -0.9316158 ,  0.05841749],
-        [ 0.0289147 ,  0.05841749, -0.9316158 ]]])
+Array([[-0.9316159 ,  0.018948  ,  0.02891472],
+       [ 0.01894799, -0.9316158 ,  0.05841751],
+       [ 0.02891471,  0.05841751, -0.9316158 ]], dtype=float32)
 
 Another way to compute higher-order derivatives is by passing the ``max_diff`` and
 ``diff_method`` arguments to the QNode and by successive differentiation:
@@ -323,11 +322,11 @@ Another way to compute higher-order derivatives is by passing the ``max_diff`` a
         qp.RX(weights[2], wires=1)
         return qp.expval(qp.PauliZ(1))
 
->>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
+>>> weights = jnp.array([0.1, 0.2, 0.3])
 >>> qp.jacobian(qp.jacobian(circuit))(weights)  # hessian
-array([[-0.9316158 ,  0.01894799,  0.0289147 ],
-       [ 0.01894799, -0.9316158 ,  0.05841749],
-       [ 0.0289147 ,  0.05841749, -0.9316158 ]])
+Array([[-0.93161577,  0.018948  ,  0.02891471],
+       [ 0.018948  , -0.93161577,  0.05841752],
+       [ 0.02891471,  0.05841752, -0.9316158 ]], dtype=float32)
 
 Note that the ``max_diff`` argument only applies to gradient transforms and that its default value is ``1``; failing to
 set its value correctly may yield incorrect results for higher-order derivatives. Also, passing
