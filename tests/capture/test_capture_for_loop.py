@@ -860,6 +860,7 @@ class TestForLoopHintsCapture:
     @pytest.mark.parametrize("hint_on_body", [False, True])
     def test_stacked_hint_spellings(self, inner_key, outer_key, hint_on_body):
         """Stacked body hints have the same outer-wins precedence as loop hints."""
+
         def body(_, value):
             return value + 1
 

@@ -69,6 +69,7 @@ class TestWhileLoopHints:
     @pytest.mark.parametrize("hints", [{}, {"unknown_hint": 1}])
     def test_nonapplicable_hint_preserves_estimate(self, num_iters, hints):
         """An empty or unrelated hint leaves the existing iteration hint unchanged."""
+
         @qp.hint({"num-iters": num_iters})
         @qp.while_loop(lambda value: value < 3)
         def loop(value):
@@ -84,6 +85,7 @@ class TestWhileLoopHints:
     @pytest.mark.parametrize("num_iters", [None, 0, 4])
     def test_applicable_hint_overrides_estimate(self, key, num_iters):
         """An explicit iteration hint still replaces the previous estimate."""
+
         @qp.hint({"num-iters": 7})
         @qp.while_loop(lambda value: value < 3)
         def loop(value):
