@@ -2948,6 +2948,11 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Nonfinite ``num-iters`` hints on :func:`~.for_loop` and :func:`~.while_loop` now raise a
+  clear ``ValueError`` naming the invalid value instead of an internal JSON parsing error
+  during :func:`~.analyze` or :func:`~.estimate`.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * Fixed :func:`~.single_qubit_fusion` to preserve single-wire state preparations and channels
   instead of attempting to extract rotation angles from operations without matrices.
   `(#10746) <https://github.com/PennyLaneAI/pennylane/pull/10746>`__

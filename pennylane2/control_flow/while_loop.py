@@ -19,7 +19,7 @@ from typing import Any, Literal
 import jax
 from jax import numpy as jnp
 
-from pennylane2 import capture
+from pennylane2 import capture, math
 from pennylane2.capture import FlatFn, HintedCallable, apply_hint
 from pennylane2.capture.custom_primitives import QpPrimitive
 from pennylane2.capture.dynamic_shapes import register_custom_staging_rule
@@ -361,8 +361,10 @@ class WhileLoopCallable:  # pylint: disable=too-few-public-methods
         cond_fn: Callable,
         body_fn: Callable,
         allow_array_resizing: Literal["auto", True, False] = "auto",
-        num_iters_hint: int | None = None,
+        num_iters_hint: int | float | None = None,
     ):
+        if num_iters_hint is not None and not math.isfinite(num_iters_hint):
+            raise ValueError(f"'num-iters' must be finite, but got {num_iters_hint}.")
         self.cond_fn: Callable = cond_fn
         self.body_fn: Callable = body_fn
         self.allow_array_resizing = allow_array_resizing

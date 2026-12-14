@@ -453,8 +453,10 @@ class ForLoopCallable:  # pylint: disable=too-few-public-methods
         body_fn,
         *,
         allow_array_resizing: Literal["auto", True, False] = "auto",
-        num_iters_hint: int | None = None,
+        num_iters_hint: int | float | None = None,
     ):
+        if num_iters_hint is not None and not math.isfinite(num_iters_hint):
+            raise ValueError(f"'num-iters' must be finite, but got {num_iters_hint}.")
         self.start = start
         self.stop = stop
         self.step = step
