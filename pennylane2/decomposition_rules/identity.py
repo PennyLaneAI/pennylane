@@ -18,11 +18,12 @@
 from pennylane2 import capture, compiler, control_flow, math, ops
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition import add_decomps, register_resources
-from pennylane2.decomposition_rules.common import null_decomp
-from pennylane2.decomposition_rules.op_math.adjoint2 import adjoint_negate_angle
-from pennylane2.decomposition_rules.op_math.pow2 import pow_scale_angle
 from pennylane2.ops.identity import GlobalPhase, Identity
 from pennylane2.typing import Wire
+
+from .common import null_decomp
+from .op_math.adjoint2 import adjoint_negate_angle
+from .op_math.pow2 import pow_scale_angle
 
 add_decomps(Identity, null_decomp)
 add_decomps("Adjoint(Identity)", null_decomp)

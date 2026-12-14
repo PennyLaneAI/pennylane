@@ -16,18 +16,18 @@ r"""This module contains the GraphStatePrep template."""
 
 import networkx as nx
 
-import pennylane2 as qp
+from pennylane2 import capture, ops
 from pennylane2.core.operator import Operation
 from pennylane2.wires import Wires
 
 from .qubit_graph import QubitGraph
 
 
-def make_graph_state(graph, wires, one_qubit_ops=qp.H, two_qubit_ops=qp.CZ):
+def make_graph_state(graph, wires, one_qubit_ops=ops.H, two_qubit_ops=ops.CZ):
     """A program-capture compatible way to create a GraphStatePrep template.
     We can't capture the graph object in plxpr, so instead, if capture is enabled,
     we capture the operations generated in computing the decomposition."""
-    if qp.capture.enabled():
+    if capture.enabled():
         GraphStatePrep.compute_decomposition(wires, graph, one_qubit_ops, two_qubit_ops)
     else:
         GraphStatePrep(
@@ -182,8 +182,8 @@ class GraphStatePrep(Operation):
     def __init__(
         self,
         graph: nx.Graph | QubitGraph,
-        one_qubit_ops: Operation = qp.H,
-        two_qubit_ops: Operation = qp.CZ,
+        one_qubit_ops: Operation = ops.H,
+        two_qubit_ops: Operation = ops.CZ,
         wires: Wires | None = None,
     ):
         self.hyperparameters["graph"] = graph
@@ -225,8 +225,8 @@ class GraphStatePrep(Operation):
     def compute_decomposition(  # pylint: disable=arguments-differ
         wires: Wires,
         graph: nx.Graph | QubitGraph,
-        one_qubit_ops: Operation = qp.H,
-        two_qubit_ops: Operation = qp.CZ,
+        one_qubit_ops: Operation = ops.H,
+        two_qubit_ops: Operation = ops.CZ,
     ):
         r"""Representation of the operator as a product of other operators (static method).
 

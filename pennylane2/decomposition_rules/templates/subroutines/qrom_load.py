@@ -23,15 +23,7 @@ from pennylane2 import ops as qp_ops
 from pennylane2.capture import hint
 from pennylane2.control_flow import for_loop
 from pennylane2.core.queuing import QueuingManager
-from pennylane2.decomposition import (
-    add_decomps,
-    register_condition,
-    register_resources,
-)
-from pennylane2.decomposition_rules.templates.subroutines.qrom import (
-    _qrom_unary_iteration_resources,
-    _unary_iteration_num_elbows,
-)
+from pennylane2.decomposition import add_decomps, register_condition, register_resources
 from pennylane2.ops import CNOT, SWAP, H, X, cond, ctrl, pauli_measure
 from pennylane2.ops.mid_measure.pauli_measure import PauliMeasure
 from pennylane2.templates.subroutines.arithmetic import TemporaryAND
@@ -39,6 +31,8 @@ from pennylane2.templates.subroutines.qrom import QROM
 from pennylane2.templates.subroutines.qrom_load import QROMLoad
 from pennylane2.typing import Bool, Wire
 from pennylane2.wires import Wires
+
+from .qrom import _qrom_unary_iteration_resources, _unary_iteration_num_elbows
 
 
 def _select_ops(

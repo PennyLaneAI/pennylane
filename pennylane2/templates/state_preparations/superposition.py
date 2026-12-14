@@ -15,9 +15,9 @@ r"""
 Contains the Superposition template.
 """
 
-import pennylane2 as qp
+from pennylane2 import math, ops
 from pennylane2.core.operator import Operation
-from pennylane2.wires import concatenate_wires
+from pennylane2.wires import Wires, concatenate_wires
 
 
 def order_states(basis_states: list[list[int]]) -> dict[tuple[int], tuple[int]]:
@@ -99,16 +99,20 @@ def _permutation_operator(basis1, basis2, wires, work_wire):
         list: A list of operators that map :math:`|\text{basis1}\rangle` to :math:`|\text{basis2}\rangle`.
     """
 
-    ops = []
-    ops.append(qp.MultiControlledX(concatenate_wires(wires, work_wire), control_values=basis1))
+    operations = []
+    operations.append(
+        ops.MultiControlledX(concatenate_wires(wires, work_wire), control_values=basis1)
+    )
 
     for i, b in enumerate(basis1):
         if b != basis2[i]:
-            ops.append(qp.CNOT(wires=work_wire + wires[i]))
+            operations.append(ops.CNOT(wires=work_wire + wires[i]))
 
-    ops.append(qp.MultiControlledX(concatenate_wires(wires, work_wire), control_values=basis2))
+    operations.append(
+        ops.MultiControlledX(concatenate_wires(wires, work_wire), control_values=basis2)
+    )
 
-    return ops
+    return operations
 
 
 class Superposition(Operation):
@@ -203,28 +207,26 @@ class Superposition(Operation):
 
     def __init__(self, coeffs, bases, wires, work_wire):
 
-        if not all(
-            all(qp.math.isclose(i, 0.0) or qp.math.isclose(i, 1.0) for i in b) for b in bases
-        ):
+        if not all(all(math.isclose(i, 0.0) or math.isclose(i, 1.0) for i in b) for b in bases):
             raise ValueError("The elements of the basis states must be either 0 or 1.")
 
         basis_lengths = {len(b) for b in bases}
         if len(basis_lengths) > 1:
             raise ValueError("All basis states must have the same length.")
 
-        if not qp.math.is_tracer(coeffs):
-            coeffs_norm = qp.math.linalg.norm(coeffs)
-            if not qp.math.allclose(coeffs_norm, qp.math.array(1.0)):
+        if not math.is_tracer(coeffs):
+            coeffs_norm = math.linalg.norm(coeffs)
+            if not math.allclose(coeffs_norm, math.array(1.0)):
                 raise ValueError("The input superposition must be normalized.")
 
-        unique_basis = qp.math.unique(qp.math.array([tuple(b) for b in bases]), axis=0)
+        unique_basis = math.unique(math.array([tuple(b) for b in bases]), axis=0)
 
         if len(unique_basis) != len(bases):
             raise ValueError("The basis states must be unique.")
 
         self.hyperparameters["bases"] = tuple(tuple(int(i) for i in b) for b in bases)
-        self.hyperparameters["target_wires"] = qp.wires.Wires(wires)
-        self.hyperparameters["work_wire"] = qp.wires.Wires(work_wire)
+        self.hyperparameters["target_wires"] = Wires(wires)
+        self.hyperparameters["work_wire"] = Wires(work_wire)
 
         all_wires = self.hyperparameters["target_wires"] + self.hyperparameters["work_wire"]
 
@@ -303,15 +305,15 @@ class Superposition(Operation):
 
         op_list = []
         op_list.append(
-            qp.StatePrep(
-                qp.math.stack(sorted_coefficients),
-                wires=wires[-qp.math.ceil_log2(len(coeffs)) :],
+            ops.StatePrep(
+                math.stack(sorted_coefficients),
+                wires=wires[-math.ceil_log2(len(coeffs)) :],
                 pad_with=0,
             )
         )
 
         for basis2, basis1 in perms.items():
-            if not qp.math.allclose(basis1, basis2):
+            if not math.allclose(basis1, basis2):
                 op_list += _permutation_operator(basis1, basis2, wires, work_wire)
 
         return op_list

@@ -156,6 +156,17 @@ class SemiAdder(Operator2):
                 :class:`~.X` | :math:`\leq 5n + c - 3` | :math:`\leq 3`
                 :class:`~.Z` | :math:`\leq 13n + 3c - 10` | :math:`\leq 6`
                 :class:`~.GlobalPhase` | :math:`\leq 4n + c - 3` | :math:`\leq 2`
+
+        .. decomposition-table:: qp.SemiAdder
+            :symbols: :math:`m` ``x_wires`` and :math:`n \geq 1` ``y_wires``
+            :example: :math:`m=n=3`
+
+            .. decomposition-rule:: adjoint_semi_adder_bit_flips
+                :image: /_static/decomposition_thumbnails/semi_adder_adjoint.svg
+                :region: adjoint
+
+                :class:`~.MultiX` on :math:`n` wires | :math:`2`
+                :class:`~.SemiAdder` | :math:`1`
     """
 
     grad_method = None

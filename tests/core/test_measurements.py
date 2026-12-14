@@ -58,9 +58,6 @@ def test_mid_measure_deprecations():
     assert qp.measurements.MeasurementValue == qp.ops.MeasurementValue
     assert qp.measurements.measure == qp.ops.measure
     assert qp.measurements.get_mcm_predicates == qp.ops.mid_measure.get_mcm_predicates
-    from pennylane2.devices.qubit.simulate import _find_post_processed_mcms
-
-    assert qp.measurements.find_post_processed_mcms == _find_post_processed_mcms
 
 
 class NotValidMeasurement(MeasurementProcess):

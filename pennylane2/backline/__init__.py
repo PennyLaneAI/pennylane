@@ -181,7 +181,7 @@ a correction.
 
     dev = qp.Backline(controller=CPU1, coprocessors=[CPU2], transport="memcpy")
 
-    @qp.qjit(capture=True, autograph=True)
+    @qp.qjit(autograph=True)
     @qp.qnode(dev)
     def circuit():
         # logical circuit

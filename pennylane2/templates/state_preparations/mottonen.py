@@ -17,9 +17,12 @@ Contains the MottonenStatePreparation template.
 
 import numpy as np
 
-import pennylane2 as qp
+from pennylane2 import math, ops
+from pennylane2.core.apply import apply
 from pennylane2.core.operator import Operation
+from pennylane2.core.queuing import AnnotatedQueue, QueuingManager
 from pennylane2.typing import TensorLike
+from pennylane2.wires import Wires
 
 
 def gray_code(rank):
@@ -78,8 +81,8 @@ def compute_theta(alpha: TensorLike, num_qubits: int | None = None):
     Similarly, the permutation can be applied by contracting the angles with the reshaped CNOT
     matrix.
     """
-    orig_shape = qp.math.shape(alpha)
-    num_qubits = num_qubits or int(qp.math.log2(orig_shape[-1]))
+    orig_shape = math.shape(alpha)
+    num_qubits = num_qubits or int(math.log2(orig_shape[-1]))
     if num_qubits == 0:
         # No processing occurs for num_qubits=0
         return alpha
@@ -88,18 +91,16 @@ def compute_theta(alpha: TensorLike, num_qubits: int | None = None):
         new_shape = (orig_shape[0],) + (2,) * num_qubits
     else:
         new_shape = (2,) * num_qubits
-    alpha = qp.math.reshape(alpha, new_shape)
+    alpha = math.reshape(alpha, new_shape)
     # Apply Hadamard transform to each axis, shifted by one for broadcasting
     for i in range(broadcasted, num_qubits + broadcasted):
-        alpha = qp.math.tensordot(_walsh_hadamard_matrix, alpha, axes=[[1], [i]])
+        alpha = math.tensordot(_walsh_hadamard_matrix, alpha, axes=[[1], [i]])
     # The axes are now in the ordering [qubit n-1, qubit n-2, ..., qubit 1, qubit 0, batch]
     if num_qubits > 1:
         # If there is more than one qubit, we need to reorder the angles, according to applying
         # the CNOT ladder [CNOT([i, i+1]) for i in range(num_qubits-1)]
         # The first CNOT thus targets the zeroth and first qubit, axes n-1 and n-2 (see above)
-        alpha = qp.math.tensordot(
-            _cnot_matrix, alpha, axes=[[2, 3], [num_qubits - 1, num_qubits - 2]]
-        )
+        alpha = math.tensordot(_cnot_matrix, alpha, axes=[[2, 3], [num_qubits - 1, num_qubits - 2]])
         # The axes are now ordered as [qubit 0, qubit 1, qubit n-1, qubit n-2, ..., qubit 2, batch]
         # Following CNOTs use the same axes: the next control qubit (previous target qubit) always
         # is in position ``1`` and the next target qubit always is the last qubit axis
@@ -108,15 +109,15 @@ def compute_theta(alpha: TensorLike, num_qubits: int | None = None):
         # and the iteration after that moves them to
         # [qubit 2, qubit 3, qubit 1, qubit 0, qubit n-1, qubit n-2, ... ,qubit 4, batch]
         for i in range(broadcasted + 1, num_qubits + broadcasted - 1):
-            alpha = qp.math.tensordot(_cnot_matrix, alpha, axes=[[2, 3], [1, num_qubits - 1]])
+            alpha = math.tensordot(_cnot_matrix, alpha, axes=[[2, 3], [1, num_qubits - 1]])
 
         # In the end, we exchange the first two axes because we have the axes ordering
         # [qubit n-2, qubit n-1, qubit n-3, qubit n-4, ... qubit 1, qubit 0, batch]
-        alpha = qp.math.moveaxis(alpha, 0, 1)
+        alpha = math.moveaxis(alpha, 0, 1)
     # Finally, the axis ordering has to be flipped entirely, moving the batch to the front
     # and the qubits into the right ordering, [batch, qubit 0, qubit 1, ..., qubit n-1]
     # For num_qubits=1 we just exchange the single qubit axis and the batching axis
-    return qp.math.reshape(qp.math.transpose(alpha), orig_shape)
+    return math.reshape(math.transpose(alpha), orig_shape)
 
 
 def _uniform_rotation_dagger_ops(gate, alpha, control_wires, target_wire):
@@ -133,12 +134,12 @@ def _uniform_rotation_dagger_ops(gate, alpha, control_wires, target_wire):
 
     """
 
-    with qp.queuing.AnnotatedQueue() as q:
+    with AnnotatedQueue() as q:
         _apply_uniform_rotation_dagger(gate, alpha, control_wires, target_wire)
 
-    if qp.queuing.QueuingManager.recording():
+    if QueuingManager.recording():
         for op in q.queue:
-            qp.apply(op)
+            apply(op)
 
     return q.queue
 
@@ -169,13 +170,13 @@ def _apply_uniform_rotation_dagger(gate, alpha, control_wires, target_wire):
     gray_code_rank = len(control_wires)
     theta = compute_theta(alpha, num_qubits=gray_code_rank)
 
-    _ATOL = np.finfo(qp.math.get_dtype_name(theta)).eps
+    _ATOL = np.finfo(math.get_dtype_name(theta)).eps
 
     if gray_code_rank == 0:
         if (
-            qp.math.is_tracer(theta)
-            or qp.math.requires_grad(theta)
-            or qp.math.any(qp.math.abs(theta[..., 0]) > _ATOL)
+            math.is_tracer(theta)
+            or math.requires_grad(theta)
+            or math.any(math.abs(theta[..., 0]) > _ATOL)
         ):
             gate(theta[..., 0], wires=[target_wire])
         return
@@ -185,19 +186,19 @@ def _apply_uniform_rotation_dagger(gate, alpha, control_wires, target_wire):
 
     # For abstract or differentiated theta we will never skip a rotation. Likewise, if there
     # is at least one non-zero angle (per batch if batched) for all rotations.
-    skip_none = qp.math.is_tracer(theta) or qp.math.requires_grad(theta)
+    skip_none = math.is_tracer(theta) or math.requires_grad(theta)
     if not skip_none:
         nonzero = (
-            qp.math.abs(theta) > _ATOL
-            if qp.math.ndim(theta) == 1
-            else qp.math.any(qp.math.abs(theta) > _ATOL, axis=0)
+            math.abs(theta) > _ATOL
+            if math.ndim(theta) == 1
+            else math.any(math.abs(theta) > _ATOL, axis=0)
         )
-        skip_none = qp.math.all(nonzero)
+        skip_none = math.all(nonzero)
     for i, control_index in enumerate(control_indices):
         # Gate should be applied if we (1) never skip or (2) the angle is above desired tolerance
-        if skip_none or qp.math.any(qp.math.abs(theta[..., i]) > _ATOL):
+        if skip_none or math.any(math.abs(theta[..., i]) > _ATOL):
             gate(theta[..., i], wires=[target_wire])
-        qp.CNOT(wires=[control_wires[control_index], target_wire])
+        ops.CNOT(wires=[control_wires[control_index], target_wire])
 
 
 def _get_alpha_z(omega, n, k):
@@ -216,10 +217,10 @@ def _get_alpha_z(omega, n, k):
     Returns:
         array representing :math:`\alpha^{z,k}`
     """
-    shape = qp.math.shape(omega)[:-1] + (2 ** (n - k), 2**k)
-    omega = qp.math.reshape(omega, shape)
+    shape = math.shape(omega)[:-1] + (2 ** (n - k), 2**k)
+    omega = math.reshape(omega, shape)
     diff = (omega[..., 2 ** (k - 1) :] - omega[..., : 2 ** (k - 1)]) / 2 ** (k - 1)
-    return qp.math.sum(diff, axis=-1)
+    return math.sum(diff, axis=-1)
 
 
 def _get_alpha_y(a, n, k):
@@ -245,17 +246,17 @@ def _get_alpha_y(a, n, k):
     """
 
     # Reshape a so that each block of size 2**k forms the final axis
-    shape = qp.math.shape(a)[:-1] + (2 ** (n - k), 2**k)
-    a = qp.math.reshape(a, shape)
+    shape = math.shape(a)[:-1] + (2 ** (n - k), 2**k)
+    a = math.reshape(a, shape)
     if k == 1:  # leaf level
-        return 2 * qp.math.arctan2(a[..., 1], a[..., 0])
+        return 2 * math.arctan2(a[..., 1], a[..., 0])
 
     # Compute squared absolute values
-    abs_sq = qp.math.abs(a) ** 2
+    abs_sq = math.abs(a) ** 2
     # Denominator is the sum over the entire block
-    denominator = qp.math.sum(abs_sq, axis=-1)
+    denominator = math.sum(abs_sq, axis=-1)
     # Numerator is the sum over the second half of the block
-    numerator = qp.math.sum(abs_sq[..., 2 ** (k - 1) :], axis=-1)
+    numerator = math.sum(abs_sq[..., 2 ** (k - 1) :], axis=-1)
 
     # Divide only where denominator is nonzero, else leave initial value of zero.
     # The equation guarantees that the numerator is also zero in the corresponding entries.
@@ -264,12 +265,12 @@ def _get_alpha_y(a, n, k):
         division = numerator / denominator
 
     # Cast the numerator and denominator to ensure compatibility with interfaces
-    division = qp.math.cast(division, np.float64)
-    denominator = qp.math.cast(denominator, np.float64)
+    division = math.cast(division, np.float64)
+    denominator = math.cast(denominator, np.float64)
 
-    division = qp.math.where(denominator != 0.0, division, 0.0)
+    division = math.where(denominator != 0.0, division, 0.0)
 
-    return 2 * qp.math.arcsin(qp.math.sqrt(division))
+    return 2 * math.arcsin(math.sqrt(division))
 
 
 class MottonenStatePreparation(Operation):
@@ -346,23 +347,23 @@ class MottonenStatePreparation(Operation):
 
     def __init__(self, state_vector, wires):
         # check shape of `state_vector` param
-        shape = qp.math.shape(state_vector)
+        shape = math.shape(state_vector)
         if len(shape) > 2:
             raise ValueError(
                 f"state_vector must be one-dimensional, or two-dimensional if broadcasted; "
                 f"has shape {shape}."
             )
 
-        dim = 2 ** len(qp.wires.Wires(wires))
+        dim = 2 ** len(Wires(wires))
 
         if shape[-1] != dim:
             raise ValueError(
                 f"state_vector must have a last axis of size {2 ** len(wires)} for {len(wires)} "
                 f"wires; got {shape[-1]}."
             )
-        if not qp.math.is_tracer(state_vector):
-            norms = qp.math.linalg.norm(state_vector, axis=-1)
-            if not qp.math.is_tracer(norms) and not qp.math.allclose(norms, 1.0, atol=1e-3):
+        if not math.is_tracer(state_vector):
+            norms = math.linalg.norm(state_vector, axis=-1)
+            if not math.is_tracer(norms) and not math.allclose(norms, 1.0, atol=1e-3):
                 raise ValueError(f"state_vector has to be of norm 1.0, got norm(s) {norms}")
 
         super().__init__(state_vector, wires=wires)
@@ -395,7 +396,7 @@ class MottonenStatePreparation(Operation):
          CNOT(wires=[0, 1])]
 
         """
-        omega = qp.math.angle(state_vector)
+        omega = math.angle(state_vector)
         # change ordering of wires, since original code
         # was written for IBM machines
         wires_reverse = wires[::-1]
@@ -403,11 +404,9 @@ class MottonenStatePreparation(Operation):
         # Determine if the state is real-valued. For real states, we pass signed
         # amplitudes to _get_alpha_y so that at the leaf level (k=1) the sign is
         # encoded directly into the RY angle, eliminating the need for RZ gates.
-        is_real = qp.math.is_real_obj_or_close(state_vector) and not qp.math.requires_grad(
-            state_vector
-        )
+        is_real = math.is_real_obj_or_close(state_vector) and not math.requires_grad(state_vector)
 
-        a = qp.math.real(state_vector) if is_real else qp.math.abs(state_vector)
+        a = math.real(state_vector) if is_real else math.abs(state_vector)
 
         op_list = []
 
@@ -418,24 +417,22 @@ class MottonenStatePreparation(Operation):
             alpha_y_k = _get_alpha_y(a, len(wires_reverse), k)
             control = wires_reverse[k:]
             target = wires_reverse[k - 1]
-            op_list.extend(_uniform_rotation_dagger_ops(qp.RY, alpha_y_k, control, target))
+            op_list.extend(_uniform_rotation_dagger_ops(ops.RY, alpha_y_k, control, target))
 
         # If necessary, apply inverse z rotation cascade to prepare correct phases of amplitudes.
         # For real states, phases are fully captured by the signed Y angles above, so this
         # block is skipped entirely — no RZ gates or GlobalPhase needed.
         if not is_real and (
-            qp.math.is_tracer(omega)
-            or qp.math.requires_grad(omega)
-            or not qp.math.allclose(omega, 0)
+            math.is_tracer(omega) or math.requires_grad(omega) or not math.allclose(omega, 0)
         ):
             for k in range(len(wires_reverse), 0, -1):
                 alpha_z_k = _get_alpha_z(omega, len(wires_reverse), k)
                 control = wires_reverse[k:]
                 target = wires_reverse[k - 1]
-                if qp.math.shape(alpha_z_k)[-1] > 0:
-                    op_list.extend(_uniform_rotation_dagger_ops(qp.RZ, alpha_z_k, control, target))
+                if math.shape(alpha_z_k)[-1] > 0:
+                    op_list.extend(_uniform_rotation_dagger_ops(ops.RZ, alpha_z_k, control, target))
 
-            global_phase = -1 * qp.math.sum(omega, axis=-1) / qp.math.shape(state_vector)[-1]
-            op_list.extend([qp.GlobalPhase(global_phase)])
+            global_phase = -1 * math.sum(omega, axis=-1) / math.shape(state_vector)[-1]
+            op_list.extend([ops.GlobalPhase(global_phase)])
 
         return op_list

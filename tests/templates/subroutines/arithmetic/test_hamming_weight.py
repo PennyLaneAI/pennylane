@@ -19,7 +19,9 @@ import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2.templates.subroutines.arithmetic.hamming_weight import _HammingWeight
+from pennylane2.decomposition_rules.templates.subroutines.arithmetic.hamming_weight import (
+    _HammingWeight,
+)
 
 # (n, ANDs, CNOTs) of the circuit for n input bits
 GATE_COUNTS = [(1, 0, 0), (2, 1, 1), (3, 1, 5), (4, 3, 7), (5, 3, 11), (6, 4, 16), (7, 4, 20)]
@@ -77,7 +79,7 @@ def test_qjit():
     n = 5
     num_wires = int(np.log2(len(_expected_probs(n))))
     dev = qp.device("lightning.qubit", wires=num_wires)
-    circuit = qp.qjit(qp.qnode(dev)(_hamming_weight_circuit(n)), capture=True)
+    circuit = qp.qjit(qp.qnode(dev)(_hamming_weight_circuit(n)))
     assert np.allclose(circuit(), _expected_probs(n))
 
 

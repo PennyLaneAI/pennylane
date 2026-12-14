@@ -159,6 +159,7 @@ def ctrl(op, control: Any, control_values=None, work_wires=None, work_wire_type=
             qp.ctrl(qp.RY(theta, wires=w), control=[cw])
             return qp.probs()
 
+    >>> import jax.numpy as jnp
     >>> workflow(jnp.pi/4, 1, 0)
     Array([0.25      , 0.25      , 0.03661165, 0.46338835], dtype=float64)
     """
@@ -206,6 +207,13 @@ def ctrl(op, control: Any, control_values=None, work_wires=None, work_wire_type=
     )
 
 
+def _is_scalar_tracer(val):
+    """Check whether a value is a scalar tracer."""
+    return (
+        math.is_tracer(val) and isinstance(val.aval, jax.core.ShapedArray) and len(val.shape) == 0
+    )
+
+
 def create_controlled_op2(op, control_wires, control_values, work_wires, work_wire_type):
     """New implementation of qp.ctrl that works better with Operator2."""
 
@@ -213,7 +221,7 @@ def create_controlled_op2(op, control_wires, control_values, work_wires, work_wi
         control_wires = Wires(control_wires)
     if not isinstance(work_wires, AbstractWires):
         work_wires = Wires([] if work_wires is None else work_wires)
-    if isinstance(control_values, (int, bool)):
+    if isinstance(control_values, (int, bool)) or _is_scalar_tracer(control_values):
         control_values = [control_values]
 
     # Remove base operator from the queue.
@@ -270,9 +278,9 @@ def create_controlled_op(op, control, control_values, work_wires, work_wire_type
 
     if not isinstance(control, AbstractWires):
         control = Wires(control)
-    if isinstance(control_values, (int, bool)):
-        control_values = [bool(control_values)]
-    elif isinstance(control_values, (tuple, list)):
+    if isinstance(control_values, (int, bool)) or _is_scalar_tracer(control_values):
+        control_values = [control_values]
+    if isinstance(control_values, (tuple, list)):
         control_values = [
             math.cast(v, dtype=bool) if math.is_tracer(v) else bool(v) for v in control_values
         ]

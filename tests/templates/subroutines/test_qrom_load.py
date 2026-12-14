@@ -742,7 +742,7 @@ class TestAdjointQROMLoadMeasurement:
         shots = 20
         spy = mocker.spy(adjoint_qrom_load_measurement, "_impl")
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.decompose(
             gate_set=qp.gate_sets.CLIFFORD_T_PLUS_RZ | {"PauliMeasure"},
             fixed_decomps={"Adjoint(QROMLoad)": adjoint_qrom_load_measurement},
@@ -953,7 +953,7 @@ class TestSelectSwapMeasureGarbage:
         shots = 20
         spy = mocker.spy(adjoint_qrom_load_measurement, "_impl")
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.decompose(gate_set=qp.gate_sets.CLIFFORD_T_PLUS_RZ | {"PauliMeasure"})
         @qp.set_shots(shots)
         @qp.qnode(qp.device("lightning.qubit", wires=len(op.wires)))

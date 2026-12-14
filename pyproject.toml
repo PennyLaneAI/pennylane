@@ -16,7 +16,7 @@ dependencies = [
     "rustworkx>=0.14.0",
     "autograd<1.9",
     "appdirs",
-    "autoray==0.8.10",
+    "autoray>=0.8.4,<=0.8.10",
     "cachetools",
     "pennylane-lightning>=0.46.0.dev0",
     # Catalyst only publishes wheels for Linux x86_64/aarch64 and macOS arm64.

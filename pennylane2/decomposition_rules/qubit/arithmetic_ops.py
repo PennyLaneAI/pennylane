@@ -26,11 +26,7 @@ from pennylane2.decomposition import (
 )
 from pennylane2.decomposition_rules.op_math.pow import pow_involutory
 from pennylane2.decomposition_rules.op_math.symbolicop import self_adjoint_legacy
-from pennylane2.ops.qubit.arithmetic_ops import (
-    IntegerComparator,
-    QubitCarry,
-    QubitSum,
-)
+from pennylane2.ops.qubit.arithmetic_ops import IntegerComparator, QubitCarry, QubitSum
 from pennylane2.typing import Wire
 from pennylane2.wires import WiresLike
 

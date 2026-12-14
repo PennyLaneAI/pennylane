@@ -16,6 +16,7 @@
 
 from . import (
     adder,
+    hamming_weight,
     incrementer,
     left_classical_comparator,
     left_quantum_comparator,

@@ -107,7 +107,7 @@ def measure_arbitrary_basis(
         dev = qp.device("default.qubit", wires=3)
 
         @diagonalize_mcms
-        @qp.qnode(dev, mcm_method="tree-traversal")
+        @qp.qnode(dev)
         def func(x, y):
             qp.RY(x, wires=0)
             qp.CNOT(wires=[0, 1])

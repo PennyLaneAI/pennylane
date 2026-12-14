@@ -134,7 +134,8 @@ def deallocate(wires: DynamicWire | Wires | Sequence[DynamicWire]) -> Deallocate
     Upon deallocating, those wires is available to be allocated thereafter.
 
     Args:
-        wires (DynamicWire, Wires, Sequence[DynamicWire]): one or more dynamic wires.
+        wires (DynamicWire, Wires, Sequence[DynamicWire]): a dynamic wire or a collection of
+            dynamic wires. Passing an empty collection does nothing and returns ``None``.
 
     .. seealso:: :func:`~.allocate`
 
@@ -235,10 +236,16 @@ def allocate(
             dynamically allocated wires to their original state before being deallocated.
             ``restored=False`` indicates that the user does not promise to restore the dynamically
             allocated wires before being deallocated. The default value is ``False``.
+            ``restored=True`` is not supported when allocating a magic state (``state="magic-T"`` or
+            ``state="magic-T-adj"``), as magic states cannot be restored to their initial state.
 
     Returns:
         DynamicRegister: an object, behaving similarly to ``Wires``, that represents the dynamically
         allocated wires.
+
+    .. note::
+        Passing ``num_wires=0`` returns an empty ``DynamicRegister``. No allocation or
+        deallocation instructions are generated, including when used as a context manager.
 
     .. note::
         The ``allocate`` function can be used as a context manager with automatic deallocation
@@ -317,7 +324,8 @@ def allocate(
 
         .. code-block:: python
 
-            @qp.qnode(qp.device("default.qubit"), mcm_method="tree-traversal")
+            @qp.set_shots(10)
+            @qp.qnode(qp.device("default.qubit"), mcm_method="one-shot")
             def circuit():
                 qp.H(0)
 
@@ -348,7 +356,8 @@ def allocate(
         0: ──H───────────╭●──────────────╭●─┤  <Z>
         1: ──┤↗│  │0⟩────│───┤↗│  │0⟩────│──┤
         2: ───║────────Z─╰X───║────────Z─╰X─┤
-              ╚════════╝      ╚════════╝
+              ╚════════╩══════║════════║════╡  Sample[MCM]
+                              ╚════════╩════╡  Sample[MCM]
 
         Additionally, in circuits that deallocate a wire in `"any"` state, this wire can be reused
         as a `"zero"`. The arbitrary-state wire is reset back to a zero state by introducing a
@@ -358,7 +367,8 @@ def allocate(
 
         .. code-block:: python
 
-            @qp.qnode(qp.device("default.qubit"), mcm_method="device")
+            @qp.set_shots(10)
+            @qp.qnode(qp.device("default.qubit"), mcm_method="one-shot")
             def circuit():
                 with qp.allocate(1, state="zero", restored=False) as [wire]:
                     qp.H(wire)
@@ -375,6 +385,7 @@ def allocate(
         >>> print(qp.draw(circuit, level="device")())
         0: ─────────────────┤  <Z>
         1: ──H──┤↗│  │0⟩──X─┤
+                 ╚══════════╡  Sample[MCM]
     """
     state = AllocateState(state)
     if state in _MAGIC_STATES and restored:

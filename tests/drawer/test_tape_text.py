@@ -766,6 +766,10 @@ single_op_tests_data = [
         "0: ───┤ ╭<𝓗>\n1: ───┤ ╰<𝓗>",
     ),
     # Operations (both regular and controlled) and nested multi-valued controls
+    (
+        qp.adjoint(qp.ctrl(qp.RY(0.5, 2), [0, 1], control_values=[0, 1])),
+        "0: ─╭○─────────┤\n1: ─├●─────────┤\n2: ─╰RY(0.50)†─┤",
+    ),
     (qp.ctrl(qp.PauliX(wires=2), control=[0, 1]), "0: ─╭●─┤\n1: ─├●─┤\n2: ─╰X─┤"),
     (qp.ctrl(qp.CNOT(wires=[1, 2]), control=0), "0: ─╭●─┤\n1: ─├●─┤\n2: ─╰X─┤"),
     (

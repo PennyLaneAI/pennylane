@@ -19,15 +19,12 @@ core parametrized gates.
 
 import functools
 from operator import matmul
-from typing import Literal
-from warnings import warn
 
 import numpy as np
 
 import pennylane2 as qp
 from pennylane2 import math
 from pennylane2.core.operator import Operation, Operator, Operator2
-from pennylane2.exceptions import PennyLaneDeprecationWarning
 from pennylane2.ops.qubit.non_parametric_ops import PauliX, PauliY, PauliZ
 from pennylane2.ops.qubit.parametric_ops_single_qubit import PhaseShift, _can_replace, stack_last
 from pennylane2.typing import Float, TensorLike, Wire
@@ -691,16 +688,6 @@ class PCPhase(Operator2):
     """int: Number of trainable parameters that the operator depends on."""
     ndim_params = (0,)
     """tuple[int]: Number of dimensions per trainable parameter that the operator depends on."""
-
-    @property
-    def basis(self) -> Literal["X", "Y", "Z", None]:
-        """The basis of the operator."""
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return "Z"
 
     def generator(self) -> "qp.Hermitian":
         r"""Generator of the ``PCPhase`` operator, which is in single-parameter-form.

@@ -187,6 +187,11 @@ class QubitizationTHC(Operator2):
     ``t_eigenvectors[:, ell]``, and :math:`c` an irrelevant identity shift that the block
     encoding is blind to.
 
+    This is the ideal block. The realized one rounds the coefficients to the ``aleph``-bit
+    keep probabilities of ``PREPARE``, which also changes :math:`c`, and the leaves and
+    one-body eigenvectors to the ``beth``-bit Givens angles of ``SELECT``. The deviation
+    vanishes as ``aleph`` and ``beth`` grow.
+
     .. warning::
 
         The linear term :math:`- 2 \sum_\nu \zeta_{\mu \nu}` above is *not* optional: it
@@ -194,16 +199,17 @@ class QubitizationTHC(Operator2):
         block and it lands on the leaves :math:`\chi_\mu`, not on the one-body
         eigenvectors. To block encode a target Hamiltonian
         :math:`\sum_{\mu\nu} \zeta_{\mu\nu} \hat n_\mu \hat n_\nu + \hat T`, the caller
-        must fold that term into the one-body part *before* diagonalizing, i.e. pass the
-        eigendecomposition of
+        must fold that term into the one-body part *before* diagonalizing, i.e. diagonalize
 
         .. math::
 
-            T' = T + \sum_\mu \Big( \sum_\nu \zeta_{\mu\nu} \Big)
+            T' = T + 2 \sum_\mu \Big( \sum_\nu \zeta_{\mu\nu} \Big)
             \frac{\chi_\mu \chi_\mu^T}{\lVert \chi_\mu \rVert^2}
 
-        as ``(t_ell / 2, t_eigenvectors)``. This is the modified one-body matrix of
-        Eq. (11) of `Lee et al. (2021) <https://arxiv.org/abs/2011.03494>`_.
+        and pass half of its eigenvalues as ``t_ell`` and its eigenvectors as
+        ``t_eigenvectors``. This is the modified one-body matrix of Eq. (18) of
+        `Lee et al. (2021) <https://arxiv.org/abs/2011.03494>`_, whose central tensor is
+        ``2 * zeta``.
 
     .. note::
 
@@ -226,8 +232,8 @@ class QubitizationTHC(Operator2):
         zeta (tuple[tuple[float]]): the THC central tensor of shape ``(M, M)``, provided as
             a nested tuple (use ``tuple(map(tuple, arr))`` to convert an array). Must be
             symmetric
-        t_ell (tuple[float]): the eigenvalues of the modified one-body matrix :math:`T'` as
-            a tuple of length ``N // 2``. See the warning above
+        t_ell (tuple[float]): half the eigenvalues of the modified one-body matrix :math:`T'`
+            as a tuple of length ``N // 2``. See the warning above
         chi (tuple[tuple[float]]): the THC leaf matrix of shape ``(M, N // 2)``, provided as
             a nested tuple
         t_eigenvectors (tuple[tuple[float]]): the eigenvectors of :math:`T'` as columns,

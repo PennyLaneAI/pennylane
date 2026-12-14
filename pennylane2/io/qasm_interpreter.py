@@ -300,7 +300,7 @@ class Context:
         self.scopes["custom_gates"][node.name.name] = Context(
             {
                 "vars": {k: v for k, v in self.vars.items() if v.constant},
-                "wire_map": {},
+                "wire_map": dict(self.wire_map),
                 "body": node.body,
                 "params": [_resolve_name(param) for param in node.arguments]
                 + [_resolve_name(qubit) for qubit in node.qubits],
@@ -327,7 +327,7 @@ class Context:
         self.scopes["subroutines"][node.name.name] = Context(
             {
                 "vars": {k: v for k, v in self.vars.items() if v.constant},  # same namespace
-                "wire_map": {},
+                "wire_map": dict(self.wire_map),
                 "wires": copy.deepcopy(self.wires),
                 "registers": copy.deepcopy(self.registers),
                 "name": node.name.name,
@@ -1126,10 +1126,16 @@ class QasmInterpreter:  # pylint: disable=too-many-public-methods
         if node.size is not None and isinstance(self.visit(node.size, context), int):
             context.registers[node.qubit.name] = []
             for i in range(self.visit(node.size, context)):
-                context.wires.append(f"{node.qubit.name}[{i}]")
-                context.registers[node.qubit.name].append(f"{node.qubit.name}[{i}]")
+                label = f"{node.qubit.name}[{i}]"
+                context.wires.append(label)
+                context.registers[node.qubit.name].append(label)
+                if label not in context.wire_map:
+                    context.wire_map[label] = max(context.wire_map.values(), default=-1) + 1
         else:
-            context.wires.append(node.qubit.name)
+            label = node.qubit.name
+            context.wires.append(label)
+            if label not in context.wire_map:
+                context.wire_map[label] = max(context.wire_map.values(), default=-1) + 1
 
     @visit.register(ast.ClassicalAssignment)
     def visit_classical_assignment(self, node: ast.ClassicalAssignment, context: Context):
@@ -1434,7 +1440,7 @@ class QasmInterpreter:  # pylint: disable=too-many-public-methods
                 # check that the index is not out of bounds
                 if index < len(reg_var):
                     # index into the register and return the wire acted on
-                    wires.append(reg_var[index])
+                    wires.append(context.wire_map[reg_var[index]])
                 else:
                     raise IndexError(
                         f"Index {index} into register {register} of length {len(reg_var)} out of bounds on line {node.span.start_line}."

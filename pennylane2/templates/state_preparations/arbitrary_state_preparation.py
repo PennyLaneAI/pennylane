@@ -17,7 +17,7 @@ Contains the ArbitraryStatePreparation template.
 
 import functools
 
-import pennylane2 as qp
+from pennylane2 import math, ops
 from pennylane2.core.operator import Operation
 
 
@@ -85,7 +85,7 @@ class ArbitraryStatePreparation(Operation):
     resource_keys = {"num_wires"}
 
     def __init__(self, weights, wires):
-        shape = qp.math.shape(weights)
+        shape = math.shape(weights)
         if shape != (2 ** (len(wires) + 1) - 2,):
             raise ValueError(
                 f"Weights tensor must be of shape {(2 ** (len(wires) + 1) - 2,)}; got {shape}."
@@ -136,7 +136,7 @@ class ArbitraryStatePreparation(Operation):
         """
         op_list = []
         for i, pauli_word in enumerate(_state_preparation_pauli_words(len(wires))):
-            op_list.append(qp.PauliRot(weights[i], pauli_word, wires=wires))
+            op_list.append(ops.PauliRot(weights[i], pauli_word, wires=wires))
 
         return op_list
 

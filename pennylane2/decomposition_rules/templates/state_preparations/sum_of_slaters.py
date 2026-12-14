@@ -28,8 +28,8 @@ from pennylane2.templates.state_preparations.sum_of_slaters import (
     SoSData,
     SumOfSlatersPrep,
     _preprocess,
+    _select_sos_row_ids,
     _sos_encoding_size,
-    select_sos_rows,
 )
 from pennylane2.typing import Bool, Wire
 
@@ -39,11 +39,8 @@ def _sos_state_prep_standard_resources(coefficients, wires, indices, **_):
     conditionally applied CNOT and X gates."""
 
     n = 1 if isinstance(wires, int) else len(wires)
-    v_bits = math.int_to_binary(np.array(indices), n).T
-    selector_ids, _ = select_sos_rows(v_bits)
-
     num_entries = len(indices)
-    num_bits = len(selector_ids)
+    num_bits = len(_select_sos_row_ids(indices, n))
     num_wires = n
 
     if num_entries == 1:
@@ -108,11 +105,8 @@ def _sos_state_prep_standard_work_wires(  # pylint: disable=too-many-arguments,u
         # invalid rule, just return so we dont get an error
         return {}
     n = 1 if isinstance(wires, int) else len(wires)
-    v_bits = math.int_to_binary(np.array(indices), n).T
-    selector_ids, _ = select_sos_rows(v_bits)
-
     num_entries = len(indices)
-    num_bits = len(selector_ids)
+    num_bits = len(_select_sos_row_ids(indices, n))
     num_wires = n
 
     num_enum, num_id, num_qrom, num_mcx = (
@@ -300,7 +294,7 @@ def sos_state_prep_standard(  # pylint: disable=too-many-arguments
         return
     assert v_bits.shape == (n, num_entries)
 
-    selected_wires, data = _preprocess(v_bits, wires)
+    selected_wires, data = _preprocess(v_bits, wires, _select_sos_row_ids(indices, n))
     # pylint: disable-next=protected-access
     sizes = SumOfSlatersPrep._required_register_sizes_from_nums(num_entries, data.r, n)
     all_allocate_wires = sum(sizes.values()) - n - num_enum - num_id - num_qrom - num_mcx

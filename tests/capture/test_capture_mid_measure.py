@@ -294,7 +294,7 @@ def compare_with_capture_disabled(qnode, *args, **kwargs):
     return qp.math.allclose(res, expected)
 
 
-@pytest.mark.parametrize("mcm_method", ("deferred", "one-shot", "tree-traversal"))
+@pytest.mark.parametrize("mcm_method", ("deferred", "one-shot"))
 def test_capture_mcm_method(mcm_method):
     """Test that the mcm_method is present in the plxpr."""
 

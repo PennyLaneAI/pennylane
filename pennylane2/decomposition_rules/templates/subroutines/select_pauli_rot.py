@@ -16,10 +16,7 @@
 """Built-in decomposition rules for templates.subroutines.select_pauli_rot."""
 
 from pennylane2 import capture, math
-from pennylane2.decomposition import (
-    add_decomps,
-    register_resources,
-)
+from pennylane2.decomposition import add_decomps, register_resources
 from pennylane2.ops import CNOT, RZ, Hadamard, S, adjoint, change_op_basis
 from pennylane2.ops.op_math.adjoint2 import _adjoint_abstract
 from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract

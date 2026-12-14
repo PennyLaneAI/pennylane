@@ -21,7 +21,7 @@ import os
 import tempfile
 import time
 from collections.abc import Callable
-from functools import partial
+from functools import wraps
 from pathlib import Path
 from typing import Any
 
@@ -41,9 +41,7 @@ from .resource import CircuitSpecs, SpecsResources
 _RESOURCE_TRACKING_PREFIX = "pennylane_track_resources"
 
 
-def _run_with_resource_tracking(
-    func, original_qnode, *args, compute_depth: bool, **kwargs
-) -> tuple[Any, SpecsResources]:
+def _run_with_resource_tracking(func, original_qnode, args, kwargs) -> tuple[Any, SpecsResources]:
     """Execute a qjit'd QNode on ``null.qubit`` with resource tracking enabled.
 
     Returns the result of the execution along with the resources counted while running it.
@@ -68,7 +66,7 @@ def _run_with_resource_tracking(
             wires=original_device.wires,
             track_resources=True,
             resources_filename=str(filepath),
-            compute_depth=compute_depth,
+            compute_depth=True,
         )
 
         new_qnode = original_qnode.update(device=spoofed_dev)
@@ -88,7 +86,7 @@ def _run_with_resource_tracking(
         )
 
 
-def _track_qjit(func, level, *args, **kwargs) -> tuple[Any, CircuitSpecs]:
+def _track_qjit(func, level, args, kwargs) -> tuple[Any, CircuitSpecs]:
     """Execute a qjit'd QNode on ``null.qubit`` and return its result along with its specs."""
     original_qnode = unwrap_qjit_qnode(func, fn_name="qp.track")
 
@@ -106,9 +104,7 @@ def _track_qjit(func, level, *args, **kwargs) -> tuple[Any, CircuitSpecs]:
     if not is_device:
         raise NotImplementedError(f"qp.track only supports level='device', instead got: {level!r}.")
 
-    results, resources = _run_with_resource_tracking(
-        func, original_qnode, *args, compute_depth=True, **kwargs
-    )
+    results, resources = _run_with_resource_tracking(func, original_qnode, args, kwargs)
 
     # TODO: report the actual level once levels other than the device level are supported
     return results, build_circuit_specs(original_qnode, resources, "device")
@@ -182,11 +178,6 @@ def track(
     >>> circuit(1.23)
     Array([0.66711886, 0.        , 0.        , 0.33288114], dtype=float64)
 
-    The specifications are the same as the ones returned by :func:`~.specs` at the device level:
-
-    >>> circuit_specs == qp.specs(circuit, level="device")(1.23)
-    True
-
     Because the circuit is executed, control flow is unrolled with the given arguments and
     the resources are concrete numbers:
 
@@ -210,6 +201,12 @@ def track(
     >>> qp.analyze(circuit, level=0)(3).resources.quantum_operations
     {'CNOT': 1, 'Hadamard': Expression({('a',): 1})}
     """
+    original_qnode = qnode
     qnode, partial_args, partial_kwargs = unwrap_partial(qnode)
 
-    return apply_partial_args(partial(_track_qjit, qnode, level), partial_args, partial_kwargs)
+    @wraps(qnode, updated=())
+    def wrapper(*args, **kwargs):
+        return _track_qjit(qnode, level, args, kwargs)
+
+    wrapper.__wrapped__ = original_qnode
+    return apply_partial_args(wrapper, partial_args, partial_kwargs)

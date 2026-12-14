@@ -19,8 +19,6 @@ from .core import (
     Subroutine,
     SubroutineOp,
     AbstractArray,
-    subroutine_resource_rep,
-    adjoint_subroutine_resource_rep,
 )
 from .embeddings import *
 from .layer import layer

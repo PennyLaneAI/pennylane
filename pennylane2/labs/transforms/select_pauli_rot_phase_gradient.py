@@ -17,10 +17,10 @@ Contains the ``select_pauli_rot_phase_gradient`` transform.
 
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
-from pennylane2.transforms import transform
-from pennylane2.transforms.decompositions.select_pauli_rot_phase_gradient import (
+from pennylane2.decomposition_rules.phase_gradient.select_pauli_rot import (
     _select_pauli_rot_phase_gradient,
 )
+from pennylane2.transforms import transform
 from pennylane2.typing import PostprocessingFn
 from pennylane2.wires import Wires
 

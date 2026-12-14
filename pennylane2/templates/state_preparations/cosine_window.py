@@ -17,8 +17,7 @@ Contains the CosineWindow template.
 
 import numpy as np
 
-import pennylane2 as qp
-from pennylane2 import math
+from pennylane2 import math, ops, templates
 from pennylane2.core.operator import StatePrepBase
 from pennylane2.exceptions import WireError
 from pennylane2.wires import Wires
@@ -78,12 +77,12 @@ class CosineWindow(StatePrepBase):
 
         decomp_ops = []
 
-        decomp_ops.append(qp.Hadamard(wires=wires[-1]))
-        decomp_ops.append(qp.RZ(np.pi, wires=wires[-1]))
-        decomp_ops.append(qp.adjoint(qp.QFT)(wires=wires))
+        decomp_ops.append(ops.Hadamard(wires=wires[-1]))
+        decomp_ops.append(ops.RZ(np.pi, wires=wires[-1]))
+        decomp_ops.append(ops.adjoint(templates.QFT)(wires=wires))
 
         for ind, wire in enumerate(wires):
-            decomp_ops.append(qp.PhaseShift(np.pi * 2 ** (-ind - 1), wires=wire))
+            decomp_ops.append(ops.PhaseShift(np.pi * 2 ** (-ind - 1), wires=wire))
 
         return decomp_ops
 

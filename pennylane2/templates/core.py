@@ -21,9 +21,6 @@ This module contains the abstractions for defining subroutines.
 
     ~Subroutine
     ~SubroutineOp
-    ~change_op_basis_subroutine_resource_rep
-    ~adjoint_subroutine_resource_rep
-    ~subroutine_resource_rep
 
 """
 
@@ -42,168 +39,10 @@ from pennylane2 import capture, math
 from pennylane2.capture import subroutine as capture_subroutine
 from pennylane2.core import queuing
 from pennylane2.core.apply import apply
-from pennylane2.core.operator import Operation, Operator, abstractify
-from pennylane2.decomposition import (
-    CompressedResourceOp,
-    adjoint_resource_rep,
-    resource_rep,
-)
-from pennylane2.ops import ChangeOpBasis
-from pennylane2.ops.op_math.adjoint2 import _adjoint_abstract
-from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
+from pennylane2.core.operator import Operation, abstractify
 from pennylane2.pytrees import flatten, unflatten
 from pennylane2.typing import AbstractArray, AbstractWires, Wire
 from pennylane2.wires import Wires, is_abstract_qubit
-
-
-def _make_signature_key(subroutine: "Subroutine", *args, **kwargs):
-    bound = subroutine.signature.bind(*args, **kwargs)
-    bound.apply_defaults()
-    for arg in subroutine.dynamic_argnames:
-        leaves, struct = flatten(bound.arguments[arg])
-        bound.arguments[arg] = (struct, tuple(leaves))
-    return tuple(bound.arguments.values())
-
-
-def _get_non_adjoint_rep(initial: "Operator | CompressedResourceOp | Subroutine"):
-    if isinstance(initial, (Operator, CompressedResourceOp)):
-        return abstractify(initial)
-    return subroutine_resource_rep(initial.func, *initial.args, **initial.keywords)
-
-
-def _get_adjoint_rep(initial: "Operator | CompressedResourceOp | Subroutine"):
-    if isinstance(initial, (Operator, CompressedResourceOp)):
-        return _adjoint_abstract(abstractify(initial))
-    return adjoint_subroutine_resource_rep(initial.func, *initial.args, **initial.keywords)
-
-
-def change_op_basis_subroutine_resource_rep(
-    compute: "Operator | CompressedResourceOp | Subroutine",
-    target: "Operator | CompressedResourceOp | Subroutine",
-    uncompute: "Operator | CompressedResourceOp | Subroutine" = None,
-) -> ChangeOpBasis | CompressedResourceOp:
-    """Generate an abstract :class:`~pennylane2.ops.ChangeOpBasis` resource representation that is more
-    specifically targeted for use with :class:`~.Subroutine` instances.
-
-    If any of `compute`, `target`, or `uncompute` are subroutines, they should be provided as partials, with any parameters bound
-    in advance.
-
-    Args:
-        compute (Operator | pennylane2.decomposition.resources.CompressedResourceOp | Subroutine): the compute operator or subroutine.
-        target (Operator | pennylane2.decomposition.resources.CompressedResourceOp | Subroutine): the target operator or subroutine.
-        uncompute (Operator | pennylane2.decomposition.resources.CompressedResourceOp | Subroutine | None): the optional uncompute operator or subroutine.
-    Returns:
-        pennylane2.ops.ChangeOpBasis: an abstract representation of :func:`~.change_op_basis` involving a subroutine that can be
-        used in specifying the resources of another operator, template or subroutine.
-
-    .. note::
-
-        See :func:`~.subroutine_resource_rep` for more information.
-
-    """
-    compute_rep = _get_non_adjoint_rep(compute)
-    target_rep = _get_non_adjoint_rep(target)
-    if not uncompute:
-        uncompute_rep = _get_adjoint_rep(compute)
-    else:
-        uncompute_rep = _get_non_adjoint_rep(uncompute)
-    return _change_op_basis_abstract(compute_rep, target_rep, uncompute_rep)
-
-
-def adjoint_subroutine_resource_rep(
-    subroutine: "Subroutine", *args, **kwargs
-) -> CompressedResourceOp:
-    """Generate a :class:`~pennylane2.decomposition.CompressedResourceOp` similar to :func:`~.adjoint_resource_rep` that is more
-    specifically targeted for use with :class:`~.Subroutine` instances.
-
-    Args:
-        subroutine (Subroutine): the subroutine whose adjoint we are going to use in a decomposition.
-    Returns:
-        pennylane2.decomposition.CompressedResourceOp: a condensed representation of the subroutine's adjoint that can be used in specifying
-        the resources of another function.
-
-    .. note::
-
-        See :func:`~pennylane2.templates.core.subroutine_resource_rep` for more information.
-    """
-    signature_key = _make_signature_key(subroutine, *args, **kwargs)
-    return adjoint_resource_rep(
-        SubroutineOp, {"subroutine": subroutine, "signature_key": signature_key}
-    )
-
-
-def subroutine_resource_rep(subroutine: "Subroutine", *args, **kwargs) -> CompressedResourceOp:
-    """Generate a :class:`~pennylane2.decomposition.CompressedResourceOp` similar to
-    :func:`~pennylane2.decomposition.resource_rep` that is more
-    specifically targeted for use with :class:`~.Subroutine` instances.
-
-    Args:
-        subroutine (Subroutine): the subroutine we are going to use in a decomposition.
-
-    Returns:
-        pennylane2.decomposition.CompressedResourceOp: a condensed representation of the subroutine
-        that can be used in specifying the resources of another function.
-
-    .. warning:: Note that the following features only work with tape-based PennyLane, and
-        do not work with Catalyst.
-
-    Suppose we have a ``Subroutine`` we want to use in the decomposition of another ``Operator``.
-
-    .. code-block:: python
-
-        from functools import partial
-
-        def S_resources(params, wires, rotation):
-            return {rotation: params.shape[0]}
-
-        @partial(qp.templates.Subroutine, static_argnames="rotation", compute_resources=S_resources)
-        def S(params, wires, rotation):
-            for x in params:
-                rotation(x, wires)
-
-    We can add ``S`` to the resources of another ``Operator`` by using this function together with
-    an abstract form of the arguments it will be called with, using :class:`~.AbstractArray` and
-    :class:`~.AbstractWires`. These can be created by indexing into the :func:`~.typing.Float` and
-    :func:`~.typing.Wire` abstract types respectively.
-
-    .. code-block:: python
-
-        from pennylane2.typing import Float, Wire
-        from pennylane2.templates import subroutine_resource_rep
-
-        class MyOp(qp.operation.Operation):
-            pass
-
-        abstract_params = Float[4]
-        abstract_wires = Wire[1] # a single wire
-        S_rep = subroutine_resource_rep(S, abstract_params, abstract_wires, qp.RX)
-
-        @qp.decomposition.register_resources({S_rep: 1}, name="my_op_decomposition")
-        def my_op_decomposition(wires):
-            # data of shape (4, ) and dtype float
-            params = np.array([1.0, 2.0, 3.0, 4.0])
-            S(params, wires, qp.RX)
-
-        qp.add_decomps(MyOp, my_op_decomposition)
-
-    We can now see ``MyOp`` decompose into the relevant subroutine:
-
-    .. code-block:: python
-
-        @qp.qnode(qp.device('reference.qubit', wires=1))
-        def c():
-            MyOp(wires=0)
-            return qp.state()
-
-    >>> print(qp.draw(qp.transforms._tape_decompose(c, gate_set=qp.gate_sets.ROTATIONS_PLUS_CNOT, max_expansion=1))())
-    0: ──S(M0)─┤  State
-    <BLANKLINE>
-    M0 =
-    [1. 2. 3. 4.]
-
-    """
-    signature_key = _make_signature_key(subroutine, *args, **kwargs)
-    return resource_rep(SubroutineOp, subroutine=subroutine, signature_key=signature_key)
 
 
 def _create_signature_key(
@@ -404,9 +243,7 @@ class Subroutine:  # pylint: disable=too-many-instance-attributes
         setup_inputs (Callable): An function that can run preprocessing on the inputs before hitting
             definition.  This can be used to make static arguments hashable for compatibility with program capture.
         static_argnames (str | tuple[str]): The name of arguments that are treated as static (trace- and compile-time constant).
-        wire_argnames (str | tuple[str]): The name of arguments that represent wire registers.  While the users can
-            be more permissive in what they provide to wire arguments, the definition should treat all wire
-            arguments as 1D arrays.
+        wire_argnames (str | tuple[str]): Names of arguments that represent wire registers.
         compute_resources (None | Callable): A function for computing resources used by the function.
             It should only calculate the resources from the static arguments, the length of the wire registers,
             and the shape and dtype of the dynamic arguments. In the case of the specific resources
@@ -456,6 +293,12 @@ class Subroutine:  # pylint: disable=too-many-instance-attributes
     0: ─╭MultiRegisterTemplate─┤
     1: ─├MultiRegisterTemplate─┤
     2: ─╰MultiRegisterTemplate─┤
+
+    .. note::
+
+        During capture, registers containing allocated qubits lack array attributes
+        such as ``.shape``. Use ``len(wires)`` and constant indexing to support both
+        integer-only registers and registers with allocated qubits.
 
     Static arguments are treated as compile-time constant with ``qp.qjit``, and must
     be hashable. These are any inputs that are not numerical data or Operators. In the below
@@ -566,7 +409,7 @@ class Subroutine:  # pylint: disable=too-many-instance-attributes
     .. code-block:: python
 
         from pennylane2.typing import Float, Wire
-        from pennylane2.templates import subroutine_resource_rep
+        from pennylane2.decomposition import subroutine_resource_rep
 
         class MyOp(qp.operation.Operation):
             pass
@@ -834,8 +677,5 @@ def _(*args, **kwargs):
 __all__ = [
     "Subroutine",
     "SubroutineOp",
-    "subroutine_resource_rep",
     "CollectedSubroutine",
-    "adjoint_subroutine_resource_rep",
-    "change_op_basis_subroutine_resource_rep",
 ]

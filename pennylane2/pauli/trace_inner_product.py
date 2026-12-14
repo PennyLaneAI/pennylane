@@ -15,7 +15,7 @@
 
 from collections.abc import Iterable
 
-import pennylane2 as qp
+from pennylane2 import math
 from pennylane2.core.operator import Operator
 from pennylane2.pauli import PauliSentence
 from pennylane2.typing import TensorLike
@@ -86,17 +86,15 @@ def trace_inner_product(
     if isinstance(A, Iterable) and isinstance(B, Iterable):
 
         if isinstance(A, (list, tuple)):
-            interface_A = qp.math.get_interface(A[0])
-            A = qp.math.stack(A, like=interface_A)
+            interface_A = math.get_interface(A[0])
+            A = math.stack(A, like=interface_A)
 
         if isinstance(B, (list, tuple)):
-            interface_B = qp.math.get_interface(B[0])
-            B = qp.math.stack(B, like=interface_B)
+            interface_B = math.get_interface(B[0])
+            B = math.stack(B, like=interface_B)
 
         # tr(A^dagger @ B) = (A^dagger)_ij B_ji = A^*_ji B_ji
-        return (
-            qp.math.tensordot(qp.math.conj(A), B, axes=[[-2, -1], [-2, -1]]) / qp.math.shape(A)[-1]
-        )
+        return math.tensordot(math.conj(A), B, axes=[[-2, -1], [-2, -1]]) / math.shape(A)[-1]
 
     raise NotImplementedError(
         "Inputs to pennylane2.pauli.trace_inner_product need to be of the same type and iterables of matrices or operators with a pauli_rep"

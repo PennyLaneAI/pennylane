@@ -23,15 +23,13 @@ from pennylane2 import math
 from pennylane2.control_flow import for_loop
 from pennylane2.decomposition import add_decomps, register_condition, register_resources
 from pennylane2.decomposition_rules.op_math.controlled2 import flip_zero_control
-from pennylane2.decomposition_rules.templates.subroutines.time_evolution._trotter_utils import (
-    _emit_one_body_rz,
-    _run_trotter_steps,
-)
 from pennylane2.ops import CNOT, CRZ, RZ, GlobalPhase, IsingZZ, PhaseShift
 from pennylane2.ops.op_math import ctrl
 from pennylane2.templates.subroutines.qchem.basis_rotation import BasisRotation
 from pennylane2.templates.subroutines.time_evolution.trotter_cgf import TrotterCGF
 from pennylane2.typing import Float, Wire
+
+from ._trotter_utils import _emit_one_body_rz, _run_trotter_steps
 
 
 def _apply_system_basis_rotation(U, wires):

@@ -26,10 +26,11 @@ unitary and the (``True``) double-phase Hadamard-test circuit of Fig. 6 of arXiv
 
 
 import warnings
+from collections import Counter
 
 import numpy as np
 import pytest
-from scipy.linalg import expm
+from scipy.linalg import block_diag, expm
 
 jax = pytest.importorskip("jax")
 
@@ -37,7 +38,7 @@ import pennylane2 as qp
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition.resources import Resources
 from pennylane2.decomposition_rules.templates.subroutines.time_evolution.trotter_cdf import (
-    _apply_system_basis_rotation,
+    _apply_basis_rotation_pair,
     _apply_two_body_diagonal_with_work_wires,
     _cdf_resource_counts,
     _energy_shift,
@@ -48,7 +49,7 @@ from pennylane2.decomposition_rules.templates.subroutines.time_evolution.trotter
 )
 from pennylane2.exceptions import CaptureWarning
 from pennylane2.numeric_hamiltonians import CDFHamiltonian
-from pennylane2.testing import assert_decomposable
+from pennylane2.testing import assert_decomposable, assert_valid_decomp_rule
 from pennylane2.typing import Float, Wire
 from pennylane2.wires import Wires
 from tests.templates.subroutines.time_evolution.fermi_tools import one_body_matrix, permute_qubits
@@ -117,7 +118,7 @@ def cdf_reference_hamiltonian_leaves(ham):
 def cdf_second_order_trotter_matrix(ham, evolution_time, num_steps):
     """Build the unmerged second-order Trotter product from independently assembled fragments."""
     Z = np.asarray(ham.core_tensors, dtype=float)
-    U = np.asarray(ham.leaf_tensors, dtype=float)
+    U = np.asarray(ham.leaf_tensors)
     num_orbitals = Z.shape[-1]
     n_wires = 2 * num_orbitals
     dim = 2**n_wires
@@ -278,6 +279,12 @@ class TestInitialization:
         with pytest.raises(ValueError, match=match):
             qp.TrotterCDF(evolution_time=0.1, num_trotter_steps=123, hamiltonian=ham, wires=(0, 1))
 
+    def test_single_orbital_raises(self):
+        """Test that a single orbital, i.e. one qubit per spin channel, is rejected."""
+        ham = qp.CDFHamiltonian(core_tensors=np.ones((2, 1, 1)), leaf_tensors=np.ones((2, 1, 1)))
+        with pytest.raises(ValueError, match="at least two orbitals"):
+            qp.TrotterCDF(0.1, 1, ham, wires=(0, 1))
+
 
 @pytest.mark.usefixtures("enable_and_disable_capture")
 @pytest.mark.parametrize("work_wires", [(), (99, 100)])
@@ -307,15 +314,15 @@ class TestCDFScheme:
         C_curr = rng.normal(size=(3, 3)) + 1j * rng.normal(size=(3, 3))
         assert np.allclose(_merge_leaves(C_prev, C_curr), C_prev.conj().T @ C_curr)
 
-    def test_apply_system_basis_rotation(self, seed):
-        """Test that a non-identity leaf is applied as a BasisRotation on both spin channels."""
+    def test_apply_basis_rotation_pair(self, seed):
+        """Test that a non-identity leaf is applied as one BasisRotationPair on both spin
+        channels."""
         num_cas = 2
         wires = list(range(2 * num_cas))
         U = random_orthogonal(num_cas, np.random.default_rng(seed))
-        tape = qp.tape.make_qscript(_apply_system_basis_rotation)(U, wires)
-        assert [type(op) for op in tape.operations] == [qp.BasisRotation, qp.BasisRotation]
-        assert list(tape.operations[0].wires) == wires[::2]
-        assert list(tape.operations[1].wires) == wires[1::2]
+        [op] = qp.tape.make_qscript(_apply_basis_rotation_pair)(U, wires).operations
+        assert isinstance(op, qp.BasisRotationPair)
+        assert (list(op.wires_up), list(op.wires_down)) == (wires[::2], wires[1::2])
 
 
 class TestTwoBodyWorkWireDecomposition:
@@ -327,7 +334,7 @@ class TestTwoBodyWorkWireDecomposition:
         core = jax.numpy.ones((3, 3))
         wires = jax.numpy.arange(6)
 
-        @qp.qjit(capture=True, target="mlir")
+        @qp.qjit(target="mlir")
         @qp.qnode(qp.device("null.qubit", wires=9))
         def circuit():
             _apply_two_body_diagonal_with_work_wires(core, wires, 0.1, [6], False, [7, 8])
@@ -806,11 +813,11 @@ class TestControlledDecomposition:
             jaxpr = jax.make_jaxpr(circuit)(jax.numpy.array(0.4), *range(n + 1))
 
         ops = qp.testing.plxpr_to_tape(jaxpr.jaxpr, jaxpr.consts, 0.4, *range(n + 1)).operations
-        # One-body terms emit ``CRZ`` (PennyLane's single-control shortcut for ``ctrl(RZ)``);
-        # two-body terms emit ``ControlledOp2`` wrapping ``IsingZZ``.
+        # One-body terms emit ``RZLayer`` and ``ControlledOp2`` wrapping ``MultiX``; two-body
+        # terms emit ``ControlledOp2`` wrapping ``IsingZZ``.
         assert {type(op).__name__ for op in ops} == {
-            "BasisRotation",
-            "CRZ",
+            "BasisRotationPair",
+            "RZLayer",
             "PhaseShift",
             "ControlledOp2",
         }
@@ -986,7 +993,14 @@ class TestDoublePhaseControlledDecomposition:
             jaxpr = jax.make_jaxpr(circuit)(jax.numpy.array(0.4), *range(n + 1))
 
         ops = qp.testing.plxpr_to_tape(jaxpr.jaxpr, jaxpr.consts, 0.4, *range(n + 1)).operations
-        assert {type(op).__name__ for op in ops} == {"BasisRotation", "CNOT", "RZ", "IsingZZ"}
+        assert {type(op).__name__ for op in ops} == {
+            "BasisRotationPair",
+            "RZLayer",
+            "ControlledOp2",
+            "CNOT",
+            "RZ",
+            "IsingZZ",
+        }
 
     def test_double_phase_controlled_matches_expm(self, diagonal_hamiltonian_cdf):
         """With double_phase=True, ctrl(TrotterCDF) realizes diag(U, U^dagger): for an
@@ -1014,6 +1028,222 @@ class TestDoublePhaseControlledDecomposition:
         )
         assert np.isclose(measured, ref_blocks, atol=1e-9)
         assert np.isclose(measured, ref_expm, atol=1e-9)
+
+
+CONTROLLED_RULE = qp.list_decomps("C(TrotterCDF)")["controlled_double_factorized_steps"]
+
+# The decompositions are lowered to these gates, so that the tests do not rely on the matrices of
+# BasisRotationPair, GivensPair or RZLayer.
+ELEMENTARY_GATES = {
+    "SingleExcitation",
+    "PhaseShift",
+    "PauliZ",
+    "PauliX",
+    "RZ",
+    "GlobalPhase",
+    "CNOT",
+    "CRZ",
+    "IsingZZ",
+    "PPR_4",
+    "TemporaryAND",
+    "Adjoint(TemporaryAND)",
+}
+
+# (has_control, double_phase, control_value, num_work_wires) without and with work wires
+CASES = [
+    (False, False, None, 0),
+    (False, False, None, 1),
+    (True, True, 0, 0),
+    (True, True, 0, 1),
+    (True, False, 1, 0),
+    (True, False, 1, 2),
+]
+
+
+def _random_cdf_hamiltonian(num_orbitals, num_fragments, seed, complex_leaves=False):
+    """CDF Hamiltonian with random real orthogonal leaves, or random unitary leaves if
+    ``complex_leaves``, so that no basis rotation is skipped."""
+    rng = np.random.default_rng(seed)
+    shape = (num_fragments + 1, num_orbitals, num_orbitals)
+    core = rng.normal(size=shape) * 0.4
+    core = (core + np.transpose(core, (0, 2, 1))) / 2
+    if complex_leaves:
+        generators = 0.5 * (rng.normal(size=shape) + 1j * rng.normal(size=shape))
+        leaf = np.stack([expm(gen - gen.conj().T) for gen in generators])
+    else:
+        leaf = np.stack([random_orthogonal(num_orbitals, rng) for _ in range(num_fragments + 1)])
+    return CDFHamiltonian(core_tensors=core, leaf_tensors=leaf, nuc_constant=0.37)
+
+
+def _cdf_op(ham, has_control, double_phase, num_work_wires, num_steps=2, control_value=1):
+    """TrotterCDF on the wires ``0, ..., 2N-1``, controlled on the wire ``2N`` if
+    ``has_control``, with work wires after that."""
+    num_wires = 2 * ham.leaf_tensors.shape[-1]
+    work_wires = range(num_wires + 1, num_wires + 1 + num_work_wires)
+    op = qp.TrotterCDF(
+        -0.7, num_steps, ham, range(num_wires), double_phase=double_phase, work_wires=work_wires
+    )
+    return qp.ctrl(op, num_wires, control_values=control_value) if has_control else op
+
+
+def _lower(tape):
+    """Operations of ``tape``, decomposed into ``ELEMENTARY_GATES`` and flattened."""
+    with qp.capture.pause():
+        [tape], _ = qp.transforms.convert_to_numpy_parameters(tape)
+        [tape], _ = qp.transforms._tape_decompose(tape, gate_set=ELEMENTARY_GATES)
+    return tape.operations
+
+
+def _final_state(ops, in_state, wire_order):
+    """State after ``ops`` for the input state ``in_state`` on ``wire_order``, which must contain
+    all wires of ``ops``."""
+
+    @qp.qnode(qp.device("default.qubit", wires=wire_order))
+    def circuit():
+        qp.StatePrep(in_state, wire_order)
+        for op in ops:
+            qp.apply(op)
+        return qp.state()
+
+    with qp.capture.pause():
+        return circuit()
+
+
+class TestGroupedRotations:
+    """Tests that the rules apply each pair of basis rotations as one BasisRotationPair and the
+    one-body rotations of each orbital as RZLayers, all of which get the CDF work wires."""
+
+    @pytest.mark.parametrize(
+        ("num_orbitals", "num_fragments", "complex_leaves"), [(2, 1, False), (3, 2, True)]
+    )
+    @pytest.mark.parametrize(
+        ("has_control", "double_phase", "control_value", "num_work_wires"), CASES
+    )
+    def test_matches_trotter_product(
+        self,
+        seed,
+        has_control,
+        double_phase,
+        control_value,
+        num_work_wires,
+        num_orbitals,
+        num_fragments,
+        complex_leaves,
+    ):
+        """Test that the rules map a random input state like an independently built Trotter
+        product, including the global phase, and return the work wires to zero."""
+        ham = _random_cdf_hamiltonian(num_orbitals, num_fragments, seed, complex_leaves)
+        op = _cdf_op(ham, has_control, double_phase, num_work_wires, control_value=control_value)
+        rule = CONTROLLED_RULE if has_control else trotter_cdf_standard
+        ops = _lower(qp.testing.decomp_rule_to_tape(op, rule))
+
+        expected = cdf_second_order_trotter_matrix(ham, -0.7, 2)
+        base = op.base if has_control else op
+        wires = base.arguments["wires"]
+        if has_control:
+            dim = expected.shape[0]
+            branches = [expected, expected.conj().T] if double_phase else [np.eye(dim), expected]
+            if control_value == 0:
+                branches.reverse()
+            expected = block_diag(*branches)
+            wires = op.control_wires + wires
+
+        work_wires = base.arguments["work_wires"]
+        work_dim = 2 ** len(work_wires)
+        rng = np.random.default_rng(seed)
+        in_state = rng.normal(size=2 ** len(wires)) + 1j * rng.normal(size=2 ** len(wires))
+        in_state /= np.linalg.norm(in_state)
+        out_state = _final_state(
+            ops, np.kron(in_state, np.eye(work_dim)[0]), wires + work_wires
+        ).reshape(-1, work_dim)
+        assert np.allclose(out_state[:, 1:], 0, atol=1e-9)
+        assert np.allclose(out_state[:, 0], expected @ in_state, atol=1e-9)
+
+    @pytest.mark.parametrize(
+        ("num_fragments", "num_steps", "complex_leaves"), [(1, 1, False), (2, 3, True)]
+    )
+    @pytest.mark.parametrize(
+        ("num_orbitals", "has_control", "double_phase", "num_work_wires"),
+        [(2, False, False, 1), (3, True, True, 2), (3, True, False, 1), (3, True, False, 3)],
+    )
+    def test_resources_match_decomposition(
+        self,
+        seed,
+        num_steps,
+        num_fragments,
+        num_orbitals,
+        has_control,
+        double_phase,
+        num_work_wires,
+        complex_leaves,
+    ):
+        """Test that the resources computed from abstract inputs equal the gates that the rules
+        emit if no basis rotation is the identity. The controlled rule is checked without the X
+        gates that flip zero control values, which its registered version counts as an upper
+        bound."""
+        ham = _random_cdf_hamiltonian(num_orbitals, num_fragments, seed, complex_leaves)
+        op = _cdf_op(ham, has_control, double_phase, num_work_wires, num_steps)
+        rule = controlled_trotter_cdf_standard if has_control else trotter_cdf_standard
+
+        estimated = rule.compute_resources(**abstractify(op).arguments).gate_counts
+        tape = qp.testing.decomp_rule_to_tape(op, rule)
+        assert Counter(abstractify(gate) for gate in tape.operations) == estimated
+
+    def test_identity_basis_rotations_are_skipped(self, diagonal_hamiltonian_cdf):
+        """Test that basis rotations that are the identity are skipped if the leaves are
+        concrete, so that the resources are an upper bound."""
+        ham, _ = diagonal_hamiltonian_cdf
+        op = _cdf_op(ham, False, False, 1)
+
+        tape = qp.testing.decomp_rule_to_tape(op, trotter_cdf_standard)
+        assert not any(isinstance(gate, qp.BasisRotationPair) for gate in tape.operations)
+        assert_valid_decomp_rule(op, trotter_cdf_standard, check_matrix=False)
+
+    @pytest.mark.usefixtures("enable_and_disable_capture")
+    @pytest.mark.parametrize(
+        ("has_control", "double_phase", "control_value", "num_work_wires"), CASES
+    )
+    def test_rule_valid(
+        self, toy_hamiltonian_cdf_concrete, has_control, double_phase, control_value, num_work_wires
+    ):
+        """Test that the registered rules emit only gates that their resources account for."""
+        ham, _ = toy_hamiltonian_cdf_concrete
+        op = _cdf_op(ham, has_control, double_phase, num_work_wires, control_value=control_value)
+        rule = CONTROLLED_RULE if has_control else trotter_cdf_standard
+        assert_valid_decomp_rule(op, rule, check_matrix=False)
+
+    @pytest.mark.parametrize(
+        ("has_control", "double_phase", "num_work_wires"),
+        [(False, False, 1), (True, True, 2), (True, False, 2)],
+    )
+    def test_work_wires_and_blocks(self, seed, has_control, double_phase, num_work_wires):
+        """Test that every BasisRotationPair acts on the spin-up wires ``wires[::2]`` and the
+        spin-down wires ``wires[1::2]``, that every RZLayer acts on the two wires of one orbital,
+        and that all of them get the CDF work wires."""
+        num_orbitals, num_fragments, num_steps = 3, 2, 2
+        wires, work_wires = Wires([7, 3, 5, 0, 2, 8]), Wires([1, 6][:num_work_wires])
+        ham = _random_cdf_hamiltonian(num_orbitals, num_fragments, seed)
+        op = qp.TrotterCDF(
+            0.4, num_steps, ham, wires, double_phase=double_phase, work_wires=work_wires
+        )
+        if has_control:
+            op = qp.ctrl(op, control=4)
+        rule = CONTROLLED_RULE if has_control else trotter_cdf_standard
+
+        operations = qp.testing.decomp_rule_to_tape(op, rule).operations
+        basis_rotation_pairs = [gate for gate in operations if gate.name == "BasisRotationPair"]
+        rz_layers = [gate for gate in operations if gate.name == "RZLayer"]
+        assert len(basis_rotation_pairs) == 2 * num_fragments * num_steps + 2
+        assert all(
+            (gate.wires_up, gate.wires_down) == (wires[::2], wires[1::2])
+            for gate in basis_rotation_pairs
+        )
+        assert all(gate.work_wires == work_wires for gate in basis_rotation_pairs + rz_layers)
+
+        layers_per_step = 2 if has_control and not double_phase else 1
+        orbitals = [wires[2 * p : 2 * p + 2] for p in range(num_orbitals)]
+        rz_layer_wires = [gate.arguments["wires"] for gate in rz_layers]
+        assert rz_layer_wires == orbitals * layers_per_step * num_steps
 
 
 class TestIntegration:

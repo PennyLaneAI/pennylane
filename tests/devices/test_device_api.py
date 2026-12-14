@@ -162,10 +162,10 @@ class TestSetupExecutionConfig:
             ),
             (
                 EXAMPLE_TOML_FILE_ALL_SUPPORT,
-                "tree-traversal",
+                "single-branch-statistics",
                 10,
                 None,
-                'Requested MCM method "tree-traversal" unsupported by the device.',
+                'Requested MCM method "single-branch-statistics" unsupported by the device.',
             ),
         ],
         indirect=("create_temporary_toml_file",),

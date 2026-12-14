@@ -1358,3 +1358,46 @@ class TestStaticArgnums:
         circuit = run_autograph(circuit)
         jaxpr = jax.make_jaxpr(circuit, static_argnums=3)(*args)
         assert len(jaxpr.in_avals) == 3
+
+    def test_qnode_static_argnums_with_transform(self):
+        """Test that static arguments are not traced by the transforms applied to the QNode."""
+
+        dev = qp.device("lightning.qubit", wires=1)
+
+        @qp.transforms.cancel_inverses
+        @qp.qnode(dev, static_argnums=1)
+        def circuit(x, apply_rx):
+            assert isinstance(apply_rx, bool)
+            assert not qp.math.is_tracer(apply_rx)
+            if apply_rx:
+                qp.RX(x, 0)
+            return qp.expval(qp.Z(0))
+
+        jaxpr = jax.make_jaxpr(circuit, static_argnums=1)(1.5, True)
+        assert jaxpr.eqns[0].primitive == transform_prim
+        inner_jaxpr = jaxpr.eqns[0].params["inner_jaxpr"]
+        qfunc_jaxpr = inner_jaxpr.eqns[0].params["qfunc_jaxpr"]
+        assert len(qfunc_jaxpr.invars) == 1
+
+        collector = CollectOpsandMeas()
+        collector.eval(qfunc_jaxpr, [], 1.5)
+        assert collector.state["ops"] == [qp.RX(1.5, 0)]
+
+    @pytest.mark.catalyst
+    def test_qjit_static_argnums_with_transform(self):
+        """Test that the static arguments of ``qjit`` are not traced by the transforms applied to
+        the QNode."""
+
+        dev = qp.device("lightning.qubit", wires=1)
+
+        @qp.qjit(static_argnums=1)
+        @qp.transforms.cancel_inverses
+        @qp.qnode(dev)
+        def circuit(x, apply_rx):
+            assert isinstance(apply_rx, bool)
+            assert not qp.math.is_tracer(apply_rx)
+            if apply_rx:
+                qp.RX(x, 0)
+            return qp.expval(qp.Z(0))
+
+        assert qp.math.allclose(circuit(1.5, True), jnp.cos(1.5))

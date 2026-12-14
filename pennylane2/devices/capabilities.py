@@ -477,10 +477,10 @@ def validate_mcm_method(
     if capabilities is None:
         # If the device does not declare its supported mcm methods through capabilities,
         # simply check that the requested mcm method is something we recognize.
-        if mcm_method not in ("deferred", "one-shot", "tree-traversal"):
+        if mcm_method not in ("deferred", "one-shot"):
             raise QuantumFunctionError(
                 f'Requested MCM method "{mcm_method}" unsupported by the device. Supported methods '
-                f'are: "deferred", "one-shot", and "tree-traversal".'
+                f'are: "deferred" and "one-shot".'
             )
         return
 

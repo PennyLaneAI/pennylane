@@ -29,6 +29,7 @@ from pennylane2.decomposition_rules.templates.subroutines.arithmetic.semi_adder 
     _effective_skip_input_pos,
     _semi_adder_ppm_work_wires,
     _semi_adder_standard_resources,
+    adjoint_semi_adder_bit_flips,
     controlled_semi_adder_ppm,
     controlled_semi_adder_standard,
     semi_adder_ppm,
@@ -187,6 +188,50 @@ class TestSemiAdder:
         with qp.exclude_decomps(qp.SemiAdder, "semi_adder_ppm"):
             assert_decomposable(qp.SemiAdder(x_wires, [5, 6, 7, 8], work_wires))
 
+    @pytest.mark.parametrize(
+        "case",
+        [
+            ([0], [1], None, 1, 0),
+            ([0], [1], None, 1, 1),
+            ([0, 1], [2, 3], [4], 2, 0),
+            ([0, 1], [2, 3], [4], 1, 2),
+            ([0, 1, 2], [3, 4, 5], [6, 7], 1, 2),
+            ([0, 1, 2], [3, 4, 5], [6, 7], 5, 6),
+            ([0, 1], [2, 3, 4], [5, 6], 3, 2),
+            ([0, 1, 2], [3, 4, 5, 6], [7, 8, 9], 6, 5),
+            ([0, 1, 2], [3, 4, 5], None, 5, 6),
+        ],
+    )
+    def test_adjoint_decomposition_correct(self, case):
+        """Validates that the ``Adjoint(SemiAdder)`` bit-flip rule subtracts ``x`` from ``y``."""
+        x_wires, y_wires, work_wires, x, y = case
+        base = qp.SemiAdder(x_wires, y_wires, work_wires)
+        expected = (y - x) % (2 ** len(y_wires))
+        dev = qp.device("default.qubit")
+
+        @qp.set_shots(1)
+        @qp.qnode(dev)
+        def circuit():
+            qp.BasisEmbedding(qp.math.int_to_binary(x, len(x_wires)), wires=x_wires)
+            qp.BasisEmbedding(qp.math.int_to_binary(y, len(y_wires)), wires=y_wires)
+            adjoint_semi_adder_bit_flips(base)
+            if work_wires:
+                return qp.sample(wires=y_wires), qp.probs(wires=work_wires)
+            return qp.sample(wires=y_wires)
+
+        output = circuit()
+        sample = output[0] if work_wires else output
+        int_sample = 2 ** np.arange(len(sample[0, :])) @ sample[0, ::-1]
+        assert np.allclose(int_sample, expected)
+        if work_wires:
+            assert np.isclose(output[1][0], 1.0)
+
+    @pytest.mark.usefixtures("enable_and_disable_capture")
+    @pytest.mark.parametrize("work_wires", [[6, 7], None])
+    def test_adjoint_decomposition_rule(self, work_wires):
+        """Tests that ``Adjoint(SemiAdder)`` is decomposable via its registered rules."""
+        assert_decomposable(qp.adjoint(qp.SemiAdder([0, 1, 2], [3, 4, 5], work_wires)))
+
     @pytest.mark.capture
     @pytest.mark.parametrize(
         "wire_lens",
@@ -208,6 +253,10 @@ class TestSemiAdder:
                 continue
             # pylint: disable-next=protected-access
             jax.make_jaxpr(qp.capture.subroutine(rule._impl))(**kwargs)
+
+        base = qp.SemiAdder(**kwargs)
+        # pylint: disable-next=protected-access
+        jax.make_jaxpr(qp.capture.subroutine(adjoint_semi_adder_bit_flips._impl))(base)
 
     @pytest.mark.jax
     def test_jit_compatible(self):
@@ -657,7 +706,7 @@ class TestControlledSemiAdderPPM:
         rule = qp.list_decomps("C(SemiAdder)")["flip_zero_ctrl_values(controlled_semi_adder_ppm)"]
         base = qp.SemiAdder(wires["x"], wires["y"], wires["work"])
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.to_ppr
         @qp.decompose(
             gate_set={
@@ -694,7 +743,7 @@ class TestControlledSemiAdderPPM:
         work_wires = list(range(6, 11))
         base = qp.SemiAdder([2, 3], [4, 5], work_wires[:num_base_work])
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.to_ppr
         @qp.decompose(gate_set={"PPR_8", "PauliMeasure", "PauliX", "PauliZ", "GlobalPhase"})
         @qp.qnode(qp.device("lightning.qubit", wires=11))
@@ -733,7 +782,7 @@ class TestControlledSemiAdderPPM:
             qp.ctrl(semi_adder_standard, control=[0, 1])([2, 3], [4, 5], [6])
             return qp.state()
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.to_ppr
         @qp.decompose(
             gate_set={
@@ -769,7 +818,7 @@ class TestControlledSemiAdderPPM:
         num_wires = len(wires["control"] + wires["x"] + wires["y"] + wires["work"])
         base = qp.SemiAdder(wires["x"], wires["y"], wires["work"])
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.to_ppr
         @qp.decompose(gate_set={"PPR_8", "PauliMeasure", "PauliX", "PauliZ", "GlobalPhase"})
         @qp.qnode(qp.device("null.qubit", wires=num_wires))
@@ -788,7 +837,7 @@ class TestControlledSemiAdderPPM:
         wires = qp.registers({"control": 3, "x": 1, "y": 2})
         base = qp.SemiAdder(wires["x"], wires["y"])
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.to_ppr
         @qp.decompose(gate_set={"PPR_8", "PauliMeasure", "PauliX", "PauliZ", "GlobalPhase"})
         @qp.qnode(qp.device("lightning.qubit", wires=6))
@@ -852,7 +901,7 @@ class TestControlledSemiAdderPPM:
             "GlobalPhase": 0,
         }
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.to_ppr
         @qp.decompose(gate_set=gate_set)
         @qp.qnode(qp.device("lightning.qubit", wires=num_wires))
@@ -962,7 +1011,7 @@ class TestSemiAdderPPM:
             semi_adder_standard(x_wires, y_wires, work_wires[: num_y_wires - 1])
             return qp.state()
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.to_ppr
         @qp.qnode(qp.device("lightning.qubit", wires=num_wires))
         def ppm():
@@ -993,7 +1042,7 @@ class TestSemiAdderPPM:
         work_wires = list(range(num_x_wires + num_y_wires, num_x_wires + 2 * num_y_wires + 1))
         num_wires = num_x_wires + 2 * num_y_wires + 1
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.to_ppr
         @qp.qnode(qp.device("lightning.qubit", wires=num_wires))
         def circuit():

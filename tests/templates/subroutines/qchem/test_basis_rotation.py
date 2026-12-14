@@ -683,12 +683,6 @@ class TestInterfaces:
             assert qp.math.allclose(res, res2, atol=tol, rtol=0)
             assert qp.math.allclose(res, res3, atol=tol, rtol=0)
 
-        gate_set = {"BasisState", "PhaseShift", "SingleExcitation"}
-        # pylint: disable-next=protected-access
-        circuit_dec = qp.transforms._tape_decompose(circuit, gate_set=gate_set)
-        specs = qp.specs(catalyst.qjit(circuit_dec, capture=False), level="device")(unitary_matrix)
-        assert all(res in gate_set for res in specs.resources.quantum_operations)
-
     @pytest.mark.torch
     def test_torch(self, tol):
         """Test the torch interface."""

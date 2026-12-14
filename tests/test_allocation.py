@@ -433,7 +433,7 @@ class TestDeviceIntegration:
         assert qp.math.allclose(res2, 0)
 
     @pytest.mark.parametrize("device_wires", (None, (0, 1, 2, 3)))
-    @pytest.mark.parametrize("mcm_method", ("tree-traversal", "deferred", "one-shot"))
+    @pytest.mark.parametrize("mcm_method", ("deferred", "one-shot"))
     def test_reuse_with_mcms(self, device_wires, mcm_method, seed):
         """Test that a simple dynamic allocation can be executed."""
 

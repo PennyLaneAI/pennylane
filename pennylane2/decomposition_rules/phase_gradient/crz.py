@@ -11,26 +11,26 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-r"""
-Factory that produces a decomposition rule for CRZ in terms of
-`phase gradient states <https://pennylane.ai/compilation/phase-gradient/c-control-rotations>`__
-"""
+
+"""Phase-gradient decomposition rules and circuit helpers for CRZ."""
 
 import numpy as np
 
-import pennylane2 as qp
-from pennylane2.ops.op_math import ChangeOpBasis2
+from pennylane2 import math, ops
+from pennylane2.decomposition import register_resources
+from pennylane2.ops import ChangeOpBasis2
 from pennylane2.ops.subcircuit import subcircuit
+from pennylane2.templates import MultiX, SemiAdder
 from pennylane2.typing import Bool, Wire
 
-from .rz_phase_gradient import _precision_dispatcher, validate_phase_gradient_wires
+from .common import _precision_dispatcher, validate_phase_gradient_wires
 
 
 def _crz_phase_gradient_compute_resources(bitstrings, wires, angle_wires, phase_grad_wires):
     """Resources for loading a controlled angle and flipping the phase-gradient register."""
-    angle_fanout = qp.ctrl(qp.MultiX(bitstrings, angle_wires), control=wires[:1])
-    phase_fanout = qp.ctrl(
-        qp.MultiX(Bool[len(phase_grad_wires)], phase_grad_wires), control=wires[1:]
+    angle_fanout = ops.ctrl(MultiX(bitstrings, angle_wires), control=wires[:1])
+    phase_fanout = ops.ctrl(
+        MultiX(Bool[len(phase_grad_wires)], phase_grad_wires), control=wires[1:]
     )
     resources = {angle_fanout: 1}
     resources[phase_fanout] = resources.get(phase_fanout, 0) + 1
@@ -48,12 +48,12 @@ def _crz_phase_gradient_compute_resources(bitstrings, wires, angle_wires, phase_
     },
     grad_method=None,
 )
-@qp.register_resources(_crz_phase_gradient_compute_resources)
+@register_resources(_crz_phase_gradient_compute_resources)
 def _CRZPhaseGradientCompute(bitstrings, wires, angle_wires, phase_grad_wires) -> None:
     """Load a controlled angle and flip phase-gradient wires when the target is zero."""
-    qp.ctrl(qp.MultiX(bitstrings, angle_wires), control=wires[0])
-    qp.ctrl(
-        qp.MultiX([1] * len(phase_grad_wires), phase_grad_wires),
+    ops.ctrl(MultiX(bitstrings, angle_wires), control=wires[0])
+    ops.ctrl(
+        MultiX([1] * len(phase_grad_wires), phase_grad_wires),
         control=wires[1],
         control_values=[0],
     )
@@ -62,10 +62,10 @@ def _CRZPhaseGradientCompute(bitstrings, wires, angle_wires, phase_grad_wires) -
 def _crz_phase_gradient(phi, wires, angle_wires, phase_grad_wires, work_wires):
     """Apply the phase gradient circuit for CRZ. The precision is implicitly defined by the
     length of ``angle_wires``."""
-    binary_int = qp.math.cast(qp.math.binary_decimals(phi, len(angle_wires), unit=4 * np.pi), bool)
+    binary_int = math.cast(math.binary_decimals(phi, len(angle_wires), unit=4 * np.pi), bool)
     compute_op = _CRZPhaseGradientCompute(binary_int, wires, angle_wires, phase_grad_wires)
-    target_op = qp.SemiAdder(angle_wires, phase_grad_wires, work_wires=work_wires)
-    qp.change_op_basis(compute_op, target_op, compute_op)
+    target_op = SemiAdder(angle_wires, phase_grad_wires, work_wires=work_wires)
+    ops.change_op_basis(compute_op, target_op, compute_op)
 
 
 def make_crz_to_phase_gradient_decomp(
@@ -104,7 +104,7 @@ def make_crz_to_phase_gradient_decomp(
     .. code-block:: python
 
         import pennylane2 as qp
-        from pennylane2.transforms.decompositions import make_crz_to_phase_gradient_decomp
+        from pennylane2.decomposition_rules import make_crz_to_phase_gradient_decomp
         import numpy as np
 
         prec = 3
@@ -173,7 +173,7 @@ def make_crz_to_phase_gradient_decomp(
 
         .. code-block:: python
 
-            from pennylane2.transforms.decompositions import phase_gradient_precision_stats
+            from pennylane2.decomposition_rules import phase_gradient_precision_stats
 
             angles = np.array([1/4, 1/2 + 1/8]) * 4 * np.pi # (010) and (101)
             precision_stats = phase_gradient_precision_stats(angles, prec, qp.CRZ)
@@ -229,14 +229,12 @@ def make_crz_to_phase_gradient_decomp(
         # so this is an upper bound (exact=False below).
         resources = {}
         for p in precisions - {0}:
-            target_op = qp.SemiAdder(Wire[p], Wire[p], Wire[len(work_wires)])
+            target_op = SemiAdder(Wire[p], Wire[p], Wire[len(work_wires)])
             compute_op = _CRZPhaseGradientCompute(Bool[p], Wire[2], Wire[p], Wire[p])
             resources[ChangeOpBasis2(compute_op, target_op, compute_op)] = 1
         return resources
 
-    @qp.register_resources(
-        _crz_phase_gradient_standard_resources, exact=False, name="phase_gradient"
-    )
+    @register_resources(_crz_phase_gradient_standard_resources, exact=False, name="phase_gradient")
     def _crz_phase_gradient_standard(phi, wires):
         dispatch(
             phi,

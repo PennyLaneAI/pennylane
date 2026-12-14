@@ -13,7 +13,7 @@
 # limitations under the License.
 
 """
-This module bumps the PennyLane development version by one unit.
+Bump the nightly RC suffix in pennylane2/_version.py, starting at -rc0 if absent.
 """
 
 import os

@@ -32,6 +32,10 @@ from pennylane2.core.operator import (
     StatePrepBase,
     StatePrepBase2,
 )
+from pennylane2.decomposition_rules.phase_gradient.crz import _CRZPhaseGradientCompute
+from pennylane2.decomposition_rules.phase_gradient.select_pauli_rot import (
+    _SelectPauliRotPhaseGradientCompute,
+)
 from pennylane2.decomposition_rules.qubit.non_parametric_ops import _PPRBasis
 from pennylane2.decomposition_rules.qubit.parametric_ops_multi_qubit import (
     _IsingXYBasis,
@@ -45,6 +49,9 @@ from pennylane2.decomposition_rules.qubit.qchem_ops import (
     _SingleExcitationCRZBasis,
     _SingleExcitationRotations,
     _SingleExcitationRZRotations,
+)
+from pennylane2.decomposition_rules.templates.subroutines.arithmetic.hamming_weight import (
+    _HammingWeight,
 )
 from pennylane2.decomposition_rules.templates.subroutines.arithmetic.out_adder import (
     _OutAdderTarget,
@@ -78,12 +85,7 @@ from pennylane2.ops.op_math.controlled2 import Controlled2, ControlledOp2
 from pennylane2.ops.op_math.pow import PowOperation
 from pennylane2.ops.op_math.pow2 import Pow2
 from pennylane2.ops.op_math.symbolicop2 import SymbolicOp2
-from pennylane2.templates.subroutines.arithmetic.hamming_weight import _HammingWeight
 from pennylane2.templates.subroutines.time_evolution.trotter import TrotterizedQfunc
-from pennylane2.transforms.decompositions.crz_phase_gradient import _CRZPhaseGradientCompute
-from pennylane2.transforms.decompositions.select_pauli_rot_phase_gradient import (
-    _SelectPauliRotPhaseGradientCompute,
-)
 
 
 def _trotterize_qfunc_dummy(time, theta, phi, wires, flip=False):
