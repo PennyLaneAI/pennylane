@@ -450,6 +450,12 @@ def test_hopping_error_fermi_hubbard():
     ):
         fermi_hubbard(lattice=lattice, n_cells=n_cells, hopping=[1.0, 2.0], neighbour_order=1)
 
+    with pytest.raises(
+        ValueError,
+        match=re.escape("The coulomb parameter should be a number or an array of shape (16,)"),
+    ):
+        fermi_hubbard(lattice=lattice, n_cells=n_cells, coulomb=[1.0, 2.0])
+
 
 def test_mapping_error_fermi_hubbard():
     r"""Test that an error is raised when unsupported mapping is provided"""
@@ -817,6 +823,12 @@ def test_interaction_parameter_error_emery():
             intersite_coupling=[1.0, 2.0],
             neighbour_order=1,
         )
+
+    with pytest.raises(
+        ValueError,
+        match=re.escape("The coulomb parameter should be a number or an array of shape (16,)"),
+    ):
+        emery(lattice=lattice, n_cells=n_cells, coulomb=[1.0, 2.0])
 
 
 def test_mapping_error_emery():
