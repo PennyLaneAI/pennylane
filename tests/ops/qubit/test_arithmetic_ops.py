@@ -381,14 +381,15 @@ class TestIntegerComparator:
         op, control_wires = qp.IntegerComparator(2, wires=(0, 1, 2, 3)), Wires([0, 1, 2])
         assert op.control_wires == control_wires
 
-    def test_label_method(self):
+    @pytest.mark.parametrize("geq, expected_label", [(True, ">=2"), (False, "<2")])
+    def test_label_method(self, geq, expected_label):
         """Test label method"""
 
-        op = qp.IntegerComparator(2, wires=(0, 1, 2, 3))
-        label = ">=2"
+        op = qp.IntegerComparator(2, wires=(0, 1, 2, 3), geq=geq)
 
-        assert op.label() == label
-        assert op.label(decimals=2) == label
+        assert op.label() == expected_label
+        assert op.label(decimals=2) == expected_label
+        assert op.label(base_label="compare") == "compare"
 
     @pytest.mark.parametrize("geq", [True, False])
     @pytest.mark.parametrize("value", list(range(9)))
