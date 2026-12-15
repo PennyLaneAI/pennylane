@@ -351,12 +351,8 @@ def is_tracer(tensor, like=None):
 
     .. note::
 
-        Currently Autograd tensors and Torch tensors will always return ``False``.
-        This is because:
-
-        - Autograd does not provide JIT compilation, and
-
-        - ``@torch.jit.script`` is not currently compatible with QNodes.
+        Currently Torch tensors will always return ``False``, because
+        ``@torch.jit.script`` is not currently compatible with QNodes.
 
     Args:
         tensor (tensor_like): input tensor
@@ -413,8 +409,6 @@ def is_tracer(tensor, like=None):
             return not jax.core.is_concrete(tensor)
 
         return False
-
-    # Autograd does not have a JIT
 
     # QNodes do not currently support TorchScript:
     #   NotSupportedError: Compiled functions can't take variable number of arguments or

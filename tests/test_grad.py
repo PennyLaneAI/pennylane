@@ -247,6 +247,15 @@ def test_jax_pytree_jacobian():
 
 
 @pytest.mark.jax
+@pytest.mark.parametrize("diff_function", [qp.grad, qp.jacobian])
+def test_numpy_inputs_differentiate_first_argument_with_jax(diff_function):
+    """NumPy and Python inputs are differentiated with JAX with respect to the first argument."""
+    res = diff_function(lambda x, y: x**2 * y)(np.array(2.0), 3.0)
+    assert qp.math.get_interface(res) == "jax"
+    assert qp.math.allclose(res, 12.0)
+
+
+@pytest.mark.jax
 def test_jacobian_with_iterator_argnums():
     """Repeated calls reuse all indices from a one-shot iterator."""
     derivative = qp.jacobian(lambda x, y: x**2 + x * y, argnums=iter((0, 1)))

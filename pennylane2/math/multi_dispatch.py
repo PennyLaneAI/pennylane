@@ -596,7 +596,7 @@ def where(condition, x=None, y=None):
 
     **Example with single argument**
 
-    For Torch, Autograd, JAX and NumPy, the output formatting is as follows:
+    For Torch, JAX and NumPy, the output formatting is as follows:
 
     >>> a = [[0.6, 0.23, 1.7],[1.5, 0.7, -0.2]]
     >>> math.where(torch.tensor(a) < 1)
@@ -807,8 +807,7 @@ def expm(tensor, like=None):
     """Compute the matrix exponential of an array :math:`e^{X}`.
 
     ..note::
-        This function is not differentiable with Autograd, as it
-        relies on the scipy implementation.
+        For NumPy inputs, this relies on the SciPy implementation and is not differentiable.
     """
     if like == "torch":
         return tensor.matrix_exp()

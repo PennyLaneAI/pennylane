@@ -1790,7 +1790,9 @@ Breaking changes 💔
   wrappers. Use standard NumPy for non-differentiable data, and JAX or PyTorch for automatic
   differentiation. :func:`~.grad` and :func:`~.jacobian` now always differentiate with JAX
   outside :func:`~.qjit`, and no longer fall back to Autograd or provide the ``forward``
-  property. The ``autograd`` package is no longer a dependency.
+  property. NumPy and Python inputs are now differentiated with JAX. ``qp.math.unwrap`` no
+  longer accepts ``max_depth`` and ``qp.exceptions.NonDifferentiableError`` has been removed.
+  The ``autograd`` package is no longer a dependency.
   `(#10633) <https://github.com/PennyLaneAI/pennylane/pull/10633>`__
 
 * Removed ``qp.metric_tensor``, ``qp.adjoint_metric_tensor`` and their aliases in ``qp.gradients``,

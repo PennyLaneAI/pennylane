@@ -531,7 +531,7 @@ def _compute_purity(density_matrix):
 
 def vn_entropy(state, indices, base=None, check_state=False, c_dtype="complex128"):
     r"""Compute the Von Neumann entropy from a density matrix on a given subsystem. It supports all
-    interfaces (NumPy, Autograd, Torch and Jax).
+    interfaces (NumPy, Torch and Jax).
 
     .. math::
         S( \rho ) = -\text{Tr}( \rho \log ( \rho ))
@@ -616,7 +616,7 @@ def mutual_info(state, indices0, indices1, base=None, check_state=False, c_dtype
     The mutual information is a measure of correlation between two subsystems.
     More specifically, it quantifies the amount of information obtained about
     one system by measuring the other system. It supports all interfaces
-    (NumPy, Autograd, Torch and Jax).
+    (NumPy, Torch and Jax).
 
     Each state must be given as a density matrix. To find the mutual information given
     a pure state, call :func:`~.math.dm_from_state_vector` first.
@@ -765,7 +765,7 @@ def expectation_value(
     >>> state_vector = [1 / np.sqrt(2), 0, 1 / np.sqrt(2), 0]
     >>> operator_matrix = qp.matrix(qp.PauliZ(0), wire_order=[0, 1])
     >>> qp.math.expectation_value(operator_matrix, state_vector)
-    np.complex128(-2.23711432e-17+0j)
+    array(-2.23711432e-17+0.j)
 
     .. seealso:: :func:`pennylane2.math.fidelity`
 
@@ -1187,7 +1187,7 @@ def _check_state_vector(state_vector):
 
 def max_entropy(state, indices, base=None, check_state=False, c_dtype="complex128"):
     r"""Compute the maximum entropy of a density matrix on a given subsystem. It supports all
-    interfaces (NumPy, Autograd, Torch and Jax).
+    interfaces (NumPy, Torch and Jax).
 
     .. math::
         S_{\text{max}}( \rho ) = \log( \text{rank} ( \rho ))

@@ -583,8 +583,7 @@ class SpecialUnitary(Operation):
         .. warning::
 
             An auto-differentiation framework is required for this function.
-            The matrix exponential is not differentiable in Autograd. Therefore this function
-            only supports JAX and Torch.
+            This function only supports JAX and Torch.
 
         """
         theta = self.data[0]
@@ -657,8 +656,7 @@ class SpecialUnitary(Operation):
         .. warning::
 
             An auto-differentiation framework is required by this function.
-            The matrix exponential is not differentiable in Autograd. Therefore this function
-            only supports JAX and Torch.
+            This function only supports JAX and Torch.
 
         .. seealso:: :meth:`~.SpecialUnitary.get_one_parameter_generators`
 

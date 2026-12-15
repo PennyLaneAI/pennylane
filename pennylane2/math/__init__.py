@@ -26,7 +26,6 @@ differentiation to be preserved.
 The following frameworks are currently supported:
 
 * NumPy
-* Autograd
 * PyTorch
 * JAX
 
