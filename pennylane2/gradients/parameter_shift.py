@@ -29,6 +29,7 @@ from pennylane2.exceptions import (
     GeneratorUndefinedError,
     OperatorPropertyUndefined,
     ParameterFrequenciesUndefinedError,
+    TransformError,
 )
 from pennylane2.measurements import ExpectationMP, VarianceMP, expval
 from pennylane2.ops import (
@@ -71,7 +72,6 @@ from .gradient_transform import (
     assert_no_state_returns,
     assert_no_trainable_tape_batching,
     choose_trainable_param_indices,
-    contract_qjac_with_cjac,
     find_and_validate_gradient_methods,
     reorder_grads,
 )
@@ -834,7 +834,6 @@ def _expand_transform_param_shift(  # pylint: disable=too-many-arguments,unused-
 @partial(
     transform,
     expand_transform=_expand_transform_param_shift,
-    classical_cotransform=contract_qjac_with_cjac,
     final_transform=True,
 )
 def param_shift(  # pylint: disable=too-many-arguments
@@ -846,11 +845,16 @@ def param_shift(  # pylint: disable=too-many-arguments
     f0=None,
     broadcast=False,
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
-    r"""Transform a circuit to compute the parameter-shift gradient of all gate
-    parameters with respect to its inputs.
+    r"""Compute derivatives with respect to trainable tape parameters using the parameter-shift rule.
+
+    .. warning::
+
+        This transform cannot be applied directly to a QNode. To differentiate
+        a QNode using the parameter-shift rule, set ``diff_method="parameter-shift"``
+        and differentiate the QNode using your preferred automatic differentiation framework.
 
     Args:
-        tape (QNode or QuantumScript): quantum circuit to differentiate
+        tape (QuantumScript): quantum circuit to differentiate
         argnum (int or list[int] or None): Trainable parameter indices to differentiate
             with respect to. If not provided, the derivative with respect to all
             trainable indices are returned.
@@ -881,11 +885,8 @@ def param_shift(  # pylint: disable=too-many-arguments
             a single broadcasted tape per operation instead of one tape per shift angle.
 
     Returns:
-        qnode (QNode) or tuple[List[QuantumScript], function]:
-
-        The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`. Executing this circuit
-        will provide the Jacobian in the form of a tensor, a tuple, or a nested tuple depending upon the nesting
-        structure of measurements in the original circuit.
+        tuple[QuantumScriptBatch, function]: The gradient tapes and a function that
+        computes the Jacobian from their execution results.
 
     For a variational evolution :math:`U(\mathbf{p}) \vert 0\rangle` with
     :math:`N` parameters :math:`\mathbf{p}`,
@@ -1017,27 +1018,8 @@ def param_shift(  # pylint: disable=too-many-arguments
     .. details::
         :title: Usage Details
 
-        This gradient transform can be applied directly to :class:`QNode <pennylane2.QNode>` objects.
-        However, for performance reasons, we recommend providing the gradient transform as the ``diff_method`` argument
-        of the QNode decorator, and differentiating with your preferred machine learning framework.
-
-        .. code-block:: python
-
-            @qp.qnode(dev)
-            def circuit(params):
-                qp.RX(params[0], wires=0)
-                qp.RY(params[1], wires=0)
-                qp.RX(params[2], wires=0)
-                return qp.expval(qp.Z(0)), qp.var(qp.Z(0))
-
-        >>> qp.gradients.param_shift(circuit)(params)
-        (Array([-0.3875172 , -0.18884787, -0.38355704], dtype=float64),
-         Array([0.69916862, 0.34072424, 0.69202359], dtype=float64))
-
-        This quantum gradient transform can also be applied to low-level
-        :class:`~.core.QuantumScript` objects. This will result in no implicit quantum
-        device evaluation. Instead, the processed tapes, and post-processing
-        function, which together define the gradient are directly returned:
+        Applying the transform to a :class:`~.core.QuantumScript` returns the gradient
+        tapes and a postprocessing function without executing the tapes.
 
         >>> ops = [qp.RX(params[0], 0), qp.RY(params[1], 0), qp.RX(params[2], 0)]
         >>> measurements = [qp.expval(qp.Z(0)), qp.var(qp.Z(0))]
@@ -1063,7 +1045,7 @@ def param_shift(  # pylint: disable=too-many-arguments
         ...     [qp.expval(qp.Z(0))],
         ...     trainable_params = [1, 2]
         ... )
-        >>> qp.gradients.param_shift(tape, argnum=1)
+        >>> selected_tapes, selected_fn = qp.gradients.param_shift(tape, argnum=1)
 
         The code above will differentiate the third parameter rather than the second.
 
@@ -1079,28 +1061,15 @@ def param_shift(  # pylint: disable=too-many-arguments
           Array(0.34072424, dtype=float64),
           Array(0.69202359, dtype=float64)))
 
-        This gradient transform is compatible with devices that use shot vectors for execution.
+        With a shot vector, JAX returns a derivative for each shot partition.
 
-        .. code-block:: python
-
-            shots = (10, 100, 1000)
-            dev = qp.device("default.qubit")
-
-            @qp.set_shots(shots=shots)
-            @qp.qnode(dev)
-            def circuit(params):
-                qp.RX(params[0], wires=0)
-                qp.RY(params[1], wires=0)
-                qp.RX(params[2], wires=0)
-                return qp.expval(qp.Z(0)), qp.var(qp.Z(0))
-
-        >>> params = np.array([0.1, 0.2, 0.3], requires_grad=True)
-        >>> qp.gradients.param_shift(circuit)(params)
-        ((array([-0.2, -0.1, -0.4]), array([0.4, 0.2, 0.8])),
-         (array([-0.4 , -0.24, -0.43]), array([0.672 , 0.4032, 0.7224])),
-         (array([-0.399, -0.179, -0.387]), array([0.722988, 0.324348, 0.701244])))
-
-        The outermost tuple contains results corresponding to each element of the shot vector.
+        >>> @qp.set_shots(shots=(100, 1000))
+        ... @qp.qnode(dev, interface="jax", diff_method="parameter-shift")
+        ... def sampled_circuit(x):
+        ...     qp.RX(x, wires=0)
+        ...     return qp.expval(qp.Z(0))
+        >>> len(jax.jacobian(sampled_circuit)(jax.numpy.array(0.3)))
+        2
 
         When setting the keyword argument ``broadcast`` to ``True``, the shifted
         circuit evaluations for each operation are batched together, resulting in
@@ -1119,33 +1088,10 @@ def param_shift(  # pylint: disable=too-many-arguments
         The postprocessing function will know that broadcasting is used and handle the results accordingly:
 
         >>> fn(qp.execute(gradient_tapes, dev, None))
-        (tensor(-0.3875172, requires_grad=True),
-         tensor(-0.18884787, requires_grad=True),
-         tensor(-0.38355704, requires_grad=True))
+        (array(-0.3875172), array(-0.18884787), array(-0.38355704))
 
-        An advantage of using ``broadcast=True`` is a speedup:
-
-        .. code-block:: python
-
-            import timeit
-            @qp.qnode(qp.device("default.qubit"))
-            def circuit(params):
-                qp.RX(params[0], wires=0)
-                qp.RY(params[1], wires=0)
-                qp.RX(params[2], wires=0)
-                return qp.expval(qp.Z(0))
-
-        >>> number = 100
-        >>> serial_call = "qp.gradients.param_shift(circuit, broadcast=False)(params)"
-        >>> timeit.timeit(serial_call, globals=globals(), number=number) / number
-        0.020183045039993887
-        >>> broadcasted_call = "qp.gradients.param_shift(circuit, broadcast=True)(params)"
-        >>> timeit.timeit(broadcasted_call, globals=globals(), number=number) / number
-        0.01244492811998498
-
-        This speedup grows with the number of shifts and qubits until all preprocessing and
-        postprocessing overhead becomes negligible. While it will depend strongly on the details
-        of the circuit, at least a small improvement can be expected in most cases.
+        To use broadcasting when differentiating a QNode, pass
+        ``gradient_kwargs={"broadcast": True}`` alongside ``diff_method="parameter-shift"``.
         Note that ``broadcast=True`` requires additional memory by a factor of the largest
         batch_size of the created tapes.
 
@@ -1244,6 +1190,15 @@ def param_shift(  # pylint: disable=too-many-arguments
         return gradient_tapes, processing_fn
 
     return gradient_tapes, fn
+
+
+@param_shift.custom_qnode_transform
+def _reject_qnode(*_):
+    """Direct QNode users to differentiation through their interface."""
+    raise TransformError(
+        'param_shift cannot be applied directly to a QNode. Set diff_method="parameter-shift" '
+        "on the QNode and differentiate it using your autodifferentiation framework."
+    )
 
 
 @singledispatch

@@ -24,7 +24,7 @@ from copy import copy
 from enum import StrEnum
 from functools import partial
 from numbers import Number
-from typing import TYPE_CHECKING, Any, overload
+from typing import TYPE_CHECKING, Any, cast, overload
 
 import jax
 
@@ -32,7 +32,6 @@ from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.exceptions import TransformError
 from pennylane2.typing import BatchPostprocessingFn, PostprocessingFn, ResultBatch
 
-from .cotransform_cache import CotransformCache
 from .transform import BoundTransform, Transform
 
 if TYPE_CHECKING:
@@ -85,7 +84,7 @@ QNode is executed.
 def _batch_postprocessing(
     results: ResultBatch,
     individual_fns: list[PostprocessingFn],
-    slices: list[slice] | list[int],
+    slices: list[slice],
 ) -> ResultBatch:
     """Broadcast individual post processing functions onto their respective tapes.
 
@@ -117,7 +116,7 @@ def _apply_postprocessing_stack(
     results: ResultBatch,
     postprocessing_stack: list[BatchPostprocessingFn],
 ) -> ResultBatch:
-    """Applies the postprocessing and cotransform postprocessing functions in a Last-In-First-Out LIFO manner.
+    """Apply the postprocessing functions in reverse order.
 
     Args:
         results (ResultBatch): The numeric outcome from executing a batch of :class:`~.QuantumScript`
@@ -163,10 +162,6 @@ class CompilePipeline:
     Args:
         *transforms (Optional[Sequence[Transform | BoundTransform]]): A sequence of
             transforms with which to initialize the program.
-        cotransform_cache (Optional[CotransformCache]): A named tuple containing the ``qnode``,
-            ``args``, and ``kwargs`` required to compute classical cotransforms. This argument is
-            for use when applying gradient transforms internally before execution, and is not needed
-            when defining compilation pipelines to decorate a QNode.
 
     **Example:**
 
@@ -413,15 +408,12 @@ class CompilePipeline:
         self,
         transforms: Sequence[Transform | BoundTransform],
         /,
-        *,
-        cotransform_cache: CotransformCache | None = None,
     ): ...
 
     @overload
     def __init__(
         self,
         *transforms: CompilePipeline | BoundTransform | Transform,
-        cotransform_cache: CotransformCache | None = None,
     ): ...
 
     def __init__(
@@ -430,21 +422,19 @@ class CompilePipeline:
         | BoundTransform
         | Transform
         | Sequence[Transform | BoundTransform],
-        cotransform_cache: CotransformCache | None = None,
     ):
-        if len(transforms) == 1 and isinstance(transforms[0], Sequence):
-            transforms = list(transforms[0])
-            # If all elements are BoundTransform, store directly (already expanded)
-            if all(isinstance(t, BoundTransform) for t in transforms):
-                self._compile_pipeline = transforms
-                self._markers: dict[str, int] = {}
-                self.cotransform_cache = cotransform_cache
-                return
-
-        self._compile_pipeline = []
         self._markers: dict[str, int] = {}
-        self.cotransform_cache = cotransform_cache
-        for obj in transforms:
+        self._compile_pipeline: list[BoundTransform] = []
+        if len(transforms) == 1 and isinstance(transforms[0], Sequence):
+            items = list(transforms[0])
+            # A sequence of bound transforms is already expanded.
+            if all(isinstance(t, BoundTransform) for t in items):
+                self._compile_pipeline = cast(list[BoundTransform], items)
+                return
+        else:
+            items = transforms
+
+        for obj in items:
             if not isinstance(obj, (CompilePipeline, BoundTransform, Transform)):
                 raise TypeError(
                     "CompilePipeline can only be constructed with a series of transforms "
@@ -453,9 +443,7 @@ class CompilePipeline:
             self += obj
 
     def __copy__(self):
-        new_pipeline = CompilePipeline(
-            self._compile_pipeline[:], cotransform_cache=self.cotransform_cache
-        )
+        new_pipeline = CompilePipeline(self._compile_pipeline)
         new_pipeline._markers = self._markers.copy()
         return new_pipeline
 
@@ -524,14 +512,7 @@ class CompilePipeline:
             transforms = self._compile_pipeline[:]
             transforms.extend(other._compile_pipeline)
 
-            cotransform_cache = None
-            if self.cotransform_cache:
-                if other.cotransform_cache:
-                    raise ValueError("Cannot add two compile pipelines with cotransform caches.")
-                cotransform_cache = self.cotransform_cache
-            elif other.cotransform_cache:
-                cotransform_cache = other.cotransform_cache
-            new_pipeline = CompilePipeline(transforms, cotransform_cache=cotransform_cache)
+            new_pipeline = CompilePipeline(transforms)
             new_pipeline._markers = new_markers
             return new_pipeline
 
@@ -559,7 +540,7 @@ class CompilePipeline:
         if expand_transform := other.expand_transform:
             transforms.insert(0, expand_transform)
         transforms += self._compile_pipeline
-        return CompilePipeline(transforms, cotransform_cache=self.cotransform_cache)
+        return CompilePipeline(transforms)
 
     def __iadd__(self, other: CompilePipeline | BoundTransform | Transform) -> CompilePipeline:
         """In-place addition to append a transform to the program.
@@ -590,11 +571,6 @@ class CompilePipeline:
 
             self._compile_pipeline.extend(other._compile_pipeline)
 
-            if other.cotransform_cache:
-                if self.cotransform_cache:
-                    raise ValueError("Cannot add two compile pipelines with cotransform caches.")
-                self.cotransform_cache = other.cotransform_cache
-
             return self
 
         return NotImplemented
@@ -619,7 +595,7 @@ class CompilePipeline:
             )
 
         transforms = self._compile_pipeline * n
-        new_pipeline = CompilePipeline(transforms, cotransform_cache=self.cotransform_cache)
+        new_pipeline = CompilePipeline(transforms)
         new_pipeline._markers = self._markers.copy()
         return new_pipeline
 
@@ -923,20 +899,6 @@ class CompilePipeline:
         """``True`` if the compile pipeline has a terminal transform."""
         return any(t.is_final_transform for t in self)
 
-    def has_classical_cotransform(self) -> bool:
-        """Check if the compile pipeline has some classical cotransforms.
-
-        Returns:
-            bool: Boolean
-        """
-        return any(t.classical_cotransform is not None for t in self)
-
-    def set_classical_component(self, qnode, args, kwargs):
-        """Set the classical jacobians and argnums if the transform is hybrid with a classical cotransform."""
-        # pylint: disable-next=no-member
-        if self.has_classical_cotransform() and self[-1].kwargs.get("hybrid", True):
-            self.cotransform_cache = CotransformCache(qnode, args, kwargs)
-
     def __call_tapes(
         self, tapes: QuantumScript | QuantumScriptBatch
     ) -> tuple[QuantumScriptBatch, BatchPostprocessingFn]:
@@ -949,23 +911,11 @@ class CompilePipeline:
         processing_fns_stack = []
 
         for bound_transform in self:
-            transform, targs, tkwargs, cotransform, _, _ = bound_transform
-            tkwargs = {
-                key: value for key, value in tkwargs.items() if key not in {"argnums", "hybrid"}
-            }
-            execution_tapes, fns, slices, classical_fns = [], [], [], []
+            transform, targs, tkwargs, _, _ = bound_transform
+            execution_tapes, fns, slices = [], [], []
 
             start = 0
-            argnums = (
-                self.cotransform_cache.get_argnums(bound_transform)
-                if self.cotransform_cache
-                else None
-            )
-
-            classical_jacobians = []
-            for tape_idx, tape in enumerate(tapes):
-                if argnums is not None:
-                    tape.trainable_params = argnums[tape_idx]
+            for tape in tapes:
                 if transform is None:
                     raise NotImplementedError(
                         f"transform {bound_transform} has no defined tape transform."
@@ -977,25 +927,6 @@ class CompilePipeline:
                 end = start + len(new_tapes)
                 slices.append(slice(start, end))
                 start = end
-
-                jac = (
-                    self.cotransform_cache.get_classical_jacobian(bound_transform, tape_idx)
-                    if self.cotransform_cache
-                    else None
-                )
-                classical_jacobians.append(jac)
-                if cotransform and classical_jacobians[-1] is not None:
-                    classical_fns.append(
-                        partial(cotransform, cjac=classical_jacobians[-1], tape=tape)
-                    )
-
-            if cotransform and classical_fns:
-                slices_classical = list(range(len(tapes)))
-                batch_postprocessing_classical = partial(
-                    _batch_postprocessing, individual_fns=classical_fns, slices=slices_classical
-                )
-                batch_postprocessing_classical.__doc__ = _batch_postprocessing.__doc__
-                processing_fns_stack.append(batch_postprocessing_classical)
 
             batch_postprocessing = partial(_batch_postprocessing, individual_fns=fns, slices=slices)
             batch_postprocessing.__doc__ = _batch_postprocessing.__doc__
@@ -1011,7 +942,6 @@ class CompilePipeline:
 
         postprocessing_fn.__doc__ = _apply_postprocessing_stack.__doc__
 
-        # Reset classical jacobians
         return tuple(tapes), postprocessing_fn
 
     def __call_generic(self, obj):

@@ -22,7 +22,6 @@ from default_qubit_legacy import DefaultQubitLegacy
 import pennylane2 as qp
 from pennylane2 import numpy as np
 from pennylane2.core.shots import Shots
-from pennylane2.exceptions import QuantumFunctionError
 from pennylane2.gradients import finite_diff
 
 h_val = 0.1
@@ -147,57 +146,6 @@ class TestFiniteDiff:
         assert g_tapes == []
         assert isinstance(res, tuple)
 
-    @pytest.mark.autograd
-    def test_no_trainable_params_qnode_autograd(self):
-        """Test that the correct output and warning is generated in the absence of any trainable
-        parameters"""
-        dev = qp.device("default.qubit", wires=2)
-
-        @qp.set_shots(default_shot_vector)
-        @qp.qnode(dev)
-        def circuit(weights):
-            qp.RX(weights[0], wires=0)
-            qp.RY(weights[1], wires=0)
-            return qp.expval(qp.PauliZ(0) @ qp.PauliZ(1))
-
-        weights = [0.1, 0.2]
-        with pytest.raises(QuantumFunctionError, match="No trainable parameters."):
-            qp.gradients.finite_diff(circuit, h=h_val)(weights)
-
-    @pytest.mark.torch
-    def test_no_trainable_params_qnode_torch(self):
-        """Test that the correct output and warning is generated in the absence of any trainable
-        parameters"""
-        dev = qp.device("default.qubit", wires=2)
-
-        @qp.set_shots(default_shot_vector)
-        @qp.qnode(dev)
-        def circuit(weights):
-            qp.RX(weights[0], wires=0)
-            qp.RY(weights[1], wires=0)
-            return qp.expval(qp.PauliZ(0) @ qp.PauliZ(1))
-
-        weights = [0.1, 0.2]
-        with pytest.raises(QuantumFunctionError, match="No trainable parameters."):
-            qp.gradients.finite_diff(circuit, h=h_val)(weights)
-
-    @pytest.mark.jax
-    def test_no_trainable_params_qnode_jax(self):
-        """Test that the correct output and warning is generated in the absence of any trainable
-        parameters"""
-        dev = qp.device("default.qubit", wires=2)
-
-        @qp.set_shots(default_shot_vector)
-        @qp.qnode(dev)
-        def circuit(weights):
-            qp.RX(weights[0], wires=0)
-            qp.RY(weights[1], wires=0)
-            return qp.expval(qp.PauliZ(0) @ qp.PauliZ(1))
-
-        weights = [0.1, 0.2]
-        with pytest.raises(QuantumFunctionError, match="No trainable parameters."):
-            qp.gradients.finite_diff(circuit, h=h_val)(weights)
-
     def test_all_zero_diff_methods(self):
         """Test that the transform works correctly when the diff method for every parameter is
         identified to be 0, and that no tapes were generated."""
@@ -211,14 +159,13 @@ class TestFiniteDiff:
 
         params = np.array([0.5, 0.5, 0.5], requires_grad=True)
 
-        all_result = qp.gradients.finite_diff(circuit, h=h_val)(params)
-
-        assert isinstance(all_result, tuple)
-        assert len(all_result) == len(default_shot_vector)
-
-        for result in all_result:
-            assert isinstance(result, np.ndarray)
-            assert result.shape == (4, 3)
+        tape = qp.workflow.construct_tape(circuit)(params)
+        tapes, fn = qp.gradients.finite_diff(tape)
+        assert tapes == []
+        results = fn([])
+        assert len(results) == len(default_shot_vector)
+        for result in results:
+            assert np.shape(result) == (3, 4)
             assert np.allclose(result, 0)
 
     def test_all_zero_diff_methods_multiple_returns(self):
@@ -235,17 +182,17 @@ class TestFiniteDiff:
 
         params = np.array([0.5, 0.5, 0.5], requires_grad=True)
 
-        all_result = qp.gradients.finite_diff(circuit, h=h_val)(params)
-        assert isinstance(all_result, tuple)
-        assert len(all_result) == len(many_shots_shot_vector)
-
-        for res in all_result:
-            assert isinstance(res, tuple)
-            assert len(res) == 2
-            for r, exp_shape in zip(res, [(3,), (4, 3)]):
-                assert isinstance(r, np.ndarray)
-                assert r.shape == exp_shape
-                assert np.allclose(r, 0)
+        tape = qp.workflow.construct_tape(circuit)(params)
+        tapes, fn = qp.gradients.finite_diff(tape)
+        assert tapes == []
+        results = fn([])
+        assert len(results) == len(many_shots_shot_vector)
+        for result in results:
+            expval_grad, probs_grad = result
+            assert np.shape(expval_grad) == (3,)
+            assert np.shape(probs_grad) == (3, 4)
+            assert np.allclose(expval_grad, 0)
+            assert np.allclose(probs_grad, 0)
 
     def test_y0(self):
         """Test that if first order finite differences is used, then
@@ -314,68 +261,6 @@ class TestFiniteDiff:
         for _j1, _j2 in zip(j1, j2):
             assert np.allclose(_j1, [exp, 0], atol=0.07)
             assert np.allclose(_j2, [0, exp], atol=0.07)
-
-    def test_output_shape_matches_qnode(self):
-        """Test that the transform output shape matches that of the QNode."""
-        dev = qp.device("default.qubit", wires=4)
-
-        def cost1(x):
-            qp.Rot(x[0], 0.3 * x[1], x[2], wires=0)
-            return qp.expval(qp.PauliZ(0))
-
-        def cost2(x):
-            qp.Rot(*x, wires=0)
-            return [qp.expval(qp.PauliZ(0))]
-
-        def cost3(x):
-            qp.Rot(*x, wires=0)
-            return [qp.expval(qp.PauliZ(0)), qp.expval(qp.PauliZ(1))]
-
-        def cost4(x):
-            qp.Rot(*x, wires=0)
-            return qp.probs([0, 1])
-
-        def cost5(x):
-            qp.Rot(x[0], 0.3 * x[1], x[2], wires=0)
-            return [qp.probs([0, 1])]
-
-        def cost6(x):
-            qp.Rot(*x, wires=0)
-            return qp.probs([0, 1]), qp.probs([2, 3])
-
-        x = np.random.rand(3)
-        circuits = [
-            qp.set_shots(qp.QNode(cost, dev), shots=(1, 1000, 1001))
-            for cost in (cost1, cost2, cost3, cost4, cost5, cost6)
-        ]
-
-        transform = [qp.math.shape(qp.gradients.finite_diff(c, h=h_val)(x)) for c in circuits]
-        expected = [(3, 3), (3, 1, 3), (3, 2, 3), (3, 4, 3), (3, 1, 4, 3), (3, 2, 4, 3)]
-        assert all(t == q for t, q in zip(transform, expected))
-
-    def test_output_shape_matches_qnode_two_args(self):
-        """Test that the transform output shape matches that of a QNode with multiple args."""
-        dev = qp.device("default.qubit", wires=4)
-
-        def cost1(x, y, z):
-            qp.Rot(x[0], 2 * y[1], -0.1 * z[0], wires=0)
-            return qp.expval(qp.PauliZ(0))
-
-        def cost2(x, y, z):
-            qp.Rot(x[0], 2 * y[1], -0.1 * z[0], wires=0)
-            return qp.probs([0, 1]), qp.probs([2, 3])
-
-        x, y, z = np.random.rand(3, 2)
-        circuits = [
-            qp.set_shots(qp.QNode(cost, dev), shots=(1, 1000, 1001)) for cost in (cost1, cost2)
-        ]
-
-        transform = [qp.math.shape(qp.gradients.finite_diff(c, h=h_val)(x, y, z)) for c in circuits]
-        expected = [
-            (3, 3, 2),  # shot vector, params, param shape
-            (3, 2, 3, 4, 2),  # shot vector, measurements, params, measurement shape, param shape
-        ]
-        assert all(t == q for t, q in zip(transform, expected))
 
     def test_special_observable_qnode_differentiation(self):
         """Test differentiation of a QNode on a device supporting a

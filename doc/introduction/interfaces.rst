@@ -227,87 +227,40 @@ They accompany these circuits with a function that **post-processes** their outp
 These gradient circuits, once executed and post-processed, return the gradient
 of the original circuit.
 
-Examples of quantum gradient transforms include finite-difference rules and parameter-shift
-rules; these can be applied *directly* to QNodes:
+Use ``diff_method="parameter-shift"`` or ``diff_method="finite-diff"`` when creating the QNode.
+Applying ``qp.gradients.param_shift`` or ``qp.gradients.finite_diff`` directly to a QNode
+raises a :class:`~pennylane2.exceptions.TransformError`.
 
 .. code-block:: python
 
-    import pennylane2.numpy as np
+    import jax
 
-    dev = qp.device("default.qubit", wires=2)
+    dev = qp.device("default.qubit")
 
-    @qp.qnode(dev)
-    def circuit(weights):
-        qp.RX(weights[0], wires=0)
-        qp.RY(weights[1], wires=1)
-        qp.CNOT(wires=[0, 1])
-        qp.RX(weights[2], wires=1)
-        return qp.probs(wires=1)
+    @qp.qnode(dev, interface="jax", diff_method="parameter-shift", max_diff=2)
+    def circuit(x):
+        qp.RX(x, wires=0)
+        return qp.expval(qp.Z(0))
 
->>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
->>> circuit(weights)
-tensor([0.9658079, 0.0341921], requires_grad=True)
->>> qp.gradients.param_shift(circuit)(weights)
-tensor([[-0.04673668, -0.09442394, -0.14409127],
-        [ 0.04673668,  0.09442394,  0.14409127]], requires_grad=True)
+>>> x = jax.numpy.array(0.3)
+>>> float(jax.grad(circuit)(x))
+-0.29552...
 
-For training, set the QNode's ``diff_method`` and differentiate the full cost function with
-your framework. This includes any classical processing outside the QNode.
-
-For more details on available gradient transforms, as well as learning how to define your own
-gradient transform, please see the :mod:`qp.gradients <pennylane2.gradients>` documentation.
-
+For training, differentiate the full cost function to include any classical processing
+outside the QNode. See :mod:`qp.gradients <pennylane2.gradients>` for examples of applying
+gradient transforms directly to tapes.
 
 Differentiating gradient transforms and higher-order derivatives
 ----------------------------------------------------------------
 
-Gradient transforms are themselves differentiable, allowing higher-order
-gradients to be computed:
+Set ``max_diff=2`` on the QNode to compute second derivatives with a gradient transform.
+The default is ``1``.
 
-.. code-block:: python
+>>> float(jax.grad(jax.grad(circuit))(x))
+-0.95533...
 
-    dev = qp.device("default.qubit", wires=2)
-
-    @qp.qnode(dev)
-    def circuit(weights):
-        qp.RX(weights[0], wires=0)
-        qp.RY(weights[1], wires=1)
-        qp.CNOT(wires=[0, 1])
-        qp.RX(weights[2], wires=1)
-        return qp.expval(qp.PauliZ(1))
-
->>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
->>> circuit(weights)
-tensor(0.9316158, requires_grad=True)
->>> qp.gradients.param_shift(circuit)(weights)  # gradient
-tensor([-0.09347337, -0.18884787, -0.28818254], requires_grad=True)
->>> qp.jacobian(qp.gradients.param_shift(circuit))(weights)  # Hessian
-array([[-0.9316158 ,  0.01894799,  0.0289147 ],
-       [ 0.01894799, -0.9316158 ,  0.05841749],
-       [ 0.0289147 ,  0.05841749, -0.9316158 ]])
-
-Another way to compute higher-order derivatives is by passing the ``max_diff`` and
-``diff_method`` arguments to the QNode and by successive differentiation:
-
-.. code-block:: python
-
-    @qp.qnode(dev, diff_method="parameter-shift", max_diff=2)
-    def circuit(weights):
-        qp.RX(weights[0], wires=0)
-        qp.RY(weights[1], wires=1)
-        qp.CNOT(wires=[0, 1])
-        qp.RX(weights[2], wires=1)
-        return qp.expval(qp.PauliZ(1))
-
->>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
->>> qp.jacobian(qp.jacobian(circuit))(weights)  # hessian
-array([[-0.9316158 ,  0.01894799,  0.0289147 ],
-       [ 0.01894799, -0.9316158 ,  0.05841749],
-       [ 0.0289147 ,  0.05841749, -0.9316158 ]])
-
-Note that the ``max_diff`` argument only applies to gradient transforms and that its default value is ``1``; failing to
-set its value correctly may yield incorrect results for higher-order derivatives. Also, passing
-``diff_method="parameter-shift"`` is equivalent to passing ``diff_method=qp.gradients.param_shift``.
+Passing ``diff_method="parameter-shift"`` is equivalent to passing
+``diff_method=qp.gradients.param_shift``.
 
 Supported configurations
 ------------------------

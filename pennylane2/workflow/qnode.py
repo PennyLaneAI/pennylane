@@ -815,9 +815,6 @@ class QNode:  # pylint: disable=too-many-instance-attributes
         # construct the tape
         tape = self.construct(args, kwargs)
 
-        # Calculate the classical jacobians if necessary
-        self._compile_pipeline.set_classical_component(self, args, kwargs)
-
         res = execute(
             (tape,),
             device=self.device,

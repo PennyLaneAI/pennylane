@@ -254,8 +254,10 @@ class TestGradients:
 
         x_vals = np.linspace(-np.pi, np.pi, num=10)
 
-        grads_finite_diff = [qp.gradients.finite_diff(circuit)(x) for x in x_vals]
-        grads_param_shift = [qp.gradients.param_shift(circuit)(x) for x in x_vals]
+        finite_diff = qp.grad(circuit.update(diff_method="finite-diff"))
+        param_shift = qp.grad(circuit.update(diff_method="parameter-shift"))
+        grads_finite_diff = [finite_diff(x) for x in x_vals]
+        grads_param_shift = [param_shift(x) for x in x_vals]
 
         assert all(np.isclose(grads_finite_diff, grads_param_shift, atol=1e-4))
 
@@ -279,8 +281,10 @@ class TestGradients:
 
         x_vals = [np.array(x, requires_grad=True) for x in np.linspace(-np.pi, np.pi, num=10)]
 
-        grads_finite_diff = [qp.gradients.finite_diff(circuit)(x) for x in x_vals]
-        grads_param_shift = [qp.gradients.param_shift(circuit)(x) for x in x_vals]
+        finite_diff = qp.grad(circuit.update(diff_method="finite-diff"))
+        param_shift = qp.grad(circuit.update(diff_method="parameter-shift"))
+        grads_finite_diff = [finite_diff(x) for x in x_vals]
+        grads_param_shift = [param_shift(x) for x in x_vals]
 
         assert all(np.isclose(grads_finite_diff, grads_param_shift, atol=1e-4))
 
@@ -304,11 +308,9 @@ class TestGradients:
 
         x_vals = [np.array(x, requires_grad=True) for x in np.linspace(-np.pi, np.pi, num=10)]
 
-        grads_finite_diff = [
-            np.hstack(qp.gradients.finite_diff(circuit)(x, diff_coeffs)) for x in x_vals
-        ]
-        grads_param_shift = [
-            np.hstack(qp.gradients.param_shift(circuit)(x, diff_coeffs)) for x in x_vals
-        ]
+        finite_diff = qp.grad(circuit.update(diff_method="finite-diff"))
+        param_shift = qp.grad(circuit.update(diff_method="parameter-shift"))
+        grads_finite_diff = [np.hstack(finite_diff(x, diff_coeffs)) for x in x_vals]
+        grads_param_shift = [np.hstack(param_shift(x, diff_coeffs)) for x in x_vals]
 
         assert np.isclose(grads_finite_diff, grads_param_shift, atol=1e-6).all()

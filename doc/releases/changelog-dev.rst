@@ -1782,6 +1782,12 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
+* Applying ``qp.gradients.param_shift`` or ``qp.gradients.finite_diff`` directly to a QNode now
+  raises a ``TransformError``. Set ``diff_method="parameter-shift"`` or ``diff_method="finite-diff"``
+  on the QNode and differentiate it with your autodifferentiation framework. The
+  ``classical_cotransform`` and ``use_argnum_in_expand`` options for custom transforms have been removed.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * Removed ``qp.metric_tensor``, ``qp.adjoint_metric_tensor`` and their aliases in ``qp.gradients``,
   along with ``qp.gradients.classical_fisher``, ``qp.gradients.quantum_fisher``,
   ``qp.gradients.param_shift_hessian``, ``qp.gradients.spsa_grad`` and ``qp.gradients.hadamard_grad``.
