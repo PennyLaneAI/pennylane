@@ -688,7 +688,7 @@ def _get_gen_op(op, allow_nonunitary, aux_wire):
 
     except KeyError as e:
         if allow_nonunitary:
-            mat = matrix(generator(op)[0])
+            mat = matrix(generator(op)[0], wire_order=op.wires)
             wires = [aux_wire, *op.wires]
             return qops.ControlledQubitUnitary(mat, wires=wires)
 

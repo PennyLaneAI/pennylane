@@ -1604,6 +1604,28 @@ def test_expand_metric_tensor():
     assert qp.numpy.allclose(res[0], res[1])
 
 
+@pytest.mark.parametrize("wires", [[0, 1], [1, 0]])
+def test_off_diagonal_controlled_rotation(wires):
+    """Test the off block-diagonal entries for a gate with a non-unitary generator, whose
+    generator can have a wire order that differs from the gate."""
+
+    @qp.qnode(qp.device("default.qubit", wires=3))
+    def circuit(x):
+        qp.RY(x[0], 0)
+        qp.RX(0.7, 1)
+        qp.CNOT([0, 1])
+        qp.CRX(x[1], wires)
+        return qp.expval(qp.Z(0))
+
+    x = np.array([0.4, 1.1], requires_grad=True)
+    mt = qp.metric_tensor(circuit, approx=None)(x)
+    expected = qp.adjoint_metric_tensor(circuit)(x)
+
+    # wires=[1, 0] has a nonzero off-diagonal entry
+    assert qp.math.allclose(mt[0, 1], expected[0, 1])
+    assert qp.math.allclose(mt[1, 0], expected[1, 0])
+
+
 def test_no_error_missing_aux_wire_not_used():
     """Tests that a no error is raised if the requested (or default, if not given)
     auxiliary wire for the Hadamard test is missing but it is not used, either
