@@ -503,6 +503,33 @@ class TestControlledMiscMethods:
 
         assert qp.math.allclose(mat_eigvals, sort_eigs)
 
+    @pytest.mark.parametrize("control_values", [[False], [True], [False, True], [True, False]])
+    def test_eigvals_order_matches_control_values(self, control_values):
+        """Test that the eigenvalues are ordered like the diagonal left by the diagonalizing gates."""
+        control = list(range(1, len(control_values) + 1))
+        op = Controlled(qp.X(0), control, control_values=control_values)
+
+        rotation = qp.matrix(qp.prod(*op.diagonalizing_gates()[::-1]), wire_order=op.wires)
+        diagonalized = rotation @ op.matrix() @ qp.math.conj(rotation).T
+
+        assert qp.math.allclose(diagonalized, pnp.diag(op.eigvals()))
+
+    @pytest.mark.parametrize(
+        "base, expected",
+        [(2 * qp.Z(0), -2), (qp.X(0) + qp.Z(0), -1), (qp.Hermitian(pnp.diag([1.0, -1.0]), 0), -1)],
+    )
+    def test_expval_zero_control_value(self, base, expected):
+        """Test the expectation value of a controlled observable with a control value of zero."""
+        op = qp.ctrl(base, 1, control_values=[False])
+
+        @qp.qnode(qp.device("default.qubit"))
+        def circuit():
+            qp.X(0)
+            return qp.expval(op)
+
+        # The control wire is in |0>, so the base acts on the target in |1>.
+        assert qp.math.allclose(circuit(), expected)
+
     def test_has_generator_true(self):
         """Test `has_generator` property carries over when base op defines generator."""
         base = qp.RX(0.5, 0)
