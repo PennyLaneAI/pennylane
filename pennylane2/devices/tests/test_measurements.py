@@ -1675,13 +1675,13 @@ class TestTensorVar:
 def _skip_test_for_braket(dev):
     """Skip the specific test because the Braket plugin does not yet support custom measurement processes."""
     if "braket" in getattr(dev, "short_name", dev.name):
-        pytest.skip(f"Custom measurement test skipped for {dev.short_name}.")
+        pytest.skip(f"Custom measurement test skipped for {dev.name}.")
 
 
 def _skip_test_for_ionq(dev):
     """Skip the specific test because the IonQ plugin does not yet support custom measurement processes."""
     if "ionq" in getattr(dev, "short_name", dev.name):
-        pytest.skip(f"Custom measurement test skipped for {dev.short_name}.")
+        pytest.skip(f"Custom measurement test skipped for {dev.name}.")
 
 
 class TestSampleMeasurement:
