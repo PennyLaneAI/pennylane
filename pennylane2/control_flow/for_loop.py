@@ -15,6 +15,7 @@
 
 import logging
 import warnings
+from decimal import Decimal
 from typing import Any, Literal
 
 import jax
@@ -455,7 +456,7 @@ class ForLoopCallable:  # pylint: disable=too-few-public-methods
         allow_array_resizing: Literal["auto", True, False] = "auto",
         num_iters_hint: int | float | None = None,
     ):
-        if num_iters_hint is not None and not math.isfinite(num_iters_hint):
+        if num_iters_hint is not None and not Decimal(num_iters_hint).is_finite():
             raise ValueError(f"'num-iters' must be finite, but got {num_iters_hint}.")
         self.start = start
         self.stop = stop

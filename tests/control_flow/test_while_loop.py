@@ -65,6 +65,23 @@ def test_fallback_while_loop_qnode():
 class TestWhileLoopHints:
     """Tests for ``num-iters`` compiler hints on :func:`~.while_loop`."""
 
+    @pytest.mark.parametrize("num_iters", [2**64, 2**1024])
+    @pytest.mark.parametrize("hint_on_body", [False, True])
+    def test_large_integer_hint(self, num_iters, hint_on_body):
+        """Finite Python integers need not fit NumPy or floating-point scalar types."""
+
+        def body(value):
+            return value + 1
+
+        decorator = qp.while_loop(lambda value: value < 2)
+        if hint_on_body:
+            loop = decorator(qp.hint(body, {"num-iters": num_iters}))
+        else:
+            loop = qp.hint(decorator(body), {"num-iters": num_iters})
+
+        assert loop.num_iters_hint == num_iters
+        assert loop(0) == 2
+
     @pytest.mark.parametrize("num_iters", [None, 0, 7])
     @pytest.mark.parametrize("hints", [{}, {"unknown_hint": 1}])
     def test_nonapplicable_hint_preserves_estimate(self, num_iters, hints):
