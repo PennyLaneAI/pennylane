@@ -17,6 +17,7 @@
 
 from functools import partial
 
+import jax
 import pytest
 from default_qubit_legacy import DefaultQubitLegacy
 from device_shots_to_analytic import shots_to_analytic
@@ -249,24 +250,27 @@ class TestParamShift:
             assert np.allclose(result[1][2], 0)
 
     @pytest.mark.parametrize("broadcast", [True, False])
+    @pytest.mark.jax
     def test_all_zero_diff_methods(self, broadcast):
         """Test that the transform works correctly when the diff method for every parameter is
         identified to be 0, and that no tapes were generated."""
         dev = qp.device("default.qubit", wires=4)
 
         @qp.set_shots(default_shot_vector)
-        @qp.qnode(dev)
+        @qp.qnode(dev, diff_method="parameter-shift")
         def circuit(params):
             qp.Rot(*params, wires=0)
             return qp.probs([2, 3])
 
-        params = np.array([0.5, 0.5, 0.5], requires_grad=True)
+        params = jax.numpy.array([0.5, 0.5, 0.5])
 
         tape = qp.workflow.construct_tape(circuit)(params)
 
-        tapes, fn = qp.gradients.param_shift(tape, broadcast=broadcast)
+        result = jax.jacobian(circuit)(params)
+        assert np.allclose(result, np.zeros((4, 3)), atol=0, rtol=0)
+
+        tapes, _ = qp.gradients.param_shift(tape, broadcast=broadcast)
         assert tapes == []
-        assert np.allclose(fn([]), 0)
 
     @pytest.mark.parametrize("ops_with_custom_recipe", [[0], [1], [0, 1]])
     def test_recycled_unshifted_tape(self, ops_with_custom_recipe):
@@ -1835,6 +1839,101 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
         all_gradF = fn(dev.execute(tapes))
         for gradF in all_gradF:
             assert gradF == pytest.approx(expected, abs=finite_diff_tol)
+
+    @staticmethod
+    def cost1(x):
+        """Perform rotation and return a scalar expectation value."""
+        qp.Rot(*x, wires=0)
+        return qp.expval(qp.PauliZ(0))
+
+    @staticmethod
+    def cost2(x):
+        """Perform rotation and return an expectation value in a 1d array."""
+        qp.Rot(*x, wires=0)
+        return [qp.expval(qp.PauliZ(0))]
+
+    @staticmethod
+    def cost3(x):
+        """Perform rotation and return two expectation value in a 1d array."""
+        qp.Rot(*x, wires=0)
+        return [qp.expval(qp.PauliZ(0)), qp.expval(qp.PauliZ(1))]
+
+    @staticmethod
+    def cost4(x):
+        """Perform rotation and return probabilities."""
+        qp.Rot(*x, wires=0)
+        return qp.probs([0, 1])
+
+    @staticmethod
+    def cost5(x):
+        """Perform rotation and return probabilities in a 2d object."""
+        qp.Rot(*x, wires=0)
+        return [qp.probs([0, 1])]
+
+    @staticmethod
+    def cost6(x):
+        """Perform rotation and return two sets of probabilities in a 2d object."""
+        qp.Rot(*x, wires=0)
+        return [qp.probs([0, 1]), qp.probs([2, 3])]
+
+    costs_and_expected_expval = [
+        (cost1, (3,), jax.Array),
+        (cost2, (1, 3), list),
+        (cost3, (2, 3), list),
+    ]
+
+    @pytest.mark.jax
+    @pytest.mark.parametrize("cost, expected_shape, exp_type", costs_and_expected_expval)
+    def test_output_shape_matches_qnode_expval(self, cost, expected_shape, exp_type, broadcast):
+        """Test that the transform output shape matches that of the QNode."""
+
+        shot_vec = many_shots_shot_vector
+        dev = qp.device("default.qubit", wires=4)
+
+        x = jax.numpy.array(np.random.rand(3))
+        circuit = qp.set_shots(
+            qp.QNode(
+                cost, dev, diff_method="parameter-shift", gradient_kwargs={"broadcast": broadcast}
+            ),
+            shots=shot_vec,
+        )
+
+        all_res = jax.jacobian(circuit)(x)
+        assert len(all_res) == len(many_shots_shot_vector)
+        assert isinstance(all_res, tuple)
+
+        for res in all_res:
+            assert isinstance(res, exp_type)
+            assert qp.math.shape(res) == expected_shape
+
+    costs_and_expected_probs = [
+        (cost4, (4, 3), jax.Array),
+        (cost5, (1, 4, 3), list),
+        (cost6, (2, 4, 3), list),
+    ]
+
+    @pytest.mark.jax
+    @pytest.mark.parametrize("cost, expected_shape, exp_type", costs_and_expected_probs)
+    def test_output_shape_matches_qnode_probs(self, cost, expected_shape, exp_type, broadcast):
+        """Test that the transform output shape matches that of the QNode."""
+        shot_vec = many_shots_shot_vector
+        dev = qp.device("default.qubit", wires=4)
+
+        x = jax.numpy.array(np.random.rand(3))
+        circuit = qp.set_shots(
+            qp.QNode(
+                cost, dev, diff_method="parameter-shift", gradient_kwargs={"broadcast": broadcast}
+            ),
+            shots=shot_vec,
+        )
+
+        all_res = jax.jacobian(circuit)(x)
+        assert len(all_res) == len(many_shots_shot_vector)
+        assert isinstance(all_res, tuple)
+
+        for res in all_res:
+            assert isinstance(res, exp_type)
+            assert qp.math.shape(res) == expected_shape
 
     # TODO: revisit the following test when the Autograd interface supports
     # parameter-shift with the new return type system

@@ -245,45 +245,53 @@ class TestFiniteDiff:
         assert isinstance(res, tuple)
 
     @pytest.mark.parametrize("prefactor", [1.0, 2.0])
+    @pytest.mark.jax
     def test_all_zero_diff_methods(self, prefactor):
         """Test that the transform works correctly when the diff method for every parameter is
-        identified to be 0, and that no tapes were generated."""
+        identified to be 0."""
+        import jax
+
         dev = qp.device("default.qubit", wires=4)
 
-        @qp.qnode(dev)
+        @qp.qnode(dev, diff_method="finite-diff")
         def circuit(params):
             qp.Rot(*(prefactor * params), wires=0)
             return qp.probs([2, 3])
 
-        params = np.array([0.5, 0.5, 0.5], requires_grad=True)
+        params = jax.numpy.array([0.5, 0.5, 0.5])
 
-        tape = qp.workflow.construct_tape(circuit)(params)
-        tapes, fn = qp.gradients.finite_diff(tape)
-        assert tapes == []
-        assert np.shape(fn([])) == (3, 4)
-        assert np.allclose(fn([]), 0)
+        result = jax.jacobian(circuit)(params)
 
+        assert isinstance(result, jax.Array)
+        assert result.shape == (4, 3)
+        assert np.allclose(result, 0)
+
+    @pytest.mark.jax
     def test_all_zero_diff_methods_multiple_returns(self):
         """Test that the transform works correctly when the diff method for every parameter is
-        identified to be 0, and that no tapes were generated."""
+        identified to be 0."""
+
+        import jax
 
         dev = qp.device("default.qubit", wires=4)
 
-        @qp.qnode(dev)
+        @qp.qnode(dev, diff_method="finite-diff")
         def circuit(params):
             qp.Rot(*params, wires=0)
             return qp.expval(qp.PauliZ(wires=2)), qp.probs([2, 3])
 
-        params = np.array([0.5, 0.5, 0.5], requires_grad=True)
+        params = jax.numpy.array([0.5, 0.5, 0.5])
 
-        tape = qp.workflow.construct_tape(circuit)(params)
-        tapes, fn = qp.gradients.finite_diff(tape)
-        assert tapes == []
-        expval, probs = fn([])
-        assert np.shape(expval) == (3,)
-        assert np.shape(probs) == (3, 4)
-        assert np.allclose(expval, 0)
-        assert np.allclose(probs, 0)
+        result = jax.jacobian(circuit)(params)
+
+        assert isinstance(result, tuple)
+
+        assert len(result) == 2
+
+        for r, exp_shape in zip(result, [(3,), (4, 3)]):
+            assert isinstance(r, jax.Array)
+            assert r.shape == exp_shape
+            assert np.allclose(r, 0)
 
     def test_y0(self):
         """Test that if first order finite differences is used, then
@@ -346,6 +354,55 @@ class TestFiniteDiff:
 
         assert np.allclose(j1, [exp, 0])
         assert np.allclose(j2, [0, exp])
+
+    @pytest.mark.jax
+    def test_output_shape_matches_qnode(self):
+        """Test that the transform output shape matches that of the QNode."""
+        import jax
+
+        dev = qp.device("default.qubit", wires=4)
+
+        def cost1(x):
+            qp.Rot(x[0], 0.3 * x[1], x[2], wires=0)
+            return qp.expval(qp.PauliZ(0))
+
+        def cost2(x):
+            qp.Rot(*x, wires=0)
+            return [qp.expval(qp.PauliZ(0))]
+
+        def cost3(x):
+            qp.Rot(*x, wires=0)
+            return [qp.expval(qp.PauliZ(0)), qp.expval(qp.PauliZ(1))]
+
+        def cost4(x):
+            qp.Rot(*x, wires=0)
+            return qp.probs([0, 1])
+
+        def cost5(x):
+            qp.Rot(*x, wires=0)
+            return [qp.probs([0, 1])]
+
+        def cost6(x):
+            qp.Rot(*x, wires=0)
+            return qp.probs([0, 1]), qp.probs([2, 3])
+
+        x = jax.numpy.array(np.random.rand(3))
+        circuits = [
+            qp.QNode(cost, dev, diff_method="finite-diff")
+            for cost in (cost1, cost2, cost3, cost4, cost5, cost6)
+        ]
+
+        transform = [qp.math.shape(jax.jacobian(c)(x)) for c in circuits]
+
+        expected_shapes = [
+            (3,),
+            (1, 3),
+            (2, 3),
+            (4, 3),
+            (1, 4, 3),
+            (2, 4, 3),
+        ]
+        assert all(t == q for t, q in zip(transform, expected_shapes))
 
     def test_special_observable_qnode_differentiation(self):
         """Test differentiation of a QNode on a device supporting a
@@ -887,3 +944,103 @@ class TestFiniteDiffGradients:
             jax.numpy.stack(jax.jacobian(circuit)(x)),
             atol=tol,
         )
+
+
+@pytest.mark.parametrize("argnums", [[0], [1], [0, 1]])
+@pytest.mark.parametrize("interface", ["jax"])
+@pytest.mark.parametrize("approx_order", [2, 4])
+@pytest.mark.parametrize("strategy", ["forward", "backward", "center"])
+@pytest.mark.jax
+class TestJaxArgnums:
+    """Class to test the integration of argnums (Jax) and the finite-diff transform."""
+
+    def test_single_expectation_value(self, argnums, interface, approx_order, strategy):
+        """Test for single expectation value."""
+        import jax
+
+        dev = qp.device("default.qubit", wires=2)
+
+        @qp.qnode(
+            dev,
+            diff_method="finite-diff",
+            gradient_kwargs={"approx_order": approx_order, "strategy": strategy, "h": 1e-5},
+            interface=interface,
+        )
+        def circuit(x, y):
+            qp.RX(x[0], wires=[0])
+            qp.RY(y, wires=[1])
+            qp.CNOT(wires=[0, 1])
+            return qp.expval(qp.PauliZ(0) @ qp.PauliX(1))
+
+        x = jax.numpy.array([0.543, 0.2])
+        y = jax.numpy.array(-0.654)
+
+        res = jax.jacobian(circuit, argnums=argnums)(x, y)
+
+        expected_0 = np.array([-np.sin(y) * np.sin(x[0]), 0])
+        expected_1 = np.array(np.cos(y) * np.cos(x[0]))
+
+        for arg, grad in zip(argnums, res, strict=True):
+            assert np.allclose(grad, (expected_0, expected_1)[arg])
+
+    def test_multi_expectation_values(self, argnums, interface, approx_order, strategy):
+        """Test for multiple expectation values."""
+        import jax
+
+        dev = qp.device("default.qubit", wires=2)
+
+        @qp.qnode(
+            dev,
+            diff_method="finite-diff",
+            gradient_kwargs={"approx_order": approx_order, "strategy": strategy, "h": 1e-5},
+            interface=interface,
+        )
+        def circuit(x, y):
+            qp.RX(x[0], wires=[0])
+            qp.RY(y, wires=[1])
+            qp.CNOT(wires=[0, 1])
+            return qp.expval(qp.PauliZ(0)), qp.expval(qp.PauliX(1))
+
+        x = jax.numpy.array([0.543, 0.2])
+        y = jax.numpy.array(-0.654)
+
+        res = jax.jacobian(circuit, argnums=argnums)(x, y)
+
+        expected_0 = np.array([[-np.sin(x[0]), 0.0], [0.0, 0.0]])
+        expected_1 = np.array([0, np.cos(y)])
+
+        for measurement, gradients in enumerate(res):
+            for arg, grad in zip(argnums, gradients, strict=True):
+                expected = (expected_0, expected_1)[arg][measurement]
+                assert np.allclose(grad, expected)
+
+    def test_hessian(self, argnums, interface, approx_order, strategy):
+        """Test for hessian."""
+        import jax
+
+        dev = qp.device("default.qubit", wires=2)
+
+        # Two finite differences amplify roundoff at smaller step sizes.
+        @qp.qnode(
+            dev,
+            diff_method="finite-diff",
+            max_diff=2,
+            gradient_kwargs={"approx_order": approx_order, "strategy": strategy, "h": 1e-4},
+            interface=interface,
+        )
+        def circuit(x, y):
+            qp.RX(x[0], wires=[0])
+            qp.RY(x[1], wires=[1])
+            qp.RY(y, wires=[1])
+            return qp.var(qp.PauliZ(0) @ qp.PauliX(1))
+
+        x = jax.numpy.array([0.543, -0.654])
+        y = jax.numpy.array(-0.123)
+
+        res = jax.hessian(circuit, argnums=argnums)(x, y)
+        reference = circuit.update(diff_method="backprop", gradient_kwargs={})
+        res_expected = jax.hessian(reference, argnums=argnums)(x, y)
+
+        for row, expected_row in zip(res, res_expected, strict=True):
+            for block, expected in zip(row, expected_row, strict=True):
+                assert np.allclose(block, expected, atol=1e-5)
