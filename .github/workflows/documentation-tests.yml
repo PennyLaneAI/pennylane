@@ -57,16 +57,10 @@ jobs:
         run: |
           uv pip install torch --index-url https://download.pytorch.org/whl/cpu
 
-      - name: Install PennyLane (editable)
+      - name: Install PennyLane (editable) with Catalyst and Lightning (dev)
         run: |
-          uv pip install --group doctest
-          uv pip install --extra-index-url https://test.pypi.org/simple/ --index-strategy unsafe-best-match -e .
-
-      - name: Install Catalyst and Lightning (dev)
-        run: |
-          uv pip install --index-strategy unsafe-best-match --prerelease=allow --upgrade-package pennylane-catalyst --upgrade-package pennylane-lightning --extra-index-url https://test.pypi.org/simple/ --group ci-ecosystem
-          # Keep the selected ecosystem versions while restoring the PennyLane checkout under test.
-          uv pip install --no-deps -e .
+          # Catalyst and Lightning come from TestPyPI through [tool.uv.sources] in pyproject.toml.
+          uv pip install --group doctest --group ci-ecosystem -e .
 
       - name: Print Dependencies
         run: |
