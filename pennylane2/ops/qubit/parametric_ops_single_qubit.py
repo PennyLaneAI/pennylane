@@ -111,7 +111,8 @@ class RX(Operator2):
                 :region: controlled
                 :where: :math:`c` is the number of control wires, each control wire with
                     control value :math:`0` adds two :class:`~.PauliX` gates, not included in the
-                    counts, and the circuit shows :math:`c = 2`
+                    counts, and the circuit shows :math:`c = 2`. The two
+                    RZ angles are :math:`\phi/2` and :math:`-\phi/2`, in circuit order
 
                 :class:`~.CRX` | :math:`1` if :math:`c = 1`
                 :class:`~.Hadamard` | :math:`2` if :math:`c \geq 2`
@@ -274,7 +275,8 @@ class RY(Operator2):
                 :region: controlled
                 :where: :math:`c` is the number of control wires, each control wire with
                     control value :math:`0` adds two :class:`~.PauliX` gates, not included in the
-                    counts, and the circuit shows :math:`c = 2`
+                    counts, and the circuit shows :math:`c = 2`. The two
+                    RY angles are :math:`\phi/2` and :math:`-\phi/2`, in circuit order
 
                 :class:`~.CRY` | :math:`1` if :math:`c = 1`
                 :class:`~.RY` | :math:`2` if :math:`c \geq 2`
@@ -442,7 +444,8 @@ class RZ(Operator2):
                 :region: controlled
                 :where: :math:`c` is the number of control wires, each control wire with
                     control value :math:`0` adds two :class:`~.PauliX` gates, not included in the
-                    counts, and the circuit shows :math:`c = 2`
+                    counts, and the circuit shows :math:`c = 2`. The two
+                    RZ angles are :math:`\phi/2` and :math:`-\phi/2`, in circuit order
 
                 :class:`~.CRZ` | :math:`1` if :math:`c = 1`
                 :class:`~.RZ` | :math:`2` if :math:`c \geq 2`
@@ -584,8 +587,6 @@ class PhaseShift(Operator2):
         :title: Available decompositions
 
         .. decomposition-table:: qp.PhaseShift
-            :symbols: :math:`c` control wires, :math:`z` controls on :math:`0`
-            :example: :math:`c=2`, :math:`z=0`
 
             .. decomposition-rule:: to_rz_gp
                 :image: /_static/decomposition_thumbnails/phaseshift_to_rz_gp.svg
@@ -606,12 +607,13 @@ class PhaseShift(Operator2):
                 :where: :math:`c` is the number of control wires, :math:`\binom{c+1}{k}` of
                     the :class:`~.PauliRot` gates act on :math:`k` wires, each control wire with
                     control value :math:`0` adds two :class:`~.PauliX` gates, and the circuit 
-                    shows :math:`c = 2` and :math:`z = 0`.
+                    shows :math:`c = 2` with no zero-valued controls.
+                    Here :math:`n_0` is the number of zero-valued controls.
 
-                :class:`~.ControlledPhaseShift` | :math:`1` if :math:`c = 1`
-                :class:`~.PauliRot` | :math:`2^{c+1} - 1` if :math:`c \geq 2`
-                :class:`~.GlobalPhase` | :math:`1` if :math:`c \geq 2`
-                :class:`~.PauliX` | :math:`2z` | 0
+                :class:`~.ControlledPhaseShift` | :math:`1` if :math:`c = 1` | 0
+                :class:`~.PauliRot` | :math:`2^{c+1} - 1` if :math:`c \geq 2` | 7
+                :class:`~.GlobalPhase` | :math:`1` if :math:`c \geq 2` | 1
+                :class:`~.PauliX` | :math:`2n_0` | 0
 
             .. decomposition-rule:: single_phase
                 :image: /_static/decomposition_thumbnails/controlled_phase_shift_single_phase.svg
@@ -621,12 +623,13 @@ class PhaseShift(Operator2):
                     :math:`c` control wires and the target wire into the last work wire, which 
                     then receives a single ``PhaseShift``. The ladder is uncomputed with mid-circuit 
                     measurements. Controls on :math:`0` are flipped with ``X`` gates before and 
-                    after the decomposition. The circuit shows :math:`c = 2` and :math:`z = 0`.
+                    after the decomposition. The circuit shows :math:`c = 2` with no
+                    zero-valued controls. Here :math:`n_0` denotes their number.
 
                 :class:`~.TemporaryAND` | :math:`c` | 2
                 :class:`~.PhaseShift` | :math:`1` | 1
                 :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`c` | 2
-                :class:`~.PauliX` | :math:`2z` | 0
+                :class:`~.PauliX` | :math:`2n_0` | 0
 
             .. decomposition-rule:: scale_angle
                 :image: /_static/decomposition_thumbnails/phaseshift_pow.svg
@@ -787,6 +790,7 @@ class Rot(Operator2):
             .. decomposition-rule:: reverse_angles
                 :image: /_static/decomposition_thumbnails/rot_adjoint.svg
                 :region: adjoint
+                :where: the Rot angles become :math:`(-\omega, -\theta, -\phi)`
 
                 :class:`~.Rot` | :math:`1`
 

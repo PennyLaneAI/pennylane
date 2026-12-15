@@ -298,7 +298,7 @@ def register_resources(
               }
 
           @qp.register_condition(_condition_fn)
-          @qp.register_resources(ops=_ops_fn, work_wires={"zeroed": 1}, name="ancilla_controlled_rot")
+          @qp.register_resources(ops=_ops_fn, work_wires={"zeroed": 1}, name="aux_controlled_rot")
           def _controlled_rot_standard(base, control_wires, **_):
               wires = control_wires + base.wires
               with allocate(1, state="zero", restored=True) as work_wires:
@@ -339,7 +339,7 @@ def register_resources(
         if isinstance(_qfunc, DecompositionRule):
             if name is not None:
                 # pylint: disable=import-outside-toplevel
-                from .global_rules import _decompositions_var
+                from .global_registry import _decompositions_var
 
                 if any(_qfunc in decomps for decomps in _decompositions_var.get().values()):
                     raise ValueError(

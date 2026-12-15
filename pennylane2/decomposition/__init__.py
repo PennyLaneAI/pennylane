@@ -250,7 +250,7 @@ from .decomposition_rule import (
     DecompositionRule,
     DecompCollection,
 )
-from .global_rules import add_decomps, list_decomps, exclude_decomps, has_decomp, local_decomps
+from .global_registry import add_decomps, list_decomps, exclude_decomps, has_decomp, local_decomps
 from .inspection import inspect_decomps
 from .ruleset import DecompRuleSet
 from .all_decomps import all_decomps

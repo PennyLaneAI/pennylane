@@ -40,7 +40,7 @@ from pennylane2.decomposition.gate_set import GateSet
 from pennylane2.exceptions import DecompositionError, DecompositionWarning
 
 from .decomposition_rule import DecompositionRule, WorkWireSpec
-from .global_rules import _fix_decomp, add_decomps, list_decomps, local_decomps
+from .global_registry import _fix_decomp, add_decomps, list_decomps, local_decomps
 from .inspection import _decomp_contains_mcm
 from .resources import AbstractOperatorLike, CompressedResourceOp, Resources, resource_rep
 from .utils import to_name
