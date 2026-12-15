@@ -2962,6 +2962,16 @@ Bug fixes 🐛
   identity and an identical rotation followed.
   `(#10776) <https://github.com/PennyLaneAI/pennylane/pull/10776>`__
 
+* Fixed ``num-iters`` hint handling for :func:`~.for_loop` and :func:`~.while_loop`.
+  Stacked hints consistently use outer-hint precedence across spelling variants, empty or
+  unrelated hints preserve existing estimates, and nonfinite values raise a clear ``ValueError``.
+  Updated examples and clarified accepted values, fractional rounding, and dependent inner loops.
+  `(#10770) <https://github.com/PennyLaneAI/pennylane/pull/10770>`__
+
+* The device test suite's custom-measurement tests no longer fail when skipping IonQ or Braket
+  devices that implement the new :class:`~.devices.Device` API, which has no ``short_name``.
+  `(#10769) <https://github.com/PennyLaneAI/pennylane/pull/10769>`__
+
 * Fixed :func:`~.single_qubit_fusion` to preserve single-wire state preparations and channels
   instead of attempting to extract rotation angles from operations without matrices.
   `(#10746) <https://github.com/PennyLaneAI/pennylane/pull/10746>`__

@@ -517,6 +517,74 @@ class TestAnalyze:  # pylint: disable=too-many-public-methods
         assert specs.resources.counts == {"DummyOp": 1}
 
 
+@pytest.mark.parametrize("loop_type", ["for", "while"])
+@pytest.mark.parametrize("hint_on_body", [False, True])
+@pytest.mark.parametrize("resource_method", [qp.analyze, qp.estimate])
+class TestLoopHintValidation:
+    """Loop hints are validated before resource analysis reaches the compiler."""
+
+    @staticmethod
+    def make_circuit(loop_type, hint_on_body, num_iters, extra_hints=None):
+        """Construct a circuit with a hint on either the loop or its body."""
+
+        @qp.qjit
+        @qp.qnode(qp.device("null.qubit", wires=1))
+        def circuit(n):
+            if loop_type == "for":
+                decorator = qp.for_loop(n)
+
+                def body(_, value):
+                    qp.X(0)
+                    return value + 1
+
+            else:
+                decorator = qp.while_loop(lambda value: value < n)
+
+                def body(value):
+                    qp.X(0)
+                    return value + 1
+
+            if hint_on_body:
+                loop = decorator(qp.hint(body, {"num-iters": num_iters}))
+            else:
+                loop = qp.hint(decorator(body), {"num-iters": num_iters})
+            if extra_hints is not None:
+                loop = qp.hint(loop, extra_hints)
+            loop(0)
+            return qp.probs(wires=0)
+
+        return circuit
+
+    @pytest.mark.parametrize("num_iters", [float("nan"), float("inf"), float("-inf")])
+    def test_nonfinite_hint(self, loop_type, hint_on_body, resource_method, num_iters):
+        """Nonfinite hints report the hint name and value instead of a JSON error."""
+        circuit = self.make_circuit(loop_type, hint_on_body, num_iters)
+
+        with pytest.raises(ValueError, match=f"'num-iters' must be finite, but got {num_iters}"):
+            resource_method(circuit)(2)
+
+    @pytest.mark.parametrize("num_iters", [2, 2.5])
+    def test_finite_hint(self, loop_type, hint_on_body, resource_method, num_iters):
+        """Integer and fractional hints still determine resource counts."""
+        circuit = self.make_circuit(loop_type, hint_on_body, num_iters)
+
+        resources = resource_method(circuit)(2).resources
+
+        assert resources.quantum_operations == {"PauliX": 2 if num_iters == 2 else 3}
+
+    @pytest.mark.parametrize("hints", [{}, {"unknown_hint": 1}])
+    def test_nonapplicable_hint_preserves_counts(
+        self, loop_type, hint_on_body, resource_method, hints
+    ):
+        """Empty and unrelated hints preserve concrete resource estimates."""
+        circuit = self.make_circuit(loop_type, hint_on_body, 7, extra_hints=hints)
+
+        resources = resource_method(circuit)(2).resources
+
+        assert resources.quantum_operations == {"PauliX": 7}
+        assert not resources.is_symbolic
+
+
 @pytest.mark.catalyst
 class TestAnalyzeHintIntegration:
     """Test integration of hints with qp.analyze."""
