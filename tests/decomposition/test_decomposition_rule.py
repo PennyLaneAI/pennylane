@@ -14,6 +14,9 @@
 
 """Unit tests for the DecompositionRule class."""
 
+# Test operator stubs intentionally define only the behavior needed by each test.
+# pylint: disable=too-few-public-methods
+
 import inspect
 from textwrap import dedent
 
@@ -451,7 +454,7 @@ class TestDecompositionRule:  # pylint: disable=too-many-public-methods
             arg_specs = my_arg_specs
 
             def __init__(self, angles, eps, wires):
-                super().__init__(angles, eps, wires)
+                super().__init__(angles, eps, wires=wires)
 
         @register_resources({MissingFixedSigOp: 1}, name="custom_decomp")
         def custom_decomp(*_, **__):
@@ -490,7 +493,7 @@ class TestDecompositionRule:  # pylint: disable=too-many-public-methods
             arg_specs = abstract_sig
 
             def __init__(self, phi, matrix, wires):
-                super().__init__(phi, matrix, wires)
+                super().__init__(phi, matrix, wires=wires)
 
         @register_resources(
             {
