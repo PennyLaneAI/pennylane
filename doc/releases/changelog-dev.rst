@@ -1,4 +1,4 @@
-Release 0.46.0 (development release)
+Release 2.0.0 (development release)
 ====================================
 
 New features since last release
