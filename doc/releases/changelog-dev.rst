@@ -2367,9 +2367,10 @@ Internal changes ⚙️
   isolates its PennyLane mock.
   `(#10547) <https://github.com/PennyLaneAI/pennylane/pull/10547>`__
 
-* The documentation CI workflows install only the Catalyst and Lightning development wheels before
-  installing the PennyLane branch under test, so a released ``pennylane2`` release candidate and its
-  dependencies are no longer pulled into the environment.
+* CI jobs that pre-install the Catalyst and Lightning development wheels (documentation workflows,
+  Read the Docs, and the external-library, Catalyst and labs unit tests) now install only those
+  wheels before the PennyLane branch under test, so a released ``pennylane2`` release candidate
+  and its dependencies are no longer pulled into the environment.
   `(#10793) <https://github.com/PennyLaneAI/pennylane/pull/10793>`__
 
 * Removed ``tomli`` from the ``docs`` dependency group. It was only needed for Python 3.10, and

@@ -482,7 +482,7 @@ jobs:
       additional_pip_packages: |
         --group external-libraries
         ${{ needs.default-dependency-versions.outputs.jax-version }}
-        ${{ needs.default-dependency-versions.outputs.catalyst-nightly }}
+        ${{ needs.default-dependency-versions.outputs.catalyst-nightly }} --no-deps
         ${{ inputs.additional_python_packages }}
 
   catalyst-tests:
@@ -520,7 +520,7 @@ jobs:
       additional_pip_packages: |
         matplotlib
         ${{ needs.default-dependency-versions.outputs.jax-version }}
-        ${{ needs.default-dependency-versions.outputs.catalyst-nightly }}
+        ${{ needs.default-dependency-versions.outputs.catalyst-nightly }} --no-deps
         ${{ inputs.additional_python_packages }}
 
   qchem-tests:
