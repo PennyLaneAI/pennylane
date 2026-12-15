@@ -78,14 +78,15 @@ class TestGridsynth:
             gridsynth(epsilon=epsilon, method=method)
 
 
-def _specs_t_count(method):
-    """T-count that specs reports for one rotation synthesized with ``method``."""
+def _specs_t_count(method, num_rotations=1):
+    """T-count that specs reports for rotations synthesized with ``method``."""
 
     @qp.qjit(target="mlir")
     @qp.transforms.gridsynth(epsilon=1e-6, method=method)
     @qp.qnode(qp.device("null.qubit", wires=1))
     def circuit(x: float):
-        qp.RZ(x, 0)
+        for _ in range(num_rotations):
+            qp.RZ(x, 0)
         return qp.expval(qp.Z(0))
 
     resources = qp.analyze(circuit, level="user")(1.1).resources.quantum_operations
@@ -110,6 +111,8 @@ def test_mixed_fallback_method_reduces_t_count_in_specs():
 @pytest.mark.catalyst
 @pytest.mark.parametrize("method", ["catalysts", "single-catalyst"])
 def test_catalytic_methods_reduce_t_count_in_specs(method):
-    """Test that specs reports roughly half the T gates for the catalytic methods compared to
-    the mixed fallback method at the same epsilon."""
-    assert _specs_t_count(method) < 0.6 * _specs_t_count("mixed-fallback")
+    """Test that specs reports roughly half the T gates per rotation for the catalytic methods
+    compared to the mixed fallback method at the same epsilon, on top of preparing the catalysts
+    once."""
+    per_rotation = _specs_t_count(method, 3) - _specs_t_count(method, 2)
+    assert per_rotation < 0.6 * _specs_t_count("mixed-fallback")
