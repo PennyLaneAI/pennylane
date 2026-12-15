@@ -1787,7 +1787,7 @@ Breaking changes 💔
   ``qp.gradients.param_shift_hessian``, ``qp.gradients.spsa_grad`` and ``qp.gradients.hadamard_grad``.
   QNodes no longer accept ``"spsa"``, ``"hadamard"``, ``"reversed-hadamard"``, ``"direct-hadamard"``
   or ``"reversed-direct-hadamard"`` as a ``diff_method``.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10772) <https://github.com/PennyLaneAI/pennylane/pull/10772>`__
 
 * ``qp.specs`` has been removed. Use :func:`~.track` to execute a ``qjit``-compiled QNode and obtain
   its device-level resources, or :func:`~.analyze` to estimate its resources at any ``level``
