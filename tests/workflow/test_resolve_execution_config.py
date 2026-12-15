@@ -34,8 +34,8 @@ def test_resolve_execution_config_with_gradient_method():
     assert resolved_config.gradient_method == "backprop"
 
 
-def test_metric_tensor_lightning_edge_case():
-    """Test resolving an ExecutionConfig with the metric tensor transform on a lightning device."""
+def test_best_method_on_lightning():
+    """Test that lightning.qubit selects adjoint differentiation for an analytic circuit."""
     execution_config = ExecutionConfig(
         gradient_method="best",
     )

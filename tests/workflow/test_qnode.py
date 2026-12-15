@@ -363,12 +363,6 @@ class TestValidation:
         qn = QNode(dummyfunc, dev, interface="numpy", diff_method="finite-diff")
         assert qn.diff_method == "finite-diff"
 
-        qn = QNode(dummyfunc, dev, diff_method="spsa")
-        assert qn.diff_method == "spsa"
-
-        qn = QNode(dummyfunc, dev, interface="numpy", diff_method="hadamard")
-        assert qn.diff_method == "hadamard"
-
         qn = QNode(dummyfunc, dev, diff_method="parameter-shift")
         assert qn.diff_method == "parameter-shift"
 
@@ -486,6 +480,21 @@ class TestValidation:
             _ = qp.QNode(lambda f: f, qp.device("default.qubit", wires=1))
 
         assert len(record) == 0
+
+
+def test_final_transform_combines_measurements():
+    """A final transform can reduce multiple measurement results to a scalar."""
+
+    @partial(qp.transform, final_transform=True)
+    def total(tape):
+        return [tape], lambda results: sum(results[0])
+
+    @total
+    @qp.qnode(qp.device("default.qubit"))
+    def circuit():
+        return qp.expval(qp.Z(0)), qp.expval(qp.Z(1))
+
+    assert circuit() == pytest.approx(2.0)
 
 
 class TestPyTreeStructure:
@@ -822,7 +831,7 @@ class TestIntegration:
         assert cache
 
     @pytest.mark.jax
-    @pytest.mark.parametrize("diff_method", ["parameter-shift", "finite-diff", "spsa", "hadamard"])
+    @pytest.mark.parametrize("diff_method", ["parameter-shift", "finite-diff"])
     def test_single_expectation_value_with_argnum_one(self, diff_method, tol):
         """Tests correct output shape and evaluation for a QNode
         with a single expval output where only one parameter is chosen to
@@ -838,8 +847,6 @@ class TestIntegration:
         y = jax.numpy.array(-0.654)
 
         gradient_kwargs = {"argnum": [1]}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
 
         @qnode(
             dev, diff_method=diff_method, gradient_kwargs=gradient_kwargs

@@ -107,7 +107,7 @@ def _to_qfunc_output_type(results: Result, qfunc_output, has_partitioned_shots: 
     # counts results are treated as a leaf
     results_leaves = pytrees.flatten(results, is_leaf=lambda obj: isinstance(obj, dict))[0]
 
-    # patch for transforms that change the number of results like metric_tensor
+    # A final transform can combine multiple measurements into a single result.
     if len(results_leaves) != len(qfunc_output_leaves):
         if isinstance(qfunc_output, (Sequence, qp.measurements.MeasurementProcess)):
             return results
@@ -244,16 +244,8 @@ class QNode:  # pylint: disable=too-many-instance-attributes
               rule for all supported quantum operation arguments, with finite-difference
               as a fallback.
 
-            * ``"hadamard"``: Use the standard analytic hadamard gradient test rule for
-              all supported quantum operation arguments. More info is in the documentation
-              for :func:`qp.gradients.hadamard_grad <.gradients.hadamard_grad>`. Reversed,
-              direct, and reversed-direct modes can be selected via a ``"mode"`` in ``gradient_kwargs``.
-
             * ``"finite-diff"``: Uses numerical finite-differences for all quantum operation
               arguments.
-
-            * ``"spsa"``: Uses a simultaneous perturbation of all operation arguments to approximate
-              the derivative.
 
             * ``None``: QNode cannot be differentiated. Works the same as ``interface=None``.
 

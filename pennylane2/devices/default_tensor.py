@@ -201,8 +201,9 @@ class DefaultTensor(Device):  # pylint: disable=too-many-instance-attributes
     The backend uses the ``quimb`` library to perform the tensor network operations, and different methods can be used to simulate the quantum circuit.
     The supported methods are Matrix Product State (MPS) and Tensor Network (TN).
 
-    This device does not currently support finite-shots or differentiation with ``diff_method`` set to ``"backprop"``, ``"adjoint"``, or ``"device"``. `Other differentiation methods <https://docs.pennylane.ai/en/stable/code/qp_gradients.html>`_ such as
-    ``parameter-shift`` and ``hadamard_grad`` are compatible with all devices, including ``default.tensor``.
+    This device supports ``"parameter-shift"`` and ``"finite-diff"`` differentiation.
+    It does not support finite shots or the ``"backprop"``, ``"adjoint"`` and ``"device"``
+    differentiation methods.
     At present, the supported measurement types are expectation values, variances, and state measurements.
     Finally, ``UserWarnings`` from the ``cotengra`` package may appear when using this device.
 
