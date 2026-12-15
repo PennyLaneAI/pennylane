@@ -2346,6 +2346,10 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
+* Removed the runtime Catalyst minimum-version check. The minimum version is now enforced
+  by the dependency constraint in ``pyproject.toml``.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * Breaks up `decomposition_rule.py` to maintain reasonable file lenths.
   `(#10758) <https://github.com/PennyLaneAI/pennylane/pull/10758>`__
 
