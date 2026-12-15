@@ -2951,6 +2951,10 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed ``Prod2.simplify`` dropping a rotation when a pair of same-axis rotations merged to the
+  identity and an identical rotation followed.
+  `(#10776) <https://github.com/PennyLaneAI/pennylane/pull/10776>`__
+
 * Fixed :func:`~.single_qubit_fusion` to preserve single-wire state preparations and channels
   instead of attempting to extract rotation angles from operations without matrices.
   `(#10746) <https://github.com/PennyLaneAI/pennylane/pull/10746>`__
