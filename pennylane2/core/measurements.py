@@ -105,10 +105,10 @@ class MeasurementProcess(ABC, metaclass=ABCCaptureMeta):
             )  # wires + eigvals
 
         if isinstance(obs, Operator2):
-            if obs.tracer is None:
+            if not obs.has_tracer:
                 obs._bind_primitive()  # pylint: disable=protected-access
             # capture on but not tracing, tracer will still be None
-            obs = obs if obs.tracer is None else obs.tracer
+            obs = obs.tracer if obs.has_tracer else obs
 
         if isinstance(obs, Operator):
             QueuingManager.remove(obs)
@@ -393,7 +393,11 @@ class MeasurementProcess(ABC, metaclass=ABCCaptureMeta):
 
     @property
     def hash(self):
-        """int: returns an integer hash uniquely representing the measurement process"""
+        """int: Integer hash of the measurement process.
+
+        .. deprecated:: 2.0.0b1
+            Use ``hash(mp)`` instead.
+        """
         warnings.warn(
             "The MeasurementProcess.hash property has been deprecated, please use hash(mp) instead.",
             PennyLaneDeprecationWarning,

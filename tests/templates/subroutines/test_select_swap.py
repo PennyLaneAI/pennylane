@@ -341,7 +341,7 @@ class TestAdjointSelectSwapMeasurement:
         shots = 20
         spy = mocker.spy(adjoint_select_swap_measurement, "_impl")
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.decompose(
             gate_set=qp.gate_sets.CLIFFORD_T_PLUS_RZ | {"PauliMeasure"},
             fixed_decomps={"Adjoint(SelectSwap)": adjoint_select_swap_measurement},

@@ -23,12 +23,8 @@ from pennylane2.core.operator import Operator, Operator2, abstractify
 from pennylane2.core.operator.operator2 import operator_p  # tach-ignore
 from pennylane2.core.pauli import PauliSentence
 from pennylane2.core.queuing import remove_from_program
-from pennylane2.decomposition.decomposition_rule import list_decomps
-from pennylane2.decomposition.resources import (
-    AbstractOperatorLike,
-    CompressedResourceOp,
-    adjoint_resource_rep,
-)
+from pennylane2.decomposition import CompressedResourceOp, adjoint_resource_rep, list_decomps
+from pennylane2.decomposition.resources import AbstractOperatorLike
 from pennylane2.decomposition.utils import to_name
 
 from .symbolicop2 import SymbolicOp2
@@ -149,7 +145,7 @@ class Adjoint2(SymbolicOp2):
 
         if len(eqns) == 0:
             self.base._bind_primitive()  # pylint: disable=protected-access
-            if self.base.tracer is None:
+            if not self.base.has_tracer:
                 # If the base's tracer is `None` after explicitly re-binding the primitive,
                 # it means we're not in a tracing context, so we don't need to (and cannot)
                 # do anything.

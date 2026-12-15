@@ -27,7 +27,6 @@ Circuit Resource Profiling
     ~estimate
     ~analyze
     ~track
-    ~specs
 
 Circuit Specification Classes and Utilities
 -------------------------------------------
@@ -58,7 +57,6 @@ from .expression import Expression
 from .analyze import analyze
 from .estimate import estimate
 from .extension import register_resource_extension
-from .specs import specs
 from .track import track
 
 __all__ = [
@@ -70,7 +68,6 @@ __all__ = [
     "Expression",
     "analyze",
     "estimate",
-    "specs",
     "track",
     "register_resource_extension",
 ]

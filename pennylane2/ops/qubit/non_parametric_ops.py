@@ -22,8 +22,8 @@ not depend on any parameters.
 import cmath
 from copy import copy
 from functools import lru_cache
-from typing import Literal, override
-from warnings import warn
+from numbers import Integral
+from typing import override
 
 import numpy as np
 from scipy import sparse
@@ -31,7 +31,6 @@ from scipy import sparse
 import pennylane2 as qp
 from pennylane2.core.operator import Operator2
 from pennylane2.core.pauli import PauliSentence, PauliWord
-from pennylane2.exceptions import PennyLaneDeprecationWarning
 from pennylane2.typing import TensorLike, Wire
 from pennylane2.wires import Wires, WiresLike
 
@@ -75,7 +74,7 @@ class Hadamard(Operator2):
 
             .. decomposition-rule:: to_ppm
                 :image: /_static/decomposition_thumbnails/hadamard_ppm.svg
-                :requires: 1 work wire (not restored)
+                :requires: 1 zeroed work wire (not restored)
 
                 :func:`PauliMeasure("YY") <.pauli_measure>` | :math:`1`
                 :func:`PauliMeasure("X") <.pauli_measure>` | :math:`1`
@@ -332,15 +331,6 @@ class PauliX(Operator2):
     num_params = 0
     """int: Number of trainable parameters that the operator depends on."""
 
-    @property
-    def basis(self) -> Literal["X", "Y", "Z", None]:  # pylint: disable=missing-function-docstring
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return "X"
-
     batch_size = None
 
     is_verified_hermitian = True
@@ -557,16 +547,6 @@ class PauliY(Operator2):
     num_params = 0
     """int: Number of trainable parameters that the operator depends on."""
 
-    @property
-    def basis(self) -> Literal["X", "Y", "Z", None]:
-        """Basis of the operator."""
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return "Y"
-
     batch_size = None
 
     @property
@@ -719,6 +699,7 @@ class PauliZ(Operator2):
 
             .. decomposition-rule:: to_ps
                 :image: /_static/decomposition_thumbnails/pauliz_to_phase_shift.svg
+                :where: the PhaseShift angle is :math:`\pi`
 
                 :class:`~.PhaseShift` | :math:`1`
 
@@ -735,12 +716,21 @@ class PauliZ(Operator2):
 
                 :class:`~.PauliZ` | :math:`1`
 
+            .. decomposition-rule:: to_ccz
+                :image: /_static/decomposition_thumbnails/pauliz_controlled_to_ccz.svg
+                :region: controlled
+                :requires: exactly two control wires
+                :where: each control value of :math:`0` adds two :class:`~.PauliX` gates
+
+                :class:`~.CCZ` | :math:`1`
+
             .. decomposition-rule:: to_mcx
                 :image: /_static/decomposition_thumbnails/pauliz_controlled.svg
                 :region: controlled
-                :where: :math:`c \geq 3` is the number of control wires, each control wire with
+                :where: :math:`c \geq 2` is the number of control wires, each control wire with
                     control value :math:`0` adds two :class:`~.PauliX` gates, not included in the
-                    counts, and the circuit shows :math:`c = 3`
+                    counts, and the circuit shows :math:`c = 3`. With one control, the rule
+                    emits one :class:`~.CZ`.
 
                 :class:`~.Hadamard` | :math:`2`
                 :class:`~.MultiControlledX` | :math:`1`
@@ -783,16 +773,6 @@ class PauliZ(Operator2):
     num_wires = 1
     num_params = 0
     """int: Number of trainable parameters that the operator depends on."""
-
-    @property
-    def basis(self) -> Literal["X", "Y", "Z", None]:
-        """Basis of the operator."""
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return "Z"
 
     batch_size = None
 
@@ -956,6 +936,7 @@ class S(Operator2):
 
             .. decomposition-rule:: to_phaseshift
                 :image: /_static/decomposition_thumbnails/s_to_phase_shift.svg
+                :where: the PhaseShift angle is :math:`\pi/2`
 
                 :class:`~.PhaseShift` | :math:`1`
 
@@ -1005,15 +986,6 @@ class S(Operator2):
 
     def __init__(self, wires: WiresLike):
         super().__init__(wires=wires)
-
-    @property
-    def basis(self) -> Literal["X", "Y", "Z", None]:  # pylint: disable=missing-function-docstring
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return "Z"
 
     batch_size = None
 
@@ -1112,6 +1084,7 @@ class T(Operator2):
 
             .. decomposition-rule:: to_phaseshift
                 :image: /_static/decomposition_thumbnails/t_to_phase_shift.svg
+                :where: the PhaseShift angle is :math:`\pi/4`
 
                 :class:`~.PhaseShift` | :math:`1`
 
@@ -1145,16 +1118,6 @@ class T(Operator2):
 
     def __init__(self, wires: WiresLike):
         super().__init__(wires=wires)
-
-    @property
-    def basis(self) -> Literal["X", "Y", "Z", None]:
-        """Defines the basis of the operator."""
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return "Z"
 
     @property
     def pauli_rep(self):
@@ -1288,15 +1251,6 @@ class SX(Operator2):
         super().__init__(wires=wires)
 
     @property
-    def basis(self) -> Literal["X", "Y", "Z", None]:  # pylint: disable=missing-function-docstring
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return "X"
-
-    @property
     def pauli_rep(self):
         if self._pauli_rep is None:
             self._pauli_rep = PauliSentence(
@@ -1405,10 +1359,18 @@ class SWAP(Operator2):
 
                 :class:`~.SWAP` | :math:`1`
 
+            .. decomposition-rule:: to_cswap
+                :image: /_static/decomposition_thumbnails/swap_controlled_to_cswap.svg
+                :region: controlled
+                :requires: exactly one control wire
+                :where: a control value of :math:`0` adds two :class:`~.PauliX` gates
+
+                :class:`~.CSWAP` | :math:`1`
+
             .. decomposition-rule:: to_cnot_mcx
                 :image: /_static/decomposition_thumbnails/swap_controlled.svg
                 :region: controlled
-                :where: :math:`c \geq 2` is the number of control wires, each control wire with
+                :where: :math:`c \geq 1` is the number of control wires, each control wire with
                     control value :math:`0` adds two :class:`~.PauliX` gates, not included in the
                     counts, and the circuit shows :math:`c = 2`
 
@@ -1811,7 +1773,7 @@ class ISWAP(Operator2):
 
 class SISWAP(Operator2):
     r"""SISWAP(wires)
-    The square root of i-swap operator. Can also be accessed as ``qp.SQISW``
+    The square root of the iSWAP operator. Can also be accessed as ``qp.SQISW``
 
     .. math:: SISWAP = \begin{bmatrix}
             1 & 0 & 0 & 0 \\
@@ -1983,8 +1945,14 @@ class _FixedAnglePPR(Operator2, is_baseclass=True):
     _denominator: int
 
     def __init__(self, sign: int, pauli_word: str, wires: WiresLike):
-        if sign not in (1, -1):
-            raise ValueError(f"The sign must be 1 or -1, but got {sign}.")
+        if isinstance(sign, bool) or not isinstance(sign, Integral) or sign not in (1, -1):
+            raise ValueError(f"The sign must be 1 or -1 as an integer, but got {sign!r}.")
+
+        if not isinstance(pauli_word, str):
+            raise TypeError(
+                f"The Pauli word must be a string, but got {pauli_word!r} of type "
+                f"{type(pauli_word).__name__}."
+            )
 
         if not set(pauli_word).issubset({"X", "Y", "Z", "I"}):
             raise ValueError(
@@ -2087,11 +2055,12 @@ class PPR_2(_FixedAnglePPR):
         sign (int): the sign :math:`s` of the rotation angle. Must be ``1`` or ``-1``.
         pauli_word (str): the Pauli word defining the rotation, consisting of the characters
             ``"X"``, ``"Y"``, ``"Z"``, and ``"I"``. Its length must match the length of ``wires``.
-        wires (int): the wires the operation acts on. The length must match
-            length of ``pauli_word``.
+        wires (WiresLike): the wires the operation acts on, one wire per character in
+            ``pauli_word``.
 
     Raises:
-        ValueError: if ``sign`` is not ``1`` or ``-1``
+        ValueError: if ``sign`` is not the integer ``1`` or ``-1``
+        TypeError: if ``pauli_word`` is not a string
         ValueError: if the Pauli word contains characters other than ``X``, ``Y``, ``Z``, and ``I``
         ValueError: if no wires are provided
         ValueError: if the number of wires does not match the length of the Pauli word
@@ -2116,7 +2085,7 @@ class PPR_2(_FixedAnglePPR):
         .. decomposition-table:: qp.PPR_2
             :symbols: ``sign`` :math:`s` and a Pauli word with :math:`x` X's, :math:`y` Y's
                 and :math:`z` Z's
-            :example: ``PPR_2(1, "XYZ")``
+            :example: ``PPR_2(1, "XYZ", wires=[0, 1, 2])``
 
             .. decomposition-rule:: to_paulis
                 :image: /_static/decomposition_thumbnails/ppr2_to_paulis.svg
@@ -2166,11 +2135,12 @@ class PPR_4(_FixedAnglePPR):
         sign (int): the sign :math:`s` of the rotation angle. Must be ``1`` or ``-1``.
         pauli_word (str): the Pauli word defining the rotation, consisting of the characters
             ``"X"``, ``"Y"``, ``"Z"``, and ``"I"``. Its length must match the length of ``wires``.
-        wires (int): the wires the operation acts on. The length must match
-            length of ``pauli_word``.
+        wires (WiresLike): the wires the operation acts on, one wire per character in
+            ``pauli_word``.
 
     Raises:
-        ValueError: if ``sign`` is not ``1`` or ``-1``
+        ValueError: if ``sign`` is not the integer ``1`` or ``-1``
+        TypeError: if ``pauli_word`` is not a string
         ValueError: if the Pauli word contains characters other than ``X``, ``Y``, ``Z``, and ``I``
         ValueError: if no wires are provided
         ValueError: if the number of wires does not match the length of the Pauli word
@@ -2195,7 +2165,7 @@ class PPR_4(_FixedAnglePPR):
         .. decomposition-table:: qp.PPR_4
             :symbols: ``sign`` :math:`s` and a Pauli word with :math:`x` X's, :math:`y` Y's
                 and :math:`z` Z's
-            :example: ``PPR_4(1, "XYZ")``
+            :example: ``PPR_4(1, "XYZ", wires=[0, 1, 2])``
 
             .. decomposition-rule:: to_cliffords
                 :image: /_static/decomposition_thumbnails/ppr4_to_cliffords.svg
@@ -2248,11 +2218,12 @@ class PPR_8(_FixedAnglePPR):
         sign (int): the sign :math:`s` of the rotation angle. Must be ``1`` or ``-1``.
         pauli_word (str): the Pauli word defining the rotation, consisting of the characters
             ``"X"``, ``"Y"``, ``"Z"``, and ``"I"``. Its length must match the length of ``wires``.
-        wires (int): the wires the operation acts on. The length must match
-            length of ``pauli_word``.
+        wires (WiresLike): the wires the operation acts on, one wire per character in
+            ``pauli_word``.
 
     Raises:
-        ValueError: if ``sign`` is not ``1`` or ``-1``
+        ValueError: if ``sign`` is not the integer ``1`` or ``-1``
+        TypeError: if ``pauli_word`` is not a string
         ValueError: if the Pauli word contains characters other than ``X``, ``Y``, ``Z``, and ``I``
         ValueError: if no wires are provided
         ValueError: if the number of wires does not match the length of the Pauli word
@@ -2277,7 +2248,7 @@ class PPR_8(_FixedAnglePPR):
         .. decomposition-table:: qp.PPR_8
             :symbols: ``sign`` :math:`s` and a Pauli word with :math:`x` X's, :math:`y` Y's
                 and :math:`z` Z's
-            :example: ``PPR_8(1, "XYZ")``
+            :example: ``PPR_8(1, "XYZ", wires=[0, 1, 2])``
 
             .. decomposition-rule:: to_clifford_t
                 :image: /_static/decomposition_thumbnails/ppr8_to_clifford_t.svg

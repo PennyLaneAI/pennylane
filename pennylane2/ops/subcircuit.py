@@ -34,7 +34,12 @@ def _subcircuit(qfunc: DecompositionRule, **cls_attrs) -> type[Operator2]:
     # 'self' shouldn't be in signature(OpClass), but it should be in
     # signature(OpClass.__init__)
     s = signature(qfunc._impl)
-    self_p = Parameter("self", kind=Parameter.POSITIONAL_OR_KEYWORD)
+    self_kind = (
+        Parameter.POSITIONAL_ONLY
+        if any(p.kind == Parameter.POSITIONAL_ONLY for p in s.parameters.values())
+        else Parameter.POSITIONAL_OR_KEYWORD
+    )
+    self_p = Parameter("self", kind=self_kind)
     init_sig = Signature((self_p, *s.parameters.values()))
 
     def _init(self, *args, **kwargs):

@@ -1128,9 +1128,8 @@ class QubitDevice(Device):  # pylint: disable=too-many-public-methods
         Returns:
             float: expectation value estimate.
         """
-        from pennylane2.shadows import (  # pylint: disable=import-outside-toplevel # tach-ignore
-            ClassicalShadow,
-        )
+        # pylint: disable=import-outside-toplevel
+        from pennylane2.shadows import ClassicalShadow
 
         bits, recipes = self.classical_shadow(obs, circuit)
         shadow = ClassicalShadow(bits, recipes, wire_map=obs.wires.tolist())

@@ -243,9 +243,7 @@ class Subroutine:  # pylint: disable=too-many-instance-attributes
         setup_inputs (Callable): An function that can run preprocessing on the inputs before hitting
             definition.  This can be used to make static arguments hashable for compatibility with program capture.
         static_argnames (str | tuple[str]): The name of arguments that are treated as static (trace- and compile-time constant).
-        wire_argnames (str | tuple[str]): The name of arguments that represent wire registers.  While the users can
-            be more permissive in what they provide to wire arguments, the definition should treat all wire
-            arguments as 1D arrays.
+        wire_argnames (str | tuple[str]): Names of arguments that represent wire registers.
         compute_resources (None | Callable): A function for computing resources used by the function.
             It should only calculate the resources from the static arguments, the length of the wire registers,
             and the shape and dtype of the dynamic arguments. In the case of the specific resources
@@ -295,6 +293,12 @@ class Subroutine:  # pylint: disable=too-many-instance-attributes
     0: ─╭MultiRegisterTemplate─┤
     1: ─├MultiRegisterTemplate─┤
     2: ─╰MultiRegisterTemplate─┤
+
+    .. note::
+
+        During capture, registers containing allocated qubits lack array attributes
+        such as ``.shape``. Use ``len(wires)`` and constant indexing to support both
+        integer-only registers and registers with allocated qubits.
 
     Static arguments are treated as compile-time constant with ``qp.qjit``, and must
     be hashable. These are any inputs that are not numerical data or Operators. In the below

@@ -34,6 +34,7 @@ cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 
 [[modules]]
 path = "pennylane2.ftqc"
+layer = "tertiary"
 visibility = []
 
 [[modules]]
@@ -70,6 +71,12 @@ cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 # they cannot depend on any module "lower" than them.
 
 [[modules]]
+path = "pennylane2._compatibility"
+layer = "core"
+depends_on = []
+cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
+
+[[modules]]
 path = "pennylane2.control_flow"
 layer = "core"
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
@@ -78,6 +85,11 @@ cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 path = "pennylane2.backline.runtime"
 layer = "core"
 depends_on = ["pennylane2.capture"]
+
+[[modules]]
+path = "pennylane2.core"
+layer = "core"
+cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 
 [[modules]]
 path = "pennylane2.core.measurements"
@@ -228,6 +240,17 @@ cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 # These modules can only import from CORE modules and within their layer.
 
 [[modules]]
+path = "pennylane2.pauli"
+layer = "auxiliary"
+cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
+
+[[modules]]
+path = "pennylane2.pauli.pauli_arithmetic"
+layer = "auxiliary"
+depends_on = ["pennylane2.core.pauli"]
+cannot_depend_on = ["pennylane2", "pennylane2.ops", "pennylane2.core.operator"]
+
+[[modules]]
 path = "pennylane2.shadows"
 layer = "auxiliary"
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
@@ -244,6 +267,11 @@ cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs", "pennylane2.decomposit
 
 ## TERTIARY module(s)
 # These modules can only import from CORE, AUXILIARY and modules within their layer.
+
+[[modules]]
+path = "pennylane2.backline"
+layer = "tertiary"
+cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 
 [[modules]]
 path = "pennylane2.registers"
@@ -347,16 +375,6 @@ cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
 [[modules]]
 path = "pennylane2.capture"
 cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
-
-
-[[modules]]
-path = "pennylane2.pauli"
-cannot_depend_on = ["pennylane2.ftqc", "pennylane2.labs"]
-
-[[modules]]
-path = "pennylane2.pauli.pauli_arithmetic"
-depends_on = ["pennylane2.core.pauli"]
-cannot_depend_on = ["pennylane2", "pennylane2.ops", "pennylane2.core.operator"]
 
 [[modules]]
 path = "pennylane2.resource"

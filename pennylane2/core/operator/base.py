@@ -19,7 +19,6 @@ import copy
 import warnings
 from collections.abc import Hashable, Iterable, Set
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Union
-from warnings import warn
 
 import jax
 import numpy as np
@@ -478,7 +477,7 @@ class Operator(abc.ABC, metaclass=ABCCaptureMeta):
         to take care of the correct mapping of input arguments to the operators in the
         decomposition. As an example, consider the operator that represents a layer of
         ``RX`` rotations with individual angles for each rotation. Without broadcasting,
-        it takes one onedimensional array, i.e. ``ndim_params=(1,)``.
+        it takes one one-dimensional array, i.e. ``ndim_params=(1,)``.
         Its decomposition, which is a convenient way to support this custom operation
         on all devices that implement ``RX``, might look like this:
 
@@ -663,7 +662,11 @@ class Operator(abc.ABC, metaclass=ABCCaptureMeta):
 
     @property
     def hash(self) -> int:
-        """int: Integer hash that uniquely represents the operator."""
+        """int: Integer hash of the operator.
+
+        .. deprecated:: 2.0.0b1
+            Use ``hash(op)`` instead.
+        """
         warnings.warn(
             "The Operator.hash property has been deprecated, use hash(op) instead.",
             PennyLaneDeprecationWarning,
@@ -1642,27 +1645,6 @@ class Operation(Operator):
     """
 
     # Attributes for compilation transforms
-    @property
-    def basis(self) -> Literal["X", "Y", "Z", None]:  # pylint: disable=useless-return
-        """str or None: The basis of an operation, or for controlled gates, of the
-        target operation. If not ``None``, should take a value of ``"X"``, ``"Y"``,
-        or ``"Z"``.
-
-        .. warning::
-
-            ``Operation.basis`` is deprecated in v0.46 and will be removed in v0.47.
-            To check commutivity, :func:`~.is_commuting` should be used instead.
-
-        For example, ``X`` and ``CNOT`` have ``basis = "X"``, whereas
-        ``ControlledPhaseShift`` and ``RZ`` have ``basis = "Z"``.
-        """
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return None
-
     @property
     def control_wires(self) -> Wires:  # pragma: no cover
         r"""Control wires of the operator.

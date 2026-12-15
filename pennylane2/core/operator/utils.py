@@ -43,7 +43,7 @@ def abstractify(val) -> AbstractArray | AbstractWires | Operator | CompressedRes
 
     An abstract object in the context of this function is an object that stores only
     the shape and type of any data whose concrete value would only be known at runtime.
-    For example, the corresponding abstract type of an float array of length 3 is an
+    For example, the corresponding abstract type of a float array of length 3 is an
     ``AbstractArray`` with shape ``(3,)`` and type ``float64``:
 
     >>> qp.core.abstractify(np.array([0.1, 0.2, 0.3]))
@@ -56,7 +56,7 @@ def abstractify(val) -> AbstractArray | AbstractWires | Operator | CompressedRes
     CRZ(0.5, wires=[0, 1])
 
     The corresponding abstract object is an instance of the same operator with its dynamic
-    data and wires replaced with ``AbstractArray`` and ``AbstractWire`` instances:
+    data and wires replaced with ``AbstractArray`` and ``AbstractWires`` instances:
 
     >>> qp.core.abstractify(op)
     CRZ(AbstractArray((), float64, weak_type=True), wires=AbstractWires(2))

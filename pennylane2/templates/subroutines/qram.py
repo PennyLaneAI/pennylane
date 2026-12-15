@@ -17,8 +17,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from pennylane2 import math
-from pennylane2.core.operator import Operation
-from pennylane2.typing import TensorLike
+from pennylane2.core.operator import Operation, Operator2
+from pennylane2.typing import AbstractWires, Float, TensorLike, Wire
 from pennylane2.wires import (
     Wires,
     WiresLike,
@@ -651,7 +651,7 @@ class SelectOnlyQRAM(Operation):
         }
 
 
-class FFQRAM(Operation):
+class FFQRAM(Operator2):
     r"""Flip-flop QRAM (FF-QRAM) with an even-superposition initialization. FF-QRAM
     is a probabilistic protocol that encodes classical bitstrings and real amplitudes into
     a quantum circuit. For more theoretical details on how this algorithm works, please
@@ -682,9 +682,9 @@ class FFQRAM(Operation):
         wires (WiresLike):
             The wires the template acts on. The first ``m`` wires are address wires and
             the last wire is the register qubit used for post-selection.
-        address (TensorLike | Sequence[str]):
-            The classical address bitstrings as a 2-D array with shape ``(L, m)`` or as
-            a sequence of unique bitstrings.
+        address (tuple[tuple[int]] | Sequence[str]):
+            The ``L`` unique classical addresses, each given as a tuple of ``m`` bits or
+            as a bitstring.
 
     Raises:
         ValueError: if the number of entries indicated by ``amplitudes`` and ``address``
@@ -808,56 +808,30 @@ class FFQRAM(Operation):
 
     grad_method = None
 
-    # num of zero bits in address -> num of X flips
-    resource_keys = {"num_zero_bits", "num_address_wires", "num_entries"}
+    dynamic_argnames = ("amplitudes",)
+    compilable_argnames = ("address",)
+    arg_specs = {"amplitudes": Float[-1], "wires": Wire[-1]}
+
+    ndim_params = (1,)
 
     def __init__(
-        self, amplitudes: TensorLike, wires: WiresLike, address: TensorLike | Sequence[str]
+        self,
+        amplitudes: TensorLike,
+        wires: AbstractWires | WiresLike,
+        address: tuple[tuple[int]] | Sequence[str],
     ):
-
-        wires = Wires(wires)
-
-        # use same input format as QROM
-        if isinstance(address[0], str):
-            address = math.array(
-                list(map(lambda bitstring: [int(bit) for bit in bitstring], address))
-            )
-
-        if isinstance(address, (list, tuple)):
-            address = math.array(address)
+        # ``address`` is compile-time static data and has to be hashable
+        address = tuple(tuple(int(bit) for bit in addr_bits) for addr_bits in address)
 
         num_address_wires = len(wires) - 1
-
         num_entries = math.shape(amplitudes)[-1]
-        if num_entries != math.shape(address)[0]:
+        if num_entries != len(address):
             raise ValueError("The number of amplitudes must equal the number of addresses.")
-        if num_address_wires != math.shape(address)[1]:
+        if any(len(addr_bits) != num_address_wires for addr_bits in address):
             raise ValueError("Address bitstring length must equal the number of address wires.")
         if num_entries > 2**num_address_wires:
             raise ValueError("The number of entries cannot exceed 2 ** num_address_wires.")
-        if len(math.unique(address, axis=0)) != len(address):
+        if len(set(address)) != len(address):
             raise ValueError("Addresses must be unique.")
 
-        # hyperparameters should be hashable
-        self._hyperparameters = {
-            "address": tuple(tuple(int(bit) for bit in addr_bits) for addr_bits in address),
-        }
-
-        super().__init__(amplitudes, wires=wires)
-
-    @property
-    def resource_params(self):
-        address = math.array(self._hyperparameters["address"])
-        return {
-            "num_zero_bits": int((1 - address).sum()),
-            "num_address_wires": len(self.wires) - 1,
-            "num_entries": address.shape[0],
-        }
-
-    @property
-    def num_params(self):
-        return 1  # amplitudes is the only trainable parameter
-
-    @property
-    def ndim_params(self):
-        return (1,)  # 1d amplitude (without broadcasting)
+        super().__init__(amplitudes, wires, address)

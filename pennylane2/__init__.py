@@ -131,7 +131,7 @@ from pennylane2.templates.state_preparations import *
 from pennylane2.templates.subroutines import *
 from pennylane2.workflow import QNode, qnode, execute, set_shots, marker
 from pennylane2 import workflow
-from pennylane2.resource import analyze, estimate, specs, track
+from pennylane2.resource import analyze, estimate, track
 from pennylane2 import resource
 
 from pennylane2.transforms import (

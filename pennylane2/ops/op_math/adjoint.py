@@ -18,7 +18,6 @@ This submodule defines the symbolic operation that indicates the adjoint of an o
 from collections.abc import Callable
 from functools import partial
 from typing import overload
-from warnings import warn
 
 import jax
 
@@ -31,7 +30,6 @@ from pennylane2.compiler import compiler
 from pennylane2.core.operator import Operation, Operator, Operator2
 from pennylane2.core.pauli import PauliSentence
 from pennylane2.core.queuing import QueuingManager
-from pennylane2.exceptions import PennyLaneDeprecationWarning
 from pennylane2.math import conj, moveaxis, transpose
 
 from .adjoint2 import Adjoint2
@@ -66,24 +64,8 @@ def adjoint(fn):
         See :func:`catalyst.adjoint` for more details.
 
         Please see the Catalyst :doc:`quickstart guide <catalyst:dev/quick_start>`,
-        as well as the :doc:`sharp bits and debugging tips <catalyst:dev/sharp_bits>`
-        page for an overview of the differences between Catalyst and PennyLane.
-
-    .. note::
-
-        This function supports a batched operator:
-
-        >>> op = qp.adjoint(qp.RX([1, 2, 3], wires=0))  # doctest: +SKIP
-        >>> qp.matrix(op).shape  # doctest: +SKIP
-        (3, 2, 2)
-
-        But it doesn't support batching of operators:
-
-        >>> op = qp.adjoint([qp.RX(1, wires=0), qp.RX(2, wires=0)])
-        Traceback (most recent call last):
-            ...
-        ValueError: The object [RX(1, wires=[0]), RX(2, wires=[0])] of type <class 'list'> is not callable.
-        This error might occur if you apply adjoint to a list of operations instead of a function or template.
+        as well as the :doc:`sharp bits </introduction/sharp_bits>`
+        page for an overview of the restrictions on compiled PennyLane2 programs.
 
     .. seealso:: :class:`~.ops.op_math.Adjoint` and :meth:`.Operator.adjoint`
 
@@ -91,7 +73,8 @@ def adjoint(fn):
 
     The adjoint transform can accept a single operator.
 
-    >>> @qp.qnode(qp.device('default.qubit', wires=1))
+    >>> @qp.qjit
+    ... @qp.qnode(qp.device('lightning.qubit', wires=1))
     ... def circuit2(y):
     ...     qp.adjoint(qp.RY(y, wires=0))
     ...     return qp.expval(qp.Z(0))
@@ -112,8 +95,9 @@ def adjoint(fn):
             qp.RX(a, wires=wire)
             qp.SX(wire)
 
-        dev = qp.device('default.qubit', wires=1)
+        dev = qp.device('lightning.qubit', wires=1)
 
+        @qp.qjit
         @qp.qnode(dev)
         def circuit(a):
             my_ops(a, wire=0)
@@ -441,15 +425,6 @@ class AdjointOperation(Adjoint, Operation):
     @property
     def name(self):
         return self._name
-
-    @property
-    def basis(self):
-        warn(
-            "Operation.basis is deprecated in v0.46 and will be removed in v0.47. "
-            "qp.is_commuting should be used instead to check commutivity.",
-            PennyLaneDeprecationWarning,
-        )
-        return self.base.basis
 
     @property
     def control_wires(self):

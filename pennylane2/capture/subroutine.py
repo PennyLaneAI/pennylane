@@ -56,9 +56,8 @@ def subroutine(func, static_argnums=None, static_argnames=None):
 
     .. note::
 
-        Subroutines are only available when using the program capture
-        interface. To activate the program capture interface with Catalyst,
-        please set `qp.qjit(capture=True)`.
+        Subroutines require program capture, which :func:`~.qjit` enables by default
+        when using Catalyst.
 
     Args:
         subroutine (Callable): the function

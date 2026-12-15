@@ -99,6 +99,24 @@ def _flatten_dict(data: dict, prefix: str = "", sep: str = ".") -> dict:
     return flattened
 
 
+def _with_ppm_total(operations: dict, min_weights: int = 2) -> dict:
+    """Move the weighted PPMs (``PPM-w<n>``) to the end, sorted by weight, below a ``PPM`` entry
+    with their total, if ``operations`` has PPMs of at least ``min_weights`` weights."""
+    ppms = {op: count for op, count in operations.items() if op.startswith("PPM-w")}
+    if len(ppms) < min_weights:
+        return operations
+    others = {op: count for op, count in operations.items() if op not in ppms}
+    by_weight = sorted(ppms.items(), key=lambda item: int(item[0].removeprefix("PPM-w")))
+    return others | {"PPM": sum(ppms.values())} | dict(by_weight)
+
+
+def _markdown_label(gate: str, rows: dict) -> str:
+    """Label of ``gate`` in Markdown reports, with branches for the weighted PPMs under ``PPM``."""
+    if "PPM" not in rows or not gate.startswith("PPM-w"):
+        return gate
+    return f"{'└─' if gate == next(reversed(rows)) else '├─'} {gate}"
+
+
 def _extra_resource_rows(resources):
     """Align registered display rows across resource columns, retaining group headings."""
     groups = {}
@@ -491,7 +509,6 @@ class SpecsResources(Resources):
           - CNOT: 1
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 2
         Circuit Depth: 2
     """
 
@@ -566,8 +583,10 @@ class SpecsResources(Resources):
             lines.append(prefix + "- No operations.")
         else:
             lines.append(f"{prefix}- Total: {_count_to_str(self.total_quantum_operations)}")
-            for gate, count in _flatten_dict(self.quantum_operations).items():
-                lines.append(f"{prefix}  - {gate}: {_count_to_str(count)}")
+            rows = _with_ppm_total(_flatten_dict(self.quantum_operations))
+            for gate, count in rows.items():
+                indent = "    " if "PPM" in rows and gate.startswith("PPM-w") else "  "
+                lines.append(f"{prefix}{indent}- {gate}: {_count_to_str(count)}")
 
         lines.append(f"{prefix}Measurement processes:")
         if not self.measurement_processes:
@@ -575,8 +594,6 @@ class SpecsResources(Resources):
         else:
             for meas, count in _flatten_dict(self.measurement_processes).items():
                 lines.append(f"{prefix}- {meas}: {_count_to_str(count)}")
-
-        lines.append(f"{prefix}Total wires: {_count_to_str(self.num_wires)}")
 
         # pylint: disable-next=unidiomatic-typecheck
         if self.circuit_depth is not None or type(self) == SpecsResources:
@@ -618,8 +635,10 @@ class SpecsResources(Resources):
             lines.append(
                 f"| *Total* | {_count_to_str(self.total_quantum_operations, markdown_safe=True)} |"
             )
-            for gate, count in _flatten_dict(self.quantum_operations).items():
-                lines.append(f"| {gate} | {_count_to_str(count, markdown_safe=True)} |")
+            rows = _with_ppm_total(_flatten_dict(self.quantum_operations))
+            for gate, count in rows.items():
+                label = _markdown_label(gate, rows)
+                lines.append(f"| {label} | {_count_to_str(count, markdown_safe=True)} |")
 
         lines.append("| **Measurement processes:** | |")
         if not self.measurement_processes:
@@ -627,8 +646,6 @@ class SpecsResources(Resources):
         else:
             for meas, count in _flatten_dict(self.measurement_processes).items():
                 lines.append(f"| {meas} | {_count_to_str(count, markdown_safe=True)} |")
-
-        lines.append(f"| **Total wires** | {_count_to_str(self.num_wires, markdown_safe=True)} |")
 
         # pylint: disable-next=unidiomatic-typecheck
         if self.circuit_depth is not None or type(self) == SpecsResources:
@@ -747,7 +764,7 @@ class CircuitSpecs:
         device_name (str): The name of the device used.
         num_device_wires (int): The number of wires on the device.
         shots (Shots): The shots configuration used.
-        level (Any): The level of the specs (see :func:`~pennylane2.specs` for more details).
+        level (Any): The level of the specs (see :func:`~.analyze` and :func:`~.track` for more details).
         resources (SpecsResources | list[SpecsResources] | \
             dict[int | str, SpecsResources | list[SpecsResources]]): The resource specifications.
             Depending on the ``level`` chosen, this may be a single :class:`~.resource.SpecsResources` object,
@@ -762,6 +779,7 @@ class CircuitSpecs:
         **Example**
 
         >>> from pennylane2.resource import SpecsResources, CircuitSpecs
+        >>> from pennylane2.core.shots import Shots
         >>> specs = CircuitSpecs(
         ...     device_name="default.qubit",
         ...     num_device_wires=2,
@@ -793,7 +811,6 @@ class CircuitSpecs:
           - CNOT: 1
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 2
         Circuit Depth: 3
     """
 
@@ -916,7 +933,6 @@ class CircuitSpecs:
                 )
             max_column_size = max(
                 max_column_size,
-                len(_count_to_str(res.num_wires, extra_compact=True)) + 1,
                 len(_count_to_str(res.total_quantum_operations, extra_compact=True)) + 1,
             )
 
@@ -962,13 +978,18 @@ class CircuitSpecs:
                 for res in flat_resources.values()
             )
         )
-        for gate in all_quantum_operations:
+        rows = _with_ppm_total(all_quantum_operations)
+        for gate in rows:
+            indent = "    " if "PPM" in rows and gate.startswith("PPM-w") else "  "
             lines.append(
-                f"  - {gate}".ljust(max_metric_length)
+                f"{indent}- {gate}".ljust(max_metric_length)
                 + " |"
                 + " |".join(
                     _count_to_str(
-                        _flatten_dict(res.quantum_operations).get(gate, 0), extra_compact=True
+                        _with_ppm_total(_flatten_dict(res.quantum_operations), min_weights=1).get(
+                            gate, 0
+                        ),
+                        extra_compact=True,
                     ).rjust(max_column_size)
                     for res in flat_resources.values()
                 )
@@ -986,15 +1007,6 @@ class CircuitSpecs:
                     for res in flat_resources.values()
                 )
             )
-
-        lines.append(
-            "Total wires".ljust(max_metric_length)
-            + " |"
-            + " |".join(
-                _count_to_str(res.num_wires, extra_compact=True).rjust(max_column_size)
-                for res in flat_resources.values()
-            )
-        )
 
         if any(r.circuit_depth is not None for r in flat_resources.values()):
             lines.append(
@@ -1091,12 +1103,12 @@ class CircuitSpecs:
         flat_resources = self._flattened_resources()
         levels = list(flat_resources.keys())
 
-        all_quantum_operations: dict[str, None] = {}
+        all_quantum_operations: dict[str, bool] = {}
         all_meas_types: dict[str, None] = {}
         for res in flat_resources.values():
             # Flatten nested operation/measurement dicts into dotted keys of arbitrary depth
             for gate in _flatten_dict(res.quantum_operations):
-                all_quantum_operations[gate] = None
+                all_quantum_operations[gate] = True
             for meas in _flatten_dict(res.measurement_processes):
                 all_meas_types[meas] = None
 
@@ -1116,13 +1128,17 @@ class CircuitSpecs:
                 ],
             )
         )
-        for gate in all_quantum_operations:
+        rows = _with_ppm_total(all_quantum_operations)
+        for gate in rows:
             lines.append(
                 data_row(
-                    gate,
+                    _markdown_label(gate, rows),
                     [
                         _count_to_str(
-                            _flatten_dict(r.quantum_operations).get(gate, 0), markdown_safe=True
+                            _with_ppm_total(_flatten_dict(r.quantum_operations), min_weights=1).get(
+                                gate, 0
+                            ),
+                            markdown_safe=True,
                         )
                         for r in flat_resources.values()
                     ],
@@ -1142,13 +1158,6 @@ class CircuitSpecs:
                     ],
                 )
             )
-
-        lines.append(
-            data_row(
-                "**Total wires**",
-                [_count_to_str(r.num_wires, markdown_safe=True) for r in flat_resources.values()],
-            )
-        )
 
         if any(r.circuit_depth is not None for r in flat_resources.values()):
             lines.append(
@@ -1326,7 +1335,6 @@ def resources_from_tape(tape: QuantumScript, compute_depth: bool = True) -> Spec
         - CNOT: 1
     Measurement processes:
     - expval(PauliZ): 1
-    Total wires: 2
     Circuit Depth: 2
     """
     resources = _count_resources(tape, compute_depth=compute_depth)

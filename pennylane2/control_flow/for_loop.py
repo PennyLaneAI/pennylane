@@ -157,7 +157,7 @@ def for_loop(
     .. note::
 
         Please see the Catalyst :doc:`quickstart guide <catalyst:dev/quick_start>`,
-        as well as the :doc:`sharp bits and debugging tips <catalyst:dev/sharp_bits>`
+        as well as the :doc:`sharp bits </introduction/sharp_bits>`
         page for an overview of using quantum just-in-time compilation.
 
     .. details::
@@ -167,7 +167,7 @@ def for_loop(
 
         When running resource analysis on a qjit workflow, loops may appear symbolically. Calling :func:`~.analyze` on the ``circuit`` above, we get
 
-        >>> s = qp.analyze(qp.qjit(circuit, capture=True))(3, 0.5)
+        >>> s = qp.analyze(qp.qjit(circuit))(3, 0.5)
         >>> print(s.resources)
         Symbolic Variables: a
         Quantum operations:
@@ -175,7 +175,6 @@ def for_loop(
         - RX: a
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: Not computed
 
         To resolve symbolic expressions directly, :func:`~.hint` can be used indicate the likely number of iterations
@@ -202,13 +201,12 @@ def for_loop(
 
                 return qp.expval(qp.Z(0))
 
-        >>> print(qp.analyze(qp.qjit(circuit, capture=True))(3, 0.5).resources)
+        >>> print(qp.analyze(qp.qjit(circuit))(3, 0.5).resources)
         Quantum operations:
         - Total: 10
           - RX: 10
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: Not computed
 
         **Dynamic Shapes Support:**
@@ -229,8 +227,8 @@ def for_loop(
             >>> jaxpr = jax.make_jaxpr(workflow)(arg)
             >>> qp.capture.eval_jaxpr(jaxpr.jaxpr, jaxpr.consts, arg)
 
-        The following discussion applies to the experimental capture infrastructure, which can be
-        turned on with ``qp.qjit(capture=True)`` when using Catalyst.
+        The following discussion applies to :func:`~.qjit`
+        with Catalyst.
         See the ``capture`` module for more information.
 
         A dynamically shaped array is an array whose shape depends on an abstract value. This is

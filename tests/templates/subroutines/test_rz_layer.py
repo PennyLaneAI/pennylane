@@ -97,7 +97,7 @@ class TestInitialization:
     def test_traced_angle(self):
         """Test that a traced angle is compiled into one RZLayer."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.decompose(gate_set={"Hadamard", "RZ"})
         @qp.qnode(qp.device("lightning.qubit", wires=2))
         def circuit(phi):
@@ -144,7 +144,7 @@ class TestDecomposition:
         ``<Y> = sin(a)``."""
         angle = _random_angle(seed)
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.decompose(gate_set={"Hadamard", "RZ"})
         @qp.qnode(qp.device("lightning.qubit", wires=2 * num_wires + 1))
         def circuit(angle):
@@ -237,7 +237,7 @@ class TestDecomposition:
         wires = op.arguments["wires"]
         gate_set = {"H", "GlobalPhase", *HWP_COUNTS[num_wires]}
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.decompose(gate_set=gate_set, fixed_decomps={qp.RZLayer: rzlayer_hwp_synthesis})
         @qp.qnode(qp.device("lightning.qubit", wires=len(op.wires)))
         def circuit(angle):

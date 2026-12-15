@@ -29,7 +29,7 @@ and ``while`` loops.
 Via the QNode decorator
 ^^^^^^^^^^^^^^^^^^^^^^^
 
-The :ref:`QNode decorator <intro_vcirc_decorator>` is the recommended way for creating QNodes
+The QNode decorator is the recommended way for creating QNodes
 in PennyLane. By default, all QNodes are constructed for the NumPy interface,
 but this can also be specified explicitly by passing the ``interface='autograd'`` keyword argument:
 
@@ -63,8 +63,8 @@ if you provide parameters.
 Via the QNode constructor
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-In the :ref:`introduction <intro_vcirc_qnode>` it was shown how to instantiate a :class:`QNode <pennylane2.qnode.QNode>`
-object directly, for example, if you would like to reuse the same quantum function across
+A :class:`QNode <pennylane2.qnode.QNode>` can also be instantiated
+directly, for example, if you would like to reuse the same quantum function across
 multiple devices, or even use different classical interfaces:
 
 .. code-block:: python

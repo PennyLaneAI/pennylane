@@ -21,7 +21,7 @@ from pennylane2 import math
 from pennylane2.core.operator import Operator2
 from pennylane2.ops.op_math.controlled2 import _validate_work_wire_type
 from pennylane2.typing import Float, Wire
-from pennylane2.wires import Wires
+from pennylane2.wires import Wires, validate_no_wire_overlaps
 
 
 class GQSP(Operator2):
@@ -52,8 +52,10 @@ class GQSP(Operator2):
         control (Wires or int): control qubit used to encode the polynomial
             transformation
         work_wires (WiresLike): auxiliary qubits that are passed to the controlled ``unitary``.
+            They must be distinct from the control and unitary wires.
         work_wire_type (str): the type of the ``work_wires``. Must be ``"borrowed"`` (default)
-            or ``"zeroed"``.
+            or ``"zeroed"``. Borrowed wires may start in any state. Zeroed wires must start in
+            :math:`|0\rangle`. Both types are restored to their initial state.
         shift (int): number of powers of :math:`U` by which the polynomial is shifted, such that
             the encoded operator is :math:`U^{s}\,\text{poly}(U)`. Default is ``0``.
 
@@ -75,8 +77,9 @@ class GQSP(Operator2):
         def unitary(wires):
             qp.RX(0.3, wires)
 
-        dev = qp.device("default.qubit")
+        dev = qp.device("lightning.qubit", wires=2)
 
+        @qp.qjit
         @qp.qnode(dev)
         def circuit(angles):
             qp.GQSP(unitary(wires = 1), angles, control = 0)
@@ -138,7 +141,8 @@ class GQSP(Operator2):
 
             angles = qp.poly_to_angles(poly, "GQSP")
 
-            @qp.qnode(qp.device("default.qubit"))
+            @qp.qjit
+            @qp.qnode(qp.device("lightning.qubit", wires=2))
             def circuit(angles):
                 qp.GQSP(qp.RX(0.3, wires=1), angles, control=0, shift=-1)
                 return qp.state()
@@ -162,11 +166,14 @@ class GQSP(Operator2):
     def __init__(  # pylint: disable=too-many-arguments
         self, unitary, angles, control, work_wires=None, work_wire_type="borrowed", shift=0
     ):
-        work_wires = Wires(()) if work_wires is None else work_wires
+        control = Wires(control)
+        work_wires = Wires(() if work_wires is None else work_wires)
         _validate_work_wire_type(work_wire_type)
         if isinstance(shift, bool) or not isinstance(shift, (int, np.integer)):
             raise TypeError(f"shift must be an integer. Got {shift} of type {type(shift)}.")
         shift = int(shift)
         if isinstance(angles, (list, tuple)):
             angles = math.stack(angles)
+        validate_no_wire_overlaps({"control": control, "work_wires": work_wires})
+        validate_no_wire_overlaps({"unitary.wires": unitary.wires, "work_wires": work_wires})
         super().__init__(unitary, angles, control, work_wires, work_wire_type, shift)

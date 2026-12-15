@@ -194,7 +194,7 @@ def test_qjit(seed):
     rule = make_rzlayer_to_phase_gradient_decomp(*registers)
     qp.add_decomps(qp.RZLayer, rule)
 
-    @qp.qjit(capture=True)
+    @qp.qjit
     @qp.decompose(gate_set=GATE_SET | {"Hadamard", "PhaseShift"}, fixed_decomps={qp.RZLayer: rule})
     @qp.qnode(qp.device("lightning.qubit", wires=15))
     def circuit(angles):

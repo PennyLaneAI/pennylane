@@ -577,7 +577,7 @@ def test_ppr_to_mbqc_conversion_to_mlir(seed):
 
     pytest.importorskip("catalyst")
 
-    @qp.qjit(target="mlir", capture=True)
+    @qp.qjit(target="mlir")
     @ppr_to_mbqc
     @qp.qnode(qp.device("lightning.qubit", wires=3, seed=seed), shots=1000)
     def circ():

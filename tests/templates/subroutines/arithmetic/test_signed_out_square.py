@@ -170,15 +170,21 @@ class TestSignedOutSquare:
 
     @pytest.mark.catalyst
     @pytest.mark.parametrize("output_wires_zeroed", [False, True])
-    def test_qjit_dynamic_wires(self, output_wires_zeroed):
+    @pytest.mark.parametrize(
+        "x_wires, x",
+        [
+            ([0, 1, 2, 3], 13),  # = (1101)_2 => -3
+            ([0], 1),  # = (1)_2 => -1
+        ],
+    )
+    def test_qjit_dynamic_wires(self, x_wires, x, output_wires_zeroed):
         """Test the SignedOutSquare template with dynamic wires."""
-        x_wires = np.array([0, 1, 2, 3])
+        x_wires = np.array(x_wires)
         output_wires = np.array([4, 5, 6, 7, 8, 9])
         work_wires = np.array([10, 11, 12, 13, 14, 15, 16])
 
-        dev = qp.device("lightning.qubit")
+        dev = qp.device("lightning.qubit", wires=17)
 
-        x = 13  # = (1101)_2 => -3
         mod = 2 ** len(output_wires)
         if output_wires_zeroed:
             z = 0
@@ -198,9 +204,9 @@ class TestSignedOutSquare:
             "H",
         }
 
+        @qp.qjit
         @qp.set_shots(1)
-        # pylint: disable-next=protected-access
-        @qp.transforms._tape_decompose(gate_set=gate_set, max_expansion=3)
+        @qp.decompose(gate_set=gate_set)
         @qp.qnode(dev)
         def circuit(x, z, x_wires, work_wires):
             qp.BasisEmbedding(qp.math.int_to_binary(x, len(x_wires)), wires=x_wires)
@@ -214,7 +220,7 @@ class TestSignedOutSquare:
 
         output = circuit(x, z, x_wires, work_wires)
         out_ints = [int("".join(map(str, out[0])), 2) for out in output]
-        assert np.allclose(out_ints, [x, (z + (x - 16) ** 2) % mod, 0])
+        assert np.allclose(out_ints, [x, (z + (x - 2 ** len(x_wires)) ** 2) % mod, 0])
 
     @pytest.mark.parametrize(
         ("x_wires", "output_wires", "work_wires", "msg_match"),
@@ -258,8 +264,9 @@ class TestSignedOutSquare:
             ([0, 1], [3, 4, 5], [6, 7, 8], False, False),
             ([0, 1], [3, 4, 5], [6, 7], False, True),
             ([0], [3, 4, 5], [6, 7, 8], False, False),
-            ([0], [3, 4, 5], [6, 7], False, True),
+            ([0], [3, 4, 5], [6, 7], False, False),
             ([0], [3, 4, 5], [6], False, True),
+            ([0], [3, 4, 5], [], True, False),
         ],
     )
     def test_work_wire_number(self, x_wires, output_wires, work_wires, zeroed, should_raise):
@@ -329,6 +336,11 @@ class TestSignedOutSquare:
             ([0, 1, 2], [3, 4, 5, 6, 7], [8, 9, 10, 11, 12], True),
             ([0, 1], [3, 4, 5, 6, 7], [10, 11, 12, 13, 16], False),
             ([0, 1, 2, 3], [4, 5, 6, 7], [9, 10, 11, 12, 13], False),
+            # Single input qubit
+            ([0], [1], [], True),
+            ([0], [1], [], False),
+            ([0], [1, 2, 3], [], True),
+            ([0], [1, 2, 3], [4, 5], False),
         ],
     )
     @pytest.mark.usefixtures("enable_and_disable_capture")

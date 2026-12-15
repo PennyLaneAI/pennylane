@@ -41,8 +41,8 @@ def gridsynth_setup_inputs(
             applies either an under- or an over-rotated sequence, additionally twirled over the
             group :math:`\{I, S, Z, S^\dagger\}`. This roughly halves the T-count at the same
             accuracy. ``"mixed-fallback"`` uses the mixed fallback approximation (Section 3.5).
-            It randomly applies one of two projective rotations on an ancilla qubit, followed by
-            a mixed diagonal fallback if measuring the ancilla signals failure. This roughly
+            It randomly applies one of two projective rotations on an auxiliary qubit, followed by
+            a mixed diagonal fallback if measuring the auxiliary signals failure. This roughly
             halves the T-count of ``"mixed"`` again.
 
     .. note::
@@ -55,12 +55,12 @@ def gridsynth_setup_inputs(
         a call samples one sequence per rotation, shared by all its shots. With
         ``mcm_method="one-shot"``, every shot samples its own.
 
-        With ``method="mixed-fallback"``, each rotation uses a temporary ancilla qubit and a
+        With ``method="mixed-fallback"``, each rotation uses a temporary auxiliary qubit and a
         mid-circuit measurement.
 
-        Resource estimates from :func:`~.specs` report the expected gate counts, since the actual
+        Resource estimates from :func:`~.analyze` report the expected gate counts, since the actual
         sequences are only known at execution time. With ``method="mixed-fallback"``, they also
-        report one additional wire per rotation for its temporary ancilla.
+        report one additional wire per rotation for its temporary auxiliary.
 
     **Example**
 
@@ -87,14 +87,14 @@ def gridsynth_setup_inputs(
     .. code-block:: python
 
         def t_count(method):
-            @qp.qjit(capture=True, target="mlir")
+            @qp.qjit(target="mlir")
             @qp.transforms.gridsynth(epsilon=1e-6, method=method)
             @qp.qnode(qp.device("null.qubit", wires=1))
             def circuit(x: float):
                 qp.RZ(x, 0)
                 return qp.expval(qp.Z(0))
 
-            return qp.specs(circuit, level="user")(1.1).resources.quantum_operations["T"]
+            return qp.analyze(circuit, level="user")(1.1).resources.quantum_operations["T"]
 
     >>> t_count("deterministic"), t_count("mixed"), t_count("mixed-fallback")
     (63, 31, 16)
@@ -103,6 +103,11 @@ def gridsynth_setup_inputs(
         raise ValueError(f"ppr_basis must be of type bool. Got {ppr_basis}")
     if not isinstance(epsilon, float):
         raise ValueError(f"epsilon must be of type float. Got {epsilon}.")
+    if not 0 < epsilon < float("inf"):
+        raise ValueError(
+            "epsilon must be positive and finite, with values down to 1e-15 supported. "
+            f"Got {epsilon}."
+        )
     if method not in ("deterministic", "mixed", "mixed-fallback"):
         raise ValueError(
             f"method must be 'deterministic', 'mixed' or 'mixed-fallback'. Got {method!r}."

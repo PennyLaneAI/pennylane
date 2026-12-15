@@ -78,6 +78,34 @@ class TestFloorLog2:
         assert out == int(n).bit_length() - 1
 
 
+@pytest.mark.parametrize(
+    "n, expected", [(0.5, -1), (0.25, -2), (0.3, -2), (onp.nextafter(0.5, 0), -2)]
+)
+def test_floor_log2_positive_fraction(n, expected):
+    """Test negative exponents, including rounding just below a power of two."""
+    out = fn.floor_log2(n)
+    assert isinstance(out, int)
+    assert out == expected
+
+
+@pytest.mark.parametrize("n, expected", [(2**31 - 1, 30), (2**31, 31), (2**32 - 1, 31)])
+def test_floor_log2_unsigned_jit(n, expected):
+    """Test unsigned inputs without promoting the right shift to a signed dtype."""
+    with jax.experimental.disable_x64():
+        out = jax.jit(fn.floor_log2)(jnp.uint32(n))
+        assert out.dtype == jnp.int32
+        assert int(out) == expected
+
+
+@pytest.mark.parametrize("n, expected", [(2**62 - 1, 61), (2**62, 62), (2**63 - 1, 62)])
+def test_floor_log2_large_eager_jax_integer(n, expected):
+    """Test that correction powers need not fit in the eager input's dtype."""
+    with jax.experimental.enable_x64():
+        out = fn.floor_log2(jnp.int64(n))
+        assert isinstance(out, int)
+        assert out == expected
+
+
 @pytest.mark.parametrize("n", [2**53 - 1, 2**53, 2**53 + 1, 2**60 + 3, 2**62 + 1, 2**64 - 1])
 def test_log2_of_large_integers(n):
     """Test that ``ceil_log2`` and ``floor_log2`` are exact for integers with more

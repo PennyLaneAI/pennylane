@@ -289,13 +289,13 @@ class TestCaptureIQPE:
     def test_qjit_integration(self, num_iters):
         """Test that this subroutine can be used with QJIT."""
 
-        @qp.qjit(capture=True, target="mlir", collect_decomp_rules=False)
+        @qp.qjit(target="mlir", collect_decomp_rules=False)
         @qp.set_shots(10)
         @qp.qnode(qp.device("null.qubit", wires=2))
         def c():
             return qp.sample(qp.iterative_qpe(qp.RX(0.5, 0), 1, num_iters))
 
-        specs = qp.specs(c, level="top")()
+        specs = qp.analyze(c, level="top")()
         # NOTE: PauliX comes from the aux_wire reset
         expected_operations = {
             "1C(Pow2)": num_iters,
