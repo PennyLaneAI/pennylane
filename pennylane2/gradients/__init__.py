@@ -127,6 +127,8 @@ framework.
 
 .. code-block:: python
 
+    import pennylane2.numpy as np
+
     dev = qp.device("default.qubit")
 
     @qp.qnode(dev)
@@ -137,7 +139,7 @@ framework.
         qp.RX(weights[2], wires=1)
         return qp.probs(wires=1)
 
->>> weights = qp.numpy.array([0.1, 0.2, 0.3], requires_grad=True)
+>>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
 >>> circuit(weights)
 tensor([0.9658079, 0.0341921], requires_grad=True)
 >>> qp.gradients.param_shift(circuit)(weights)
@@ -208,7 +210,7 @@ gradients to be computed:
         qp.RX(weights[2], wires=1)
         return qp.expval(qp.Z(1))
 
->>> weights = qp.numpy.array([0.1, 0.2, 0.3], requires_grad=True)
+>>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
 >>> circuit(weights)
 tensor(0.9316158, requires_grad=True)
 >>> qp.gradients.param_shift(circuit)(weights)  # gradient
@@ -233,7 +235,7 @@ Another way to compute higher-order derivatives is by passing the ``max_diff`` a
         qp.RX(weights[2], wires=1)
         return qp.expval(qp.Z(1))
 
->>> weights = qp.numpy.array([0.1, 0.2, 0.3], requires_grad=True)
+>>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
 >>> qp.jacobian(qp.jacobian(circuit))(weights)  # hessian
 array([[-0.9316158 ,  0.01894799,  0.0289147 ],
        [ 0.01894799, -0.9316158 ,  0.05841749],
@@ -251,7 +253,7 @@ a datastructure representing variational quantum algorithms:
 
 .. code-block:: python
 
-    weights = qp.numpy.array([0.1, 0.2, 0.3], requires_grad=True)
+    weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
 
     ops = [
         qp.RX(weights[0], wires=0),

@@ -26,12 +26,9 @@ a :class:`QNode <pennylane2.QNode>`, e.g.,
 
 .. code-block:: python
 
-    dev = qp.device("default.qubit")
-
     @qp.qnode(dev, interface="torch")
-    def my_quantum_circuit(x):
-        qp.RX(x, wires=0)
-        return qp.expval(qp.Z(0))
+    def my_quantum_circuit(...):
+        ...
 
 .. note::
     If no interface is specified, PennyLane will automatically determine the interface based on provided arguments and keyword arguments.
@@ -46,9 +43,7 @@ a :class:`QNode <pennylane2.QNode>`, e.g.,
     .. code-block:: python
 
         import warnings
-        from numpy.exceptions import ComplexWarning
-
-        warnings.filterwarnings("ignore", category=ComplexWarning)
+        warnings.filterwarnings("ignore", category=np.ComplexWarning)
 
 This will allow native numerical objects of the specified library (NumPy arrays, JAX arrays and Torch Tensors) 
 to be passed as parameters to the quantum circuit. It also makes
@@ -235,6 +230,8 @@ rules; these can be applied *directly* to QNodes:
 
 .. code-block:: python
 
+    import pennylane2.numpy as np
+
     dev = qp.device("default.qubit", wires=2)
 
     @qp.qnode(dev)
@@ -245,7 +242,7 @@ rules; these can be applied *directly* to QNodes:
         qp.RX(weights[2], wires=1)
         return qp.probs(wires=1)
 
->>> weights = qp.numpy.array([0.1, 0.2, 0.3], requires_grad=True)
+>>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
 >>> circuit(weights)
 tensor([0.9658079, 0.0341921], requires_grad=True)
 >>> qp.gradients.param_shift(circuit)(weights)
@@ -277,7 +274,7 @@ gradients to be computed:
         qp.RX(weights[2], wires=1)
         return qp.expval(qp.PauliZ(1))
 
->>> weights = qp.numpy.array([0.1, 0.2, 0.3], requires_grad=True)
+>>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
 >>> circuit(weights)
 tensor(0.9316158, requires_grad=True)
 >>> qp.gradients.param_shift(circuit)(weights)  # gradient
@@ -300,7 +297,7 @@ Another way to compute higher-order derivatives is by passing the ``max_diff`` a
         qp.RX(weights[2], wires=1)
         return qp.expval(qp.PauliZ(1))
 
->>> weights = qp.numpy.array([0.1, 0.2, 0.3], requires_grad=True)
+>>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
 >>> qp.jacobian(qp.jacobian(circuit))(weights)  # hessian
 array([[-0.9316158 ,  0.01894799,  0.0289147 ],
        [ 0.01894799, -0.9316158 ,  0.05841749],
