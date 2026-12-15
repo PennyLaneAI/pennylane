@@ -58,18 +58,19 @@ class BasisState(StatePrepBase2):
 
     Preparing the state :math:`|11\rangle` on two qubits using a binary sequence:
 
-    >>> dev = qp.device('default.qubit', wires=2)
-    >>> @qp.qnode(dev)
+    >>> dev = qp.device('lightning.qubit', wires=2)
+    >>> @qp.qjit
+    ... @qp.qnode(dev)
     ... def circuit(state):
     ...     qp.BasisState(state, wires=[0, 1])
     ...     return qp.state()
     >>> circuit(np.array([1, 1]))
-    array([0.+0.j, 0.+0.j, 0.+0.j, 1.+0.j])
+    Array([0.+0.j, 0.+0.j, 0.+0.j, 1.+0.j], dtype=complex128)
 
     Lists or tuples of bit values are automatically converted to arrays:
 
     >>> circuit([1, 0])
-    array([0.+0.j, 0.+0.j, 1.+0.j, 0.+0.j])
+    Array([0.+0.j, 0.+0.j, 1.+0.j, 0.+0.j], dtype=complex128)
 
     If you would like to set a state represented by a base-10 decimal, you can do:
 
@@ -79,7 +80,7 @@ class BasisState(StatePrepBase2):
     >>> print(bin_state)
     [1 1]
     >>> circuit(bin_state)
-    array([0.+0.j, 0.+0.j, 0.+0.j, 1.+0.j])
+    Array([0.+0.j, 0.+0.j, 0.+0.j, 1.+0.j], dtype=complex128)
 
     """
 

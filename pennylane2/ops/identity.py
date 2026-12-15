@@ -214,31 +214,36 @@ class GlobalPhase(Operator2):
 
     .. code-block:: python
 
-        dev = qp.device("default.qubit", wires=2)
+        dev = qp.device("lightning.qubit", wires=2)
 
+        @qp.qjit
         @qp.qnode(dev)
-        def circuit(phi=None, return_state=False):
+        def circuit(phi):
             qp.X(0)
-            if phi:
-                qp.GlobalPhase(phi)
-            if return_state:
-                return qp.state()
+            qp.GlobalPhase(phi)
             return qp.expval(qp.Z(0)), qp.expval(qp.Z(1))
+
+        @qp.qjit
+        @qp.qnode(dev)
+        def state(phi):
+            qp.X(0)
+            qp.GlobalPhase(phi)
+            return qp.state()
 
     The circuit yields the same expectation values with and without the global phase:
 
-    >>> circuit()
-    (np.float64(-1.0), np.float64(1.0))
-    >>> circuit(phi=0.123)
-    (np.float64(-1.0), np.float64(1.0))
+    >>> circuit(0.0)
+    (Array(-1., dtype=float64), Array(1., dtype=float64))
+    >>> circuit(0.123)
+    (Array(-1., dtype=float64), Array(1., dtype=float64))
 
     However, the states of the two systems differ by a global phase factor:
 
-    >>> circuit(return_state=True)
-    array([0.+0.j, 0.+0.j, 1.+0.j, 0.+0.j])
-    >>> circuit(return_state=True, phi=0.123)
-    array([0.        +0.j        , 0.        +0.j        ,
-            0.99244503-0.12269009j, 0.        +0.j        ])
+    >>> state(0.0)
+    Array([0.+0.j, 0.+0.j, 1.+0.j, 0.+0.j], dtype=complex128)
+    >>> state(0.123)
+    Array([0.        +0.j        , 0.        +0.j        ,
+           0.99244503-0.12269009j, 0.        +0.j        ], dtype=complex128)
 
 
     """
