@@ -51,8 +51,6 @@ jobs:
         pip install --upgrade --pre --extra-index-url https://test.pypi.org/simple/ --group ci-ecosystem
         # Keep the selected ecosystem versions while restoring the PennyLane checkout under test.
         pip install --no-deps .
-        # Released ecosystem wheels can pull in autograd; PennyLane must not depend on it.
-        pip uninstall -y autograd
         pip show pennylane2 pennylane-catalyst pennylane-lightning
 
     - name: Build Sphinx HTML

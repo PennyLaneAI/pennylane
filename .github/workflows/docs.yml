@@ -84,6 +84,5 @@ jobs:
             && pip3 install --group docs .
             && pip3 install --upgrade --pre --extra-index-url https://test.pypi.org/simple/ --group ci-ecosystem
             && pip3 install --no-deps .
-            && pip3 uninstall -y autograd
             && pip3 show pennylane2 pennylane-catalyst pennylane-lightning
           build-command: "sphinx-build -b html . _build -W --keep-going"
