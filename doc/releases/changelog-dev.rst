@@ -2952,7 +2952,7 @@ Bug fixes 🐛
   Stacked hints consistently use outer-hint precedence across spelling variants, empty or
   unrelated hints preserve existing estimates, and nonfinite values raise a clear ``ValueError``.
   Updated examples and clarified accepted values, fractional rounding, and dependent inner loops.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10770) <https://github.com/PennyLaneAI/pennylane/pull/10770>`__
 
 * Fixed :func:`~.single_qubit_fusion` to preserve single-wire state preparations and channels
   instead of attempting to extract rotation angles from operations without matrices.
