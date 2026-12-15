@@ -15,7 +15,6 @@
 
 from __future__ import annotations
 
-from copy import copy
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Literal, get_args
 
@@ -33,12 +32,7 @@ SupportedDiffMethods = Literal[
     "backprop",
     "adjoint",
     "parameter-shift",
-    "hadamard",
-    "reversed-hadamard",
-    "direct-hadamard",
-    "reversed-direct-hadamard",
     "finite-diff",
-    "spsa",
 ]
 
 if TYPE_CHECKING:
@@ -124,42 +118,6 @@ def _resolve_mcm_config(
     return replace(mcm_config, **updated_values)
 
 
-def _resolve_hadamard(initial_config: ExecutionConfig, device: Device) -> ExecutionConfig:
-    diff_method = initial_config.gradient_method
-    if initial_config.derivative_order > 1 and (
-        "aux_wire" in initial_config.gradient_keyword_arguments
-        or (
-            "mode" in initial_config.gradient_keyword_arguments
-            and initial_config.gradient_keyword_arguments["mode"] in ("standard", "reversed")
-        )
-    ):
-        raise ValueError(
-            "Higher order derivatives with hadamard gradients in standard and reversed modes are not possible. "
-            "Instead please use direct or reversed-direct mode to perform a higher order derivative with a hadamard gradient."
-        )
-    updated_values = {"gradient_method": diff_method}
-    if diff_method != "hadamard" and "mode" in initial_config.gradient_keyword_arguments:
-        raise ValueError(
-            f"diff_method={diff_method} cannot be provided with a 'mode' in the gradient_kwargs."
-        )
-
-    hadamard_mode_map = {
-        "hadamard": "standard",
-        "reversed-hadamard": "reversed",
-        "direct-hadamard": "direct",
-        "reversed-direct-hadamard": "reversed-direct",
-    }
-    gradient_kwargs = copy(initial_config.gradient_keyword_arguments)
-    if "mode" not in gradient_kwargs:
-        gradient_kwargs["mode"] = hadamard_mode_map[diff_method]
-
-    if "device_wires" not in gradient_kwargs and "aux_wire" not in gradient_kwargs:
-        gradient_kwargs["device_wires"] = device.wires
-    updated_values["gradient_keyword_arguments"] = gradient_kwargs
-    updated_values["gradient_method"] = qp.gradients.hadamard_grad
-    return replace(initial_config, **updated_values)
-
-
 @debug_logger
 def _resolve_diff_method(
     initial_config: ExecutionConfig,
@@ -178,7 +136,6 @@ def _resolve_diff_method(
         ExecutionConfig: Updated execution configuration with the resolved differentiation method.
     """
     diff_method = initial_config.gradient_method
-    updated_values = {"gradient_method": diff_method}
 
     if diff_method is None:
         return initial_config
@@ -192,29 +149,17 @@ def _resolve_diff_method(
             f"Device {device} does not support {diff_method} with requested circuit."
         )
 
-    if "hadamard" in str(diff_method):
-        return _resolve_hadamard(initial_config, device)
-
     if diff_method in {"best", "parameter-shift"}:
-        updated_values["gradient_method"] = qp.gradients.param_shift
+        diff_method = qp.gradients.param_shift
+    elif diff_method == "finite-diff":
+        diff_method = qp.gradients.finite_diff
+    elif not isinstance(diff_method, Transform):
+        raise QuantumFunctionError(
+            f"Differentiation method {diff_method} not recognized. Allowed "
+            f"options are {tuple(get_args(SupportedDiffMethods))}."
+        )
 
-    else:
-        gradient_transform_map = {
-            "finite-diff": qp.gradients.finite_diff,
-            "spsa": qp.gradients.spsa_grad,
-        }
-
-        if diff_method in gradient_transform_map:
-            updated_values["gradient_method"] = gradient_transform_map[diff_method]
-        elif isinstance(diff_method, Transform):
-            updated_values["gradient_method"] = diff_method
-        else:
-            raise QuantumFunctionError(
-                f"Differentiation method {diff_method} not recognized. Allowed "
-                f"options are {tuple(get_args(SupportedDiffMethods))}."
-            )
-
-    return replace(initial_config, **updated_values)
+    return replace(initial_config, gradient_method=diff_method)
 
 
 def _resolve_execution_config(

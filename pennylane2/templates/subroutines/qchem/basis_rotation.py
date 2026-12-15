@@ -62,7 +62,7 @@ class BasisRotation(Operator2):
                 :requires: real-valued :math:`u`
                 :where: :math:`[\cdot]` is 1 if the condition holds and 0 otherwise
 
-                :class:`~.PhaseShift` | :math:`[\det u = -1]` | 1
+                :class:`~.PauliZ` | :math:`[\det u = -1]` | 1
                 :class:`~.SingleExcitation` | :math:`N(N-1)/2` | 3
 
             .. decomposition-rule:: complex
@@ -71,6 +71,10 @@ class BasisRotation(Operator2):
 
                 :class:`~.PhaseShift` | :math:`\leq N(N+1)/2` | 6
                 :class:`~.SingleExcitation` | :math:`N(N-1)/2` | 3
+
+        When the real determinant is traced under plain ``jax.jit``, the correction uses
+        :class:`~.PhaseShift` with angle :math:`\pi` for determinant :math:`-1` and
+        :math:`0` for determinant :math:`+1`.
 
     .. details::
         :title: Usage Details

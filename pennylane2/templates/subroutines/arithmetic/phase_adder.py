@@ -75,7 +75,7 @@ class PhaseAdder(Operator2):
         x_wires =[0,1,2,3]
         work_wire=[5]
 
-        dev = qp.device("default.qubit")
+        dev = qp.device("lightning.qubit", wires=6)
 
         @qp.qnode(dev, shots=1)
         def circuit():
