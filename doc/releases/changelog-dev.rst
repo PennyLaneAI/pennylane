@@ -2346,8 +2346,9 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
-* The documentation tests now run the ``pennylane2`` examples in parallel with ``pytest-xdist``,
-  keeping each file on one worker, and report the slowest examples.
+* The documentation tests now install their dependencies with ``uv``, run the ``pennylane2``
+  examples in parallel with ``pytest-xdist``, keeping each file on one worker, and report the
+  slowest examples.
   `(#10774) <https://github.com/PennyLaneAI/pennylane/pull/10774>`__
 
 * Breaks up `decomposition_rule.py` to maintain reasonable file lenths.
