@@ -98,7 +98,8 @@ jobs:
           "
 
           # Examples in one file share a Sybil namespace, so each file must stay on one worker.
-          pytest -n auto --dist loadfile --durations=20 pennylane2 $IGNORE --ignore-glob='*tests*'
+          # `logical` starts one worker per vCPU; `auto` counts physical cores when psutil is installed.
+          pytest -n logical --dist loadfile --durations=20 pennylane2 $IGNORE --ignore-glob='*tests*'
 
       - name: Test 'doc' folder
         if: always()
