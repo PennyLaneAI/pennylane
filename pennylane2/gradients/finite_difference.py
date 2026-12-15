@@ -358,7 +358,6 @@ def finite_diff(  # pylint: disable=too-many-arguments,too-many-statements
     This transform can be registered directly as the quantum gradient transform
     to use during autodifferentiation:
 
-    >>> from pennylane2 import numpy as np
     >>> dev = qp.device("default.qubit")
     >>> @qp.qnode(dev, interface="autograd", diff_method="finite-diff")
     ... def circuit(params):
@@ -368,7 +367,7 @@ def finite_diff(  # pylint: disable=too-many-arguments,too-many-statements
     ...     return qp.expval(qp.Z(0))
     >>> params = np.array([0.1, 0.2, 0.3], requires_grad=True)
     >>> qp.jacobian(circuit)(params)
-    array([-0.3875172..., -0.1888479..., -0.3835570...])
+    array([-0.38751725, -0.18884792, -0.38355708])
 
     When differentiating QNodes with multiple measurements using Autograd, the outputs of the QNode first
     need to be stacked. The reason is that this framework only allows differentiating functions with array or
@@ -384,9 +383,9 @@ def finite_diff(  # pylint: disable=too-many-arguments,too-many-statements
     ...     qp.RX(params[2], wires=0)
     ...     return qp.expval(qp.Z(0)), qp.var(qp.Z(0))
     >>> params = jax.numpy.array([0.1, 0.2, 0.3])
-    >>> jac = jax.jacobian(circuit)(params)
-    >>> [row.shape for row in jac]
-    [(3,), (3,)]
+    >>> jax.jacobian(circuit)(params)
+    (Array([-0.38751727, -0.18884793, -0.3835571 ], dtype=float32),
+     Array([0.6991687 , 0.34072432, 0.6920237 ], dtype=float32))
 
 
     .. details::
@@ -417,7 +416,7 @@ def finite_diff(  # pylint: disable=too-many-arguments,too-many-statements
         ...     [qp.expval(qp.Z(0))],
         ...     trainable_params = [1, 2]
         ... )
-        >>> selected_tapes, selected_fn = qp.gradients.finite_diff(tape, argnum=1)
+        >>> qp.gradients.finite_diff(tape, argnum=1)
 
         The code above will differentiate the third parameter rather than the second.
 
@@ -425,18 +424,30 @@ def finite_diff(  # pylint: disable=too-many-arguments,too-many-statements
 
         >>> dev = qp.device("default.qubit")
         >>> fn(qp.execute(gradient_tapes, dev, None))
-        ((array(-0.56464251), array(-0.56464251), array(-0.56464251)),
-         (array(0.93203912), array(0.93203912), array(0.93203912)))
+        ((tensor(-0.56464251, requires_grad=True),
+          tensor(-0.56464251, requires_grad=True),
+          tensor(-0.56464251, requires_grad=True)),
+         (tensor(0.93203912, requires_grad=True),
+          tensor(0.93203912, requires_grad=True),
+          tensor(0.93203912, requires_grad=True)))
 
-        With a shot vector, JAX returns a derivative for each shot partition.
+        This gradient transform is compatible with devices that use shot vectors for execution.
 
-        >>> @qp.set_shots(shots=(100, 1000))
+        >>> shots = (10, 100, 1000)
+        >>> dev = qp.device("default.qubit")
+        >>> @qp.set_shots(shots=shots)
         ... @qp.qnode(dev, interface="jax", diff_method="finite-diff", gradient_kwargs={"h": 0.1})
-        ... def sampled_circuit(x):
-        ...     qp.RX(x, wires=0)
-        ...     return qp.expval(qp.Z(0))
-        >>> len(jax.jacobian(sampled_circuit)(jax.numpy.array(0.3)))
-        2
+        ... def circuit(params):
+        ...     qp.RX(params[0], wires=0)
+        ...     qp.RY(params[1], wires=0)
+        ...     qp.RX(params[2], wires=0)
+        ...     return qp.expval(qp.Z(0)), qp.var(qp.Z(0))
+        >>> params = jax.numpy.array([0.1, 0.2, 0.3])
+        >>> jac = jax.jacobian(circuit)(params)
+        >>> [(mean.shape, variance.shape) for mean, variance in jac]
+        [((3,), (3,)), ((3,), (3,)), ((3,), (3,))]
+
+        The outermost tuple contains results corresponding to each element of the shot vector.
     """
 
     transform_name = "finite difference"

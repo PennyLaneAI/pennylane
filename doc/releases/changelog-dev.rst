@@ -1786,7 +1786,7 @@ Breaking changes 💔
   raises a ``TransformError``. Set ``diff_method="parameter-shift"`` or ``diff_method="finite-diff"``
   on the QNode and differentiate it with your autodifferentiation framework. The
   ``classical_cotransform`` and ``use_argnum_in_expand`` options for custom transforms have been removed.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10792) <https://github.com/PennyLaneAI/pennylane/pull/10792>`__
 
 * Removed ``qp.metric_tensor``, ``qp.adjoint_metric_tensor`` and their aliases in ``qp.gradients``,
   along with ``qp.gradients.classical_fisher``, ``qp.gradients.quantum_fisher``,

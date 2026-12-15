@@ -24,7 +24,7 @@ from copy import copy
 from enum import StrEnum
 from functools import partial
 from numbers import Number
-from typing import TYPE_CHECKING, Any, cast, overload
+from typing import TYPE_CHECKING, Any, overload
 
 import jax
 
@@ -404,17 +404,10 @@ class CompilePipeline:
     """
 
     @overload
-    def __init__(
-        self,
-        transforms: Sequence[Transform | BoundTransform],
-        /,
-    ): ...
+    def __init__(self, transforms: Sequence[Transform | BoundTransform], /): ...
 
     @overload
-    def __init__(
-        self,
-        *transforms: CompilePipeline | BoundTransform | Transform,
-    ): ...
+    def __init__(self, *transforms: CompilePipeline | BoundTransform | Transform): ...
 
     def __init__(
         self,
@@ -423,18 +416,17 @@ class CompilePipeline:
         | Transform
         | Sequence[Transform | BoundTransform],
     ):
-        self._markers: dict[str, int] = {}
-        self._compile_pipeline: list[BoundTransform] = []
         if len(transforms) == 1 and isinstance(transforms[0], Sequence):
-            items = list(transforms[0])
-            # A sequence of bound transforms is already expanded.
-            if all(isinstance(t, BoundTransform) for t in items):
-                self._compile_pipeline = cast(list[BoundTransform], items)
+            transforms = list(transforms[0])
+            # If all elements are BoundTransform, store directly (already expanded)
+            if all(isinstance(t, BoundTransform) for t in transforms):
+                self._compile_pipeline = transforms
+                self._markers: dict[str, int] = {}
                 return
-        else:
-            items = transforms
 
-        for obj in items:
+        self._compile_pipeline = []
+        self._markers: dict[str, int] = {}
+        for obj in transforms:
             if not isinstance(obj, (CompilePipeline, BoundTransform, Transform)):
                 raise TypeError(
                     "CompilePipeline can only be constructed with a series of transforms "
@@ -443,7 +435,7 @@ class CompilePipeline:
             self += obj
 
     def __copy__(self):
-        new_pipeline = CompilePipeline(self._compile_pipeline)
+        new_pipeline = CompilePipeline(self._compile_pipeline[:])
         new_pipeline._markers = self._markers.copy()
         return new_pipeline
 

@@ -1045,7 +1045,7 @@ def param_shift(  # pylint: disable=too-many-arguments
         ...     [qp.expval(qp.Z(0))],
         ...     trainable_params = [1, 2]
         ... )
-        >>> selected_tapes, selected_fn = qp.gradients.param_shift(tape, argnum=1)
+        >>> qp.gradients.param_shift(tape, argnum=1)
 
         The code above will differentiate the third parameter rather than the second.
 
@@ -1061,15 +1061,27 @@ def param_shift(  # pylint: disable=too-many-arguments
           Array(0.34072424, dtype=float64),
           Array(0.69202359, dtype=float64)))
 
-        With a shot vector, JAX returns a derivative for each shot partition.
+        This gradient transform is compatible with devices that use shot vectors for execution.
 
-        >>> @qp.set_shots(shots=(100, 1000))
-        ... @qp.qnode(dev, interface="jax", diff_method="parameter-shift")
-        ... def sampled_circuit(x):
-        ...     qp.RX(x, wires=0)
-        ...     return qp.expval(qp.Z(0))
-        >>> len(jax.jacobian(sampled_circuit)(jax.numpy.array(0.3)))
-        2
+        .. code-block:: python
+
+            shots = (10, 100, 1000)
+            dev = qp.device("default.qubit")
+
+            @qp.set_shots(shots=shots)
+            @qp.qnode(dev, interface="jax", diff_method="parameter-shift")
+            def circuit(params):
+                qp.RX(params[0], wires=0)
+                qp.RY(params[1], wires=0)
+                qp.RX(params[2], wires=0)
+                return qp.expval(qp.Z(0)), qp.var(qp.Z(0))
+
+        >>> params = jax.numpy.array([0.1, 0.2, 0.3])
+        >>> jac = jax.jacobian(circuit)(params)
+        >>> [(mean.shape, variance.shape) for mean, variance in jac]
+        [((3,), (3,)), ((3,), (3,)), ((3,), (3,))]
+
+        The outermost tuple contains results corresponding to each element of the shot vector.
 
         When setting the keyword argument ``broadcast`` to ``True``, the shifted
         circuit evaluations for each operation are batched together, resulting in
@@ -1088,7 +1100,9 @@ def param_shift(  # pylint: disable=too-many-arguments
         The postprocessing function will know that broadcasting is used and handle the results accordingly:
 
         >>> fn(qp.execute(gradient_tapes, dev, None))
-        (array(-0.3875172), array(-0.18884787), array(-0.38355704))
+        (tensor(-0.3875172, requires_grad=True),
+         tensor(-0.18884787, requires_grad=True),
+         tensor(-0.38355704, requires_grad=True))
 
         To use broadcasting when differentiating a QNode, pass
         ``gradient_kwargs={"broadcast": True}`` alongside ``diff_method="parameter-shift"``.
