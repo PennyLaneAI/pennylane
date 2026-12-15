@@ -159,9 +159,7 @@ def apply_operation_einsum(op: Operator, state, is_state_batched: bool = False):
     Returns:
         array[complex]: output_state
     """
-    # We use this implicit casting strategy as autograd raises ComplexWarnings
-    # when backpropagating if casting explicitly. Some type of casting is needed
-    # to prevent ComplexWarnings with backpropagation with other interfaces
+    # Cast implicitly to complex to prevent ComplexWarnings during backpropagation
     mat = op.matrix() + 0j
 
     total_indices = len(state.shape) - is_state_batched
@@ -205,9 +203,7 @@ def apply_operation_tensordot(op: Operator, state, is_state_batched: bool = Fals
     Returns:
         array[complex]: output_state
     """
-    # We use this implicit casting strategy as autograd raises ComplexWarnings
-    # when backpropagating if casting explicitly. Some type of casting is needed
-    # to prevent ComplexWarnings with backpropagation with other interfaces
+    # Cast implicitly to complex to prevent ComplexWarnings during backpropagation
     mat = op.matrix() + 0j
 
     total_indices = len(state.shape) - is_state_batched
