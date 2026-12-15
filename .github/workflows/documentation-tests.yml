@@ -97,7 +97,8 @@ jobs:
           ${TO_DO}
           "
 
-          pytest pennylane2 $IGNORE --ignore-glob='*tests*'
+          # Examples in one file share a Sybil namespace, so each file must stay on one worker.
+          pytest -n auto --dist loadfile --durations=20 pennylane2 $IGNORE --ignore-glob='*tests*'
 
       - name: Test 'doc' folder
         if: always()
@@ -142,4 +143,4 @@ jobs:
         if: always()
         run: |
           # -p no:doctest makes it so only sybil runs the tests, not pytest's default
-          ! [ -f "doc/releases/changelog-dev.rst" ] || pytest -p no:doctest doc/releases/changelog-dev.rst || [ $? -eq 5 ]
+          ! [ -f "doc/releases/changelog-dev.rst" ] || pytest -p no:doctest --durations=20 doc/releases/changelog-dev.rst || [ $? -eq 5 ]
