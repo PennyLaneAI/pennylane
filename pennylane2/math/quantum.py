@@ -1394,7 +1394,7 @@ def _compute_min_entropy(density_matrix, base):
     r"""Compute the minimum entropy from a density matrix
 
     Args:
-        density_matrix (tensor_like): ``(2**N, 2**N)`` tensor density matrix for an integer `N`.
+        density_matrix (tensor_like): ``(2**N, 2**N)`` or ``(batch_dim, 2**N, 2**N)`` tensor for an integer `N`.
         base (float, int): Base for the logarithm. If None, the natural logarithm is used.
 
     Returns:
@@ -1415,7 +1415,7 @@ def _compute_min_entropy(density_matrix, base):
 
     evs, _ = math.linalg.eigh(density_matrix)
     evs = math.real(evs)
-    minimum_entropy = -math.log(math.max(evs)) / div_base
+    minimum_entropy = -math.log(math.max(evs, axis=-1)) / div_base
 
     return minimum_entropy
 

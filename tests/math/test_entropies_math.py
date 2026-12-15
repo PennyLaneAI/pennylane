@@ -16,6 +16,7 @@
 # pylint: disable=too-many-arguments
 
 
+import numpy as onp
 import pytest
 
 import pennylane2 as qp
@@ -392,6 +393,23 @@ class TestMinEntropy:
             expected_min_entropy = np.log(2) / np.log(base)
 
         assert qp.math.allclose(entropy, expected_min_entropy)
+
+    @pytest.mark.parametrize("base", base)
+    @pytest.mark.parametrize("interface", [None, "autograd", "jax", "torch"])
+    def test_min_entropy_batched(self, base, interface):
+        """Test that a batch of density matrices gives one minimum entropy per state."""
+        diagonals = [[0.25, 0.25, 0.25, 0.25], [0.45, 0.45, 0.05, 0.05], [0.35, 0.35, 0.15, 0.15]]
+        density_matrices = [onp.diag(d).astype(complex) for d in diagonals]
+        batch = onp.stack(density_matrices)
+        if interface:
+            batch = qp.math.asarray(batch, like=interface)
+
+        entropy = qp.math.min_entropy(batch, [0], base)
+
+        # Tracing out the second qubit leaves eigenvalues (d[0] + d[1], d[2] + d[3]).
+        expected = -onp.log([0.5, 0.9, 0.7]) / onp.log(base)
+        assert qp.math.shape(entropy) == (3,)
+        assert qp.math.allclose(entropy, expected)
 
     parameters = [
         [[1 / 2, 0, 0, 1 / 2], [0, 0, 0, 0], [0, 0, 0, 0], [1 / 2, 0, 0, 1 / 2]],
