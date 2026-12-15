@@ -1,4 +1,4 @@
-Release 0.46.0 (development release)
+Release 2.0.0 (development release)
 ====================================
 
 New features since last release
@@ -1793,6 +1793,13 @@ Breaking changes 💔
   property. The ``autograd`` package is no longer a dependency.
   `(#10633) <https://github.com/PennyLaneAI/pennylane/pull/10633>`__
 
+* Removed ``qp.metric_tensor``, ``qp.adjoint_metric_tensor`` and their aliases in ``qp.gradients``,
+  along with ``qp.gradients.classical_fisher``, ``qp.gradients.quantum_fisher``,
+  ``qp.gradients.param_shift_hessian``, ``qp.gradients.spsa_grad`` and ``qp.gradients.hadamard_grad``.
+  QNodes no longer accept ``"spsa"``, ``"hadamard"``, ``"reversed-hadamard"``, ``"direct-hadamard"``
+  or ``"reversed-direct-hadamard"`` as a ``diff_method``.
+  `(#10772) <https://github.com/PennyLaneAI/pennylane/pull/10772>`__
+
 * ``qp.specs`` has been removed. Use :func:`~.track` to execute a ``qjit``-compiled QNode and obtain
   its device-level resources, or :func:`~.analyze` to estimate its resources at any ``level``
   without executing it. The ``compute_depth`` option has no replacement; :func:`~.track` always
@@ -2999,6 +3006,10 @@ Bug fixes 🐛
   when transforms are applied to the QNode, so compile-time operator arguments can be passed
   through them, for example with ``qp.qjit(static_argnums=...)`` and :func:`~.transforms.decompose`.
   `(#10674) <https://github.com/PennyLaneAI/pennylane/pull/10674>`__
+
+* Fixed histogram postprocessing for :func:`~.counts`, :func:`~.sample`, and :func:`~.probs`
+  when the measurement uses all device wires implicitly.
+  `(#10677) <https://github.com/PennyLaneAI/pennylane/pull/10677>`__
 
 * Fixed a bug where :func:`~pennylane.backline.decode` returned a wrong correction, with no error,
   from coprocessor functions that do not take bit-packed syndromes, such as Catalyst's built-in

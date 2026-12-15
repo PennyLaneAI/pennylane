@@ -109,8 +109,12 @@ class TestValidation:
         x = torch.tensor(0.5, requires_grad=True)
 
         original_method = get_best_diff_method(circuit)(x)
-        metric_tensor_method = get_best_diff_method(qp.metric_tensor(circuit))(x)
+
+        @qp.transform
+        def finite_shots(tape):
+            return [tape.copy(shots=100)], lambda results: results[0]
+
+        transformed_method = get_best_diff_method(finite_shots(circuit))(x)
 
         assert original_method == "adjoint"
-
-        assert metric_tensor_method == "parameter-shift"
+        assert transformed_method == "parameter-shift"

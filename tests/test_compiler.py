@@ -15,6 +15,7 @@
 Unit tests for the compiler subpackage.
 """
 
+import re
 from functools import partial
 from unittest.mock import patch
 
@@ -23,6 +24,7 @@ import numpy as np
 import pytest
 
 import pennylane2 as qp
+from pennylane2.compiler.compiler import PL_CATALYST_MIN_VERSION
 from pennylane2.exceptions import CompileError
 from pennylane2.transforms.dynamic_one_shot import fill_in_value
 
@@ -55,10 +57,10 @@ def test_catalyst_incompatible():
         qp.PauliX(0)
         return qp.state()
 
-    with pytest.raises(
-        CompileError,
-        match="PennyLane-Catalyst 0.[0-9]+.0 or greater is required, but installed 0.0.1",
-    ):
+    expected_message = (
+        f"PennyLane-Catalyst {PL_CATALYST_MIN_VERSION} or greater is required, but installed 0.0.1"
+    )
+    with pytest.raises(CompileError, match=re.escape(expected_message)):
         qp.qjit(circuit)()
 
 

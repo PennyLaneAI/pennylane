@@ -33,7 +33,6 @@ all_shots = [(1, 20, 100), (1, (20, 1), 100), (1, (5, 4), 100)]
 qubit_device_and_diff_method = [
     ["default.qubit", "finite-diff", {"h": 10e-2}],
     ["default.qubit", "parameter-shift", {}],
-    ["default.qubit", "spsa", {"h": 10e-2, "num_directions": 20}],
 ]
 
 interface_and_qubit_device_and_diff_method = [
@@ -43,7 +42,6 @@ interface_and_qubit_device_and_diff_method = [
 TOLS = {
     "finite-diff": 0.3,
     "parameter-shift": 1e-2,
-    "spsa": 0.32,
 }
 
 jacobian_fn = [jax.jacobian, jax.jacrev, jax.jacfwd]
