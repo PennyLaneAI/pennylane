@@ -18,7 +18,7 @@ import warnings
 
 from pennylane2 import math
 from pennylane2.core.qscript import QuantumScript
-from pennylane2.measurements import MutualInfoMP, ProbabilityMP, StateMP, VarianceMP, VnEntropyMP
+from pennylane2.measurements import MutualInfoMP, ProbabilityMP, StateMP, VnEntropyMP
 from pennylane2.ops.mid_measure import MidMeasure, PauliMeasure
 from pennylane2.ops.op_math import Conditional
 from pennylane2.pytrees import flatten, unflatten
@@ -26,20 +26,12 @@ from pennylane2.pytrees import flatten, unflatten
 SUPPORTED_GRADIENT_KWARGS = {
     "approx_order",
     "argnum",
-    "aux_wire",
     "broadcast",
-    "device_wires",
-    "diagonal_shifts",
     "fallback_fn",
     "f0",
     "gradient_recipes",
     "h",
-    "mode",
     "n",
-    "num_directions",
-    "off_diagonal_shifts",
-    "sampler",
-    "sampler_rng",
     "shifts",
     "strategy",
     "validate_params",
@@ -61,36 +53,6 @@ def assert_no_state_returns(measurements, transform_name):
         raise ValueError(
             f"Computing the gradient of circuits that return the state with the {transform_name} "
             "gradient transform is not supported, as it is a hardware-compatible method."
-        )
-
-
-def assert_no_variance(measurements, transform_name):
-    """Check whether a set of measurements contains a variance measurement
-    raise an error if this is the case.
-
-    Args:
-        measurements (list[MeasurementProcess]): measurements to analyze
-        transform_name (str): Name of the gradient transform that queries the measurements
-    """
-    if any(isinstance(m, VarianceMP) for m in measurements):
-        raise ValueError(
-            f"Computing the gradient of variances with the {transform_name} "
-            "gradient transform is not supported."
-        )
-
-
-def assert_no_probability(measurements, transform_name):
-    """Check whether a set of measurements contains a probability measurement
-    raise an error if this is the case.
-
-    Args:
-        measurements (list[MeasurementProcess]): measurements to analyze
-        transform_name (str): Name of the gradient transform that queries the measurements
-    """
-    if any(isinstance(m, ProbabilityMP) for m in measurements):
-        raise ValueError(
-            f"Computing the gradient of probabilities with the {transform_name} "
-            "gradient transform is not supported."
         )
 
 
