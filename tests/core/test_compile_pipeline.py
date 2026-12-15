@@ -518,9 +518,9 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
             _ = pipeline + right
 
     def test_actual_final_transform_error(self):
-        """qp.gradients.param_shift + qp.gradients.hadamard should raise an error since both are final transforms."""
+        """qp.gradients.param_shift + qp.gradients.finite_diff should raise an error since both are final transforms."""
         with pytest.raises(TransformError, match="are final transforms and cannot be combined."):
-            _ = qp.gradients.param_shift + qp.gradients.hadamard_grad
+            _ = qp.gradients.param_shift + qp.gradients.finite_diff
 
     def test_dispatcher_add_container_both_final_error(self):
         """Test that adding a final container to a final dispatcher raises an error."""
