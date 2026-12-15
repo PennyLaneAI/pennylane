@@ -149,7 +149,8 @@ def deallocate(wires: DynamicWire | Wires | Sequence[DynamicWire]) -> Deallocate
 
         import pennylane2 as qp
 
-        @qp.qnode(qp.device("default.qubit"))
+        @qp.qjit
+        @qp.qnode(qp.device("lightning.qubit"))
         def circuit():
             qp.H(0)
 
@@ -283,7 +284,8 @@ def allocate(
 
         import pennylane2 as qp
 
-        @qp.qnode(qp.device("default.qubit"))
+        @qp.qjit
+        @qp.qnode(qp.device("lightning.qubit"))
         def circuit():
             qp.H(0)
             qp.H(1)
@@ -324,8 +326,9 @@ def allocate(
 
         .. code-block:: python
 
+            @qp.qjit
             @qp.set_shots(10)
-            @qp.qnode(qp.device("default.qubit"), mcm_method="one-shot")
+            @qp.qnode(qp.device("lightning.qubit"), mcm_method="one-shot")
             def circuit():
                 qp.H(0)
 
@@ -367,8 +370,9 @@ def allocate(
 
         .. code-block:: python
 
+            @qp.qjit
             @qp.set_shots(10)
-            @qp.qnode(qp.device("default.qubit"), mcm_method="one-shot")
+            @qp.qnode(qp.device("lightning.qubit"), mcm_method="one-shot")
             def circuit():
                 with qp.allocate(1, state="zero", restored=False) as [wire]:
                     qp.H(wire)

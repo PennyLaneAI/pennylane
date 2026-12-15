@@ -34,8 +34,6 @@ qubit_device_and_diff_method = [
     [qp.device("default.qubit"), "backprop", True, False],
     [qp.device("default.qubit"), "adjoint", True, False],
     [qp.device("default.qubit"), "adjoint", False, False],
-    [qp.device("default.qubit"), "spsa", False, False],
-    [qp.device("default.qubit"), "hadamard", False, False],
     [ParamShiftDerivativesDevice(), "parameter-shift", False, False],
     [ParamShiftDerivativesDevice(), "best", False, False],
     [ParamShiftDerivativesDevice(), "parameter-shift", True, False],
@@ -51,8 +49,6 @@ interface_qubit_device_and_diff_method = [
     ["autograd", DefaultQubit(), "adjoint", False, False],
     ["autograd", DefaultQubit(), "adjoint", True, True],
     ["autograd", DefaultQubit(), "adjoint", False, True],
-    ["autograd", DefaultQubit(), "spsa", False, False],
-    ["autograd", DefaultQubit(), "hadamard", False, False],
     ["autograd", qp.device("lightning.qubit", wires=5), "adjoint", False, True],
     ["autograd", qp.device("lightning.qubit", wires=5), "adjoint", True, True],
     ["autograd", qp.device("lightning.qubit", wires=5), "adjoint", False, False],
@@ -62,17 +58,12 @@ interface_qubit_device_and_diff_method = [
     ["auto", DefaultQubit(), "backprop", True, False],
     ["auto", DefaultQubit(), "adjoint", True, False],
     ["auto", DefaultQubit(), "adjoint", False, False],
-    ["auto", DefaultQubit(), "spsa", False, False],
-    ["auto", DefaultQubit(), "hadamard", False, False],
     ["auto", qp.device("lightning.qubit", wires=5), "adjoint", False, False],
     ["auto", qp.device("lightning.qubit", wires=5), "adjoint", True, False],
     ["auto", qp.device("reference.qubit"), "parameter-shift", False, False],
 ]
 
 pytestmark = pytest.mark.autograd
-
-TOL_FOR_SPSA = 1.0
-H_FOR_SPSA = 0.01
 
 
 @pytest.mark.parametrize(
@@ -88,9 +79,6 @@ class TestQNode:
         """Test execution works with the interface"""
         if diff_method == "backprop":
             pytest.skip("Test does not support backprop")
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
 
         @qnode(
             dev,
@@ -98,7 +86,6 @@ class TestQNode:
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a):
             qp.RY(a, wires=0)
@@ -112,7 +99,7 @@ class TestQNode:
 
         assert grad.shape == tuple()
 
-    def test_jacobian(self, interface, dev, diff_method, grad_on_execution, tol, device_vjp, seed):
+    def test_jacobian(self, interface, dev, diff_method, grad_on_execution, tol, device_vjp):
         """Test jacobian calculation"""
         kwargs = dict(
             diff_method=diff_method,
@@ -121,17 +108,10 @@ class TestQNode:
             device_vjp=device_vjp,
         )
 
-        gradient_kwargs = {}
-        if diff_method == "spsa":
-            gradient_kwargs["sampler_rng"] = np.random.default_rng(seed)
-            tol = TOL_FOR_SPSA
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
-
         a = np.array(0.1, requires_grad=True)
         b = np.array(0.2, requires_grad=True)
 
-        @qnode(dev, **kwargs, gradient_kwargs=gradient_kwargs)
+        @qnode(dev, **kwargs)
         def circuit(a, b):
             qp.RY(a, wires=0)
             qp.RX(b, wires=1)
@@ -161,7 +141,7 @@ class TestQNode:
         assert np.allclose(res[1], expected[1], atol=tol, rtol=0)
 
     def test_jacobian_no_evaluate(
-        self, interface, dev, diff_method, grad_on_execution, tol, device_vjp, seed
+        self, interface, dev, diff_method, grad_on_execution, tol, device_vjp
     ):
         """Test jacobian calculation when no prior circuit evaluation has been performed"""
         kwargs = dict(
@@ -170,17 +150,10 @@ class TestQNode:
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
         )
-        gradient_kwargs = {}
-        if diff_method == "spsa":
-            gradient_kwargs["sampler_rng"] = np.random.default_rng(seed)
-            tol = TOL_FOR_SPSA
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
-
         a = np.array(0.1, requires_grad=True)
         b = np.array(0.2, requires_grad=True)
 
-        @qnode(dev, **kwargs, gradient_kwargs=gradient_kwargs)
+        @qnode(dev, **kwargs)
         def circuit(a, b):
             qp.RY(a, wires=0)
             qp.RX(b, wires=1)
@@ -281,17 +254,12 @@ class TestQNode:
         b = np.array(0.2, requires_grad=False)
         c = np.array(0.3, requires_grad=True)
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
-
         @qnode(
             dev,
             diff_method=diff_method,
             interface=interface,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a, b, c):
             qp.RY(a * c, wires=0)
@@ -353,17 +321,12 @@ class TestQNode:
         U = np.array([[0, 1], [1, 0]], requires_grad=False)
         a = np.array(0.1, requires_grad=True)
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
-
         @qnode(
             dev,
             diff_method=diff_method,
             interface=interface,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(U, a):
             qp.QubitUnitary(U, wires=0)
@@ -399,7 +362,7 @@ class TestQNode:
             grad_fn(data1)
 
     def test_differentiable_expand(
-        self, interface, dev, diff_method, grad_on_execution, device_vjp, tol, seed
+        self, interface, dev, diff_method, grad_on_execution, device_vjp, tol
     ):
         """Test that operation and nested tape expansion is differentiable"""
 
@@ -409,13 +372,6 @@ class TestQNode:
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
         )
-        gradient_kwargs = {}
-        if diff_method == "spsa":
-            gradient_kwargs["sampler_rng"] = np.random.default_rng(seed)
-            gradient_kwargs["num_directions"] = 10
-            tol = TOL_FOR_SPSA
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
 
         class MyU3(qp.U3):  # pylint: disable=too-few-public-methods
             """Custom U3."""
@@ -440,7 +396,7 @@ class TestQNode:
         a = np.array(0.1, requires_grad=False)
         p = np.array([0.1, 0.2, 0.3], requires_grad=True)
 
-        @qnode(dev, **kwargs, gradient_kwargs=gradient_kwargs)
+        @qnode(dev, **kwargs)
         def circuit(a, p):
             qp.RX(a, wires=0)
             MyU3(p[0], p[1], p[2], wires=0)
@@ -531,7 +487,7 @@ class TestQubitIntegration:
     """Tests that ensure various qubit circuits integrate correctly"""
 
     def test_probability_differentiation(
-        self, interface, dev, diff_method, grad_on_execution, device_vjp, tol, seed
+        self, interface, dev, diff_method, grad_on_execution, device_vjp, tol
     ):
         """Tests correct output shape and evaluation for a tape
         with a single prob output"""
@@ -546,17 +502,10 @@ class TestQubitIntegration:
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
         )
-        gradient_kwargs = {}
-        if diff_method == "spsa":
-            gradient_kwargs["sampler_rng"] = np.random.default_rng(seed)
-            tol = TOL_FOR_SPSA
-        if diff_method == "hadamard":
-            gradient_kwargs["aux_wire"] = 2
-
         x = np.array(0.543, requires_grad=True)
         y = np.array(-0.654, requires_grad=True)
 
-        @qnode(dev, **kwargs, gradient_kwargs=gradient_kwargs)
+        @qnode(dev, **kwargs)
         def circuit(x, y):
             qp.RX(x, wires=[0])
             qp.RY(y, wires=[1])
@@ -573,7 +522,7 @@ class TestQubitIntegration:
         assert all(np.allclose(r, e, atol=tol, rtol=0) for r, e in zip(res, expected))
 
     def test_multiple_probability_differentiation(
-        self, interface, dev, diff_method, grad_on_execution, device_vjp, tol, seed
+        self, interface, dev, diff_method, grad_on_execution, device_vjp, tol
     ):
         """Tests correct output shape and evaluation for a tape
         with multiple prob outputs"""
@@ -588,17 +537,10 @@ class TestQubitIntegration:
             device_vjp=device_vjp,
         )
 
-        gradient_kwargs = {}
-        if diff_method == "spsa":
-            gradient_kwargs["sampler_rng"] = np.random.default_rng(seed)
-            tol = TOL_FOR_SPSA
-        if diff_method == "hadamard":
-            gradient_kwargs["aux_wire"] = 2
-
         x = np.array(0.543, requires_grad=True)
         y = np.array(-0.654, requires_grad=True)
 
-        @qnode(dev, **kwargs, gradient_kwargs=gradient_kwargs)
+        @qnode(dev, **kwargs)
         def circuit(x, y):
             qp.RX(x, wires=[0])
             qp.RY(y, wires=[1])
@@ -644,7 +586,7 @@ class TestQubitIntegration:
         assert all(np.allclose(r, e, atol=tol, rtol=0) for r, e in zip(res, expected))
 
     def test_ragged_differentiation(
-        self, interface, dev, diff_method, grad_on_execution, device_vjp, tol, seed
+        self, interface, dev, diff_method, grad_on_execution, device_vjp, tol
     ):
         """Tests correct output shape and evaluation for a tape
         with prob and expval outputs"""
@@ -660,17 +602,10 @@ class TestQubitIntegration:
             device_vjp=device_vjp,
         )
 
-        gradient_kwargs = {}
-        if diff_method == "spsa":
-            gradient_kwargs["sampler_rng"] = np.random.default_rng(seed)
-            tol = TOL_FOR_SPSA
-        if diff_method == "hadamard":
-            gradient_kwargs["aux_wire"] = 2
-
         x = np.array(0.543, requires_grad=True)
         y = np.array(-0.654, requires_grad=True)
 
-        @qnode(dev, **kwargs, gradient_kwargs=gradient_kwargs)
+        @qnode(dev, **kwargs)
         def circuit(x, y):
             qp.RX(x, wires=[0])
             qp.RY(y, wires=[1])
@@ -701,7 +636,7 @@ class TestQubitIntegration:
         assert np.allclose(res[1], expected[1], atol=tol, rtol=0)
 
     def test_ragged_differentiation_variance(
-        self, interface, dev, diff_method, grad_on_execution, device_vjp, tol, seed
+        self, interface, dev, diff_method, grad_on_execution, device_vjp, tol
     ):
         """Tests correct output shape and evaluation for a tape
         with prob and variance outputs"""
@@ -716,17 +651,10 @@ class TestQubitIntegration:
             device_vjp=device_vjp,
         )
 
-        gradient_kwargs = {}
-        if diff_method == "spsa":
-            gradient_kwargs["sampler_rng"] = np.random.default_rng(seed)
-            tol = TOL_FOR_SPSA
-        elif diff_method == "hadamard":
-            pytest.skip("Hadamard gradient does not support variances.")
-
         x = np.array(0.543, requires_grad=True)
         y = np.array(-0.654, requires_grad=True)
 
-        @qnode(dev, **kwargs, gradient_kwargs=gradient_kwargs)
+        @qnode(dev, **kwargs)
         def circuit(x, y):
             qp.RX(x, wires=[0])
             qp.RY(y, wires=[1])
@@ -783,16 +711,11 @@ class TestQubitIntegration:
             def decomposition(self):
                 return [qp.templates.StronglyEntanglingLayers(*self.parameters, self.wires)]
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
-
         @qnode(
             dev,
             interface=interface,
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit1(weights):
             Template(weights, wires=[0, 1])
@@ -804,7 +727,6 @@ class TestQubitIntegration:
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit2(data, weights):
             qp.templates.AngleEmbedding(data, wires=[0, 1])
@@ -830,7 +752,7 @@ class TestQubitIntegration:
         assert len(res) == 2
 
     def test_chained_gradient_value(
-        self, interface, dev, diff_method, grad_on_execution, device_vjp, tol, seed
+        self, interface, dev, diff_method, grad_on_execution, device_vjp, tol
     ):
         """Test that the returned gradient value for two chained qubit QNodes
         is correct."""
@@ -841,15 +763,9 @@ class TestQubitIntegration:
             device_vjp=device_vjp,
         )
 
-        gradient_kwargs = {}
-        if diff_method == "spsa":
-            gradient_kwargs["sampler_rng"] = np.random.default_rng(seed)
-            tol = TOL_FOR_SPSA
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
         dev1 = qp.device("default.qubit")
 
-        @qnode(dev1, **kwargs, gradient_kwargs=gradient_kwargs)
+        @qnode(dev1, **kwargs)
         def circuit1(a, b, c):
             qp.RX(a, wires=0)
             qp.RX(b, wires=1)
@@ -865,7 +781,6 @@ class TestQubitIntegration:
             interface=interface,
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit2(data, weights):
             qp.RX(data[0], wires=0)
@@ -965,7 +880,7 @@ class TestQubitIntegration:
             np.sin(a) * np.sin(b) - np.cos(a) * np.cos(b),
         ]
 
-        if diff_method in {"finite-diff"}:
+        if diff_method == "finite-diff":
             tol = 10e-2
 
         assert np.allclose(g2, expected_g2, atol=tol, rtol=0)
@@ -1018,7 +933,7 @@ class TestQubitIntegration:
         assert isinstance(hess, np.ndarray)
         assert hess.shape == (2, 2)
 
-        if diff_method in {"finite-diff"}:
+        if diff_method == "finite-diff":
             tol = 10e-2
 
         assert np.allclose(hess, expected_hess, atol=tol, rtol=0)
@@ -1059,7 +974,7 @@ class TestQubitIntegration:
             [0, 0],
         ]
 
-        if diff_method in {"finite-diff"}:
+        if diff_method == "finite-diff":
             tol = 10e-2
 
         assert np.allclose(hess, expected_hess, atol=tol, rtol=0)
@@ -1124,7 +1039,7 @@ class TestQubitIntegration:
         assert isinstance(hess, np.ndarray)
         assert hess.shape == (2, 2, 2)
 
-        if diff_method in {"finite-diff"}:
+        if diff_method == "finite-diff":
             tol = 10e-2
 
         assert np.allclose(hess, expected_hess, atol=tol, rtol=0)
@@ -1178,7 +1093,7 @@ class TestQubitIntegration:
 
         assert hess.shape == (2, 2)
 
-        if diff_method in {"finite-diff"}:
+        if diff_method == "finite-diff":
             tol = 10e-2
 
         assert np.allclose(hess, expected_hess, atol=tol, rtol=0)
@@ -1246,7 +1161,7 @@ class TestQubitIntegration:
             [-0.5 * np.cos(a) * np.cos(b), 0.5 * np.cos(a) * np.cos(b)],
         )
 
-        if diff_method in {"finite-diff"}:
+        if diff_method == "finite-diff":
             tol = 10e-2
 
         for hess, exp_hess in zip([hess_a, hess_b], [exp_hess_a, exp_hess_b]):
@@ -1307,7 +1222,7 @@ class TestQubitIntegration:
             ],
         ]
 
-        if diff_method in {"finite-diff"}:
+        if diff_method == "finite-diff":
             tol = 10e-2
 
         assert np.allclose(hess, expected_hess, atol=tol, rtol=0)
@@ -1360,7 +1275,7 @@ class TestQubitIntegration:
 
     @pytest.mark.parametrize("state", [[1], [0, 1]])  # Basis state and state vector
     def test_projector(
-        self, state, interface, dev, diff_method, grad_on_execution, device_vjp, tol, seed
+        self, state, interface, dev, diff_method, grad_on_execution, device_vjp, tol
     ):
         """Test that the variance of a projector is correctly returned"""
         if diff_method == "adjoint":
@@ -1374,17 +1289,10 @@ class TestQubitIntegration:
             device_vjp=device_vjp,
         )
 
-        gradient_kwargs = {}
-        if diff_method == "spsa":
-            gradient_kwargs["sampler_rng"] = np.random.default_rng(seed)
-            tol = TOL_FOR_SPSA
-        elif diff_method == "hadamard":
-            pytest.skip("Hadamard gradient does not support variances.")
-
         P = np.array(state, requires_grad=False)
         x, y = np.array([0.765, -0.654], requires_grad=True)
 
-        @qnode(dev, **kwargs, gradient_kwargs=gradient_kwargs)
+        @qnode(dev, **kwargs)
         def circuit(x, y):
             qp.RX(x, wires=0)
             qp.RY(y, wires=1)
@@ -1423,7 +1331,7 @@ class TestQubitIntegration:
     ):
         """Test that when postselecting with default.qubit, differentiation works correctly."""
 
-        if diff_method in ["adjoint", "spsa", "hadamard"]:
+        if diff_method == "adjoint":
             pytest.skip("Diff method does not support postselection.")
         if dev.name == "reference.qubit":
             pytest.skip("reference.qubit does not support postselection.")
@@ -1477,10 +1385,8 @@ class TestTapeExpansion:
     ):
         """Test that a *supported* operation with no gradient recipe is only
         expanded for parameter-shift and finite-differences when it is trainable."""
-        if diff_method not in ("parameter-shift", "finite-diff", "spsa", "hadamard"):
+        if diff_method not in ("parameter-shift", "finite-diff"):
             pytest.skip("Only supports gradient transforms")
-        if max_diff == 2 and diff_method == "hadamard":
-            pytest.skip("Max diff > 1 not supported for Hadamard gradient.")
 
         class PhaseShift(qp.PhaseShift):  # pylint: disable=too-few-public-methods
             """dummy phase shift."""
@@ -1490,17 +1396,12 @@ class TestTapeExpansion:
             def decomposition(self):
                 return [qp.RY(3 * self.data[0], wires=self.wires)]
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
-
         @qnode(
             dev,
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             max_diff=max_diff,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(x, y):
             qp.Hadamard(wires=0)
@@ -1516,7 +1417,7 @@ class TestTapeExpansion:
 
     @pytest.mark.parametrize("max_diff", [1, 2])
     def test_hamiltonian_expansion_analytic(
-        self, dev, diff_method, grad_on_execution, max_diff, tol, device_vjp, seed
+        self, dev, diff_method, grad_on_execution, max_diff, tol, device_vjp
     ):
         """Test that if there are non-commuting groups and the number of shots is None
         the first and second order gradients are correctly evaluated"""
@@ -1527,17 +1428,12 @@ class TestTapeExpansion:
             device_vjp=device_vjp,
         )
 
-        gradient_kwargs = {}
-        if diff_method in ["adjoint", "hadamard"]:
+        if diff_method == "adjoint":
             pytest.skip("The diff method requested does not yet support Hamiltonians")
-        elif diff_method == "spsa":
-            gradient_kwargs["sampler_rng"] = np.random.default_rng(seed)
-            gradient_kwargs["num_directions"] = 10
-            tol = TOL_FOR_SPSA
 
         obs = [qp.PauliX(0), qp.PauliX(0) @ qp.PauliZ(1), qp.PauliZ(0) @ qp.PauliZ(1)]
 
-        @qnode(dev, **kwargs, gradient_kwargs=gradient_kwargs)
+        @qnode(dev, **kwargs)
         def circuit(data, weights, coeffs):
             weights = weights.reshape(1, -1)
             qp.templates.AngleEmbedding(data, wires=[0, 1])
@@ -1587,22 +1483,15 @@ class TestTapeExpansion:
     @pytest.mark.slow
     @pytest.mark.parametrize("max_diff", [1, 2])
     def test_hamiltonian_finite_shots(
-        self, dev, diff_method, grad_on_execution, max_diff, device_vjp, seed
+        self, dev, diff_method, grad_on_execution, max_diff, device_vjp
     ):
         """Test that the Hamiltonian is correctly measured if there
         are non-commuting groups and the number of shots is finite
         and the first and second order gradients are correctly evaluated"""
         gradient_kwargs = {}
         tol = 0.1
-        if diff_method in ("adjoint", "backprop", "hadamard"):
+        if diff_method in ("adjoint", "backprop"):
             pytest.skip("The adjoint and backprop methods do not yet support sampling")
-        elif diff_method == "spsa":
-            gradient_kwargs = {
-                "h": H_FOR_SPSA,
-                "sampler_rng": np.random.default_rng(seed),
-                "num_directions": 10,
-            }
-            tol = TOL_FOR_SPSA
         elif diff_method == "finite-diff":
             gradient_kwargs = {"h": 0.05}
 
@@ -1635,7 +1524,7 @@ class TestTapeExpansion:
         assert np.allclose(res, expected, atol=tol)
 
         # test gradients
-        if diff_method in ["finite-diff", "spsa"]:
+        if diff_method == "finite-diff":
             pytest.skip(f"{diff_method} not compatible")
 
         grad = qp.grad(circuit)(d, w, c)
@@ -1779,17 +1668,12 @@ class TestReturn:
     def test_grad_single_measurement_param(self, dev, diff_method, grad_on_execution, device_vjp):
         """For one measurement and one param, the gradient is a float."""
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
-
         @qnode(
             dev,
             interface="autograd",
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a):
             qp.RY(a, wires=0)
@@ -1806,9 +1690,6 @@ class TestReturn:
         self, dev, diff_method, grad_on_execution, device_vjp
     ):
         """For one measurement and multiple param, the gradient is a tuple of arrays."""
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
 
         @qnode(
             dev,
@@ -1816,7 +1697,6 @@ class TestReturn:
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a, b):
             qp.RY(a, wires=0)
@@ -1837,9 +1717,6 @@ class TestReturn:
         self, dev, diff_method, grad_on_execution, device_vjp
     ):
         """For one measurement and multiple param as a single array params, the gradient is an array."""
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
 
         @qnode(
             dev,
@@ -1847,7 +1724,6 @@ class TestReturn:
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a):
             qp.RY(a[0], wires=0)
@@ -1869,9 +1745,6 @@ class TestReturn:
         dimension"""
         if diff_method == "adjoint":
             pytest.skip("adjoint state differentiation is not supported in pl2")
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["aux_wire"] = 2
 
         @qnode(
             dev,
@@ -1879,7 +1752,6 @@ class TestReturn:
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a):
             qp.RY(a, wires=0)
@@ -1898,9 +1770,6 @@ class TestReturn:
     ):
         """For a multi dimensional measurement (probs), check that a single tuple is returned containing arrays with
         the correct dimension"""
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["aux_wire"] = 2
         if diff_method == "adjoint":
             pytest.xfail("adjoint diff of state measurements not supported.")
 
@@ -1910,7 +1779,6 @@ class TestReturn:
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a, b):
             qp.RY(a, wires=0)
@@ -1934,9 +1802,6 @@ class TestReturn:
         self, dev, diff_method, grad_on_execution, device_vjp
     ):
         """For a multi dimensional measurement (probs), check that a single array is returned."""
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["aux_wire"] = 2
         if diff_method == "adjoint":
             pytest.xfail("adjoint diff of state measurements not supported.")
 
@@ -1946,7 +1811,6 @@ class TestReturn:
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a):
             qp.RY(a[0], wires=0)
@@ -1964,17 +1828,12 @@ class TestReturn:
     ):
         """The jacobian of multiple measurements with a single params return an array."""
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["aux_wire"] = 2
-
         @qnode(
             dev,
             interface="autograd",
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a):
             qp.RY(a, wires=0)
@@ -1996,17 +1855,12 @@ class TestReturn:
     ):
         """The jacobian of multiple measurements with a multiple params return a tuple of arrays."""
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["aux_wire"] = 2
-
         @qnode(
             dev,
             interface="autograd",
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a, b):
             qp.RY(a, wires=0)
@@ -2035,17 +1889,12 @@ class TestReturn:
     ):
         """The jacobian of multiple measurements with a multiple params array return a single array."""
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["aux_wire"] = 2
-
         @qnode(
             dev,
             interface="autograd",
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a):
             qp.RY(a[0], wires=0)
@@ -2071,10 +1920,6 @@ class TestReturn:
         par_0 = qp.numpy.array(0.1, requires_grad=True)
         par_1 = qp.numpy.array(0.2, requires_grad=True)
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
-
         @qnode(
             dev,
             interface="autograd",
@@ -2082,7 +1927,6 @@ class TestReturn:
             max_diff=2,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(x, y):
             qp.RX(x, wires=[0])
@@ -2114,10 +1958,6 @@ class TestReturn:
 
         params = qp.numpy.array([0.1, 0.2], requires_grad=True)
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
-
         @qnode(
             dev,
             interface="autograd",
@@ -2125,7 +1965,6 @@ class TestReturn:
             max_diff=2,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(x):
             qp.RX(x[0], wires=[0])
@@ -2143,8 +1982,6 @@ class TestReturn:
 
         if diff_method == "adjoint":
             pytest.skip("The adjoint method does not currently support second-order diff.")
-        elif diff_method == "hadamard":
-            pytest.skip("Hadamard gradient does not support variances.")
 
         par_0 = qp.numpy.array(0.1, requires_grad=True)
         par_1 = qp.numpy.array(0.2, requires_grad=True)
@@ -2183,8 +2020,6 @@ class TestReturn:
         """The hessian of single measurement with a multiple params array return a single array."""
         if diff_method == "adjoint":
             pytest.skip("The adjoint method does not currently support second-order diff.")
-        elif diff_method == "hadamard":
-            pytest.skip("Hadamard gradient does not support variances.")
 
         params = qp.numpy.array([0.1, 0.2], requires_grad=True)
 
@@ -2211,7 +2046,7 @@ class TestReturn:
         self, dev, diff_method, grad_on_execution, device_vjp
     ):
         """The hessian of multiple measurements with multiple params return a tuple of arrays."""
-        if diff_method in ["adjoint", "hadamard"]:
+        if diff_method == "adjoint":
             pytest.skip("The adjoint method does not currently support second-order diff.")
 
         par_0 = qp.numpy.array(0.1, requires_grad=True)
@@ -2253,7 +2088,7 @@ class TestReturn:
     ):
         """The hessian of multiple measurements with a multiple param array return a single array."""
 
-        if diff_method in ["adjoint", "hadamard"]:
+        if diff_method == "adjoint":
             pytest.skip("The adjoint method does not currently support second-order diff.")
 
         params = qp.numpy.array([0.1, 0.2], requires_grad=True)
@@ -2287,8 +2122,6 @@ class TestReturn:
 
         if diff_method == "adjoint":
             pytest.skip("The adjoint method does not currently support second-order diff.")
-        elif diff_method == "hadamard":
-            pytest.skip("Hadamard gradient does not support variances.")
 
         par_0 = qp.numpy.array(0.1, requires_grad=True)
         par_1 = qp.numpy.array(0.2, requires_grad=True)
@@ -2330,8 +2163,6 @@ class TestReturn:
         """The hessian of multiple measurements with a multiple param array return a single array."""
         if diff_method == "adjoint":
             pytest.skip("The adjoint method does not currently support second-order diff.")
-        elif diff_method == "hadamard":
-            pytest.skip("Hadamard gradient does not support variances.")
 
         params = qp.numpy.array([0.1, 0.2], requires_grad=True)
 

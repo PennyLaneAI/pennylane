@@ -5953,70 +5953,6 @@
         "lineCount": 1
       }
     ],
-    "pennylane2/gradients/hadamard_gradient.py": [
-      {
-        "rule": "possibly-missing-submodule",
-        "startColumn": 19,
-        "endColumn": 32,
-        "lineCount": 1
-      },
-      {
-        "rule": "possibly-missing-submodule",
-        "startColumn": 19,
-        "endColumn": 32,
-        "lineCount": 1
-      },
-      {
-        "rule": "possibly-missing-submodule",
-        "startColumn": 19,
-        "endColumn": 32,
-        "lineCount": 1
-      },
-      {
-        "rule": "possibly-missing-submodule",
-        "startColumn": 19,
-        "endColumn": 32,
-        "lineCount": 1
-      },
-      {
-        "rule": "possibly-missing-submodule",
-        "startColumn": 14,
-        "endColumn": 27,
-        "lineCount": 1
-      },
-      {
-        "rule": "possibly-missing-submodule",
-        "startColumn": 14,
-        "endColumn": 27,
-        "lineCount": 1
-      },
-      {
-        "rule": "not-subscriptable",
-        "startColumn": 12,
-        "endColumn": 36,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-assignment",
-        "startColumn": 14,
-        "endColumn": 29,
-        "lineCount": 1
-      }
-    ],
-    "pennylane2/gradients/metric_tensor.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 37,
-        "endColumn": 40,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 50,
-        "endColumn": 66,
-        "lineCount": 1
-      }
-    ],
     "pennylane2/gradients/parameter_shift.py": [
       {
         "rule": "unresolved-attribute",
@@ -6034,32 +5970,6 @@
         "rule": "no-matching-overload",
         "startColumn": 21,
         "endColumn": 38,
-        "lineCount": 1
-      }
-    ],
-    "pennylane2/gradients/spsa_gradient.py": [
-      {
-        "rule": "not-subscriptable",
-        "startColumn": 41,
-        "endColumn": 49,
-        "lineCount": 1
-      },
-      {
-        "rule": "not-subscriptable",
-        "startColumn": 41,
-        "endColumn": 49,
-        "lineCount": 1
-      },
-      {
-        "rule": "not-iterable",
-        "startColumn": 60,
-        "endColumn": 65,
-        "lineCount": 1
-      },
-      {
-        "rule": "not-iterable",
-        "startColumn": 67,
-        "endColumn": 71,
         "lineCount": 1
       }
     ],

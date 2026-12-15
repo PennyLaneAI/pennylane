@@ -491,7 +491,7 @@ def cond(
         the Catalyst compiler. See :func:`catalyst.cond` for more details.
 
         Please see the Catalyst :doc:`quickstart guide <catalyst:dev/quick_start>`,
-        as well as the :doc:`sharp bits and debugging tips <catalyst:dev/sharp_bits>`.
+        as well as the :doc:`sharp bits </introduction/sharp_bits>`.
 
     .. note::
 
@@ -668,7 +668,7 @@ def cond(
 
         .. code-block:: python
 
-            dev = qp.device("default.qubit", wires=2)
+            dev = qp.device("lightning.qubit", wires=2)
 
             def qfunc1(x, wires):
                 qp.Hadamard(wires[0])
@@ -678,7 +678,8 @@ def cond(
                 qp.Hadamard(wires[0])
                 qp.RZ(x, wires[0])
 
-            @qp.qnode(dev)
+            @qp.qjit(seed=42)
+            @qp.qnode(dev, shots=10000, mcm_method="one-shot")
             def qnode1(x):
                 qp.Hadamard(0)
                 m_0 = qp.measure(0)
@@ -687,7 +688,7 @@ def cond(
 
         >>> par = np.array(0.3)
         >>> qnode1(par)
-        np.float64(-0.1477...)
+        Array(-0.148, dtype=float64)
 
         The previous QNode is equivalent to using ``cond`` twice, inverting the
         conditional expression in the second case using the ``~`` unary
@@ -704,7 +705,7 @@ def cond(
                 return qp.expval(qp.Z(1))
 
         >>> qnode2(par)
-        np.float64(-0.14776...)
+        -0.14776...
 
         **Quantum functions with different signatures**
 
@@ -714,7 +715,7 @@ def cond(
 
         .. code-block:: python
 
-            dev = qp.device("default.qubit", wires=2)
+            dev = qp.device("lightning.qubit", wires=2)
 
             def qfunc1(x, wire):
                 qp.Hadamard(wire)
@@ -724,7 +725,8 @@ def cond(
                 qp.Hadamard(wire)
                 qp.Rot(x, y, z, wire)
 
-            @qp.qnode(dev)
+            @qp.qjit(seed=42)
+            @qp.qnode(dev, shots=10000, mcm_method="one-shot")
             def qnode(a, x, y, z):
                 qp.Hadamard(0)
                 m_0 = qp.measure(0)
@@ -736,7 +738,7 @@ def cond(
         >>> y = np.array(1.1)
         >>> z = np.array(0.3)
         >>> qnode(par, x, y, z)
-        np.float64(-0.3092...)
+        Array(-0.311, dtype=float64)
 
         **Resource Profiling and Compiler Hints:**
 
