@@ -709,7 +709,7 @@ class TestJVPGradients:
         assert np.allclose(res, exp, atol=tol, rtol=0)
 
         res = jax.jacobian(cost_fn)(params, tangent)
-        exp = jax.jacobian(expected_jvp)(params, tangent)
+        exp = qp.jacobian(expected_jvp)(params, tangent)
         assert np.allclose(res, exp, atol=tol, rtol=0)
 
 

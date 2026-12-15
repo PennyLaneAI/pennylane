@@ -427,7 +427,7 @@ class TestVJPGradients:
         assert np.allclose(res, expected(params), atol=tol, rtol=0)
 
         res = jax.jacobian(cost_fn, argnums=0)(params)
-        exp = jax.jacobian(expected)(params)
+        exp = qp.jacobian(expected)(params)
         assert np.allclose(res, exp, atol=tol, rtol=0)
 
 

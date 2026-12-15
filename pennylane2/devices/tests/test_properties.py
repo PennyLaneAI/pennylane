@@ -100,9 +100,7 @@ class TestCapabilities:
             pytest.skip("No passthru_interface capability specified by device.")
 
         interface = cap["passthru_interface"]
-        assert interface in ["autograd", "jax", "torch"]  # for new interface, add test case
-        if interface == "autograd":
-            pytest.skip("The Autograd interface is no longer supported.")
+        assert interface in ["jax", "torch"]  # for new interface, add test case
 
         def qfunc(x):
             qp.RX(x, wires=0)

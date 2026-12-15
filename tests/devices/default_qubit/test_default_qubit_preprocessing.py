@@ -415,7 +415,7 @@ class TestPreprocessing:
     def test_trainable_pow_not_accepted(self):
         """Test that a Pow operator with trainable data is not accepted.
 
-        JAX data is only trainable while it is traced, so the operator is built inside ``jax.grad``.
+        JAX data is only trainable while it is traced, so the operator is built inside ``qp.grad``.
         """
         import jax
 
@@ -426,7 +426,7 @@ class TestPreprocessing:
             accepted.append(stopping_condition(op))
             return angle
 
-        jax.grad(cost)(1.1)
+        qp.grad(cost)(jax.numpy.array(1.1))
         assert accepted == [False]
 
     @pytest.mark.torch

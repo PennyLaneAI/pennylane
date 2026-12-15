@@ -1514,7 +1514,7 @@ class TestTake:
         def cost_fn(t):
             return jnp.sum(fn.take(t, indices))
 
-        grad = jax.grad(cost_fn)(t)
+        grad = qp.grad(cost_fn)(t)
         expected = np.array([[[1, 0], [1, 1], [0, 0]], [[1, 0], [0, 0], [1, 0]]])
         assert fn.allclose(grad, expected)
 
@@ -1563,7 +1563,7 @@ class TestTake:
         )
         assert fn.allclose(res, expected)
 
-        grad = jax.grad(cost_fn)(t)
+        grad = qp.grad(cost_fn)(t)
         expected = np.array([[[3, 3], [1, 1], [0, 0]], [[3, 3], [1, 1], [0, 0]]])
         assert fn.allclose(grad, expected)
 
@@ -1659,7 +1659,7 @@ class TestScatterElementAdd:
         assert isinstance(res, jax.Array)
         assert fn.allclose(res, np.array([[1.0, 1.3136, 1.0], [1.0, 1.0, 1.09]]))
 
-        jac = jax.jacobian(cost_multi, argnums=[0, 1])(x, y)
+        jac = qp.jacobian(cost_multi, argnums=[0, 1])(x, y)
         assert fn.allclose(jac[0], self.expected_jac_x)
         exp_jac_y = np.zeros((2, 3, 2))
         exp_jac_y[0, 1, 0] = 2 * y[0]

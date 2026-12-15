@@ -242,7 +242,7 @@ def is_independent(  # pylint: disable=too-many-arguments
 
     .. code-block:: pycon
 
-        >>> jac = jax.jacobian(lin)
+        >>> jac = qp.jacobian(lin)
         >>> qp.math.is_independent(jac, "jax", (x,), {"weights": weights})
         True
 
