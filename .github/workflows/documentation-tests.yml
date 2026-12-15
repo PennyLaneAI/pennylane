@@ -54,7 +54,7 @@ jobs:
 
       - name: Install Catalyst and Lightning (dev)
         run: |
-          pip install --upgrade --pre --extra-index-url https://test.pypi.org/simple/ --group ci-ecosystem
+          pip install --no-deps --upgrade --pre --extra-index-url https://test.pypi.org/simple/ --group ci-ecosystem
 
       - name: Install PennyLane (editable)
         run: |
