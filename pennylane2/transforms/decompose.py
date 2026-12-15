@@ -110,7 +110,7 @@ Args:
         qp.CNOT([0, 1])
         return qp.expval(qp.Z(0))
 
-To exclude a registered rule from this pass, supply its name or callable in
+To exclude a registered rule from this pass, supply its name or rule object in
 ``exclude_decomps``, for example ``exclude_decomps={qp.CRX: ["to_h_crz"]}``.
 Use :func:`~pennylane2.decomposition.list_decomps` to inspect the available rules.
 

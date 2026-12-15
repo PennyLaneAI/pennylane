@@ -44,7 +44,7 @@ def _left_inequalities(M, N, mu_wires, nu_wires, work_wires, keep_eq=False):
     r"""Apply the inequality tests that flag a valid THC index pair.
 
     Computes the comparisons that define the valid index set onto dedicated flag
-    wires of the ancilla register (Fig. 3 of `Lee et al. (2021)
+    wires of the auxiliary register (Fig. 3 of `Lee et al. (2021)
     <https://arxiv.org/abs/2011.03494>`_):
 
     * ``work_wires[1]``: :math:`\nu <= M` (classical comparison against the THC rank).
@@ -232,7 +232,7 @@ def superposition_thc_standard(M, N, mu_wires, nu_wires, work_wires, **_):
 
     _amplification_round()  # pylint: disable=no-value-for-parameter
 
-    # 6. Recompute the flags onto the output ancilla register (work_wires[5], work_wires[6]).
+    # 6. Recompute the flags onto the output auxiliary register (work_wires[5], work_wires[6]).
     _left_inequalities(M, N, mu_wires, nu_wires, work_wires)
 
     TemporaryAND(work_wires[3:6])

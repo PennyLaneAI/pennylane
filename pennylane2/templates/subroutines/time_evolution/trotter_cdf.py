@@ -175,6 +175,21 @@ class TrotterCDF(Operator2):
                 :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`BN(N-1)/2` if :math:`w \geq 1` | 2
                 :class:`~.RZ` | :math:`1` | 1
 
+            .. decomposition-rule:: multi_control
+                :image: /_static/decomposition_thumbnails/trotter_cdf_multi_control.svg
+                :region: controlled
+                :requires: :math:`m>1` control wires, ``double_phase=False``, and at least
+                    :math:`m-1` work wires supplied to :func:`~pennylane2.ctrl` with
+                    ``work_wire_type="zeroed"``
+                :where: :math:`m` is the number of controls, with :math:`m=2` in the
+                    circuit. Each control value of :math:`0` adds two :class:`~.PauliX`
+                    gates. These work wires must be distinct from the template's wires,
+                    including its own work wires
+
+                :class:`~.TemporaryAND` | :math:`m-1` | 1
+                :class:`~.TrotterCDF` with one control | :math:`1` | 1
+                :class:`Adjoint(TemporaryAND) <.TemporaryAND>` | :math:`m-1` | 1
+
     .. details ::
         :title: Usage Details
 
@@ -193,8 +208,8 @@ class TrotterCDF(Operator2):
         of `Fig. 6 of arXiv:2506.15784 <https://arxiv.org/abs/2506.15784>`__, which realizes
         :math:`\text{diag}(U, U^\dagger)` (control-0 branch :math:`U = e^{-iHt}`, control-1 branch :math:`U^\dagger = e^{+iHt}`).
 
-        In this decomposition, each diagonal rotation block is sandwiched by ``CNOT`` gates from the control wire (an
-        ancilla-system ``ZZ`` coupling).
+        In this decomposition, each diagonal rotation block is sandwiched by ``CNOT`` gates from
+        the control wire (a ``ZZ`` coupling between the auxiliary qubit and the system).
 
         .. code-block::
 

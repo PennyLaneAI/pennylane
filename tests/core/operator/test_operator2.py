@@ -122,6 +122,37 @@ class TestOperatorRegistry:
         assert get_op_class_by_name("RegistryDuplicateOp") is original_class
 
     @pytest.mark.parametrize(
+        "argnames, specs, message",
+        [
+            ((), None, "not classified in any argnames"),
+            (("angle",), {"wires": Wire}, "'Wire' cannot be used on its own"),
+        ],
+    )
+    def test_failed_definition_can_be_corrected(self, argnames, specs, message):
+        """A failed definition does not prevent a corrected class from being registered."""
+        with pytest.raises(TypeError, match=message):
+
+            class RegistryRecoveredOp(Operator2):
+                dynamic_argnames = argnames
+                arg_specs = specs
+
+                def __init__(self, angle, wires):
+                    super().__init__(angle, wires=wires)
+
+        with pytest.raises(KeyError, match="RegistryRecoveredOp"):
+            get_op_class_by_name("RegistryRecoveredOp")
+
+        class RegistryRecoveredOp(Operator2):  # pylint: disable=function-redefined
+            dynamic_argnames = ("angle",)
+
+            def __init__(self, angle, wires):
+                super().__init__(angle, wires=wires)
+
+        found = get_op_class_by_name("RegistryRecoveredOp")
+        assert found is RegistryRecoveredOp
+        assert found(0.1, wires=0).dynamic_args == {"angle": 0.1}
+
+    @pytest.mark.parametrize(
         "lookup", (get_op_class_by_name, lambda name: OperatorRegistry()[name])
     )
     def test_unknown_name(self, lookup):

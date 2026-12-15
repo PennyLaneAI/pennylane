@@ -72,6 +72,30 @@ class TestRegisters:
                     "cleo": Wires([9, 10, 11]),
                 },
             ),
+            (
+                {"group": {"data": 2, "work": 0}, "next": 1},
+                {
+                    "data": Wires([0, 1]),
+                    "work": Wires([]),
+                    "group": Wires([0, 1]),
+                    "next": Wires([2]),
+                },
+            ),
+            (
+                {"group": {"a": 0, "b": 0}, "next": 1},
+                {"a": Wires([]), "b": Wires([]), "group": Wires([]), "next": Wires([0])},
+            ),
+            (
+                {"alice": 1, "bob": {"nest1": {"data": 2, "work": 0}}, "cleo": 1},
+                {
+                    "alice": Wires([0]),
+                    "data": Wires([1, 2]),
+                    "work": Wires([]),
+                    "nest1": Wires([1, 2]),
+                    "bob": Wires([1, 2]),
+                    "cleo": Wires([3]),
+                },
+            ),
         ],
     )
     def test_build_registers(self, wire_dict, expected_register):

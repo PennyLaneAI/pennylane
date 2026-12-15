@@ -18,7 +18,6 @@ from __future__ import annotations
 import re
 import warnings
 from collections.abc import Callable, Iterable
-from functools import partial
 
 from pennylane2 import capture
 from pennylane2.core.transforms import CompilePipeline
@@ -165,14 +164,14 @@ def _missing_rule_op(exc: Exception) -> str | None:
 
 
 def _failing_decomposition(
-    compile_error: type[Exception], func, estimate_qnode, *args, **kwargs
+    compile_error: type[Exception], func, estimate_qnode, args, kwargs
 ) -> tuple[str, dict] | None:
     """Return the operator and the arguments of the first decomposition applied in
     ``estimate_qnode`` that cannot decompose it, if any. Each decomposition is compiled separately,
     so this is only done after a ``compile_error``."""
     for num_applied, bound_transform in enumerate(estimate_qnode.compile_pipeline, start=1):
         try:
-            resources_from_analysis_pass(func, estimate_qnode, num_applied, {}, {}, *args, **kwargs)
+            resources_from_analysis_pass(func, estimate_qnode, num_applied, {}, {}, args, kwargs)
         except compile_error as exc:
             if (op := _missing_rule_op(exc)) is not None:
                 return op, _decompose_kwargs(bound_transform)
@@ -225,7 +224,7 @@ def _is_level_name(name, pipeline: CompilePipeline) -> bool:
     )
 
 
-def _estimate_qjit(func, level, target, *args, **kwargs) -> CircuitSpecs:
+def _estimate_qjit(func, level, target, args, kwargs) -> CircuitSpecs:
     """Project the resources of a qjit'd QNode at ``level`` onto ``target``, a gate set or a
     level of its compile pipeline, and return its specs."""
     original_qnode = unwrap_qjit_qnode(func, fn_name="qp.estimate")
@@ -262,7 +261,7 @@ def _estimate_qjit(func, level, target, *args, **kwargs) -> CircuitSpecs:
         post_device_pipeline=CompilePipeline(original_qnode.post_device_pipeline),
     )
     if decompose_kwargs is None:
-        resources = resources_from_analysis_pass(func, estimate_qnode, 0, {}, {}, *args, **kwargs)
+        resources = resources_from_analysis_pass(func, estimate_qnode, 0, {}, {}, args, kwargs)
     else:
         try:
             resources = resources_from_analysis_pass(
@@ -271,17 +270,15 @@ def _estimate_qjit(func, level, target, *args, **kwargs) -> CircuitSpecs:
                 len(decompositions),
                 {},
                 {},
-                *args,
+                args,
+                kwargs,
                 analysis_pass_name="resource-estimate",
                 analysis_pass_kwargs=decompose(**decompose_kwargs).kwargs,
-                **kwargs,
             )
         except CompileError as exc:
             if (op := _missing_rule_op(exc)) is None:
                 raise
-            if failing := _failing_decomposition(
-                CompileError, func, estimate_qnode, *args, **kwargs
-            ):
+            if failing := _failing_decomposition(CompileError, func, estimate_qnode, args, kwargs):
                 op, failing_kwargs = failing
                 raise ValueError(
                     f"Decomposition rule not found for operator {op}: it cannot be decomposed "
@@ -560,6 +557,7 @@ def estimate(
     # TODO: [sc-133408] Add a qp.hint example to the docstring once hints survive decomposition
     qnode, partial_args, partial_kwargs = unwrap_partial(qnode)
 
-    return apply_partial_args(
-        partial(_estimate_qjit, qnode, level, target), partial_args, partial_kwargs
-    )
+    def wrapper(*args, **kwargs):
+        return _estimate_qjit(qnode, level, target, args, kwargs)
+
+    return apply_partial_args(wrapper, partial_args, partial_kwargs)

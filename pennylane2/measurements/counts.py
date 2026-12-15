@@ -234,9 +234,9 @@ class CountsMP(SampleMeasurement):
 
     # pylint: disable-next=redefined-outer-name
     def process_counts(self, counts: dict, wire_order: Wires) -> dict:
-        mapped_counts = self._map_counts(counts, wire_order)
+        mapped_counts = self._map_counts(counts, wire_order) if self.wires else counts.copy()
         if self.all_outcomes:
-            self._include_all_outcomes(mapped_counts)
+            self._include_all_outcomes(mapped_counts, len(self.wires or wire_order))
         else:
             _remove_unobserved_outcomes(mapped_counts)
 
@@ -271,15 +271,16 @@ class CountsMP(SampleMeasurement):
 
         return mapped_counts
 
-    def _include_all_outcomes(self, outcome_counts: dict) -> None:
+    @staticmethod
+    def _include_all_outcomes(outcome_counts: dict, num_wires: int) -> None:
         """
         Includes missing outcomes in outcome_counts.
-        If an outcome is not present in outcome_counts, it's count is considered 0
+        If an outcome is not present in outcome_counts, its count is considered 0
 
         Args:
             outcome_counts(dict): Dictionary where key is binary representation of the outcome and value is its count
+            num_wires(int): Number of measured wires
         """
-        num_wires = len(self.wires)
         num_outcomes = 2**num_wires
         if num_outcomes == len(outcome_counts.keys()):
             return
@@ -420,52 +421,24 @@ def counts(
 
     .. code-block:: python
 
-        dev = qp.device("default.qubit", seed=42, wires=2)
+        dev = qp.device("lightning.qubit", wires=2)
 
-        @qp.set_shots(shots=4)
-        @qp.qnode(dev)
+        @qp.qjit(seed=42)
+        @qp.qnode(dev, shots=4)
         def circuit(x):
             qp.RX(x, wires=0)
             qp.Hadamard(wires=1)
             qp.CNOT(wires=[0, 1])
             return qp.counts(all_outcomes=True)
 
-    Executing this QNode:
+    Executing this QNode returns the computational basis states, as integers, alongside the
+    number of times each one was observed:
 
     >>> circuit(0.5)
-    {'00': np.int64(1), '01': np.int64(3), '10': np.int64(0), '11': np.int64(0)}
+    (Array([0, 1, 2, 3], dtype=int64), Array([3, 1, 0, 0], dtype=int64))
 
-    By default, outcomes that were not observed will not be included in the dictionary.
-
-    .. code-block:: python
-
-        dev = qp.device("default.qubit", seed=42, wires=2)
-
-        @qp.set_shots(shots=4)
-        @qp.qnode(dev)
-        def circuit():
-            qp.X(0)
-            return qp.counts()
-
-    Executing this QNode shows only the observed outcomes:
-
-    >>> circuit()
-    {np.str_('10'): np.int64(4)}
-
-    Passing all_outcomes=True will create a dictionary that displays all possible outcomes:
-
-    .. code-block:: python
-
-        @qp.set_shots(shots=4)
-        @qp.qnode(dev)
-        def circuit():
-            qp.X(0)
-            return qp.counts(all_outcomes=True)
-
-    Executing this QNode shows counts for all states:
-
-    >>> circuit()
-    {'00': np.int64(0), '01': np.int64(0), '10': np.int64(4), '11': np.int64(0)}
+    With :func:`~.qjit`, counts are returned for all possible outcomes, including outcomes that
+    were not observed.
 
     """
     if isinstance(op, MeasurementValue):

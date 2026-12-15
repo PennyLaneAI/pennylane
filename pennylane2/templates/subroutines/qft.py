@@ -52,8 +52,9 @@ class QFT(Operator2):
 
         wires = 3
 
-        dev = qp.device('default.qubit',wires=wires)
+        dev = qp.device('lightning.qubit',wires=wires)
 
+        @qp.qjit
         @qp.qnode(dev)
         def circuit_qft(basis_state):
             qp.BasisState(basis_state, wires=range(wires))
@@ -92,7 +93,7 @@ class QFT(Operator2):
 
         .. code-block:: python
 
-            dev = qp.device("default.qubit")
+            dev = qp.device("lightning.qubit", wires=4)
 
             @qp.qnode(dev, shots=1)
             def qft_add(m, k, num_wires):
@@ -121,6 +122,7 @@ class QFT(Operator2):
                         qp.cond(mcm, qp.PhaseShift)(np.pi / 2 ** (m + 1), wires=m)
                 qp.Hadamard(num_wires-1)
 
+            @qp.qjit
             @qp.qnode(dev)
             def scFT_add(m, k, num_wires):
                 qp.BasisEmbedding(m, wires=range(num_wires))

@@ -961,7 +961,7 @@ class SumOfSlatersPrep(Operator2):
 
         Note that work wires of subroutines like ``QROM`` or the elbow ladders that realize a
         :class:`~.MultiControlledX` gate are accounted for explicitly.
-        Even thought the decomposition of ``SumOfSlatersPrep`` allocates the needed work wires
+        Even though the decomposition of ``SumOfSlatersPrep`` allocates the needed work wires
         automatically, you may want to allocate them explicitly. Generically, this can be done
         with :func:`~.registers`:
 

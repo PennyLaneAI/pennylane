@@ -108,6 +108,7 @@ class Pow(ScalarSymbolicOp):
 
     **Example**
 
+    >>> from pennylane2.ops.op_math import Pow
     >>> sqrt_x = Pow(qp.X(0), 0.5)
     >>> sqrt_x.decomposition()
     [SX(0)]
@@ -310,6 +311,8 @@ class Pow(ScalarSymbolicOp):
 
     def eigvals(self):
         base_eigvals = self.base.eigvals()
+        if isinstance(base_eigvals, list):
+            base_eigvals = qp.math.array(base_eigvals)
         is_single_precision = math.get_dtype_name(base_eigvals) in ("float32", "complex64")
         complex_dtype = "complex64" if is_single_precision else "complex128"
         return math.cast(base_eigvals, complex_dtype) ** self.z

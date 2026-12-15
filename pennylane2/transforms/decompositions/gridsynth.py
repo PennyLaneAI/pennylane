@@ -40,8 +40,8 @@ def gridsynth_setup_inputs(
             applies either an under- or an over-rotated sequence, additionally twirled over the
             group :math:`\{I, S, Z, S^\dagger\}`. This roughly halves the T-count at the same
             accuracy. ``"mixed-fallback"`` uses the mixed fallback approximation (Section 3.5).
-            It randomly applies one of two projective rotations on an ancilla qubit, followed by
-            a mixed diagonal fallback if measuring the ancilla signals failure. This roughly
+            It randomly applies one of two projective rotations on an auxiliary qubit, followed by
+            a mixed diagonal fallback if measuring the auxiliary signals failure. This roughly
             halves the T-count of ``"mixed"`` again. ``"catalysts"`` and ``"single-catalyst"``
             use the catalytic mixed fallback protocols of
             `arXiv:2612.13839 <https://arxiv.org/abs/2612.13839>`__, which add cheap phase gates
@@ -60,18 +60,19 @@ def gridsynth_setup_inputs(
         a call samples one sequence per rotation, shared by all its shots. With
         ``mcm_method="one-shot"``, every shot samples its own.
 
-        With ``method="mixed-fallback"``, each rotation uses a temporary ancilla qubit and a
+        With ``method="mixed-fallback"``, each rotation uses a temporary auxiliary qubit and a
         mid-circuit measurement.
 
         With ``method="catalysts"`` or ``method="single-catalyst"``, each QNode prepares the
         catalyst states once, and all its rotations reuse them. The catalysts return to their state
         after every use, and their preparation is not included in the T-count. Each rotation runs
-        a protocol of a few steps on a temporary ancilla qubit, with mid-circuit measurements.
+        a protocol of a few steps on a temporary auxiliary qubit, with mid-circuit measurements.
         Below an ``epsilon`` of ``1e-12``, these methods use ``"mixed-fallback"``.
 
         Resource estimates from :func:`~.analyze` report the expected gate counts, since the actual
-        sequences are only known at execution time. With the methods that use ancilla qubits, they
-        also report the expected ancilla allocations, and the catalysts, as additional wires.
+        sequences are only known at execution time. With the methods that use auxiliary qubits,
+        they also report the expected auxiliary allocations, and the catalysts, as additional
+        wires.
 
     **Example**
 

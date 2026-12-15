@@ -206,7 +206,7 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
 
         **Decomposing Operators**
 
-        More information and specifics on how to define decomposition rules for operators is found
+        More information and specifics on how to define decomposition rules for operators are found
         in the :mod:`pennylane2.decomposition` module. A brief synopsis is offered here.
 
         Adding a decomposition rule to an existing or a custom operator can be done by defining two
@@ -1649,9 +1649,8 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
     def __init_subclass__(cls: type["Operator2"], is_baseclass=False) -> None:
         cls._sig = signature(cls)
 
-        OperatorRegistry()[cls.__name__] = cls
-
         if is_baseclass:
+            OperatorRegistry()[cls.__name__] = cls
             return
 
         # Argnames setup
@@ -1671,6 +1670,8 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
 
         if cls.has_fixed_sig:
             qp.decomposition.register_signature(cls)
+
+        OperatorRegistry()[cls.__name__] = cls
 
 
 # ---------------------------------------------------------------------------------

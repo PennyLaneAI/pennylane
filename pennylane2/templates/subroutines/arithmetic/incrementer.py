@@ -42,8 +42,9 @@ class Incrementer(Operator2):
         work_wires = [3, 4]
         init_state = [0, 1, 0]  # binary representation of 2
 
-        dev = device("default.qubit", wires=wires + work_wires)
+        dev = device("lightning.qubit", wires=wires + work_wires)
 
+        @qp.qjit
         @qnode(dev, shots=1)
         def increment(wires, init_state, work_wires=None):
             BasisEmbedding(init_state, wires)
@@ -53,7 +54,7 @@ class Incrementer(Operator2):
         result = increment(wires, init_state, work_wires)[0]
 
     >>> result[:len(wires)]
-    array([0, 1, 1])
+    Array([0, 1, 1], dtype=int64)
 
     The result incremented the binary value in the non-work wires by 1: :math:`(010)_2 + (001)_2 = (011)_2`.
 

@@ -105,9 +105,10 @@ class QubitUnitary(Operator2):
 
     **Example**
 
-    >>> dev = qp.device('default.qubit', wires=1)
+    >>> dev = qp.device('lightning.qubit', wires=1)
     >>> U = 1 / np.sqrt(2) * np.array([[1, 1], [1, -1]])
-    >>> @qp.qnode(dev)
+    >>> @qp.qjit
+    ... @qp.qnode(dev)
     ... def example_circuit():
     ...     qp.QubitUnitary(U, wires=0)
     ...     return qp.expval(qp.Z(0))
@@ -626,8 +627,9 @@ class BlockEncode(Operator2):
     We can define a matrix and a block-encoding circuit as follows:
 
     >>> A = [[0.1,0.2],[0.3,0.4]]
-    >>> dev = qp.device('default.qubit', wires=2)
-    >>> @qp.qnode(dev)
+    >>> dev = qp.device('lightning.qubit', wires=2)
+    >>> @qp.qjit
+    ... @qp.qnode(dev)
     ... def example_circuit():
     ...     qp.BlockEncode(A, wires=range(2))
     ...     return qp.state()

@@ -50,10 +50,11 @@ class Pow2(SymbolicOp2):
 
     Args:
         base (~.operation.Operator): the operator to be raised to a power
-        z=1 (float): the exponent
+        z (float): the exponent
 
     **Example**
 
+    >>> from pennylane2.ops.op_math import Pow2
     >>> sqrt_x = Pow2(qp.X(0), 0.5)
     >>> Pow2.compute_decomposition(qp.X(0), 0.5)
     [SX(0)]
@@ -230,6 +231,8 @@ class Pow2(SymbolicOp2):
     @override
     def eigvals(self):
         base_eigvals = self.base.eigvals()
+        if isinstance(base_eigvals, list):
+            base_eigvals = qp.math.array(base_eigvals)
         is_single_precision = math.get_dtype_name(base_eigvals) in ("float32", "complex64")
         complex_dtype = "complex64" if is_single_precision else "complex128"
         return math.cast(base_eigvals, complex_dtype) ** self.z

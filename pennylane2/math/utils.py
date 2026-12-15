@@ -642,12 +642,15 @@ def floor_log2(n: numbers.Real) -> int:
         exponent = np.floor(np.log2(n)).astype(int)
         # Shifting compares n to 2 ** exponent without forming the power itself, which could
         # exceed the integer data type
-        shifted = n >> exponent
+        shifted = n >> exponent.astype(n.dtype)
         return exponent - (shifted == 0) + (shifted >= 2)
 
     exponent = int(np.floor(np.log2(n)))
-    if (1 << (exponent + 1)) <= n:
+    if exponent >= 0:
+        # Compare in Python so neighbouring powers can exceed the input's dtype.
+        n = int(n)
+    if 2 ** (exponent + 1) <= n:
         return exponent + 1
-    if (1 << exponent) > n:
+    if 2**exponent > n:
         return exponent - 1
     return exponent
