@@ -1007,20 +1007,24 @@ def diagonalize_pauli_word(pauli_word):
 
     >>> diagonalize_pauli_word(qp.X(1) @ qp.Y(2) @ qp.Z(0))
     Z(1) @ Z(2) @ Z(0)
+
+    The scalar coefficient of the Pauli word is preserved, including for Pauli words that only
+    contain identities:
+
+    >>> diagonalize_pauli_word(3.5 * qp.Identity(0))
+    3.5 * I(0)
     """
 
     if not is_pauli_word(pauli_word):
         raise TypeError(f"Input must be a Pauli word, instead got: {pauli_word}.")
 
     pw = next(iter(pauli_word.pauli_rep))
+    coeff = pauli_word.pauli_rep[pw]
 
     # ordered as pauli_word, with identities eliminated
     components = [PauliZ(w) for w in pauli_word.wires if w in pw]
-    if not components:
-        return Identity(wires=pauli_word.wires)
+    prod = ops.prod(*components) if components else Identity(wires=pauli_word.wires)
 
-    prod = ops.prod(*components)
-    coeff = pauli_word.pauli_rep[pw]
     return prod if math.allclose(coeff, 1) else coeff * prod
 
 

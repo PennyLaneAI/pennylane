@@ -870,6 +870,30 @@ class TestMeasurementTransformations:
 
         assert are_identical_pauli_words(diagonalize_pauli_word(pauli_word), diag_pauli_word)
 
+    scaled_identity_paulis = [
+        (3.5 * Identity(7), 3.5 * Identity(7)),
+        (0.5 * (Identity(0) @ Identity(1)), 0.5 * Identity(wires=[0, 1])),
+        (1j * Identity(3), 1j * Identity(3)),
+    ]
+
+    @pytest.mark.parametrize("pauli_word, diag_pauli_word", scaled_identity_paulis)
+    def test_diagonalize_pauli_word_preserves_scalar_of_identity(
+        self, pauli_word, diag_pauli_word
+    ):
+        """Tests that `diagonalize_pauli_word` keeps the scalar coefficient of a Pauli word that
+        consists only of identities."""
+
+        assert qp.equal(diagonalize_pauli_word(pauli_word), diag_pauli_word)
+
+    def test_diagonalize_qwc_pauli_words_preserves_scalar_of_identity(self):
+        """Tests that `diagonalize_qwc_pauli_words` keeps the scalar coefficient of a Pauli word
+        that consists only of identities."""
+
+        rotations, diagonalized = diagonalize_qwc_pauli_words([3.5 * Identity(0)])
+
+        assert rotations == []
+        assert qp.equal(diagonalized[0], 3.5 * Identity(0))
+
     non_pauli_words = [
         PauliX(0) @ Hadamard(1) @ Identity(2),
         Hadamard(7),
