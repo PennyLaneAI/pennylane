@@ -90,9 +90,9 @@ jobs:
         uv build --wheel --out-dir dist
         # Pass the normalized version to the benchmarks instead of relying on TestPyPI's
         # index to have picked up the new wheel by the time the dispatcher runs.
-        wheels=(dist/pennylane2-*.whl)
-        version=${wheels[0]#dist/pennylane2-}
-        echo "rc_version=${version%%-*}" >> "$GITHUB_OUTPUT"
+        wheels=(dist/*.whl)
+        IFS=- read -r _ version _ <<< "${wheels[0]}"
+        echo "rc_version=$version" >> "$GITHUB_OUTPUT"
   
     - uses: actions/upload-artifact@v6
       if: ${{ steps.check_rc.outputs.branch_exists == 'true' }}
@@ -150,7 +150,6 @@ jobs:
           echo "active=true" >> "$GITHUB_OUTPUT"
         fi
 
-    # Use the same cross-repository webhook as !benchmark, with a distinct event type.
     - name: Trigger OFC benchmarks for the concrete baselines, abstract baselines and workflows
       if: steps.release.outputs.active == 'true'
       uses: peter-evans/repository-dispatch@v3
