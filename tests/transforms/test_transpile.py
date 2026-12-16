@@ -160,9 +160,9 @@ class TestTranspile:
             return qp.expval(qp.PauliZ(0))
 
         transpiled_circ = transpile(circuit, coupling_map=[(0, 1), (1, 2)])
-        transpiled_qnode = qp.QNode(transpiled_circ, dev)
+        transpiled_qnode = qp.QNode(transpiled_circ, dev, diff_method="parameter-shift")
         params = np.array([0.5, 0.1, 0.2], requires_grad=True)
-        qp.gradients.param_shift(transpiled_qnode)(params)
+        assert np.allclose(qp.grad(transpiled_qnode)(params), [-np.sin(params[0]), 0, 0])
 
     def test_more_than_2_qubits_raises_anywires(self):
         """test that transpile raises an error for an operation with num_wires=None that acts on more than 2 qubits"""
