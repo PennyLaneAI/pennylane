@@ -23,6 +23,7 @@ import pennylane2 as qp
 from pennylane2 import Hadamard, X, Y, Z
 from pennylane2.core.qscript import QuantumScript
 from pennylane2.measurements import ExpectationMP, SampleMP, VarianceMP
+from pennylane2.ops.op_math import Adjoint2, Pow2
 from pennylane2.pauli import diagonalize_qwc_pauli_words
 from pennylane2.transforms.diagonalize_measurements import (
     _check_if_diagonalizing,
@@ -197,6 +198,28 @@ class TestDiagonalizeObservable:
         assert diagonalizing_gates == X(0).diagonalizing_gates()
         assert qp.equal(new_obs, 0.5 * Z(0))
         assert new_obs.pauli_rep == qp.pauli.PauliSentence({qp.pauli.PauliWord({0: "Z"}): 0.5})
+
+    @pytest.mark.parametrize(
+        "obs, expected_obs",
+        [
+            (Adjoint2(X(0)), Adjoint2(Z(0))),
+            (Pow2(X(0), 1), Pow2(Z(0), 1)),
+            (Adjoint2(X(0) @ Y(1)), Adjoint2(Z(0) @ Z(1))),
+            (Pow2(X(0) @ Y(1), 1), Pow2(Z(0) @ Z(1), 1)),
+        ],
+    )
+    def test_symbolic_observable_on_new_core_hierarchy(self, obs, expected_obs):
+        """Test that a symbolic observable whose flattened data nests the base instead of keeping
+        it at the top level, as Adjoint2 and Pow2 do, is rebuilt around its diagonalized base"""
+
+        diagonalizing_gates, new_obs, _visited_obs = _diagonalize_observable(obs)
+
+        assert diagonalizing_gates == obs.base.diagonalizing_gates()
+        assert type(new_obs) is type(obs)
+        assert qp.equal(new_obs, expected_obs)
+        assert new_obs.base.pauli_rep == qp.pauli.PauliSentence(
+            {qp.pauli.PauliWord({w: "Z" for w in obs.base.wires}): 1}
+        )
 
     @pytest.mark.parametrize("obs", [X(0) + 2 * qp.Identity(), X(0) + 2 * qp.Identity(wires=2)])
     def test_with_identity(self, obs):
@@ -422,6 +445,48 @@ class TestDiagonalizeTapeMeasurements:
         assert new_tape.operations == []
 
         assert fn == null_postprocessing
+
+    @pytest.mark.parametrize(
+        "obs, expected_obs",
+        [
+            (Adjoint2(X(0)), Adjoint2(Z(0))),
+            (Pow2(X(0), 1), Pow2(Z(0), 1)),
+            (Adjoint2(X(0) @ Y(1)), Adjoint2(Z(0) @ Z(1))),
+            (Pow2(X(0) @ Y(1), 1), Pow2(Z(0) @ Z(1), 1)),
+        ],
+    )
+    def test_symbolic_observable_on_new_core_hierarchy(self, obs, expected_obs):
+        """Test that a measurement of a symbolic observable whose flattened data nests the base,
+        as Adjoint2 and Pow2 do, is diagonalized in the basis of its own base"""
+
+        tape = QuantumScript([], measurements=[qp.expval(obs)])
+        tapes, fn = diagonalize_measurements(tape)
+        new_tape = tapes[0]
+
+        assert qp.equal(new_tape.measurements[0].obs, expected_obs)
+        assert new_tape.operations == diagonalize_qwc_pauli_words([obs.base])[0]
+
+        assert fn == null_postprocessing
+
+    @pytest.mark.parametrize(
+        "obs",
+        [Adjoint2(X(0)), Pow2(X(0), 1), Adjoint2(X(0) @ Y(1)), Pow2(X(0) @ Y(1), 1)],
+    )
+    def test_symbolic_observable_on_new_core_hierarchy_expectation(self, obs):
+        """Test that diagonalizing a measurement of an Adjoint2 or a Pow2 gives the same
+        expectation value as measuring the observable directly"""
+
+        dev = qp.device("default.qubit", wires=2)
+
+        def circuit():
+            qp.RY(0.4, 0)
+            qp.RY(0.9, 1)
+            return qp.expval(obs)
+
+        expected = qp.QNode(circuit, dev)()
+        diagonalized = qp.transforms.diagonalize_measurements(qp.QNode(circuit, dev))()
+
+        assert qp.math.allclose(diagonalized, expected)
 
     @pytest.mark.parametrize("to_eigvals", [True, False])
     @pytest.mark.parametrize("supported_base_obs", [{qp.Z}, {qp.Z, qp.Hadamard}])

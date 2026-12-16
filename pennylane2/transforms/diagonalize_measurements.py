@@ -384,6 +384,69 @@ def _change_obs_to_Z(observable):
     return diagonalizing_gates, new_observable[0]
 
 
+def _substitute_leaf(data, old, new):
+    """Recursively replace every occurrence of ``old`` by ``new`` inside ``data``.
+
+    Returns the new structure, and whether ``old`` was found at all.
+
+    The data returned by ``_flatten`` has no fixed layout across the operator hierarchies that
+    ``SymbolicOp`` dispatches to. Operators of the legacy hierarchy keep the base at the top level
+    of the data, as in ``(base,)`` for ``Adjoint``, ``(base, z)`` for ``Pow``, ``(scalar, base)``
+    for ``SProd`` or ``(base, coeff)`` for ``Exp``. Operators built on the new core hierarchy
+    serialize themselves as ``((dynamic_args, wires, [base]), metadata)`` instead, with the base
+    nested one level deeper. Walking the whole structure rather than only its top level handles
+    both, and keeps working for any operator that nests its base differently again.
+    """
+    if data is old:
+        return new, True
+
+    if isinstance(data, (tuple, list)):
+        entries = []
+        replaced = False
+        for entry in data:
+            new_entry, entry_replaced = _substitute_leaf(entry, old, new)
+            entries.append(new_entry)
+            replaced = replaced or entry_replaced
+        return type(data)(entries), replaced
+
+    if isinstance(data, dict):
+        new_entries = {}
+        replaced = False
+        for key, entry in data.items():
+            new_entry, entry_replaced = _substitute_leaf(entry, old, new)
+            new_entries[key] = new_entry
+            replaced = replaced or entry_replaced
+        return new_entries, replaced
+
+    return data, False
+
+
+def _rebuild_symbolic_op(observable, new_base):
+    """Rebuild ``observable`` by calling its constructor with the base replaced.
+
+    Fallback for operators that ``_flatten``/``_unflatten`` cannot be used to rewrite. It is the
+    construction used before the round trip was introduced, and it works for the operators whose
+    constructor takes the base as a keyword argument that is disjoint from the parameters of that
+    base.
+
+    Raises:
+        TypeError: if the rebuilt operator does not actually wrap ``new_base``. Returning an
+            operator that still wraps the original base would silently measure in the original,
+            non-diagonalized basis, so failing loudly is the only safe option here.
+    """
+    params, hyperparams = observable.parameters, copy(observable.hyperparameters)
+    hyperparams["base"] = new_base
+
+    new_observable = observable.__class__(*params, **hyperparams)
+
+    if getattr(new_observable, "base", None) is not new_base:
+        raise TypeError(
+            f"Could not rebuild {type(observable).__name__} around its diagonalized base."
+        )
+
+    return new_observable
+
+
 def _replace_symbolic_op_base(observable, new_base):
     """Return ``observable`` rebuilt around ``new_base``.
 
@@ -396,12 +459,23 @@ def _replace_symbolic_op_base(observable, new_base):
     :class:`~.SProd` with a :class:`~.Hermitian` base.
 
     Instead, round-trip the operator through its ``_flatten``/``_unflatten`` interface, which every
-    symbolic operator implements to serialize itself, and substitute the new base there.
+    symbolic operator implements to serialize itself, and substitute the new base there. Since the
+    location of the base inside the flattened data depends on the hierarchy of the operator, the
+    substitution walks the whole data structure and only counts as successful if the rebuilt
+    operator is verified to wrap ``new_base``. Otherwise the operator is rebuilt with its
+    constructor instead, and an error is raised if that does not produce ``new_base`` either.
     """
     data, metadata = observable._flatten()  # pylint: disable=protected-access
-    new_data = tuple(new_base if entry is observable.base else entry for entry in data)
+    new_data, replaced = _substitute_leaf(data, observable.base, new_base)
 
-    return type(observable)._unflatten(new_data, metadata)  # pylint: disable=protected-access
+    if replaced:
+        new_observable = type(observable)._unflatten(  # pylint: disable=protected-access
+            new_data, metadata
+        )
+        if getattr(new_observable, "base", None) is new_base:
+            return new_observable
+
+    return _rebuild_symbolic_op(observable, new_base)
 
 
 @_change_obs_to_Z.register
