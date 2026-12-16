@@ -2958,6 +2958,12 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed adjoint differentiation of circuits containing non-trainable operators with more than
+  one parameter, such as :class:`~.U2`. These operators now advance the parameter index by the
+  number of parameters they hold, so the gradients of the remaining gates are no longer computed
+  with respect to the wrong parameter.
+  `(#10782) <https://github.com/PennyLaneAI/pennylane/issues/10782>`__
+
 * Fixed ``num-iters`` hint handling for :func:`~.for_loop` and :func:`~.while_loop`.
   Stacked hints consistently use outer-hint precedence across spelling variants, empty or
   unrelated hints preserve existing estimates, and nonfinite values raise a clear ``ValueError``.

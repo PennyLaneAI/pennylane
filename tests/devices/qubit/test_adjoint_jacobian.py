@@ -297,6 +297,26 @@ class TestAdjointJacobian:
         expected = [-np.sin(par)]
         assert np.allclose(grad_adjoint, expected)
 
+    def test_with_nontrainable_multiparam_gate(self, tol):
+        """Test that a non-trainable gate with more than one parameter does not shift
+        the parameter indices of the other gates."""
+
+        x = 0.7
+
+        ops = [qp.RX(x, wires=0), qp.U2(0.3, 0.4, wires=0)]
+        qs = QuantumScript(ops, [qp.expval(qp.PauliZ(0))], trainable_params=[0])
+
+        grad_adjoint = adjoint_jacobian(qs)
+
+        tapes, fn = qp.gradients.finite_diff(qs)
+        results = tuple(qp.devices.qubit.simulate(t) for t in tapes)
+        grad_finite_diff = np.squeeze(fn(results))
+
+        # the gradient of the trainable ``RX`` is found even though ``U2`` holds
+        # two further, non-trainable parameters
+        assert not np.allclose(grad_finite_diff, 0.0, atol=tol, rtol=0)
+        assert np.allclose(grad_adjoint, grad_finite_diff, atol=tol, rtol=0)
+
 
 class TestAdjointJacobianState:
     """Tests for differentiating a state vector."""
@@ -340,6 +360,24 @@ class TestAdjointJacobianState:
         assert qp.math.allclose(x_vjp, x_vjp_expected)
         y_vjp_expected = np.dot(y_jac_expected, dy)
         assert qp.math.allclose(y_vjp, y_vjp_expected)
+
+    def test_with_nontrainable_multiparam_gate(self):
+        """Test that a non-trainable gate with more than one parameter does not shift
+        the parameter indices of the other gates."""
+
+        x = 0.7
+
+        ops = [qp.U2(0.3, 0.4, wires=0), qp.RX(x, wires=0)]
+        tape = QuantumScript(ops, [qp.state()], trainable_params=[2])
+
+        jac = adjoint_jacobian(tape)
+
+        # the derivative of ``RX`` acting on the state prepared by ``U2``
+        u2_state = qp.matrix(qp.U2(0.3, 0.4, 0)) @ np.array([1.0, 0.0])
+        expected = -0.5j * qp.matrix(qp.PauliX(0)) @ qp.matrix(qp.RX(x, 0)) @ u2_state
+
+        assert len(jac) == 1
+        assert qp.math.allclose(jac[0], expected)
 
 
 class TestAdjointJVP:
@@ -429,6 +467,26 @@ class TestAdjointJVP:
         jvp_adjoint = adjoint_jvp(qs, tangents)
         expected = [-np.sin(par) * tangents[0]]
         assert np.allclose(jvp_adjoint, expected)
+
+    def test_with_nontrainable_multiparam_gate(self, tol):
+        """Test that a non-trainable gate with more than one parameter does not shift
+        the parameter indices of the other gates."""
+
+        x = 0.7
+        tangents = (0.45,)
+
+        ops = [qp.RX(x, wires=0), qp.U2(0.3, 0.4, wires=0)]
+        qs = QuantumScript(ops, [qp.expval(qp.PauliZ(0))], trainable_params=[0])
+
+        jvp_adjoint = adjoint_jvp(qs, tangents)
+
+        tapes, fn = qp.gradients.finite_diff(qs)
+        results = tuple(qp.devices.qubit.simulate(t) for t in tapes)
+        jac_finite_diff = np.squeeze(fn(results))
+
+        expected = np.dot(jac_finite_diff, tangents)
+        assert not np.allclose(expected, 0.0, atol=tol, rtol=0)
+        assert np.allclose(jvp_adjoint, expected, atol=tol, rtol=0)
 
 
 class TestAdjointVJP:
@@ -755,6 +813,26 @@ class TestAdjointVJP:
         vjp_adjoint = adjoint_vjp(qs, cotangents)
         expected = [-np.sin(par) * cotangents[0]]
         assert np.allclose(vjp_adjoint, expected)
+
+    def test_with_nontrainable_multiparam_gate(self, tol):
+        """Test that a non-trainable gate with more than one parameter does not shift
+        the parameter indices of the other gates."""
+
+        x = 0.7
+        cotangents = (0.45,)
+
+        ops = [qp.RX(x, wires=0), qp.U2(0.3, 0.4, wires=0)]
+        qs = QuantumScript(ops, [qp.expval(qp.PauliZ(0))], trainable_params=[0])
+
+        [vjp_adjoint] = adjoint_vjp(qs, cotangents)
+
+        tapes, fn = qp.gradients.finite_diff(qs)
+        results = tuple(qp.devices.qubit.simulate(t) for t in tapes)
+        jac_finite_diff = np.squeeze(fn(results))
+
+        expected = cotangents[0] * jac_finite_diff
+        assert not np.allclose(expected, 0.0, atol=tol, rtol=0)
+        assert np.allclose(vjp_adjoint, expected, atol=tol, rtol=0)
 
     def test_hermitian_expval(self):
         """Test adjoint_vjp works with a hermitian expectation value."""
