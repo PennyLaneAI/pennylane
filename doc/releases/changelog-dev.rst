@@ -1052,12 +1052,9 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
-* The Y-basis changes in the decompositions of :class:`~.SelectTHC`, :class:`~.RY` (``"to_rz_cliff"``)
-  and :class:`~.RZ` (``"to_ry_cliff"``), and the seed of the Jones distillation rule for
-  :class:`~.PhaseGradientStatePrep`, now use one :class:`~.SX` gate instead of a
-  :class:`~.Hadamard` and an :class:`~.S` gate. :class:`~.SX` has new ``"to_ppr"`` and
-  ``"to_h_s"`` decompositions into a :class:`~.PPR_4` and into ``Hadamard``, ``S`` and ``Hadamard``,
-  respectively. With Pauli product rotations, this halves the :math:`\pi/4` rotations of each basis change.
+* Y-basis changes in the decompositions of :class:`~.SelectTHC`, :class:`~.RY`, :class:`~.RZ` and
+  :class:`~.PhaseGradientStatePrep` use one :class:`~.SX` instead of a :class:`~.Hadamard` and an
+  :class:`~.S`. :class:`~.SX` gained ``"to_ppr"`` and ``"to_h_s"`` decompositions.
   `(#10809) <https://github.com/PennyLaneAI/pennylane/pull/10809>`__
 
 * :func:`~pennylane2.draw` and :func:`~pennylane2.draw_mpl` now show the adjoint of a controlled
