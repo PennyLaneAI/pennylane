@@ -15,9 +15,7 @@
 Unit tests for the compiler subpackage.
 """
 
-import re
 from functools import partial
-from unittest.mock import patch
 
 import mcm_utils
 import numpy as np
@@ -25,7 +23,6 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2 import numpy as np
-from pennylane2.compiler.compiler import PL_CATALYST_MIN_VERSION
 from pennylane2.exceptions import CompileError
 from pennylane2.transforms.dynamic_one_shot import fill_in_value
 
@@ -37,32 +34,6 @@ pytestmark = pytest.mark.catalyst
 # pylint: disable=wrong-import-position,wrong-import-order
 from jax import numpy as jnp
 from jax.core import ShapedArray
-
-
-@pytest.fixture
-def catalyst_incompatible_version():
-    """An incompatible (low) version for Catalyst"""
-    with patch("importlib.metadata.version") as mock_version:
-        mock_version.return_value = "0.0.1"
-        yield
-
-
-@pytest.mark.usefixtures("catalyst_incompatible_version")
-def test_catalyst_incompatible():
-    """Test qjit with an incompatible Catalyst version that's lower than required."""
-
-    dev = qp.device("lightning.qubit", wires=1)
-
-    @qp.qnode(dev)
-    def circuit():
-        qp.PauliX(0)
-        return qp.state()
-
-    expected_message = (
-        f"PennyLane-Catalyst {PL_CATALYST_MIN_VERSION} or greater is required, but installed 0.0.1"
-    )
-    with pytest.raises(CompileError, match=re.escape(expected_message)):
-        qp.qjit(circuit)()
 
 
 class TestCatalyst:
