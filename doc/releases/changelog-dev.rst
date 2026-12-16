@@ -2346,6 +2346,10 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
+* PennyLane now triggers separate release candidate benchmarks after a successful nightly
+  RC upload to TestPyPI, until the corresponding final release.
+  `(#10811) <https://github.com/PennyLaneAI/pennylane/pull/10811>`__
+
 * Breaks up `decomposition_rule.py` to maintain reasonable file lenths.
   `(#10758) <https://github.com/PennyLaneAI/pennylane/pull/10758>`__
 
