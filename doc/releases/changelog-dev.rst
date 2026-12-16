@@ -2346,6 +2346,10 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
+* Unit-test, GPU-test, documentation-test, and Read the Docs check jobs report the final
+  PennyLane, Catalyst, and Lightning package versions in a dedicated log step.
+  `(#10810) <https://github.com/PennyLaneAI/pennylane/pull/10810>`__
+
 * Breaks up `decomposition_rule.py` to maintain reasonable file lenths.
   `(#10758) <https://github.com/PennyLaneAI/pennylane/pull/10758>`__
 
