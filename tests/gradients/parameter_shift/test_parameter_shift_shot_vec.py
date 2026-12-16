@@ -264,13 +264,15 @@ class TestParamShift:
 
         params = jax.numpy.array([0.5, 0.5, 0.5])
 
-        tape = qp.workflow.construct_tape(circuit)(params)
-
         result = jax.jacobian(circuit)(params)
         assert np.allclose(result, np.zeros((4, 3)), atol=0, rtol=0)
 
-        tapes, _ = qp.gradients.param_shift(tape, broadcast=broadcast)
+        tape = qp.workflow.construct_tape(circuit)(params)
+        # Concrete JAX arrays are not marked trainable outside jax.jacobian.
+        tape.trainable_params = [0, 1, 2]
+        tapes, postprocess = qp.gradients.param_shift(tape, broadcast=broadcast)
         assert tapes == []
+        assert np.array_equal(postprocess([]), np.zeros((len(default_shot_vector), 3, 4)))
 
     @pytest.mark.parametrize("ops_with_custom_recipe", [[0], [1], [0, 1]])
     def test_recycled_unshifted_tape(self, ops_with_custom_recipe):

@@ -751,8 +751,11 @@ class TestParamShift:
         assert np.allclose(result, np.zeros((4, 3)), atol=0)
 
         tape = qp.workflow.construct_tape(circuit)(params)
-        tapes, _ = qp.gradients.param_shift(tape, broadcast=broadcast)
+        # Concrete JAX arrays are not marked trainable outside jax.jacobian.
+        tape.trainable_params = [0, 1, 2]
+        tapes, postprocess = qp.gradients.param_shift(tape, broadcast=broadcast)
         assert tapes == []
+        assert np.array_equal(postprocess([]), np.zeros((3, 4)))
 
     @pytest.mark.parametrize("broadcast", [True, False])
     def test_with_gradient_recipes(self, broadcast):

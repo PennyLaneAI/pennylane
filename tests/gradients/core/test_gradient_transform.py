@@ -283,6 +283,16 @@ def test_reject_qnode(gradient, method):
         with pytest.raises(TransformError, match=f'diff_method="{method}"'):
             transform(circuit)
 
+    pipeline = qp.CompilePipeline(gradient)
+    with pytest.raises(TransformError, match=f'diff_method="{method}"'):
+        circuit.update_pipelines(pipeline)
+    with pytest.raises(TransformError, match=f'diff_method="{method}"'):
+        circuit.update_pipelines(qp.CompilePipeline(), pipeline)
+
+    circuit.compile_pipeline.append(gradient)
+    with pytest.raises(TransformError, match=f'diff_method="{method}"'):
+        circuit(0.3)
+
     with pytest.raises(TransformError, match=f'diff_method="{method}"'):
 
         @gradient
