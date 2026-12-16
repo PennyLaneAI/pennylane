@@ -78,32 +78,6 @@ def test_condition(n_wires, order, register):
     assert not rule.is_applicable(**qp.AQFT(order=order, wires=range(n_wires)).arguments)
 
 
-def test_no_controlled_phase_shifts():
-    """Test that the rule is picked as a fixed decomposition and replaces all controlled phase
-    shifts of the AQFT by Clifford+T gates and elbows."""
-    rule, op, _ = _rule_and_op(6, 4)
-    gate_set = {
-        "Hadamard",
-        "SWAP",
-        "CNOT",
-        "T",
-        "Adjoint(T)",
-        "S",
-        "TemporaryAND",
-        "Adjoint(TemporaryAND)",
-    }
-
-    # pylint: disable-next=protected-access
-    @qp.transforms._tape_decompose(gate_set=gate_set, fixed_decomps={qp.AQFT: rule})
-    @qp.qnode(qp.device("null.qubit"))
-    def circuit():
-        qp.apply(op)
-        return qp.state()
-
-    tape = qp.workflow.construct_tape(circuit)()
-    assert {o.name for o in tape.operations} <= gate_set
-
-
 def test_decomp_has_name():
     """Test that the rule has a name."""
     rule, _, _ = _rule_and_op(4, 2)

@@ -272,8 +272,6 @@ def make_aqft_to_phase_gradient_decomp(phase_grad_wires, work_wires):
 
         @for_loop(n_wires // 2)
         def swaps(i):
-            # ``n_wires - 1 - i`` rather than ``-i - 1``: JAX clamps negative dynamic indices
-            # instead of wrapping them around.
             SWAP(wires=[wires[i], wires[n_wires - 1 - i]])
 
         swaps()  # pylint: disable=no-value-for-parameter

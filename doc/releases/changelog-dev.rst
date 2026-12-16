@@ -1056,7 +1056,7 @@ Improvements 🛠
   rule for :class:`~.AQFT` that exploits the static angles of its controlled phases. Following
   `Nam, Su and Maslov <https://arxiv.org/abs/1803.04933>`__, it realizes them with Clifford+T
   gates, :class:`~.TemporaryAND` elbows and one addition onto a phase gradient register per layer,
-  instead of three phase gradient rotations per :class:`~.ControlledPhaseShift`.
+  instead of three full rotations per :class:`~.ControlledPhaseShift`.
   `(#10807) <https://github.com/PennyLaneAI/pennylane/pull/10807>`__
 
 * :func:`~pennylane2.draw` and :func:`~pennylane2.draw_mpl` now show the adjoint of a controlled
