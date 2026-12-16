@@ -539,6 +539,23 @@ def test_unsupported_op_copy_and_set():
     assert new_op is not op
 
 
+class BatchedKeywordOnlyOperation(KeywordOnlyOperation):
+    """Keyword-only operation that supports parameter broadcasting."""
+
+    ndim_params = (0,)
+
+
+def test_unsupported_op_copy_and_set_batch_size():
+    """Test that the fallback path does not keep the batch size of the old parameters."""
+    op = BatchedKeywordOnlyOperation(param=np.array([0.1, 0.2]), wires=0)
+    assert op.batch_size == 2
+
+    new_op = bind_new_parameters(op, [0.3])
+
+    assert new_op.batch_size is None
+    assert op.batch_size == 2
+
+
 def test_unsupported_op_copy_and_set_in_queue():
     """Test that the fallback path queues the copy with its new parameters."""
     op = KeywordOnlyOperation(param=0.123, wires=0)
