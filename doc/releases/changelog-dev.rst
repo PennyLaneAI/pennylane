@@ -2948,7 +2948,7 @@ Documentation 📝
   `(#10739) <https://github.com/PennyLaneAI/pennylane/pull/10739>`__
 
 * Removed the TensorFlow section, sidebar entry, and dedicated interface page
-  from the :doc:`Gradients and training </introduction/interfaces>` docs.
+  from the Gradients and training docs.
   `(#10193) <https://github.com/PennyLaneAI/pennylane/pull/10193>`__
 
 * Corrected spelling errors in documentation, comments, and internal variable names across the codebase.
