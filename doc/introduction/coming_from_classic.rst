@@ -189,7 +189,8 @@ Here is a simple PennyLane Classic circuit that we take the gradient of:
 
 In PennyLane2, differentiate with :func:`~pennylane2.grad` and
 :func:`~pennylane2.jacobian`, either *within* ``qjit``:
-
+In PennyLane2, differentiate with :func:`~pennylane2.grad` and
+:func:`~pennylane2.jacobian` *within* ``qjit``:
 .. code-block:: python
 
   import pennylane2 as qp
@@ -211,7 +212,7 @@ In PennyLane2, differentiate with :func:`~pennylane2.grad` and
 >>> f(angles)
 Array([-1.98669331e-01,  6.21609968e-01,  ...], dtype=float64)
 
-or *outside* of ``qjit``, where they differentiate with JAX:
+or *outside* of ``qjit``, where they dispatch to JAX:
 
 >>> qp.grad(circuit)(angles)
 Array([-1.98669331e-01,  6.21609968e-01,  ...], dtype=float64)
