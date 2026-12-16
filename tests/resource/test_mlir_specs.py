@@ -48,4 +48,6 @@ def test_resources_from_analysis_pass_invalid_levels(level):
             level=level,
             level_to_markers={},
             level_to_name={},
+            args=(),
+            kwargs={},
         )

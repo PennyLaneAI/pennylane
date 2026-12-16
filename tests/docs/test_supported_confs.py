@@ -59,8 +59,6 @@ diff_methods = [
     "adjoint",
     "parameter-shift",
     "finite-diff",
-    "spsa",
-    "hadamard",
 ]
 return_types = [
     "StateCost",  # scalar cost function of the state
@@ -249,14 +247,14 @@ class TestSupportedConfs:
             get_qnode(interface, "device", return_type, shots, wire_specs)
 
     @pytest.mark.parametrize(
-        "diff_method", ["adjoint", "parameter-shift", "finite-diff", "spsa", "hadamard", "backprop"]
+        "diff_method", ["adjoint", "parameter-shift", "finite-diff", "backprop"]
     )
     @pytest.mark.parametrize("return_type", return_types)
     @pytest.mark.parametrize("shots", shots_list)
     @pytest.mark.parametrize("wire_specs", wire_specs_list)
     def test_none_all(self, diff_method, return_type, shots, wire_specs):
         """Test interface=None and diff_method in [adjoint, parameter-shift,
-        finite-diff, spsa, hadamard] has a working forward pass"""
+        finite-diff] has a working forward pass"""
 
         if diff_method == "adjoint" and return_type in (
             "StateCost",
@@ -434,13 +432,12 @@ class TestSupportedConfs:
     )
     @pytest.mark.parametrize("shots", shots_list)
     @pytest.mark.parametrize("wire_specs", wire_specs_list)
-    @pytest.mark.parametrize("diff_method", ["finite-diff", "spsa"])
-    def test_all_finitediff_nonstate(self, interface, return_type, shots, wire_specs, diff_method):
-        """Test diff_method in ['finite-diff', 'spsa'] works for all interfaces and
+    def test_all_finitediff_nonstate(self, interface, return_type, shots, wire_specs):
+        """Test that finite differences work for all interfaces and
         return_types except State and DensityMatrix"""
 
         # correctness is already tested in other test files
-        circuit = get_qnode(interface, diff_method, return_type, shots, wire_specs)
+        circuit = get_qnode(interface, "finite-diff", return_type, shots, wire_specs)
         x = get_variable(interface, wire_specs)
         if shots is not None and return_type in ("VnEntropy", "MutualInfo"):
             with pytest.raises(DeviceError, match="not accepted with finite shots"):
@@ -453,9 +450,8 @@ class TestSupportedConfs:
     @pytest.mark.parametrize("return_type", ["StateCost", "StateVector", "DensityMatrix"])
     @pytest.mark.parametrize("shots", shots_list)
     @pytest.mark.parametrize("wire_specs", wire_specs_list)
-    @pytest.mark.parametrize("diff_method", ["finite-diff", "spsa"])
-    def test_all_finitediff_state(self, interface, return_type, shots, wire_specs, diff_method):
-        """Test diff_method in ['finite-diff', 'spsa'] fails for all interfaces and
+    def test_all_finitediff_state(self, interface, return_type, shots, wire_specs):
+        """Test that finite differences fail for all interfaces and
         the return_types State and DensityMatrix."""
 
         # this error message is a bit cryptic, but it's consistent across
@@ -465,7 +461,7 @@ class TestSupportedConfs:
         complex = return_type == "StateVector"
 
         with pytest.raises(ValueError, match=msg):
-            circuit = get_qnode(interface, diff_method, return_type, shots, wire_specs)
+            circuit = get_qnode(interface, "finite-diff", return_type, shots, wire_specs)
             x = get_variable(interface, wire_specs, complex=complex)
 
             if shots is not None:
@@ -476,7 +472,7 @@ class TestSupportedConfs:
 
     @pytest.mark.parametrize("interface", diff_interfaces)
     @pytest.mark.parametrize(
-        "diff_method", ["backprop", "adjoint", "parameter-shift", "finite-diff", "spsa", "hadamard"]
+        "diff_method", ["backprop", "adjoint", "parameter-shift", "finite-diff"]
     )
     @pytest.mark.parametrize("wire_specs", wire_specs_list)
     def test_all_sample_none_shots(self, interface, diff_method, wire_specs):
@@ -495,7 +491,7 @@ class TestSupportedConfs:
             circuit(x)
 
     @pytest.mark.parametrize("interface", diff_interfaces)
-    @pytest.mark.parametrize("diff_method", ["parameter-shift", "finite-diff", "spsa"])
+    @pytest.mark.parametrize("diff_method", ["parameter-shift", "finite-diff"])
     @pytest.mark.parametrize("wire_specs", wire_specs_list)
     def test_all_sample_finite_shots(self, interface, diff_method, wire_specs):
         """Test "Sample" measurement works for all interfaces when shots>0 (but the results may be incorrect)"""
@@ -523,55 +519,3 @@ class TestSupportedConfs:
         if interface == "torch":
             pytest.xfail(reason="see pytorch/pytorch/issues/94397")
         compute_gradient(x, interface, circuit, "StateVector", complex=True)
-
-    wire_specs_list = [
-        (2, [0, 1], 0, 0),
-        (3, [0, 1, 2], 0, [0, 1]),
-    ]
-
-    @pytest.mark.parametrize("interface", diff_interfaces)
-    @pytest.mark.parametrize(
-        "return_type",
-        [
-            "Probability",
-            "Expectation",
-            "Hermitian",
-            "Projector",
-            "Variance",
-            "VnEntropy",
-            "MutualInfo",
-        ],
-    )
-    @pytest.mark.parametrize("shots", shots_list)
-    @pytest.mark.parametrize("wire_specs", wire_specs_list)
-    @pytest.mark.parametrize("diff_method", ["hadamard"])
-    def test_all_hadamard_nonstate_non_var(
-        self, interface, return_type, shots, wire_specs, diff_method
-    ):
-        """Test diff_method "hadamard" works for all interfaces and
-        return_types except State, DensityMatrix and Var"""
-        # correctness is already tested in other test files
-        circuit = get_qnode(
-            interface, diff_method, return_type, shots, wire_specs, {"aux_wire": wire_specs[1][-1]}
-        )
-        x = get_variable(interface, wire_specs)
-        if return_type in ("VnEntropy", "MutualInfo"):
-            if shots and interface != "jax":
-                err_cls = DeviceError
-                msg = "not accepted with finite shots"
-            else:
-                err_cls = ValueError
-                msg = "Computing the gradient of circuits that return the state with the Hadamard test gradient transform is not supported"
-            with pytest.raises(err_cls, match=msg):
-                compute_gradient(x, interface, circuit, return_type)
-        elif return_type == "Variance":
-            with pytest.raises(
-                ValueError,
-                match=(
-                    "Computing the gradient of variances with the Hadamard test "
-                    "gradient transform is not supported."
-                ),
-            ):
-                compute_gradient(x, interface, circuit, return_type)
-        else:
-            compute_gradient(x, interface, circuit, return_type)

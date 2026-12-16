@@ -107,7 +107,7 @@ def get_compile_pipeline(
 
         dev = qp.device("null.qubit", wires=1)
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.merge_rotations
         @qp.marker("checkpoint")
         @qp.transforms.cancel_inverses

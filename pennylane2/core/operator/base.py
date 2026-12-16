@@ -477,7 +477,7 @@ class Operator(abc.ABC, metaclass=ABCCaptureMeta):
         to take care of the correct mapping of input arguments to the operators in the
         decomposition. As an example, consider the operator that represents a layer of
         ``RX`` rotations with individual angles for each rotation. Without broadcasting,
-        it takes one onedimensional array, i.e. ``ndim_params=(1,)``.
+        it takes one one-dimensional array, i.e. ``ndim_params=(1,)``.
         Its decomposition, which is a convenient way to support this custom operation
         on all devices that implement ``RX``, might look like this:
 
@@ -662,7 +662,11 @@ class Operator(abc.ABC, metaclass=ABCCaptureMeta):
 
     @property
     def hash(self) -> int:
-        """int: Integer hash that uniquely represents the operator."""
+        """int: Integer hash of the operator.
+
+        .. deprecated:: 2.0.0b1
+            Use ``hash(op)`` instead.
+        """
         warnings.warn(
             "The Operator.hash property has been deprecated, use hash(op) instead.",
             PennyLaneDeprecationWarning,
@@ -1585,12 +1589,7 @@ class Operation(Operator):
     * :attr:`~.Operation.parameter_frequencies`
     * :attr:`~.Operation.generator`
 
-    Note that ``grad_recipe`` takes precedence when computing parameter-shift
-    derivatives. Finally, these optional class attributes are used by certain
-    transforms and gradient methods.
-    For details on how they are used during differentiation and other transforms,
-    please see the documentation for :class:`~.gradients.param_shift` and
-    :class:`~.metric_tensor`.
+    For :func:`~.gradients.param_shift`, ``grad_recipe`` takes precedence.
 
     Args:
         *params (tuple[tensor_like]): trainable parameters

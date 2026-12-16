@@ -44,22 +44,6 @@ Gradient transforms
 
     finite_diff
     param_shift
-    param_shift_hessian
-    spsa_grad
-    hadamard_grad
-
-Metric tensors
-^^^^^^^^^^^^^^
-.. currentmodule:: pennylane2
-
-.. autosummary::
-    :toctree: api
-
-    metric_tensor
-    adjoint_metric_tensor
-
-.. currentmodule:: pennylane2.gradients
-
 
 Utility functions
 ^^^^^^^^^^^^^^^^^
@@ -84,8 +68,6 @@ Utility functions
     batch_jvp
     jvp
     classical_jacobian
-    classical_fisher
-    quantum_fisher
 
 
 Registering autodifferentiation gradients
@@ -138,16 +120,16 @@ for each QNode will be used.
 Transforming QNodes
 -------------------
 
-Alternatively, quantum gradient transforms can be applied manually to QNodes. This is not
-recommended because PennyLane must compute the classical Jacobian of the parameters and multiply it with
-the quantum Jacobian, we recommend using the ``diff_method`` kwargs with your favorite machine learning
-framework.
+Set ``diff_method="parameter-shift"`` or ``diff_method="finite-diff"`` on the QNode.
+Applying either transform directly to a QNode raises a :class:`~.exceptions.TransformError`.
 
 .. code-block:: python
 
+    import pennylane2.numpy as np
+
     dev = qp.device("default.qubit")
 
-    @qp.qnode(dev)
+    @qp.qnode(dev, diff_method="parameter-shift")
     def circuit(weights):
         qp.RX(weights[0], wires=0)
         qp.RY(weights[1], wires=1)
@@ -157,56 +139,16 @@ framework.
 
 >>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
 >>> circuit(weights)
-tensor([0.9658079, 0.0341921], requires_grad=True)
->>> qp.gradients.param_shift(circuit)(weights)
-tensor([[-0.04673668, -0.09442394, -0.14409127],
-        [ 0.04673668,  0.09442394,  0.14409127]], requires_grad=True)
-
-Comparing this to autodifferentiation:
-
+array([0.9658079, 0.0341921])
 >>> qp.jacobian(circuit)(weights)
 array([[-0.04673668, -0.09442394, -0.14409127],
        [ 0.04673668,  0.09442394,  0.14409127]])
-
-Quantum gradient transforms can also be applied as decorators to QNodes,
-if *only* gradient information is needed. Evaluating the QNode will then
-automatically return the gradient:
-
-.. code-block:: python
-
-    dev = qp.device("default.qubit")
-
-    @qp.gradients.param_shift
-    @qp.qnode(dev)
-    def decorated_circuit(weights):
-        qp.RX(weights[0], wires=0)
-        qp.RY(weights[1], wires=1)
-        qp.CNOT(wires=[0, 1])
-        qp.RX(weights[2], wires=1)
-        return qp.probs(wires=1)
-
->>> decorated_circuit(weights)
-tensor([[-0.04673668, -0.09442394, -0.14409127],
-        [ 0.04673668,  0.09442394,  0.14409127]], requires_grad=True)
 
 .. note::
 
     If your circuit contains any operations not supported by the gradient
     transform, the transform will attempt to automatically decompose the
     circuit into only operations that support gradients.
-
-.. note::
-
-    If you wish to only return the purely **quantum** component of the
-    gradient---that is, the gradient of the output with respect to
-    **gate** arguments, not QNode arguments---pass ``hybrid=False``
-    when applying the transform:
-
-    >>> qp.gradients.param_shift(circuit, hybrid=False)(weights)
-    (tensor([-0.04673668,  0.04673668], requires_grad=True),
-     tensor([-0.09442394,  0.09442394], requires_grad=True),
-     tensor([-0.14409127,  0.14409127], requires_grad=True))
-
 
 Differentiating gradient transforms and higher-order derivatives
 ----------------------------------------------------------------
@@ -218,31 +160,6 @@ gradients to be computed:
 
     dev = qp.device("default.qubit")
 
-    @qp.qnode(dev)
-    def circuit(weights):
-        qp.RX(weights[0], wires=0)
-        qp.RY(weights[1], wires=1)
-        qp.CNOT(wires=[0, 1])
-        qp.RX(weights[2], wires=1)
-        return qp.expval(qp.Z(1))
-
->>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
->>> circuit(weights)
-tensor(0.9316158, requires_grad=True)
->>> qp.gradients.param_shift(circuit)(weights)  # gradient
-tensor([-0.09347337, -0.18884787, -0.28818254], requires_grad=True)
->>> def stacked_output(weights):
-...     return qp.numpy.stack(qp.gradients.param_shift(circuit)(weights))
->>> qp.jacobian(stacked_output)(weights)  # hessian
-array([[-0.9316158 ,  0.01894799,  0.0289147 ],
-       [ 0.01894799, -0.9316158 ,  0.05841749],
-       [ 0.0289147 ,  0.05841749, -0.9316158 ]])
-
-Another way to compute higher-order derivatives is by passing the ``max_diff`` and
-``diff_method`` arguments to the QNode and by successive differentiation:
-
-.. code-block:: python
-
     @qp.qnode(dev, diff_method="parameter-shift", max_diff=2)
     def circuit(weights):
         qp.RX(weights[0], wires=0)
@@ -252,6 +169,10 @@ Another way to compute higher-order derivatives is by passing the ``max_diff`` a
         return qp.expval(qp.Z(1))
 
 >>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
+>>> circuit(weights)
+array(0.9316158)
+>>> qp.jacobian(circuit)(weights)  # gradient
+array([-0.09347337, -0.18884787, -0.28818254])
 >>> qp.jacobian(qp.jacobian(circuit))(weights)  # hessian
 array([[-0.9316158 ,  0.01894799,  0.0289147 ],
        [ 0.01894799, -0.9316158 ,  0.05841749],
@@ -279,10 +200,8 @@ a datastructure representing variational quantum algorithms:
     measurements = [qp.expval(qp.Z(1))]
     tape = qp.core.QuantumScript(ops, measurements)
 
-Unlike when transforming a QNode, transforming a tape directly
-will perform no implicit quantum device evaluation. Instead, it returns
-the processed tapes, and a post-processing function, which together
-define the gradient:
+The transform returns the gradient tapes and a postprocessing function. It does
+not execute the tapes.
 
 >>> gradient_tapes, fn = qp.gradients.param_shift(tape)
 >>> gradient_tapes
@@ -301,9 +220,7 @@ the gradient:
 
 >>> dev = qp.device("default.qubit")
 >>> fn(qp.execute(gradient_tapes, dev, None))
-(tensor(-0.09347337, requires_grad=True),
- tensor(-0.18884787, requires_grad=True),
- tensor(-0.28818254, requires_grad=True))
+(array(-0.09347337), array(-0.18884787), array(-0.28818254))
 
 Note that the post-processing function ``fn`` returned by the
 gradient transform is applied to the flat list of results returned
@@ -321,30 +238,21 @@ can be created:
     from pennylane2.core.qscript import QuantumScriptBatch
     from pennylane2.typing import PostprocessingFn
 
-    @transform
+    @qp.transform
     def my_custom_gradient(tape: qp.tape.QuantumScript, **kwargs) -> tuple[QuantumScriptBatch, PostprocessingFn]:
         ...
         return gradient_tapes, processing_fn
 
-Once created, a custom gradient transform can be applied directly
-to QNodes, or registered as the quantum gradient transform to use
-during autodifferentiation.
+Pass the custom gradient transform as ``diff_method=my_custom_gradient`` when creating
+the QNode.
 
 For more details, please see the :func:`qp.transform <pennylane2.transform>`
 documentation.
 """
 
-from . import (
-    finite_difference,
-    hadamard_gradient,
-    parameter_shift,
-    parameter_shift_hessian,
-    spsa_gradient,
-)
-from .adjoint_metric_tensor import adjoint_metric_tensor
+from . import finite_difference, parameter_shift
 from .classical_jacobian import classical_jacobian
 from .finite_difference import finite_diff, finite_diff_coeffs, finite_diff_jvp
-from .fisher import classical_fisher, quantum_fisher
 from .general_shift_rules import (
     eigvals_to_frequencies,
     generate_multi_shift_rule,
@@ -353,10 +261,6 @@ from .general_shift_rules import (
     generate_shifted_tapes,
 )
 from .gradient_transform import SUPPORTED_GRADIENT_KWARGS
-from .hadamard_gradient import hadamard_grad
 from .jvp import batch_jvp, compute_jvp_multi, compute_jvp_single, jvp
-from .metric_tensor import metric_tensor
 from .parameter_shift import param_shift, parameter_frequencies
-from .parameter_shift_hessian import param_shift_hessian
-from .spsa_gradient import spsa_grad
 from .vjp import batch_vjp, compute_vjp_multi, compute_vjp_single, vjp

@@ -491,6 +491,7 @@ class TestSpecialGates:
 
 
 controlled_data = [
+    (qp.adjoint(qp.ctrl(qp.RY(0.5, 1), control=0)), "RY†"),
     (qp.CY(wires=(0, 1)), "Y"),
     (qp.CRX(1.2345, wires=(0, 1)), "RX"),
     (qp.CRot(1.2, 2.2, 3.3, wires=(0, 1)), "Rot"),

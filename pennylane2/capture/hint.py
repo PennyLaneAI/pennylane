@@ -89,7 +89,16 @@ class HintedCallable:
     @property
     def hints(self) -> dict[str, Any]:
         """The compiler hints for the function."""
+        # Preserve the existing .hints API: callers inspecting stacked hints see all layers.
+        # get_hints processes each layer separately so aliases can be normalized first.
+        if isinstance(self.f, HintedCallable):
+            return self.f.hints | self._hints
         return self._hints
+
+    def get_hints(self, supported: Set[str]) -> dict[str, Any]:
+        """Collect supported hints, canonicalizing each layer before merging."""
+        # Recurse through wrapped callables, then let this outer layer override inner hints.
+        return get_hints(self.f, supported) | process_hints(self._hints, supported)
 
     def __call__(self, *args, **kwargs):
         return self.f(*args, **kwargs)
@@ -117,14 +126,10 @@ def get_hints(f, supported: Set[str]) -> dict[str, Any]:
     {'num-iters': 10}
 
     """
-    hints = {}
-    while isinstance(f, (HintedCallable, functools.partial)):
-        if isinstance(f, HintedCallable):
-            hints = process_hints(f.hints, supported) | hints
-            f = f.f
-        else:
-            f = f.func
-    return hints
+    while isinstance(f, functools.partial):
+        f = f.func
+    # A hinted layer continues the recursion; an ordinary callable ends it.
+    return f.get_hints(supported) if isinstance(f, HintedCallable) else {}
 
 
 @functools.singledispatch
@@ -161,7 +166,8 @@ def _apply_to_callable(f: Callable, hints: dict) -> HintedCallable:
 
 @apply_hint.register
 def _stack_to_HintedCallable(f: HintedCallable, hints: dict) -> HintedCallable:
-    return HintedCallable(f, f.hints | hints)
+    # Stack a wrapper without merging raw keys: aliases must be normalized per layer first.
+    return HintedCallable(f, hints)
 
 
 @overload
@@ -208,12 +214,16 @@ def hint(f_or_hints, hints: dict[str, Any] | None = None):
         **"num-iters" with for and while loops**
 
         By hinting control flow like :func:`~.for_loop` and :func:`~.while_loop`, profiling
-        with :func:`~.analyze` can heuristically specify the number of iterations, leading to
-        concrete resource counts (no symbolic expressions).
+        with :func:`~.analyze` or :func:`~.estimate` can use an estimated number of iterations
+        in place of a symbolic iteration count.
+
+        ``num-iters`` accepts finite, non-negative integers and floats, including zero and
+        fractional expected iteration counts. NaN and infinite values are rejected. An explicit
+        value of ``None`` clears the hint. Hints affect resource estimates, not loop execution.
 
         .. code-block:: python
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.qnode(qp.device('lightning.qubit', wires=10))
             def c(n):
 
@@ -240,7 +250,6 @@ def hint(f_or_hints, hints: dict[str, Any] | None = None):
           - PauliY: a
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 10
         Circuit Depth: Not computed
 
         The concrete ``10`` corresponds to the hinted loop, contrasting the symbolic ``a`` from the
@@ -250,11 +259,68 @@ def hint(f_or_hints, hints: dict[str, Any] | None = None):
 
         .. code-block:: python
 
+            n = 5
+
             @qp.for_loop(n)
             def hinted_loop(i):
                 qp.X(i)
 
             hinted_loop = qp.hint(hinted_loop, {"num-iters": 10})
+
+        **Fractional iteration estimates**
+
+        Fractional hints scale the resources of the loop body. Each final numeric gate count
+        is rounded up after aggregation; the iteration estimate itself is not rounded first.
+        For example, ``2.5`` estimated iterations with two ``PauliX`` gates per iteration
+        give five gates, rather than six:
+
+        .. code-block:: python
+
+            @qp.qjit
+            @qp.qnode(qp.device("null.qubit", wires=1))
+            def fractional_loop(n):
+                @qp.hint({"num-iters": 2.5})
+                @qp.for_loop(n)
+                def loop(_):
+                    qp.X(0)
+                    qp.X(0)
+
+                loop()
+                return qp.probs(wires=0)
+
+        >>> qp.analyze(fractional_loop)(3).resources.quantum_operations
+        {'PauliX': 5}
+
+        **Dependent inner loops**
+
+        A hint applies only to the annotated loop. It does not supply values for that loop's
+        index or state, so an inner loop whose bounds depend on those values can remain
+        symbolic. For example, hinting the outer loop below does not resolve the inner
+        loop's iteration count:
+
+        .. code-block:: python
+
+            @qp.qjit
+            @qp.qnode(qp.device("null.qubit", wires=1))
+            def nested_loops(n):
+                @qp.hint({"num-iters": 10})
+                @qp.for_loop(n)
+                def outer(i):
+                    @qp.for_loop(i)
+                    def inner(_):
+                        qp.X(0)
+
+                    inner()
+
+                outer()
+                return qp.probs(wires=0)
+
+        >>> qp.analyze(nested_loops)(5).resources.is_symbolic
+        True
+
+        To obtain a concrete estimate, also hint the inner loop with its expected number of
+        iterations per outer iteration. A loop hint does not infer a relationship between
+        dependent iteration counts.
 
         **"branch-prob" with cond**
 
@@ -270,7 +336,7 @@ def hint(f_or_hints, hints: dict[str, Any] | None = None):
 
             import pennylane2 as qp
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.qnode(qp.device("lightning.qubit", wires=2))
             def circuit():
                 qp.H(0)
@@ -319,12 +385,16 @@ def hint(f_or_hints, hints: dict[str, Any] | None = None):
 
         **General notes on using hint**
 
+        Applying an empty dictionary or unrelated hint preserves an existing loop hint.
+        Recognized spellings such as ``num-iters`` and ``num_iters`` refer to the same hint.
+        When they are stacked in separate annotations, the outermost hint takes precedence.
+
         Note that hints can be overwritten. The following will use ``20`` as the number of
         iterations:
 
         .. code-block:: python
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.qnode(qp.device('lightning.qubit', wires=10))
             def c(n):
 
@@ -343,7 +413,7 @@ def hint(f_or_hints, hints: dict[str, Any] | None = None):
 
         .. code-block:: python
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.qnode(qp.device('null.qubit', wires=10))
             def c(n):
 

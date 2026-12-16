@@ -26,13 +26,8 @@ from pennylane2.capture.op_eqns import pop_op_eqns
 from pennylane2.core.operator import Operator, abstractify
 from pennylane2.core.operator.operator2 import _to_symbolic_array, operator_p  # tach-ignore
 from pennylane2.core.queuing import remove_from_program
-from pennylane2.decomposition.decomposition_rule import list_decomps
-from pennylane2.decomposition.resources import (
-    AbstractOperatorLike,
-    CompressedResourceOp,
-    controlled_resource_rep,
-    resolve_work_wire_type,
-)
+from pennylane2.decomposition import CompressedResourceOp, controlled_resource_rep, list_decomps
+from pennylane2.decomposition.resources import AbstractOperatorLike, resolve_work_wire_type
 from pennylane2.decomposition.utils import to_name
 from pennylane2.exceptions import SparseMatrixUndefinedError
 from pennylane2.typing import AbstractArray, AbstractWires, Bool, Wire
@@ -87,6 +82,7 @@ class Controlled2(SymbolicOp2, is_baseclass=True):  # pylint: disable=too-many-p
     .. code-block:: python
 
         from pennylane2.ops import Controlled2
+        from pennylane2.typing import Wire
 
         class CRot(Controlled2):
 
@@ -548,11 +544,11 @@ class ControlledOp2(Controlled2):
         if not qp.capture.enabled():
             return
 
-        if self.base.tracer is None:
+        if not self.base.has_tracer:
             self.base._bind_primitive()  # pylint: disable=protected-access
             # NOTE: `self.base.tracer` can still be `None` if we're not in a tracing context.
             # In that case, there is nothing to do, so return early.
-            if self.base.tracer is None:
+            if not self.base.has_tracer:
                 return
 
         eqns = pop_op_eqns((self.base,))

@@ -279,6 +279,12 @@ class TestInitialization:
         with pytest.raises(ValueError, match=match):
             qp.TrotterCDF(evolution_time=0.1, num_trotter_steps=123, hamiltonian=ham, wires=(0, 1))
 
+    def test_single_orbital_raises(self):
+        """Test that a single orbital, i.e. one qubit per spin channel, is rejected."""
+        ham = qp.CDFHamiltonian(core_tensors=np.ones((2, 1, 1)), leaf_tensors=np.ones((2, 1, 1)))
+        with pytest.raises(ValueError, match="at least two orbitals"):
+            qp.TrotterCDF(0.1, 1, ham, wires=(0, 1))
+
 
 @pytest.mark.usefixtures("enable_and_disable_capture")
 @pytest.mark.parametrize("work_wires", [(), (99, 100)])
@@ -328,7 +334,7 @@ class TestTwoBodyWorkWireDecomposition:
         core = jax.numpy.ones((3, 3))
         wires = jax.numpy.arange(6)
 
-        @qp.qjit(capture=True, target="mlir")
+        @qp.qjit(target="mlir")
         @qp.qnode(qp.device("null.qubit", wires=9))
         def circuit():
             _apply_two_body_diagonal_with_work_wires(core, wires, 0.1, [6], False, [7, 8])

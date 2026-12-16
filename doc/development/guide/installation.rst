@@ -8,13 +8,14 @@ PennyLane requires `Python <http://python.org/>`_ >= 3.12 to be installed.
 
 After installing Python, we recommend using any virtual environment manager to install and manage
 dependencies. See the `Python documentation <https://docs.python.org/3/tutorial/venv.html>`_
-for more an example.
+for an example.
 
 The following Python packages are hard dependencies, and will automatically
 be installed alongside PennyLane:
 
 * `numpy <http://numpy.org/>`_ >= 2.0
 * `scipy <http://scipy.org/>`_
+* `JAX <https://docs.jax.dev/>`_ == 0.7.1, which also installs ``jaxlib``
 * `NetworkX <https://networkx.github.io/>`_
 * `rustworkx <https://github.com/Qiskit/rustworkx>`_ >= 0.14.0
 * `autograd <https://github.com/HIPS/autograd>`_ < 1.9
@@ -43,12 +44,7 @@ The following Python packages are optional:
 Interface dependencies
 ~~~~~~~~~~~~~~~~~~~~~~
 
-For development of the PyTorch and JAX interfaces, there are additional
-requirements which must be installed manually:
-
-* **JAX interface**: ``jax`` and ``jaxlib`` == 0.7.1
-
-* **PyTorch interface**: ``pytorch``
+To develop the PyTorch interface, install ``torch`` separately.
 
 Installation
 ------------
@@ -68,9 +64,9 @@ importing PennyLane in Python.
 
 .. note::
 
-    Due to the use of :ref:`entry points <installing_plugin>` to install
+    Due to the use of :ref:`entry points <registering_device>` to install
     plugins, changes to PennyLane device class locations or shortnames
-    requires ``pip install -e .`` to be re-run in the plugin repository
+    require ``pip install -e .`` to be re-run in the plugin repository
     for the changes to take effect.
 
 Apart from the core packages needed to run PennyLane, some extra packages need

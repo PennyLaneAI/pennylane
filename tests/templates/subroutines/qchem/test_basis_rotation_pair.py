@@ -339,7 +339,7 @@ class TestInterfaces:
         unitary_matrix = _random_matrix(3, kind, seed)
         in_state = _random_state(7, seed)
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.decompose(gate_set=ELEMENTARY_GATES, fixed_decomps={qp.BasisRotationPair: rule})
         @qp.qnode(qp.device("lightning.qubit", wires=7))
         def circuit(matrix):

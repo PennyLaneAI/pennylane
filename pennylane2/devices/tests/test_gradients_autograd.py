@@ -21,24 +21,15 @@ from pennylane2 import numpy as pnp
 
 
 @pytest.mark.usefixtures("validate_diff_method")
-@pytest.mark.parametrize("diff_method", ["backprop", "parameter-shift", "hadamard"])
+@pytest.mark.parametrize("diff_method", ["backprop", "parameter-shift"])
 class TestGradients:
     """Test various gradient computations."""
 
     def test_basic_grad(self, diff_method, device, tol, shots):
         """Test a basic function with one RX and one expectation."""
-        wires = 2 if diff_method == "hadamard" else 1
-        dev = device(wires=wires + (diff_method == "hadamard"))
+        dev = device(wires=1)
 
-        qnode_kwargs = {
-            "diff_method": diff_method,
-        }
-
-        if diff_method == "hadamard":
-            tol += 0.01
-            qnode_kwargs["gradient_kwargs"] = {"aux_wire": wires}
-
-        @qp.qnode(dev, shots=shots, **qnode_kwargs)
+        @qp.qnode(dev, shots=shots, diff_method=diff_method)
         def circuit(x):
             qp.RX(x, 0)
             return qp.expval(qp.Z(0))
@@ -108,18 +99,11 @@ class TestGradients:
 
     def test_probs(self, diff_method, device, tol, shots):
         """Test differentiation of a circuit returning probs()."""
-        wires = 3 if diff_method == "hadamard" else 2
-        dev = device(wires=wires)
+        dev = device(wires=2)
         x = pnp.array(0.543)
         y = pnp.array(-0.654)
 
-        qnode_kwargs = {
-            "diff_method": diff_method,
-        }
-        if diff_method == "hadamard":
-            qnode_kwargs["gradient_kwargs"] = {"aux_wire": wires - 1}
-
-        @qp.qnode(dev, shots=shots, **qnode_kwargs)
+        @qp.qnode(dev, shots=shots, diff_method=diff_method)
         def circuit(x, y):
             qp.RX(x, wires=[0])
             qp.RY(y, wires=[1])
@@ -144,25 +128,16 @@ class TestGradients:
         assert isinstance(res[1], pnp.ndarray)
         assert res[1].shape == (2,)
 
-        if diff_method == "hadamard" and "raket" in dev.name:
-            pytest.xfail(reason="braket gets wrong results for hadamard here")
         assert np.allclose(res[0], expected.T[0], atol=tol, rtol=0)
         assert np.allclose(res[1], expected.T[1], atol=tol, rtol=0)
 
     def test_multi_meas(self, diff_method, device, tol, shots):
         """Test differentiation of a circuit with both scalar and array-like returns."""
-        wires = 3 if diff_method == "hadamard" else 2
-        dev = device(wires=wires)
+        dev = device(wires=2)
         x = pnp.array(0.543)
         y = pnp.array(-0.654, requires_grad=False)
 
-        qnode_kwargs = {
-            "diff_method": diff_method,
-        }
-        if diff_method == "hadamard":
-            qnode_kwargs["gradient_kwargs"] = {"aux_wire": wires - 1}
-
-        @qp.qnode(dev, shots=shots, **qnode_kwargs)
+        @qp.qnode(dev, shots=shots, diff_method=diff_method)
         def circuit(x, y):
             qp.RX(x, wires=[0])
             qp.RY(y, wires=[1])
@@ -180,14 +155,9 @@ class TestGradients:
 
     def test_hessian(self, diff_method, device, tol, shots):
         """Test hessian computation."""
-        wires = 3 if diff_method == "hadamard" else 1
-        dev = device(wires=wires)
+        dev = device(wires=1)
 
-        qnode_kwargs = {"diff_method": diff_method, "max_diff": 2}
-        if diff_method == "hadamard":
-            qnode_kwargs["gradient_kwargs"] = {"mode": "reversed-direct"}
-
-        @qp.qnode(dev, shots=shots, **qnode_kwargs)
+        @qp.qnode(dev, shots=shots, diff_method=diff_method, max_diff=2)
         def circuit(x):
             qp.RY(x[0], wires=0)
             qp.RX(x[1], wires=0)

@@ -117,7 +117,8 @@ def change_op_basis(
         import pennylane2 as qp
         from functools import partial
 
-        dev = qp.device("default.qubit")
+        dev = qp.device("lightning.qubit")
+        @qp.qjit
         @qp.qnode(dev)
         def circuit():
             qp.H(0)
@@ -152,8 +153,9 @@ def change_op_basis(
         def my_target_op(wires):
             qp.PauliX(wires[0])
 
-        dev = qp.device("default.qubit")
+        dev = qp.device("lightning.qubit")
 
+        @qp.qjit
         @qp.qnode(dev)
         def circuit():
             # Use partial to absorb any input parameters
@@ -267,9 +269,9 @@ class ChangeOpBasis(CompositeOp):
         new_leaves = []
         for leaf in leaves:
             if isinstance(leaf, Operator2):
-                if leaf.tracer is None:
+                if not leaf.has_tracer:
                     leaf._bind_primitive()  # pylint: disable=protected-access
-                new_leaves.append(leaf if leaf.tracer is None else leaf.tracer)
+                new_leaves.append(leaf.tracer if leaf.has_tracer else leaf)
                 # The equation is now an input to the legacy primitive. Detach its tracer
                 # so prebuilt operands can be reused in another trace.
                 leaf.tracer = None

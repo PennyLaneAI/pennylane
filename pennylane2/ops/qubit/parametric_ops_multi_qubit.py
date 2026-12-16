@@ -234,13 +234,14 @@ class PauliRot(Operator2):
 
     **Example**
 
-    >>> dev = qp.device('default.qubit', wires=1)
-    >>> @qp.qnode(dev)
+    >>> dev = qp.device('lightning.qubit', wires=1)
+    >>> @qp.qjit
+    ... @qp.qnode(dev)
     ... def example_circuit():
     ...     qp.PauliRot(0.5, 'X',  wires=0)
     ...     return qp.expval(qp.Z(0))
     >>> print(example_circuit())
-    0.8775825618903724
+    0.8775825618903726
 
     .. details::
         :title: Available decompositions

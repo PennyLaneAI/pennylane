@@ -20,6 +20,7 @@ import pytest
 import pennylane2 as qp
 from pennylane2 import numpy as np
 from pennylane2.core.transforms import Transform
+from pennylane2.exceptions import TransformError
 from pennylane2.gradients.gradient_transform import (
     SUPPORTED_GRADIENT_KWARGS,
     _find_gradient_methods,
@@ -36,13 +37,8 @@ def test_supported_gradient_kwargs():
     registered as supported gradient kwargs, and no others."""
     # Collect all gradient transforms
 
-    # Non-diff_methods to skip
-    methods_to_skip = ("metric_tensor", "classical_fisher", "quantum_fisher")
-
     grad_transforms = []
     for attr in dir(qp.gradients):
-        if attr in methods_to_skip:
-            continue
         obj = getattr(qp.gradients, attr)
         if isinstance(obj, Transform):
             grad_transforms.append(obj)
@@ -64,7 +60,6 @@ def test_supported_gradient_kwargs():
 def test_repr():
     """Test the repr method of gradient transforms."""
     assert repr(qp.gradients.param_shift) == "<transform: param_shift>"
-    assert repr(qp.gradients.spsa_grad) == "<transform: spsa_grad>"
     assert repr(qp.gradients.finite_diff) == "<transform: finite_diff>"
 
 
@@ -272,18 +267,60 @@ class TestChooseParams:
         assert chosen == []
 
 
+@pytest.mark.parametrize(
+    "gradient, method",
+    [(qp.gradients.param_shift, "parameter-shift"), (qp.gradients.finite_diff, "finite-diff")],
+)
+def test_reject_qnode(gradient, method):
+    """QNode transforms must direct users to the corresponding differentiation method."""
+
+    @qp.qnode(qp.device("default.qubit"))
+    def circuit(x):
+        qp.RX(x, 0)
+        return qp.expval(qp.Z(0))
+
+    for transform in (gradient, gradient(argnum=0), qp.transforms.merge_rotations + gradient):
+        with pytest.raises(TransformError, match=f'diff_method="{method}"'):
+            transform(circuit)
+
+    pipeline = qp.CompilePipeline(gradient)
+    with pytest.raises(TransformError, match=f'diff_method="{method}"'):
+        circuit.update_pipelines(pipeline)
+    with pytest.raises(TransformError, match=f'diff_method="{method}"'):
+        circuit.update_pipelines(qp.CompilePipeline(), pipeline)
+
+    circuit.compile_pipeline.append(gradient)
+    with pytest.raises(TransformError, match=f'diff_method="{method}"'):
+        circuit(0.3)
+
+    with pytest.raises(TransformError, match=f'diff_method="{method}"'):
+
+        @gradient
+        @qp.qnode(qp.device("default.qubit"))
+        def decorated(x):
+            qp.RX(x, 0)
+            return qp.expval(qp.Z(0))
+
+
+def _stack_measurements(result):
+    """Stack measurements for Autograd, preserving a leading shot partition axis."""
+    if isinstance(result[0], tuple):
+        return np.stack([np.stack(part) for part in result])
+    return np.stack(result)
+
+
 class TestGradientTransformIntegration:
-    """Test integration of the gradient transform decorator"""
+    """Test parameter-shift differentiation through QNodes."""
 
     @pytest.mark.parametrize("shots, atol", [(None, 1e-6), (1000, 1e-1), ([1000, 500], 3e-1)])
     @pytest.mark.parametrize("slicing", [False, True])
     @pytest.mark.parametrize("prefactor", [1.0, 2.0])
     def test_acting_on_qnodes_single_param(self, shots, slicing, prefactor, atol):
-        """Test that a gradient transform acts on QNodes with a single parameter correctly"""
-        dev = qp.device("default.qubit", wires=2)
+        """Test parameter shift with a scalar or a single-element input."""
+        dev = qp.device("default.qubit", wires=2, seed=42)
 
         @qp.set_shots(shots)
-        @qp.qnode(dev)
+        @qp.qnode(dev, diff_method="parameter-shift")
         def circuit(weights):
             if slicing:
                 qp.RX(prefactor * weights[0], wires=[0])
@@ -291,7 +328,7 @@ class TestGradientTransformIntegration:
                 qp.RX(prefactor * weights, wires=[0])
             return qp.expval(qp.PauliZ(0)), qp.var(qp.PauliX(1))
 
-        grad_fn = qp.gradients.param_shift(circuit)
+        grad_fn = qp.jacobian(lambda weights: _stack_measurements(circuit(weights)))
 
         w = np.array([0.543] if slicing else 0.543, requires_grad=True)
         res = grad_fn(w)
@@ -309,19 +346,19 @@ class TestGradientTransformIntegration:
     @pytest.mark.parametrize("shots, atol", [(None, 1e-6), (1000, 2e-1), ([1000, 1500], 2e-1)])
     @pytest.mark.parametrize("prefactor", [1.0, 2.0])
     def test_acting_on_qnodes_multi_param(self, shots, prefactor, atol, seed):
-        """Test that a gradient transform acts on QNodes with multiple parameters correctly"""
+        """Test parameter shift with multiple parameters."""
 
         dev = qp.device("default.qubit", wires=2, seed=seed)
 
         @qp.set_shots(shots)
-        @qp.qnode(dev)
+        @qp.qnode(dev, diff_method="parameter-shift")
         def circuit(weights):
             qp.RX(weights[0], wires=[0])
             qp.RY(prefactor * weights[1], wires=[1])
             qp.CNOT(wires=[0, 1])
             return qp.expval(qp.PauliZ(0)), qp.var(qp.PauliZ(1))
 
-        grad_fn = qp.gradients.param_shift(circuit)
+        grad_fn = qp.jacobian(lambda weights: _stack_measurements(circuit(weights)))
 
         w = np.array([0.543, -0.654], requires_grad=True)
         res = grad_fn(w)
@@ -342,72 +379,49 @@ class TestGradientTransformIntegration:
         else:
             assert np.allclose(res, expected, atol=atol)
 
-    @pytest.mark.xfail(reason="Gradient transforms are not compatible with shots and mixed shapes")
-    @pytest.mark.parametrize("shots, atol", [(None, 1e-6), (1000, 1e-1), ([1000, 100], 2e-1)])
+    @pytest.mark.parametrize("shots, atol", [(None, 1e-6), (1000, 1e-1), ([1000, 1500], 2e-1)])
     def test_acting_on_qnodes_multi_param_multi_arg(self, shots, atol):
-        """Test that a gradient transform acts on QNodes with multiple parameters
-        in both the tape and the QNode correctly"""
-        dev = qp.device("default.qubit", wires=2)
+        """Test parameter shift with scalar and vector arguments."""
+        dev = qp.device("default.qubit", wires=2, seed=42)
 
         @qp.set_shots(shots)
-        @qp.qnode(dev)
+        @qp.qnode(dev, diff_method="parameter-shift")
         def circuit(weight0, weight1):
             qp.RX(weight0, wires=[0])
             qp.RY(weight1[0], wires=[1])
             qp.CNOT(wires=[0, 1])
             return qp.expval(qp.PauliZ(0)), qp.var(qp.PauliX(1))
 
-        grad_fn = qp.gradients.param_shift(circuit)
+        grad_fn = qp.jacobian(lambda *args: _stack_measurements(circuit(*args)))
 
         w = [np.array(0.543, requires_grad=True), np.array([-0.654], requires_grad=True)]
         res = grad_fn(*w)
         assert circuit.interface == "auto"
         x, (y,) = w
         expected = (np.array([-np.sin(x), 0]), np.array([[0], [-2 * np.cos(y) * np.sin(y)]]))
-        if isinstance(shots, list):
-            assert isinstance(res, tuple) and len(res) == len(shots)
-            for _res in res:
-                assert isinstance(_res, tuple) and len(_res) == 2
-                assert all(np.allclose(r, e, atol=atol, rtol=0) for r, e in zip(_res, expected))
-        else:
-            assert isinstance(res, tuple) and len(res) == 2
-            assert all(np.allclose(r, e, atol=atol, rtol=0) for r, e in zip(res, expected))
+        for actual, target in zip(res, expected, strict=True):
+            if isinstance(shots, list):
+                target = np.stack([target] * len(shots))
+            assert actual.shape == target.shape
+            assert np.allclose(actual, target, atol=atol, rtol=0)
 
-    def test_decorator(self, tol):
-        """Test that a gradient transform decorating a QNode
-        acts correctly"""
-        dev = qp.device("default.qubit", wires=2)
-
-        @qp.gradients.param_shift
-        @qp.qnode(dev)
-        def circuit(weights):
-            qp.RX(weights[0], wires=[0])
-            qp.RY(weights[1], wires=[1])
-            qp.CNOT(wires=[0, 1])
-            return qp.expval(qp.PauliZ(0)), qp.var(qp.PauliX(1))
-
-        w = np.array([0.543, -0.654], requires_grad=True)
-        res = circuit(w)
-
-        x, y = w
-        expected = np.array([[-np.sin(x), 0], [0, -2 * np.cos(y) * np.sin(y)]])
-        assert np.allclose(res, expected, atol=tol, rtol=0)
-
-    def test_passing_arguments(self, mocker, tol):
+    @pytest.mark.parametrize("shifts", [None, [(np.pi / 4,), (np.pi / 3,)]])
+    def test_passing_arguments(self, shifts, mocker, tol):
         """Test that a gradient transform correctly
         passes arguments"""
         dev = qp.device("default.qubit", wires=2)
         spy = mocker.spy(qp.gradients.parameter_shift, "expval_param_shift")
 
-        @qp.qnode(dev)
+        kwargs = {"shifts": shifts} if shifts is not None else {}
+
+        @qp.qnode(dev, diff_method="parameter-shift", gradient_kwargs=kwargs)
         def circuit(weights):
             qp.RX(weights[0], wires=[0])
             qp.RY(weights[1], wires=[1])
             qp.CNOT(wires=[0, 1])
             return qp.expval(qp.PauliZ(0)), qp.var(qp.PauliX(1))
 
-        shifts = [(np.pi / 4,), (np.pi / 3,)]
-        grad_fn = qp.gradients.param_shift(circuit, shifts=shifts)
+        grad_fn = qp.jacobian(lambda weights: np.stack(circuit(weights)))
 
         w = np.array([0.543, -0.654], requires_grad=True)
         res = grad_fn(w)
@@ -441,7 +455,7 @@ class TestGradientTransformIntegration:
         def _decomp(phi, wires):
             qp.RX(phi, wires)
 
-        @qp.qnode(dev)
+        @qp.qnode(dev, diff_method="parameter-shift")
         def circuit(weights):
             """A quantum circuit using the above non-differentiable RX gate."""
             NonDiffRXGate(weights[0], wires=[0])
@@ -449,7 +463,7 @@ class TestGradientTransformIntegration:
             qp.CNOT(wires=[0, 1])
             return qp.expval(qp.PauliZ(0)), qp.var(qp.PauliX(1))
 
-        grad_fn = qp.gradients.param_shift(circuit)
+        grad_fn = qp.jacobian(lambda weights: np.stack(circuit(weights)))
 
         w = np.array([0.543, -0.654], requires_grad=True)
 
@@ -466,69 +480,48 @@ class TestGradientTransformIntegration:
         correctly when the QNode arguments are permuted"""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev)
+        @qp.qnode(dev, diff_method="parameter-shift")
         def circuit(weights):
             qp.RX(weights[1], wires=[0])
             qp.RY(weights[0], wires=[1])
             qp.CNOT(wires=[0, 1])
             return qp.expval(qp.PauliZ(0)), qp.var(qp.PauliX(1))
 
-        def cost(w):
-            return qp.math.stack(circuit(w))
+        reference = circuit.update(diff_method="backprop")
 
         w = np.array([-0.654, 0.543], requires_grad=True)
-        res = qp.gradients.param_shift(circuit)(w)
+        res = qp.jacobian(lambda v: np.stack(circuit(v)))(w)
 
-        expected = qp.jacobian(cost)(w)
+        expected = qp.jacobian(lambda v: np.stack(reference(v)))(w)
         assert np.allclose(res, expected, atol=tol, rtol=0)
 
-    def test_multiple_tensor_arguments(self, tol):
-        """Test that a gradient transform acts on QNodes
+    @pytest.mark.parametrize("columns", [1, 2])
+    def test_multiple_tensor_arguments(self, columns, tol):
+        """Test that parameter shift differentiates QNodes
         correctly when multiple tensor QNode arguments are present"""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev)
+        @qp.qnode(dev, diff_method="parameter-shift")
         def circuit(x, y):
             qp.RX(x[0, 0], wires=0)
             qp.RY(y[0, 0], wires=0)
             qp.RZ(x[1, 0], wires=0)
             return qp.probs(wires=[0, 1])
 
-        x = np.array([[0.1, 0.3], [0.2, -0.1]], requires_grad=True)
-        y = np.array([[0.2, 0.2], [0.3, 0.5]], requires_grad=True)
+        x = np.array([[0.1, 0.3], [0.2, -0.1]], requires_grad=True)[:, :columns]
+        y = np.array([[0.2, 0.2], [0.3, 0.5]], requires_grad=True)[:, :columns]
 
-        expected = qp.jacobian(circuit)(x, y)
-        res = qp.gradients.param_shift(circuit)(x, y)
+        expected = qp.jacobian(circuit.update(diff_method="backprop"))(x, y)
+        res = qp.jacobian(circuit)(x, y)
         assert isinstance(res, tuple) and len(res) == 2
         assert all(np.allclose(_r, _e, atol=tol, rtol=0) for _r, _e in zip(res, expected))
 
-    def test_multiple_tensor_arguments_old_version(self, tol):
-        """Test that a gradient transform acts on QNodes
-        correctly when multiple tensor QNode arguments are present"""
-        dev = qp.device("default.qubit", wires=2)
-
-        @qp.qnode(dev)
-        def circuit(x, y):
-            qp.RX(x[0, 0], wires=0)
-            qp.RY(y[0, 0], wires=0)
-            qp.RZ(x[1, 0], wires=0)
-            return qp.probs(wires=[0, 1])
-
-        x = np.array([[0.1], [0.2]], requires_grad=True)
-        y = np.array([[0.2], [0.3]], requires_grad=True)
-
-        expected = qp.jacobian(circuit)(x, y)
-        res = qp.gradients.param_shift(circuit)(x, y)
-        assert isinstance(res, tuple) and len(res) == 2
-        for _r, _e in zip(res, expected):
-            assert qp.math.allclose(_r, _e, atol=tol, rtol=0)
-
     def test_high_dimensional_single_parameter_arg(self, tol):
-        """Test that a gradient transform acts on QNodes correctly
+        """Test that parameter shift differentiates QNodes correctly
         when a single high-dimensional tensor QNode arguments is used"""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev)
+        @qp.qnode(dev, diff_method="parameter-shift")
         def circuit(x):
             qp.RX(x[0, 0] / 2, wires=0)
             qp.RX(x[0, 0] / 2, wires=0)
@@ -536,48 +529,48 @@ class TestGradientTransformIntegration:
 
         x = np.array([[0.1, 0.1], [0.1, 0.1]], requires_grad=True)
 
-        expected = qp.jacobian(circuit)(x)
-        res = qp.gradients.param_shift(circuit)(x)
+        expected = qp.jacobian(circuit.update(diff_method="backprop"))(x)
+        res = qp.jacobian(circuit)(x)
         assert np.allclose(res, expected, atol=tol, rtol=0)
 
     def test_high_dimensional_single_parameter_arg_and_single_gate(self, tol):
-        """Test that a gradient transform acts on QNodes correctly
+        """Test that parameter shift differentiates QNodes correctly
         when a single high-dimensional tensor QNode arguments is used"""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev)
+        @qp.qnode(dev, diff_method="parameter-shift")
         def circuit(x):
             qp.RX(x[0, 0], wires=0)
             return qp.probs(wires=[0, 1])
 
         x = np.array([[0.1]], requires_grad=True)
 
-        expected = qp.jacobian(circuit)(x)
-        res = qp.gradients.param_shift(circuit)(x)
+        expected = qp.jacobian(circuit.update(diff_method="backprop"))(x)
+        res = qp.jacobian(circuit)(x)
         assert np.allclose(res, expected, atol=tol, rtol=0)
 
     def test_single_gate_arg(self, tol):
-        """Test that a gradient transform acts on QNodes correctly
+        """Test that parameter shift differentiates QNodes correctly
         when a single QNode argument and gate are present"""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface="autograd")
+        @qp.qnode(dev, diff_method="parameter-shift", interface="autograd")
         def circuit(x):
             qp.RX(x[0], wires=0)
             return qp.probs(wires=[0, 1])
 
         x = np.array([0.1, 0.2], requires_grad=True)
 
-        expected = qp.jacobian(circuit)(x)
-        res = qp.gradients.param_shift(circuit)(x)
+        expected = qp.jacobian(circuit.update(diff_method="backprop"))(x)
+        res = qp.jacobian(circuit)(x)
         assert np.allclose(res, expected, atol=tol, rtol=0)
 
     def test_first_non_trainable_argument(self, tol):
-        """Test that a gradient transform acts on QNodes
+        """Test that parameter shift differentiates QNodes
         correctly when the first argument is non-trainable"""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev)
+        @qp.qnode(dev, diff_method="parameter-shift")
         def circuit(x, y):  # pylint: disable=unused-argument
             """A quantum circuit that does not use its first parameter."""
             qp.RX(y[0], wires=0)
@@ -588,17 +581,17 @@ class TestGradientTransformIntegration:
         x = np.array([0.1], requires_grad=False)
         y = np.array([0.2, 0.3], requires_grad=True)
 
-        expected = qp.jacobian(circuit)(x, y)
-        res = qp.gradients.param_shift(circuit)(x, y)
+        expected = qp.jacobian(circuit.update(diff_method="backprop"))(x, y)
+        res = qp.jacobian(circuit)(x, y)
 
         assert np.allclose(res, expected, atol=tol, rtol=0)
 
     def test_classical_processing_arguments(self, tol):
-        """Test that a gradient transform acts on QNodes
+        """Test that parameter shift differentiates QNodes
         correctly when the QNode arguments are classically processed"""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev)
+        @qp.qnode(dev, diff_method="parameter-shift")
         def circuit(weights):
             qp.RX(weights[0] ** 2, wires=[0])
             qp.RY(weights[1], wires=[1])
@@ -606,18 +599,18 @@ class TestGradientTransformIntegration:
             return qp.expval(qp.PauliZ(0))
 
         w = np.array([0.543, -0.654], requires_grad=True)
-        res = qp.gradients.param_shift(circuit)(w)
+        res = qp.jacobian(circuit)(w)
 
         x, _ = w
         expected = [-2 * x * np.sin(x**2), 0]
         assert np.allclose(res, expected, atol=tol, rtol=0)
 
     def test_classical_processing_multiple_arguments(self, tol):
-        """Test that a gradient transform acts on QNodes
+        """Test that parameter shift differentiates QNodes
         correctly when multiple QNode arguments are classically processed"""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev)
+        @qp.qnode(dev, diff_method="parameter-shift")
         def circuit(data, weights):
             qp.RY(np.cos(data), wires=0)
             qp.RX(weights[0] ** 2, wires=[0])
@@ -630,7 +623,7 @@ class TestGradientTransformIntegration:
         w = np.array([0.543, -0.654], requires_grad=True)
         x, _ = w
 
-        res = qp.gradients.param_shift(circuit)(d, w)
+        res = qp.jacobian(circuit)(d, w)
 
         expected = np.array([-2 * x * np.cos(np.cos(d)) * np.sin(x**2), 0])
         assert np.allclose(res, expected, atol=tol, rtol=0)
@@ -639,7 +632,7 @@ class TestGradientTransformIntegration:
         d = np.array(0.56, requires_grad=True)
         w = np.array([0.543, -0.654], requires_grad=True)
 
-        res = qp.gradients.param_shift(circuit)(d, w)
+        res = qp.jacobian(circuit)(d, w)
 
         expected_dd = np.cos(x**2) * np.sin(d) * np.sin(np.cos(d))
         expected_dw = np.array([-2 * x * np.cos(np.cos(d)) * np.sin(x**2), 0])
@@ -647,12 +640,12 @@ class TestGradientTransformIntegration:
         assert np.allclose(res[1], expected_dw, atol=tol, rtol=0)
 
     def test_advanced_classical_processing_arguments(self, tol):
-        """Test that a gradient transform acts on QNodes
+        """Test that parameter shift differentiates QNodes
         correctly when the QNode arguments are classically processed,
         and the input weights and the output weights have weird shape."""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev)
+        @qp.qnode(dev, diff_method="parameter-shift")
         def circuit(weights):
             qp.RX(weights[0, 0] ** 2, wires=[0])
             qp.RY(weights[0, 1], wires=[1])
@@ -660,40 +653,27 @@ class TestGradientTransformIntegration:
             return qp.probs(wires=[0, 1])
 
         w = np.array([[0.543, -0.654], [0.0, 0.0]], requires_grad=True)
-        res = qp.gradients.param_shift(circuit)(w)
+        res = qp.jacobian(circuit)(w)
         assert res.shape == (4, 2, 2)
 
-        expected = qp.jacobian(circuit)(w)
+        expected = qp.jacobian(circuit.update(diff_method="backprop"))(w)
         assert np.allclose(res, expected, atol=tol, rtol=0)
 
-        @qp.qnode(dev)
-        def circuit1(weights):
-            qp.RX(weights[0], wires=[0])
-            qp.RY(weights[1], wires=[1])
-            qp.CNOT(wires=[0, 1])
-            return qp.probs(wires=[0, 1])
-
-        w = np.array([0.543**2, -0.654], requires_grad=True)
-        expected = qp.jacobian(circuit1)(w)
-
-        assert np.allclose(res[0][0], expected[0], atol=10e-2, rtol=0)
-        assert np.allclose(res[1][0], expected[1], atol=10e-2, rtol=0)
-
     def test_template_integration(self, tol):
-        """Test that the gradient transform acts on QNodes
+        """Test that the parameter-shift method differentiates QNodes
         correctly when the QNode contains a template"""
         dev = qp.device("default.qubit", wires=3)
 
-        @qp.qnode(dev)
+        @qp.qnode(dev, diff_method="parameter-shift")
         def circuit(weights):
             qp.templates.StronglyEntanglingLayers(weights, wires=[0, 1, 2])
             return qp.probs(wires=[0, 1])
 
         weights = np.ones([2, 3, 3], dtype=np.float64, requires_grad=True)
-        res = qp.gradients.param_shift(circuit)(weights)
+        res = qp.jacobian(circuit)(weights)
         assert res.shape == (4, 2, 3, 3)
 
-        expected = qp.jacobian(circuit)(weights)
+        expected = qp.jacobian(circuit.update(diff_method="backprop"))(weights)
         assert np.allclose(res, expected, atol=tol, rtol=0)
 
     def test_setting_shots(self):
@@ -703,20 +683,20 @@ class TestGradientTransformIntegration:
         dev = qp.device("default.qubit", wires=1)
 
         @qp.set_shots(shots=1000)
-        @qp.qnode(dev)
+        @qp.qnode(dev, diff_method="parameter-shift")
         def circuit(x):
             qp.RX(x, wires=0)
             return qp.expval(qp.PauliZ(0))
 
         x = np.array(0.543, requires_grad=True)
 
-        # the gradient function can be called with different shot values
-        grad_fn = qp.gradients.param_shift(circuit)
+        grad_fn = qp.grad(circuit)
         assert grad_fn(x).shape == ()
 
-        assert len(qp.set_shots(shots=[(1, 1000)])(grad_fn)(x)) == 1000
+        partitioned = qp.set_shots(circuit, shots=[(1, 3)])
+        assert len(qp.jacobian(lambda v: np.stack(partitioned(v)))(x)) == 3
 
-        # the original QNode is unaffected
+        # The original QNode is unaffected.
         assert circuit(x).shape == tuple()
         assert qp.set_shots(shots=1000)(circuit)(x).shape == tuple()
 
@@ -733,15 +713,15 @@ class TestGradientTransformIntegration:
 
         dev = qp.device("default.qubit")
 
-        # @qp.transforms.split_non_commuting
-        @qp.qnode(dev)
+        @qp.transforms.split_non_commuting
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def c(x):
             qp.RX(x**2, 0)
             return qp.expval(qp.Z(0)), qp.expval(qp.Y(0)), qp.expval(qp.X(0))
 
         x = qp.math.asarray(0.5, like=interface, requires_grad=True)
 
-        grad_z, grad_y, grad_x = qp.gradients.param_shift(c)(x)
+        grad_z, grad_y, grad_x = qp.math.jacobian(lambda v: qp.math.stack(c(v)))(x)
 
         expected_z = -2 * x * qp.math.sin(x**2)
         expected_y = -2 * x * qp.math.cos(x**2)
@@ -760,8 +740,7 @@ class TestInterfaceIntegration:
         with autograd"""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.gradients.param_shift
-        @qp.qnode(dev)
+        @qp.qnode(dev, diff_method="parameter-shift", max_diff=2)
         def circuit(x):
             qp.RY(x**2, wires=[1])
             qp.CNOT(wires=[0, 1])
@@ -769,11 +748,11 @@ class TestInterfaceIntegration:
 
         x = np.array(-0.654, requires_grad=True)
 
-        res = circuit(x)
+        res = qp.grad(circuit)(x)
         expected = -4 * x * np.cos(x**2) * np.sin(x**2)
         assert np.allclose(res, expected, atol=tol, rtol=0)
 
-        res = qp.grad(circuit)(x)
+        res = qp.grad(qp.grad(circuit))(x)
         expected = -2 * (4 * x**2 * np.cos(2 * x**2) + np.sin(2 * x**2))
         assert np.allclose(res, expected, atol=tol, rtol=0)
 
@@ -785,8 +764,7 @@ class TestInterfaceIntegration:
 
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.gradients.param_shift
-        @qp.qnode(dev, interface="torch")
+        @qp.qnode(dev, diff_method="parameter-shift", max_diff=2, interface="torch")
         def circuit(x):
             qp.RY(x, wires=[1])
             qp.CNOT(wires=[0, 1])
@@ -794,7 +772,7 @@ class TestInterfaceIntegration:
 
         x_ = -0.654
         x = torch.tensor(x_, dtype=torch.float64, requires_grad=True)
-        res = circuit(x)
+        res = torch.autograd.grad(circuit(x), x, create_graph=True)[0]
 
         expected = -2 * np.cos(x_) * np.sin(x_)
         assert np.allclose(res.detach(), expected, atol=tol, rtol=0)
@@ -812,8 +790,7 @@ class TestInterfaceIntegration:
         jnp = jax.numpy
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.gradients.param_shift
-        @qp.qnode(dev, interface="jax")
+        @qp.qnode(dev, diff_method="parameter-shift", max_diff=2, interface="jax")
         def circuit(x):
             qp.RY(x**2, wires=[1])
             qp.CNOT(wires=[0, 1])
@@ -821,10 +798,10 @@ class TestInterfaceIntegration:
 
         x = jnp.array(-0.654)
 
-        res = circuit(x)
+        res = jax.grad(circuit)(x)
         expected = -4 * x * np.cos(x**2) * np.sin(x**2)
         assert np.allclose(res, expected, atol=tol, rtol=0)
 
-        res = jax.grad(circuit)(x)
+        res = jax.grad(jax.grad(circuit))(x)
         expected = -2 * (4 * x**2 * np.cos(2 * x**2) + np.sin(2 * x**2))
         assert np.allclose(res, expected, atol=tol, rtol=0)

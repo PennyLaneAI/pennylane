@@ -259,8 +259,9 @@ class MPSPrep(Operator2):
             np.array([[-1.0, -0.0], [-0.0, -1.0]]),
         ]
 
-        dev = qp.device("default.qubit", wires=4)
+        dev = qp.device("lightning.qubit", wires=4)
 
+        @qp.qjit
         @qp.qnode(dev)
         def circuit():
             qp.MPSPrep(mps, wires=[1, 2, 3], work_wires=[0])
@@ -284,7 +285,7 @@ class MPSPrep(Operator2):
 
             .. decomposition-rule:: sequential_unitaries
                 :image: /_static/decomposition_thumbnails/mps_prep.svg
-                :requires: :math:`w \geq \log_2 \chi` work wires
+                :requires: :math:`w \geq \max(1, \lceil \log_2 \chi \rceil)` work wires
 
                 :class:`~.QubitUnitary` on :math:`w + 1` wires | :math:`n` | 3
 
