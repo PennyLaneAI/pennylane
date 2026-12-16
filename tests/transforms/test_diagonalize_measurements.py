@@ -176,6 +176,28 @@ class TestDiagonalizeObservable:
         assert diagonalizing_gates == X(0).diagonalizing_gates()
         assert new_obs == Z(0) + Z(2) + Z(0) @ Z(3)
 
+    def test_symbolic_observable_with_trainable_base(self):
+        """Test that a symbolic observable whose base has trainable parameters, such as a
+        scaled Hermitian, is diagonalized without error"""
+
+        matrix = np.array([[1.2, 0.1], [0.1, -0.4]])
+        obs = 0.75 * qp.Hermitian(matrix, 0)
+
+        diagonalizing_gates, new_obs, _visited_obs = _diagonalize_observable(obs)
+
+        assert diagonalizing_gates == []
+        assert qp.equal(new_obs, 0.75 * qp.Hermitian(matrix, 0))
+
+    def test_symbolic_observable_keeps_scalar_and_pauli_rep(self):
+        """Test that the scalar coefficient and the Pauli representation of a symbolic
+        observable are preserved when its base is diagonalized"""
+
+        diagonalizing_gates, new_obs, _visited_obs = _diagonalize_observable(0.5 * X(0))
+
+        assert diagonalizing_gates == X(0).diagonalizing_gates()
+        assert qp.equal(new_obs, 0.5 * Z(0))
+        assert new_obs.pauli_rep == qp.pauli.PauliSentence({qp.pauli.PauliWord({0: "Z"}): 0.5})
+
     @pytest.mark.parametrize("obs", [X(0) + 2 * qp.Identity(), X(0) + 2 * qp.Identity(wires=2)])
     def test_with_identity(self, obs):
         """Test that observables with Identity are supported and Identity remains unchanged"""
@@ -369,6 +391,35 @@ class TestDiagonalizeTapeMeasurements:
             new_tape.operations
             == X(0).diagonalizing_gates() + X(1).diagonalizing_gates() + Y(2).diagonalizing_gates()
         )
+
+        assert fn == null_postprocessing
+
+    def test_identity_with_scalar_coefficient(self):
+        """Test that the coefficient of an identity term is kept when diagonalizing the
+        measurements of a tape"""
+        measurements = [qp.expval(X(0) + 3.5 * qp.Identity(0))]
+
+        tape = QuantumScript([], measurements=measurements)
+        tapes, fn = diagonalize_measurements(tape)
+        new_tape = tapes[0]
+
+        assert new_tape.measurements == [qp.expval(Z(0) + 3.5 * qp.Identity(0))]
+        assert new_tape.operations == diagonalize_qwc_pauli_words([X(0)])[0]
+
+        assert fn == null_postprocessing
+
+    def test_symbolic_observable_with_trainable_base(self):
+        """Test that a measurement of a symbolic observable whose base has trainable
+        parameters, such as a scaled Hermitian, is diagonalized without error"""
+        matrix = np.array([[1.2, 0.1], [0.1, -0.4]])
+        measurements = [qp.expval(0.75 * qp.Hermitian(matrix, 0))]
+
+        tape = QuantumScript([], measurements=measurements)
+        tapes, fn = diagonalize_measurements(tape)
+        new_tape = tapes[0]
+
+        assert qp.equal(new_tape.measurements[0].obs, 0.75 * qp.Hermitian(matrix, 0))
+        assert new_tape.operations == []
 
         assert fn == null_postprocessing
 

@@ -384,15 +384,31 @@ def _change_obs_to_Z(observable):
     return diagonalizing_gates, new_observable[0]
 
 
+def _replace_symbolic_op_base(observable, new_base):
+    """Return ``observable`` rebuilt around ``new_base``.
+
+    ``SymbolicOp`` subclasses do not share a common positional signature for their base, as in
+    ``SProd(scalar, base)``, ``Adjoint(base)``, ``Pow(base, z)`` or ``Exp(base, coeff)``, while
+    ``observable.parameters`` contains the parameters of the *base* and
+    ``observable.hyperparameters`` contains the base operator itself. Rebuilding the operator with
+    ``observable.__class__(*observable.parameters, **observable.hyperparameters)`` therefore passes
+    the base twice for operators whose base has trainable parameters, such as a
+    :class:`~.SProd` with a :class:`~.Hermitian` base.
+
+    Instead, round-trip the operator through its ``_flatten``/``_unflatten`` interface, which every
+    symbolic operator implements to serialize itself, and substitute the new base there.
+    """
+    data, metadata = observable._flatten()  # pylint: disable=protected-access
+    new_data = tuple(new_base if entry is observable.base else entry for entry in data)
+
+    return type(observable)._unflatten(new_data, metadata)  # pylint: disable=protected-access
+
+
 @_change_obs_to_Z.register
 def _change_symbolic_op(observable: SymbolicOp):
     diagonalizing_gates, [new_base] = diagonalize_qwc_pauli_words([observable.base])
 
-    params, hyperparams = observable.parameters, observable.hyperparameters
-    hyperparams = copy(hyperparams)
-    hyperparams["base"] = new_base
-
-    new_observable = observable.__class__(*params, **hyperparams)
+    new_observable = _replace_symbolic_op_base(observable, new_base)
 
     return diagonalizing_gates, new_observable
 
@@ -554,11 +570,7 @@ def _diagonalize_symbolic_op(
         observable.base, _visited_obs, supported_base_obs
     )
 
-    params, hyperparams = observable.parameters, observable.hyperparameters
-    hyperparams = copy(hyperparams)
-    hyperparams["base"] = new_base
-
-    new_observable = observable.__class__(*params, **hyperparams)
+    new_observable = _replace_symbolic_op_base(observable, new_base)
 
     return diagonalizing_gates, new_observable, _visited_obs
 

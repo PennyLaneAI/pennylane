@@ -2958,6 +2958,18 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+
+* ``diagonalize_pauli_word`` no longer drops the scalar coefficient of a Pauli word that consists
+  only of identities, so that scaled identities are diagonalized correctly by
+  :func:`~.transforms.diagonalize_measurements`.
+  `(#10777) <https://github.com/PennyLaneAI/pennylane/issues/10777>`__
+
+* Fixed a ``TypeError`` raised by :func:`~.transforms.diagonalize_measurements` when diagonalizing
+  a symbolic observable whose base has trainable parameters, such as
+  ``0.75 * qp.Hermitian(matrix, 0)``. Such observables are now rebuilt around their diagonalized
+  base without passing the base twice.
+  `(#10786) <https://github.com/PennyLaneAI/pennylane/issues/10786>`__
+
 * Fixed ``num-iters`` hint handling for :func:`~.for_loop` and :func:`~.while_loop`.
   Stacked hints consistently use outer-hint precedence across spelling variants, empty or
   unrelated hints preserve existing estimates, and nonfinite values raise a clear ``ValueError``.
