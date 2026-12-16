@@ -30,6 +30,23 @@ from pennylane2.pytrees import flatten, unflatten
 from .composite import handle_recursion_error
 
 
+def _expected_ndim_params(base: Operator) -> tuple[int]:
+    """The number of dimensions of each parameter of ``base``, without accounting for
+    a broadcasting dimension."""
+    try:
+        return base.ndim_params
+    except AttributeError:
+        # Operators that do not define the expected number of dimensions of their parameters,
+        # such as composite operators, infer them from their operands.
+        if (operands := getattr(base, "operands", None)) is not None:
+            return tuple(dim for operand in operands for dim in _expected_ndim_params(operand))
+        if base.batch_size is not None:
+            raise
+        # Only the dimensions of the current data are known. As ``base`` is not broadcasted,
+        # these are the expected dimensions.
+        return tuple(pl_math.ndim(p) for p in base.data)
+
+
 class SymbolicOp(Operator):
     """Developer-facing base class for single-operator symbolic operators.
 
@@ -95,6 +112,12 @@ class SymbolicOp(Operator):
     @property
     def batch_size(self):
         return self.base.batch_size
+
+    @property
+    @handle_recursion_error
+    def ndim_params(self):
+        """Number of dimensions per trainable parameter of the base operator."""
+        return _expected_ndim_params(self.base)
 
     @property
     def base(self) -> Operator:
@@ -171,6 +194,16 @@ class ScalarSymbolicOp(SymbolicOp):
         self.scalar = np.array(scalar) if isinstance(scalar, list) else scalar
         super().__init__(base)
         self._batch_size = _UNSET_BATCH_SIZE
+
+    @property
+    @handle_recursion_error
+    def ndim_params(self):
+        """Number of dimensions per trainable parameter of the operator.
+
+        The scalar coefficient is expected to be a scalar, while the parameters of the
+        base operator keep their own expected number of dimensions.
+        """
+        return (0, *_expected_ndim_params(self.base))
 
     @property
     @handle_recursion_error

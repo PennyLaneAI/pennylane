@@ -209,6 +209,42 @@ class TestQueuing:
         assert q.queue[0] is op
 
 
+class TestBatchingProperties:
+    """Tests that the broadcasting properties are always defined for symbolic ops."""
+
+    def test_ndim_params_with_batched_base(self):
+        """Test that ``ndim_params`` can be accessed once the batch size is known."""
+        base = qp.RX(np.array([1.2, 2.3, 3.4]), wires=0)
+        op = SymbolicOp(base)
+
+        assert op.batch_size == 3
+        assert op.ndim_params == base.ndim_params
+
+    def test_scalar_symbolic_op_ndim_params_with_batched_scalar(self):
+        """Test that ``ndim_params`` reports the declared number of dimensions of the data."""
+        base = qp.RX(1.2, wires=0)
+        op = TempScalar(base, np.array([1.2, 2.3, 3.4]))
+
+        assert op.batch_size == 3
+        assert op.ndim_params == (0, 0)
+
+    def test_scalar_symbolic_op_ndim_params_with_unbatched_scalar(self):
+        """Test that ``ndim_params`` is not affected by inferring the batch size."""
+        base = qp.RX(1.2, wires=0)
+        op = TempScalar(base, 0.5)
+
+        assert op.batch_size is None
+        assert op.ndim_params == (0, 0)
+
+    def test_scalar_symbolic_op_ndim_params_with_composite_base(self):
+        """Test that the operands of a base without ``ndim_params`` provide the dimensions."""
+        base = qp.s_prod(np.array([0.3, 0.8]), qp.Z(0)) + qp.Y(0)
+        op = TempScalar(base, 0.5)
+
+        assert op.batch_size == 2
+        assert op.ndim_params == (0, 0)
+
+
 class TestScalarSymbolicOp:
     """Tests for the ScalarSymbolicOp class."""
 
