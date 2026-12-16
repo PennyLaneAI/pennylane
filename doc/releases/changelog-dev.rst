@@ -1058,7 +1058,7 @@ Improvements 🛠
   :class:`~.Hadamard` and an :class:`~.S` gate. :class:`~.SX` has new ``"to_ppr"`` and
   ``"to_h_s"`` decompositions into a :class:`~.PPR_4` and into ``Hadamard``, ``S`` and ``Hadamard``,
   respectively. With Pauli product rotations, this halves the :math:`\pi/4` rotations of each basis change.
-  `(#PRNUMBER) <https://github.com/PennyLaneAI/pennylane/pull/PRNUMBER>`__
+  `(#10809) <https://github.com/PennyLaneAI/pennylane/pull/10809>`__
 
 * :func:`~pennylane2.draw` and :func:`~pennylane2.draw_mpl` now show the adjoint of a controlled
   gate with a dot on each control wire and a dagger (†) on the target gate.
