@@ -27,7 +27,6 @@ import logging
 import warnings
 from collections import defaultdict
 
-import jax
 import numpy as np
 
 from pennylane2 import math
@@ -354,10 +353,6 @@ class QubitDevice(Device):  # pylint: disable=too-many-public-methods
         for shot_tuple in self._shot_vector:
             s2 = s1 + np.prod(shot_tuple)
             r = self.statistics(circuit, shot_range=[s1, s2], bin_size=shot_tuple.shots)
-
-            # This will likely be required:
-            # if qp.math.get_interface(*r) == "jax":
-            #     r = r[0]
 
             if single_measurement:
                 r = r[0]
@@ -861,18 +856,6 @@ class QubitDevice(Device):  # pylint: disable=too-many-public-methods
         shots = self.shots
 
         basis_states = np.arange(number_of_states)
-        if math.is_tracer(state_probability) and math.get_interface(state_probability) == "jax":
-
-            key = jax.random.PRNGKey(np.random.randint(0, 2**31))
-            if jax.numpy.ndim(state_probability) == 2:
-                return jax.numpy.array(
-                    [
-                        jax.random.choice(key, basis_states, shape=(shots,), p=prob)
-                        for prob in state_probability
-                    ]
-                )
-            return jax.random.choice(key, basis_states, shape=(shots,), p=state_probability)
-
         state_probs = math.unwrap(state_probability)
         if self._ndim(state_probability) == 2:
             # np.random.choice does not support broadcasting as needed here.

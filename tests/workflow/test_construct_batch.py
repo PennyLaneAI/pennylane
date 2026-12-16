@@ -250,7 +250,10 @@ class TestConstructBatch:
     def test_final_transform(self):
         """Test that the final transform is included when level="device"."""
 
-        @qp.gradients.param_shift
+        def duplicate(tape):
+            return [tape, tape], sum
+
+        @qp.transform(duplicate, final_transform=True)
         @qp.transforms.merge_rotations
         @qp.qnode(qp.device("default.qubit"))
         def circuit(x):
@@ -260,14 +263,10 @@ class TestConstructBatch:
 
         batch, fn = construct_batch(circuit, level="device")(0.5)
         assert len(batch) == 2
-        expected0 = qp.tape.QuantumScript([qp.RX(1.0 + np.pi / 2, 0)], [qp.expval(qp.PauliZ(0))])
-        qp.assert_equal(batch[0], expected0)
-        expected1 = qp.tape.QuantumScript([qp.RX(1.0 - np.pi / 2, 0)], [qp.expval(qp.PauliZ(0))])
-        qp.assert_equal(batch[1], expected1)
-
-        dummy_res = (1.0, 2.0)
-        expected_res = (1.0 - 2.0) / 2
-        assert np.allclose(fn(dummy_res)[0], expected_res)
+        expected = qp.tape.QuantumScript([qp.RX(1.0, 0)], [qp.expval(qp.PauliZ(0))])
+        for tape in batch:
+            qp.assert_equal(tape, expected)
+        assert fn((1.0, 2.0)) == (3.0,)
 
     def test_user_transform_multiple_tapes(self):
         """Test a user transform that creates multiple tapes."""

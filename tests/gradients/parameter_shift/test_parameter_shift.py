@@ -23,7 +23,6 @@ from default_qubit_legacy import DefaultQubitLegacy
 
 import pennylane2 as qp
 from pennylane2.core.shots import Shots
-from pennylane2.exceptions import QuantumFunctionError
 from pennylane2.gradients import param_shift
 from pennylane2.gradients.parameter_shift import (
     _evaluate_gradient,
@@ -736,24 +735,28 @@ class TestParamShift:
         assert tapes == []
 
     @pytest.mark.parametrize("broadcast", [True, False])
+    @pytest.mark.jax
     def test_all_zero_diff_methods(self, broadcast):
         """Test that the transform works correctly when the diff method for every
         parameter is identified to be 0, and that no tapes were generated."""
         dev = qp.device("default.qubit", wires=4)
 
-        @qp.qnode(dev)
+        @qp.qnode(dev, diff_method="parameter-shift")
         def circuit(params):
             qp.Rot(*params, wires=0)
             return qp.probs([2, 3])
 
-        params = jnp.array([0.5, 0.5, 0.5])
+        params = jax.numpy.array([0.5, 0.5, 0.5])
 
-        result = qp.gradients.param_shift(circuit)(params)
-        assert np.allclose(result, jnp.zeros((4, 3)), atol=0)
+        result = jax.jacobian(circuit)(params)
+        assert np.allclose(result, np.zeros((4, 3)), atol=0)
 
         tape = qp.workflow.construct_tape(circuit)(params)
-        tapes, _ = qp.gradients.param_shift(tape, broadcast=broadcast)
+        # Concrete JAX arrays are not marked trainable outside jax.jacobian.
+        tape.trainable_params = [0, 1, 2]
+        tapes, postprocess = qp.gradients.param_shift(tape, broadcast=broadcast)
         assert tapes == []
+        assert np.array_equal(postprocess([]), np.zeros((3, 4)))
 
     @pytest.mark.parametrize("broadcast", [True, False])
     def test_with_gradient_recipes(self, broadcast):
@@ -2488,11 +2491,12 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
         return (qp.expval(qp.PauliZ(0)), qp.expval(qp.PauliZ(1)))
 
     costs_and_expected_expval_scalar = [
-        (cost7, (), np.ndarray),
+        (cost7, (), jax.Array),
         (cost8, (1,), list),
         (cost9, (2,), tuple),
     ]
 
+    @pytest.mark.jax
     @pytest.mark.parametrize("cost, exp_shape, exp_type", costs_and_expected_expval_scalar)
     def test_output_shape_matches_qnode_expval_scalar(self, cost, exp_shape, exp_type):
         """Test that the transform output shape matches that of the QNode for
@@ -2500,20 +2504,21 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
         exp_type = jax.Array if exp_type is np.ndarray else exp_type
         dev = qp.device("default.qubit", wires=4)
 
-        x = jnp.array(0.419)
-        circuit = qp.QNode(cost, dev)
+        x = jax.numpy.array(0.419)
+        circuit = qp.QNode(cost, dev, diff_method="parameter-shift")
 
-        res_parshift = qp.gradients.param_shift(circuit)(x)
+        res_parshift = jax.jacobian(circuit)(x)
 
         assert isinstance(res_parshift, exp_type)
         assert jnp.array(res_parshift).shape == exp_shape
 
     costs_and_expected_expval = [
-        (cost1, [3], np.ndarray),
+        (cost1, [3], jax.Array),
         (cost2, [3], list),
         (cost3, [2, 3], tuple),
     ]
 
+    @pytest.mark.jax
     @pytest.mark.parametrize("cost, exp_shape, exp_type", costs_and_expected_expval)
     def test_output_shape_matches_qnode_expval_array(self, cost, exp_shape, exp_type):
         """Test that the transform output shape matches that of the QNode for
@@ -2521,10 +2526,10 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
         exp_type = jax.Array if exp_type is np.ndarray else exp_type
         dev = qp.device("default.qubit", wires=4)
 
-        x = jnp.asarray(np.random.rand(3))
-        circuit = qp.QNode(cost, dev)
+        x = jax.numpy.array(np.random.rand(3))
+        circuit = qp.QNode(cost, dev, diff_method="parameter-shift")
 
-        res = qp.gradients.param_shift(circuit)(x)
+        res = jax.jacobian(circuit)(x)
 
         assert isinstance(res, exp_type)
         if len(res) == 1:
@@ -2537,21 +2542,22 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
                 assert len(r) == exp_shape[1]
 
     costs_and_expected_probs = [
-        (cost4, [4, 3], np.ndarray),
+        (cost4, [4, 3], jax.Array),
         (cost5, [4, 3], list),
         (cost6, [2, 4, 3], tuple),
     ]
 
+    @pytest.mark.jax
     @pytest.mark.parametrize("cost, exp_shape, exp_type", costs_and_expected_probs)
     def test_output_shape_matches_qnode_probs(self, cost, exp_shape, exp_type):
         """Test that the transform output shape matches that of the QNode."""
         exp_type = jax.Array if exp_type is np.ndarray else exp_type
         dev = qp.device("default.qubit", wires=4)
 
-        x = jnp.asarray(np.random.rand(3))
-        circuit = qp.QNode(cost, dev)
+        x = jax.numpy.array(np.random.rand(3))
+        circuit = qp.QNode(cost, dev, diff_method="parameter-shift")
 
-        res_parshift = qp.gradients.param_shift(circuit)(x)
+        res_parshift = jax.jacobian(circuit)(x)
 
         # Check data types
         assert isinstance(res_parshift, exp_type)
@@ -3219,6 +3225,7 @@ class TestParameterShiftRuleBroadcast:
 
         assert gradF == pytest.approx(expected, abs=tol)
 
+    @pytest.mark.jax
     def test_output_shape_matches_qnode(self):
         """Test that the transform output shape matches that of the QNode."""
         dev = qp.device("default.qubit", wires=4)
@@ -3253,14 +3260,18 @@ class TestParameterShiftRuleBroadcast:
             qp.Rot(*x, wires=0)
             return [qp.probs([0, 1]), qp.probs([2, 3])]
 
-        x = jnp.asarray(np.random.rand(3))
-        single_measure_circuits = [qp.QNode(cost, dev) for cost in (cost1, cost2, cost4, cost5)] + [
-            qp.QNode(cost, dev) for cost in (cost3, cost6)
+        x = jax.numpy.array(np.random.rand(3))
+        single_measure_circuits = [
+            qp.QNode(cost, dev, diff_method="parameter-shift", gradient_kwargs={"broadcast": True})
+            for cost in (cost1, cost2, cost4, cost5)
+        ] + [
+            qp.QNode(cost, dev, diff_method="parameter-shift", gradient_kwargs={"broadcast": True})
+            for cost in (cost3, cost6)
         ]
         expected_shapes = [(3,), (1, 3), (4, 3), (1, 4, 3), (2, 3), (2, 4, 3)]
 
         for c, exp_shape in zip(single_measure_circuits, expected_shapes):
-            grad = qp.gradients.param_shift(c, broadcast=True)(x)
+            grad = jax.jacobian(c)(x)
             assert qp.math.shape(grad) == exp_shape
 
 
@@ -3451,32 +3462,13 @@ class TestQnodeTorch:
     interfaces = ["auto", "torch"]
 
     @pytest.mark.parametrize("interface", interfaces)
-    def test_single_measurement_single_param_not_hybrid(self, interface):
-        """Disabling the classical cotransform retains the quantum partial derivative."""
-        import torch
-
-        dev = qp.device("default.qubit", wires=2)
-
-        @qp.qnode(dev, interface=interface)
-        def circuit(params):
-            qp.RX(2 * params, wires=0)
-            qp.CNOT(wires=[0, 1])
-            return qp.expval(qp.PauliZ(0))
-
-        params = torch.tensor(0.543, dtype=torch.float64, requires_grad=True)
-        result = qp.gradients.param_shift(circuit, hybrid=False)(params)
-        expected = torch.autograd.functional.jacobian(circuit, params)
-        assert result.shape == expected.shape
-        assert np.allclose(2 * result.detach().numpy(), expected.detach().numpy())
-
-    @pytest.mark.parametrize("interface", interfaces)
     def test_single_measurement_single_param(self, interface):
         """Test for a single measurement and a single param."""
         dev = qp.device("default.qubit", wires=2)
 
         import torch
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x):
             qp.RX(2 * x, wires=[0])
             qp.CNOT(wires=[0, 1])
@@ -3484,9 +3476,9 @@ class TestQnodeTorch:
 
         x = torch.tensor(0.543, requires_grad=True)
 
-        res = qp.gradients.param_shift(circuit)(x)
+        res = torch.autograd.functional.jacobian(circuit, x)
 
-        res_expected = torch.autograd.functional.jacobian(circuit, x)
+        res_expected = torch.autograd.functional.jacobian(circuit.update(diff_method="backprop"), x)
 
         assert res.shape == res_expected.shape
         assert np.allclose(res.detach().numpy(), res_expected)
@@ -3497,7 +3489,7 @@ class TestQnodeTorch:
         dev = qp.device("default.qubit", wires=2)
         import torch
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x):
             qp.RX(x[0], wires=[0])
             qp.CNOT(wires=[0, 1])
@@ -3505,9 +3497,9 @@ class TestQnodeTorch:
 
         x = torch.tensor([0.543, 0.2], requires_grad=True)
 
-        res = qp.gradients.param_shift(circuit)(x)
+        res = torch.autograd.functional.jacobian(circuit, x)
 
-        res_expected = torch.autograd.functional.jacobian(circuit, x)
+        res_expected = torch.autograd.functional.jacobian(circuit.update(diff_method="backprop"), x)
 
         assert res.shape == res_expected.shape
         assert np.allclose(res.detach().numpy(), res_expected)
@@ -3518,7 +3510,7 @@ class TestQnodeTorch:
         dev = qp.device("default.qubit", wires=2)
         import torch
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x):
             qp.RX(2 * x, wires=[0])
             qp.CNOT(wires=[0, 1])
@@ -3526,9 +3518,9 @@ class TestQnodeTorch:
 
         x = torch.tensor(0.543, requires_grad=True)
 
-        res = qp.gradients.param_shift(circuit)(x)
+        res = torch.autograd.functional.jacobian(circuit, x)
 
-        res_expected = torch.autograd.functional.jacobian(circuit, x)
+        res_expected = torch.autograd.functional.jacobian(circuit.update(diff_method="backprop"), x)
 
         assert res.shape == res_expected.shape
         assert np.allclose(res.detach().numpy(), res_expected)
@@ -3540,7 +3532,7 @@ class TestQnodeTorch:
 
         import torch
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x):
             qp.RX(x[0], wires=[0])
             qp.CNOT(wires=[0, 1])
@@ -3548,8 +3540,8 @@ class TestQnodeTorch:
 
         x = torch.tensor([0.543, 0.2], requires_grad=True)
 
-        res = qp.gradients.param_shift(circuit)(x)
-        res_expected = torch.autograd.functional.jacobian(circuit, x)
+        res = torch.autograd.functional.jacobian(circuit, x)
+        res_expected = torch.autograd.functional.jacobian(circuit.update(diff_method="backprop"), x)
 
         assert np.allclose(res.detach().numpy(), res_expected)
 
@@ -3559,7 +3551,7 @@ class TestQnodeTorch:
         dev = qp.device("default.qubit", wires=2)
         import torch
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x):
             qp.RX(x[0], wires=[0])
             qp.CNOT(wires=[0, 1])
@@ -3567,9 +3559,9 @@ class TestQnodeTorch:
 
         x = torch.tensor([0.543, 0.2], requires_grad=True)
 
-        res = qp.gradients.param_shift(circuit)(x)
+        res = torch.autograd.functional.jacobian(circuit, x)
 
-        res_expected = torch.autograd.functional.jacobian(circuit, x)
+        res_expected = torch.autograd.functional.jacobian(circuit.update(diff_method="backprop"), x)
 
         assert np.allclose(res[0].detach().numpy(), res_expected[0])
         assert np.allclose(res[1].detach().numpy(), res_expected[1])
@@ -3580,7 +3572,7 @@ class TestQnodeTorch:
         dev = qp.device("default.qubit", wires=2)
         import torch
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x):
             qp.RX(x[0], wires=[0])
             qp.CNOT(wires=[0, 1])
@@ -3588,9 +3580,9 @@ class TestQnodeTorch:
 
         x = torch.tensor([0.543, 0.2], requires_grad=True)
 
-        res = qp.gradients.param_shift(circuit)(x)
+        res = torch.autograd.functional.jacobian(circuit, x)
 
-        res_expected = torch.autograd.functional.jacobian(circuit, x)
+        res_expected = torch.autograd.functional.jacobian(circuit.update(diff_method="backprop"), x)
 
         assert np.allclose(res[0].detach().numpy(), res_expected[0])
         assert np.allclose(res[1].detach().numpy(), res_expected[1])
@@ -3601,7 +3593,7 @@ class TestQnodeTorch:
         dev = qp.device("default.qubit", wires=2)
         import torch
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x, y):
             qp.RX(x[0], wires=[0])
             qp.RY(y, wires=[1])
@@ -3611,8 +3603,10 @@ class TestQnodeTorch:
         x = torch.tensor([0.543, 0.2], requires_grad=True)
         y = torch.tensor(-0.654, requires_grad=True)
 
-        res = qp.gradients.param_shift(circuit)(x, y)
-        res_expected = torch.autograd.functional.jacobian(circuit, (x, y))
+        res = torch.autograd.functional.jacobian(circuit, (x, y))
+        res_expected = torch.autograd.functional.jacobian(
+            circuit.update(diff_method="backprop"), (x, y)
+        )
 
         assert np.allclose(res[0].detach().numpy(), res_expected[0])
         assert np.allclose(res[1].detach().numpy(), res_expected[1])
@@ -3623,7 +3617,7 @@ class TestQnodeTorch:
         dev = qp.device("default.qubit", wires=2)
         import torch
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x, y):
             qp.RX(x[0], wires=[0])
             qp.RY(y, wires=[1])
@@ -3633,8 +3627,10 @@ class TestQnodeTorch:
         x = torch.tensor([0.543, 0.2], requires_grad=True)
         y = torch.tensor(-0.654, requires_grad=True)
 
-        res = qp.gradients.param_shift(circuit)(x, y)
-        res_expected = torch.autograd.functional.jacobian(circuit, (x, y))
+        res = torch.autograd.functional.jacobian(circuit, (x, y))
+        res_expected = torch.autograd.functional.jacobian(
+            circuit.update(diff_method="backprop"), (x, y)
+        )
 
         assert np.allclose(res[0].detach().numpy(), res_expected[0])
         assert np.allclose(res[1].detach().numpy(), res_expected[1])
@@ -3645,7 +3641,7 @@ class TestQnodeTorch:
         dev = qp.device("default.qubit", wires=2)
         import torch
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x, y):
             qp.RX(x[0], wires=[0])
             qp.RY(y, wires=[1])
@@ -3655,9 +3651,11 @@ class TestQnodeTorch:
         x = torch.tensor([0.543, 0.2], requires_grad=True, dtype=torch.float64)
         y = torch.tensor(-0.654, requires_grad=True, dtype=torch.float64)
 
-        res = qp.gradients.param_shift(circuit)(x, y)
+        res = torch.autograd.functional.jacobian(circuit, (x, y))
 
-        res_expected = torch.autograd.functional.jacobian(circuit, (x, y))
+        res_expected = torch.autograd.functional.jacobian(
+            circuit.update(diff_method="backprop"), (x, y)
+        )
 
         assert np.allclose(res[0][0].detach().numpy(), res_expected[0][0])
         assert np.allclose(res[0][1].detach().numpy(), res_expected[0][1])
@@ -3671,7 +3669,7 @@ class TestQnodeTorch:
 
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x, y):
             qp.RX(x[0], wires=[0])
             qp.RY(y, wires=[1])
@@ -3681,9 +3679,11 @@ class TestQnodeTorch:
         x = torch.tensor([0.543, 0.2], requires_grad=True, dtype=torch.float64)
         y = torch.tensor(-0.654, requires_grad=True, dtype=torch.float64)
 
-        res = qp.gradients.param_shift(circuit)(x, y)
+        res = torch.autograd.functional.jacobian(circuit, (x, y))
 
-        res_expected = torch.autograd.functional.jacobian(circuit, (x, y))
+        res_expected = torch.autograd.functional.jacobian(
+            circuit.update(diff_method="backprop"), (x, y)
+        )
 
         assert np.allclose(res[0][0].detach().numpy(), res_expected[0][0])
         assert np.allclose(res[0][1].detach().numpy(), res_expected[0][1])
@@ -3697,7 +3697,7 @@ class TestQnodeTorch:
 
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x):
             qp.RX(x[0], wires=[0])
             qp.RY(x[1], wires=[1])
@@ -3705,8 +3705,8 @@ class TestQnodeTorch:
             return qp.expval(qp.PauliZ(0))
 
         x = torch.tensor([0.543, -0.654], requires_grad=True, dtype=torch.float64)
-        res = qp.gradients.param_shift(circuit)(x)
-        res_expected = torch.autograd.functional.jacobian(circuit, x)
+        res = torch.autograd.functional.jacobian(circuit, x)
+        res_expected = torch.autograd.functional.jacobian(circuit.update(diff_method="backprop"), x)
 
         assert np.allclose(res[0].detach().numpy(), res_expected[0])
         assert np.allclose(res[1].detach().numpy(), res_expected[1])
@@ -3724,7 +3724,7 @@ class TestQnodeJax:
         """Test for a single measurement and a single param."""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x):
             qp.RX(2 * x, wires=[0])
             qp.CNOT(wires=[0, 1])
@@ -3732,9 +3732,9 @@ class TestQnodeJax:
 
         x = jax.numpy.array(0.543)
 
-        res = qp.gradients.param_shift(circuit)(x)
+        res = jax.jacobian(circuit)(x)
 
-        res_expected = jax.jacobian(circuit)(x)
+        res_expected = jax.jacobian(circuit.update(diff_method="backprop"))(x)
 
         assert res.shape == res_expected.shape
         assert np.allclose(res, res_expected)
@@ -3744,7 +3744,7 @@ class TestQnodeJax:
         """Test for a single measurement and a single param."""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x):
             qp.RX(x[0], wires=[0])
             qp.CNOT(wires=[0, 1])
@@ -3752,9 +3752,9 @@ class TestQnodeJax:
 
         x = jax.numpy.array([0.543, 0.2])
 
-        res = qp.gradients.param_shift(circuit)(x)
+        res = jax.jacobian(circuit)(x)
 
-        res_expected = jax.jacobian(circuit)(x)
+        res_expected = jax.jacobian(circuit.update(diff_method="backprop"))(x)
         assert res.shape == res_expected.shape
         assert np.allclose(res, res_expected)
 
@@ -3763,7 +3763,7 @@ class TestQnodeJax:
         """Test for a single measurement (probs) and a single param."""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x):
             qp.RX(2 * x, wires=[0])
             qp.CNOT(wires=[0, 1])
@@ -3771,9 +3771,9 @@ class TestQnodeJax:
 
         x = jax.numpy.array(0.543)
 
-        res = qp.gradients.param_shift(circuit)(x)
+        res = jax.jacobian(circuit)(x)
 
-        res_expected = jax.jacobian(circuit)(x)
+        res_expected = jax.jacobian(circuit.update(diff_method="backprop"))(x)
 
         assert res.shape == res_expected.shape
         assert np.allclose(res, res_expected)
@@ -3783,7 +3783,7 @@ class TestQnodeJax:
         """Test for a single measurement (probs) and a single param."""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x):
             qp.RX(x[0], wires=[0])
             qp.CNOT(wires=[0, 1])
@@ -3791,8 +3791,8 @@ class TestQnodeJax:
 
         x = jax.numpy.array([0.543, 0.2])
 
-        res = qp.gradients.param_shift(circuit)(x)
-        res_expected = jax.jacobian(circuit)(x)
+        res = jax.jacobian(circuit)(x)
+        res_expected = jax.jacobian(circuit.update(diff_method="backprop"))(x)
 
         assert np.allclose(res, res_expected)
 
@@ -3801,7 +3801,7 @@ class TestQnodeJax:
         """Test for multiple measurements and a single param."""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x):
             qp.RX(x[0], wires=[0])
             qp.CNOT(wires=[0, 1])
@@ -3809,9 +3809,9 @@ class TestQnodeJax:
 
         x = jax.numpy.array([0.543, 0.2])
 
-        res = qp.gradients.param_shift(circuit)(x)
+        res = jax.jacobian(circuit)(x)
 
-        res_expected = jax.jacobian(circuit)(x)
+        res_expected = jax.jacobian(circuit.update(diff_method="backprop"))(x)
 
         assert np.allclose(res[0], res_expected[0])
         assert np.allclose(res[1], res_expected[1])
@@ -3821,7 +3821,7 @@ class TestQnodeJax:
         """Test for multiple measurement (probs) and a single param."""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x):
             qp.RX(x[0], wires=[0])
             qp.CNOT(wires=[0, 1])
@@ -3829,86 +3829,19 @@ class TestQnodeJax:
 
         x = jax.numpy.array([0.543, 0.2])
 
-        res = qp.gradients.param_shift(circuit)(x)
+        res = jax.jacobian(circuit)(x)
 
-        res_expected = jax.jacobian(circuit)(x)
-
-        assert np.allclose(res[0], res_expected[0])
-        assert np.allclose(res[1], res_expected[1])
-
-    @pytest.mark.parametrize("interface", interfaces)
-    def test_single_measurement_multiple_params(self, interface):
-        """Test for a single measurement and multiple params."""
-        dev = qp.device("default.qubit", wires=2)
-
-        @qp.qnode(dev, interface=interface)
-        def circuit(x, y):
-            qp.RX(x[0], wires=[0])
-            qp.RY(y, wires=[1])
-            qp.CNOT(wires=[0, 1])
-            return qp.expval(qp.PauliZ(0) @ qp.PauliX(1))
-
-        x = jax.numpy.array([0.543, 0.2])
-        y = jax.numpy.array(-0.654)
-
-        res = qp.gradients.param_shift(circuit, argnums=[0, 1])(x, y)
-        res_expected = jax.jacobian(circuit, argnums=[0, 1])(x, y)
+        res_expected = jax.jacobian(circuit.update(diff_method="backprop"))(x)
 
         assert np.allclose(res[0], res_expected[0])
         assert np.allclose(res[1], res_expected[1])
-
-    @pytest.mark.parametrize("interface", interfaces)
-    def test_single_measurement_probs_multiple_params(self, interface):
-        """Test for a single measurement (probs) and multiple params."""
-        dev = qp.device("default.qubit", wires=2)
-
-        @qp.qnode(dev, interface=interface)
-        def circuit(x, y):
-            qp.RX(x[0], wires=[0])
-            qp.RY(y, wires=[1])
-            qp.CNOT(wires=[0, 1])
-            return qp.probs(wires=[0, 1])
-
-        x = jax.numpy.array([0.543, 0.2])
-        y = jax.numpy.array(-0.654)
-
-        res = qp.gradients.param_shift(circuit, argnums=[0, 1])(x, y)
-        res_expected = jax.jacobian(circuit, argnums=[0, 1])(x, y)
-
-        assert np.allclose(res[0], res_expected[0])
-        assert np.allclose(res[1], res_expected[1])
-
-    @pytest.mark.parametrize("interface", interfaces)
-    def test_multiple_measurements_multi_params(self, interface, tol):
-        """Test for multiple measurements and multiple params."""
-        dev = qp.device("default.qubit", wires=2)
-
-        @qp.qnode(dev, interface=interface)
-        def circuit(x, y):
-            qp.RX(x[0], wires=[0])
-            qp.RY(y, wires=[1])
-            qp.CNOT(wires=[0, 1])
-            return qp.expval(qp.PauliZ(0)), qp.expval(qp.PauliX(1))
-
-        x = jax.numpy.array([0.543, 0.2])
-        y = jax.numpy.array(-0.654)
-
-        res = qp.gradients.param_shift(circuit, argnums=[0, 1])(x, y)
-
-        res_expected = jax.jacobian(circuit, argnums=[0, 1])(x, y)
-
-        assert np.allclose(res[0][0], res_expected[0][0], atol=tol)
-        assert np.allclose(res[0][1], res_expected[0][1], atol=tol)
-        assert np.allclose(res[1][0], res_expected[1][0], atol=tol)
-        assert np.allclose(res[1][1], res_expected[1][1], atol=tol)
 
     @pytest.mark.parametrize("interface", interfaces)
     def test_multiple_measurements_expval_probs_multi_params(self, interface, tol):
         """Test for multiple measurements (with shape) and multiple params."""
-
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x, y):
             qp.RX(x[0], wires=[0])
             qp.RY(y, wires=[1])
@@ -3918,9 +3851,9 @@ class TestQnodeJax:
         x = jax.numpy.array([0.543, 0.2])
         y = jax.numpy.array(-0.654)
 
-        res = qp.gradients.param_shift(circuit, argnums=[0, 1])(x, y)
+        res = jax.jacobian(circuit, argnums=[0, 1])(x, y)
 
-        res_expected = jax.jacobian(circuit, argnums=[0, 1])(x, y)
+        res_expected = jax.jacobian(circuit.update(diff_method="backprop"), argnums=[0, 1])(x, y)
 
         assert np.allclose(res[0][0], res_expected[0][0], atol=tol)
         assert np.allclose(res[0][1], res_expected[0][1], atol=tol)
@@ -3930,10 +3863,9 @@ class TestQnodeJax:
     @pytest.mark.parametrize("interface", interfaces)
     def test_identity_classical_jacobian(self, interface, tol):
         """Test for an identity cjac."""
-
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x):
             qp.RX(x[0], wires=[0])
             qp.RY(x[1], wires=[1])
@@ -3941,8 +3873,8 @@ class TestQnodeJax:
             return qp.expval(qp.PauliZ(0))
 
         x = jax.numpy.array([0.543, -0.654])
-        res = qp.gradients.param_shift(circuit)(x)
-        res_expected = jax.jacobian(circuit)(x)
+        res = jax.jacobian(circuit)(x)
+        res_expected = jax.jacobian(circuit.update(diff_method="backprop"))(x)
 
         assert np.allclose(res[0], res_expected[0], atol=tol)
         assert np.allclose(res[1], res_expected[1], atol=tol)
@@ -3960,7 +3892,7 @@ class TestQnodeJaxJit:
         """Test for a single measurement and a single param."""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface, cache=False)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface, cache=False)
         def circuit(x):
             qp.RX(2 * x, wires=[0])
             qp.CNOT(wires=[0, 1])
@@ -3968,9 +3900,9 @@ class TestQnodeJaxJit:
 
         x = jax.numpy.array(0.543)
 
-        res = jax.jit(qp.gradients.param_shift(circuit))(x)
+        res = jax.jit(jax.jacobian(circuit))(x)
 
-        res_expected = jax.jacobian(circuit)(x)
+        res_expected = jax.jacobian(circuit.update(diff_method="backprop"))(x)
 
         assert res.shape == res_expected.shape
         assert np.allclose(res, res_expected)
@@ -3980,7 +3912,7 @@ class TestQnodeJaxJit:
         """Test for a single measurement and a single param."""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface, cache=False)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface, cache=False)
         def circuit(x):
             qp.RX(x[0], wires=[0])
             qp.CNOT(wires=[0, 1])
@@ -3988,9 +3920,9 @@ class TestQnodeJaxJit:
 
         x = jax.numpy.array([0.543, 0.2])
 
-        res = qp.gradients.param_shift(circuit)(x)
+        res = jax.jit(jax.jacobian(circuit))(x)
 
-        res_expected = jax.jacobian(circuit)(x)
+        res_expected = jax.jacobian(circuit.update(diff_method="backprop"))(x)
 
         assert res.shape == res_expected.shape
         assert np.allclose(res, res_expected)
@@ -4000,7 +3932,7 @@ class TestQnodeJaxJit:
         """Test for a single measurement (probs) and a single param."""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface, cache=False)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface, cache=False)
         def circuit(x):
             qp.RX(2 * x, wires=[0])
             qp.CNOT(wires=[0, 1])
@@ -4008,9 +3940,9 @@ class TestQnodeJaxJit:
 
         x = jax.numpy.array(0.543)
 
-        res = jax.jit(qp.gradients.param_shift(circuit))(x)
+        res = jax.jit(jax.jacobian(circuit))(x)
 
-        res_expected = jax.jacobian(circuit)(x)
+        res_expected = jax.jacobian(circuit.update(diff_method="backprop"))(x)
 
         assert res.shape == res_expected.shape
         assert np.allclose(res, res_expected)
@@ -4020,7 +3952,7 @@ class TestQnodeJaxJit:
         """Test for a single measurement (probs) and a single param."""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface, cache=False)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface, cache=False)
         def circuit(x):
             qp.RX(x[0], wires=[0])
             qp.CNOT(wires=[0, 1])
@@ -4028,8 +3960,8 @@ class TestQnodeJaxJit:
 
         x = jax.numpy.array([0.543, 0.2])
 
-        res = jax.jit(qp.gradients.param_shift(circuit))(x)
-        res_expected = jax.jacobian(circuit)(x)
+        res = jax.jit(jax.jacobian(circuit))(x)
+        res_expected = jax.jacobian(circuit.update(diff_method="backprop"))(x)
 
         assert np.allclose(res, res_expected)
 
@@ -4038,7 +3970,7 @@ class TestQnodeJaxJit:
         """Test for multiple measurements and a single param."""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface, cache=False)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface, cache=False)
         def circuit(x):
             qp.RX(x[0], wires=[0])
             qp.CNOT(wires=[0, 1])
@@ -4046,9 +3978,9 @@ class TestQnodeJaxJit:
 
         x = jax.numpy.array([0.543, 0.2])
 
-        res = jax.jit(qp.gradients.param_shift(circuit))(x)
+        res = jax.jit(jax.jacobian(circuit))(x)
 
-        res_expected = jax.jacobian(circuit)(x)
+        res_expected = jax.jacobian(circuit.update(diff_method="backprop"))(x)
 
         assert np.allclose(res[0], res_expected[0])
         assert np.allclose(res[1], res_expected[1])
@@ -4058,7 +3990,7 @@ class TestQnodeJaxJit:
         """Test for multiple measurement (expval,probs) and a single param."""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface, cache=False)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface, cache=False)
         def circuit(x):
             qp.RX(x[0], wires=[0])
             qp.CNOT(wires=[0, 1])
@@ -4066,9 +3998,9 @@ class TestQnodeJaxJit:
 
         x = jax.numpy.array([0.543, 0.2])
 
-        res = jax.jit(qp.gradients.param_shift(circuit))(x)
+        res = jax.jit(jax.jacobian(circuit))(x)
 
-        res_expected = jax.jacobian(circuit)(x)
+        res_expected = jax.jacobian(circuit.update(diff_method="backprop"))(x)
 
         assert np.allclose(res[0], res_expected[0])
         assert np.allclose(res[1], res_expected[1])
@@ -4078,7 +4010,7 @@ class TestQnodeJaxJit:
         """Test for a single measurement and multiple params."""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface, cache=False)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface, cache=False)
         def circuit(x, y):
             qp.RX(x[0], wires=[0])
             qp.RY(y, wires=[1])
@@ -4088,8 +4020,8 @@ class TestQnodeJaxJit:
         x = jax.numpy.array([0.543, 0.2])
         y = jax.numpy.array(-0.654)
 
-        res = jax.jit(qp.gradients.param_shift(circuit, argnums=[0, 1]))(x, y)
-        res_expected = jax.jacobian(circuit, argnums=[0, 1])(x, y)
+        res = jax.jit(jax.jacobian(circuit, argnums=[0, 1]))(x, y)
+        res_expected = jax.jacobian(circuit.update(diff_method="backprop"), argnums=[0, 1])(x, y)
 
         assert np.allclose(res[0], res_expected[0])
         assert np.allclose(res[1], res_expected[1])
@@ -4099,7 +4031,7 @@ class TestQnodeJaxJit:
         """Test for a single measurement (probs) and multiple params."""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface, cache=False)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface, cache=False)
         def circuit(x, y):
             qp.RX(x[0], wires=[0])
             qp.RY(y, wires=[1])
@@ -4109,8 +4041,8 @@ class TestQnodeJaxJit:
         x = jax.numpy.array([0.543, 0.2])
         y = jax.numpy.array(-0.654)
 
-        res = jax.jit(qp.gradients.param_shift(circuit, argnums=[0, 1]))(x, y)
-        res_expected = jax.jacobian(circuit, argnums=[0, 1])(x, y)
+        res = jax.jit(jax.jacobian(circuit, argnums=[0, 1]))(x, y)
+        res_expected = jax.jacobian(circuit.update(diff_method="backprop"), argnums=[0, 1])(x, y)
 
         assert np.allclose(res[0], res_expected[0])
         assert np.allclose(res[1], res_expected[1])
@@ -4120,7 +4052,7 @@ class TestQnodeJaxJit:
         """Test for multiple measurements and multiple params."""
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface, cache=False)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface, cache=False)
         def circuit(x, y):
             qp.RX(x[0], wires=[0])
             qp.RY(y, wires=[1])
@@ -4130,9 +4062,9 @@ class TestQnodeJaxJit:
         x = jax.numpy.array([0.543, 0.2])
         y = jax.numpy.array(-0.654)
 
-        res = jax.jit(qp.gradients.param_shift(circuit, argnums=[0, 1]))(x, y)
+        res = jax.jit(jax.jacobian(circuit, argnums=[0, 1]))(x, y)
 
-        res_expected = jax.jacobian(circuit, argnums=[0, 1])(x, y)
+        res_expected = jax.jacobian(circuit.update(diff_method="backprop"), argnums=[0, 1])(x, y)
 
         assert np.allclose(res[0][0], res_expected[0][0], atol=tol)
         assert np.allclose(res[0][1], res_expected[0][1], atol=tol)
@@ -4142,10 +4074,9 @@ class TestQnodeJaxJit:
     @pytest.mark.parametrize("interface", interfaces)
     def test_multiple_measurements_expval_probs_multi_params(self, interface, tol):
         """Test for multiple measurements (expval, probs) and multiple params."""
-
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface, cache=False)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface, cache=False)
         def circuit(x, y):
             qp.RX(x[0], wires=[0])
             qp.RY(y, wires=[1])
@@ -4155,9 +4086,9 @@ class TestQnodeJaxJit:
         x = jax.numpy.array([0.543, 0.2])
         y = jax.numpy.array(-0.654)
 
-        res = jax.jit(qp.gradients.param_shift(circuit, argnums=[0, 1]))(x, y)
+        res = jax.jit(jax.jacobian(circuit, argnums=[0, 1]))(x, y)
 
-        res_expected = jax.jacobian(circuit, argnums=[0, 1])(x, y)
+        res_expected = jax.jacobian(circuit.update(diff_method="backprop"), argnums=[0, 1])(x, y)
 
         assert np.allclose(res[0][0], res_expected[0][0], atol=tol)
         assert np.allclose(res[0][1], res_expected[0][1], atol=tol)
@@ -4167,10 +4098,9 @@ class TestQnodeJaxJit:
     @pytest.mark.parametrize("interface", interfaces)
     def test_identity_classical_jacobian(self, interface, tol):
         """Test for an identity cjac."""
-
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface, cache=False)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface, cache=False)
         def circuit(x):
             qp.RX(x[0], wires=[0])
             qp.RY(x[1], wires=[1])
@@ -4178,8 +4108,8 @@ class TestQnodeJaxJit:
             return qp.expval(qp.PauliZ(0))
 
         x = jax.numpy.array([0.543, -0.654])
-        res = jax.jit(qp.gradients.param_shift(circuit))(x)
-        res_expected = jax.jacobian(circuit)(x)
+        res = jax.jit(jax.jacobian(circuit))(x)
+        res_expected = jax.jacobian(circuit.update(diff_method="backprop"))(x)
 
         assert np.allclose(res[0], res_expected[0], atol=tol)
         assert np.allclose(res[1], res_expected[1], atol=tol)
@@ -4187,10 +4117,9 @@ class TestQnodeJaxJit:
     @pytest.mark.parametrize("interface", interfaces)
     def test_identity_classical_jacobian_multi_meas(self, interface, tol):
         """Test for an identity cjac with qjac multiple measurements."""
-
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface, cache=False)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface, cache=False)
         def circuit(x):
             qp.RX(x[0], wires=[0])
             qp.RY(x[1], wires=[1])
@@ -4198,49 +4127,24 @@ class TestQnodeJaxJit:
             return qp.expval(qp.PauliZ(0)), qp.expval(qp.PauliZ(1))
 
         x = jax.numpy.array([0.543, -0.654])
-        res = jax.jit(qp.gradients.param_shift(circuit))(x)
-        res_expected = jax.jacobian(circuit)(x)
+        res = jax.jit(jax.jacobian(circuit))(x)
+        res_expected = jax.jacobian(circuit.update(diff_method="backprop"))(x)
 
         assert np.allclose(res[0], res_expected[0], atol=tol)
         assert np.allclose(res[1], res_expected[1], atol=tol)
 
 
 @pytest.mark.parametrize("argnums", [[0], [1], [0, 1]])
-@pytest.mark.parametrize("interface", ["jax"])
+@pytest.mark.parametrize("interface", ["auto", "jax"])
 @pytest.mark.jax
 class TestJaxArgnums:
     """Class to test the integration of argnums (Jax) and the parameter shift transform."""
 
-    expected_jacs = []
-    interfaces = ["auto", "jax"]
-
-    def test_argnum_error(self, argnums, interface):
-        """Test that giving argnum to Jax, raises an error."""
-
-        dev = qp.device("default.qubit", wires=2)
-
-        @qp.qnode(dev, interface=interface)
-        def circuit(x, y):
-            qp.RX(x[0], wires=[0])
-            qp.RY(y, wires=[1])
-            qp.CNOT(wires=[0, 1])
-            return qp.expval(qp.PauliZ(0) @ qp.PauliX(1))
-
-        x = jax.numpy.array([0.543, 0.2])
-        y = jax.numpy.array(-0.654)
-
-        with pytest.raises(
-            QuantumFunctionError,
-            match="argnum does not work with the Jax interface. You should use argnums instead.",
-        ):
-            qp.gradients.param_shift(circuit, argnum=argnums)(x, y)
-
     def test_single_expectation_value(self, argnums, interface):
         """Test for single expectation value."""
-
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x, y):
             qp.RX(x[0], wires=[0])
             qp.RY(y, wires=[1])
@@ -4250,25 +4154,19 @@ class TestJaxArgnums:
         x = jax.numpy.array([0.543, 0.2])
         y = jax.numpy.array(-0.654)
 
-        res = qp.gradients.param_shift(circuit, argnums=argnums)(x, y)
+        res = jax.jacobian(circuit, argnums=argnums)(x, y)
 
         expected_0 = np.array([-np.sin(y) * np.sin(x[0]), 0])
         expected_1 = np.array(np.cos(y) * np.cos(x[0]))
 
-        if argnums == [0]:
-            assert np.allclose(res, expected_0)
-        if argnums == [1]:
-            assert np.allclose(res, expected_1)
-        if argnums == [0, 1]:
-            assert np.allclose(res[0], expected_0)
-            assert np.allclose(res[1], expected_1)
+        for arg, grad in zip(argnums, res, strict=True):
+            assert np.allclose(grad, (expected_0, expected_1)[arg])
 
     def test_single_probs(self, argnums, interface):
         """Test for single probs."""
-
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x, y):
             qp.RX(x[0], wires=[0])
             qp.RY(y, wires=[1])
@@ -4278,7 +4176,7 @@ class TestJaxArgnums:
         x = jax.numpy.array([0.543, 0.2])
         y = jax.numpy.array(-0.654)
 
-        res = qp.gradients.param_shift(circuit, argnums=argnums)(x, y)
+        res = jax.jacobian(circuit, argnums=argnums)(x, y)
 
         c_x, s_x = np.cos(x / 2), np.sin(x / 2)
         c_y, s_y = np.cos(y / 2), np.sin(y / 2)
@@ -4289,20 +4187,14 @@ class TestJaxArgnums:
         expected_0 = 2 * sqrt_probs * dsqrt_probs_0
         expected_1 = 2 * sqrt_probs[:, 0] * dsqrt_probs_1
 
-        if argnums == [0]:
-            assert np.allclose(res, expected_0)
-        if argnums == [1]:
-            assert np.allclose(res, expected_1)
-        if argnums == [0, 1]:
-            assert np.allclose(res[0], expected_0)
-            assert np.allclose(res[1], expected_1)
+        for arg, grad in zip(argnums, res, strict=True):
+            assert np.allclose(grad, (expected_0, expected_1)[arg])
 
     def test_multi_expectation_values(self, argnums, interface):
         """Test for multiple expectation values."""
-
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", interface=interface)
         def circuit(x, y):
             qp.RX(x[0], wires=[0])
             qp.RY(y, wires=[1])
@@ -4312,29 +4204,21 @@ class TestJaxArgnums:
         x = jax.numpy.array([0.543, 0.2])
         y = jax.numpy.array(-0.654)
 
-        res = qp.gradients.param_shift(circuit, argnums=argnums)(x, y)
+        res = jax.jacobian(circuit, argnums=argnums)(x, y)
 
         expected_0 = np.array([[-np.sin(x[0]), 0.0], [0.0, 0.0]])
         expected_1 = np.array([0, np.cos(y)])
 
-        if argnums == [0]:
-            assert np.allclose(res[0], expected_0[0])
-            assert np.allclose(res[1], expected_0[1])
-        if argnums == [1]:
-            assert np.allclose(res[0][0], expected_1[0])
-            assert np.allclose(res[1][0], expected_1[1])
-        if argnums == [0, 1]:
-            assert np.allclose(res[0][0], expected_0[0])
-            assert np.allclose(res[0][1], expected_0[1])
-            assert np.allclose(res[1][0], expected_1[0])
-            assert np.allclose(res[1][1], expected_1[1])
+        for measurement, gradients in enumerate(res):
+            for arg, grad in zip(argnums, gradients, strict=True):
+                expected = (expected_0, expected_1)[arg][measurement]
+                assert np.allclose(grad, expected)
 
     def test_hessian(self, argnums, interface):
         """Test for hessian."""
-
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.qnode(dev, interface=interface)
+        @qp.qnode(dev, diff_method="parameter-shift", max_diff=2, interface=interface)
         def circuit(x, y):
             qp.RX(x[0], wires=[0])
             qp.RY(x[1], wires=[1])
@@ -4344,16 +4228,10 @@ class TestJaxArgnums:
         x = jax.numpy.array([0.543, -0.654])
         y = jax.numpy.array(-0.123)
 
-        res = jax.jacobian(qp.gradients.param_shift(circuit, argnums=argnums), argnums=argnums)(
-            x, y
-        )
-        res_expected = jax.hessian(circuit, argnums=argnums)(x, y)
+        res = jax.hessian(circuit, argnums=argnums)(x, y)
+        reference = circuit.update(diff_method="backprop")
+        res_expected = jax.hessian(reference, argnums=argnums)(x, y)
 
-        if len(argnums) == 1:
-            # jax.hessian produces an additional tuple axis, which we have to index away here
-            assert np.allclose(res, res_expected[0])
-        else:
-            # The Hessian is a 2x2 nested tuple "matrix" for argnums=[0, 1]
-            for r, r_e in zip(res, res_expected):
-                for r_, r_e_ in zip(r, r_e):
-                    assert np.allclose(r_, r_e_)
+        for row, expected_row in zip(res, res_expected, strict=True):
+            for block, expected in zip(row, expected_row, strict=True):
+                assert np.allclose(block, expected)

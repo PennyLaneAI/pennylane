@@ -34,7 +34,7 @@ from pennylane2.core.qscript import QuantumScript
 from pennylane2.core.queuing import AnnotatedQueue
 from pennylane2.core.shots import Shots, ShotsLike
 from pennylane2.core.transforms import BoundTransform, CompilePipeline, Transform
-from pennylane2.exceptions import QuantumFunctionError
+from pennylane2.exceptions import QuantumFunctionError, TransformError
 from pennylane2.logging import debug_logger
 from pennylane2.math import Interface
 
@@ -53,6 +53,23 @@ if TYPE_CHECKING:
     from pennylane2.workflow.resolution import SupportedDiffMethods
 
     SupportedDeviceAPIs: TypeAlias = LegacyDevice | Device
+
+
+def _check_gradient_transforms(compile_pipeline, post_device_pipeline):
+    """Gradient transforms belong in diff_method, including after pipeline mutations."""
+
+    if not compile_pipeline and not post_device_pipeline:
+        return
+
+    for gradient, method in (
+        (qp.gradients.param_shift, "parameter-shift"),
+        (qp.gradients.finite_diff, "finite-diff"),
+    ):
+        if gradient in compile_pipeline or gradient in post_device_pipeline:
+            raise TransformError(
+                f'{gradient.__name__} cannot be applied on a QNode. Set diff_method="{method}" '
+                "on the QNode and differentiate it using your autodifferentiation framework."
+            )
 
 
 def _convert_to_interface(result: Result, interface: Interface) -> Result:
@@ -757,6 +774,8 @@ class QNode:  # pylint: disable=too-many-instance-attributes
         if post_device_pipeline is None:
             post_device_pipeline = CompilePipeline()
 
+        _check_gradient_transforms(compile_pipeline, post_device_pipeline)
+
         # Create a copy of the current QNode
         updated_qn = copy.copy(self)
 
@@ -804,9 +823,6 @@ class QNode:  # pylint: disable=too-many-instance-attributes
         # construct the tape
         tape = self.construct(args, kwargs)
 
-        # Calculate the classical jacobians if necessary
-        self._compile_pipeline.set_classical_component(self, args, kwargs)
-
         res = execute(
             (tape,),
             device=self.device,
@@ -830,6 +846,8 @@ class QNode:  # pylint: disable=too-many-instance-attributes
         return _to_qfunc_output_type(res, self._qfunc_output, tape.shots.has_partitioned_shots)
 
     def __call__(self, *args, **kwargs) -> Result:
+        # Users can mutate the pipelines directly after updating the QNode.
+        _check_gradient_transforms(self._compile_pipeline, self._post_device_pipeline)
         if qp.capture.enabled():
             from ._capture_qnode import capture_qnode  # pylint: disable=import-outside-toplevel
 

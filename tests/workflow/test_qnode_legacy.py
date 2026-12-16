@@ -48,7 +48,7 @@ class DummyDevice(qp.devices.LegacyDevice):
     pennylane_requires = 0.38
 
     def capabilities(self):
-        return {"passthru_devices": {}}
+        return {}
 
     def reset(self):
         pass
@@ -151,16 +151,15 @@ class TestValidation:
         differentiation method is not parameter-shift."""
         dev = DefaultQubitLegacy(wires=2)
 
-        @qnode(dev, diff_method="backprop")
-        def circuit(param):
-            qp.RX(param, wires=0)
-            return qp.expval(qp.SparseHamiltonian(csr_matrix(np.eye(4)), [0, 1]))
-
         with pytest.raises(
             QuantumFunctionError,
             match="does not support backprop with requested circuit.",
         ):
-            circuit(0.5)
+
+            @qnode(dev, diff_method="backprop")
+            def circuit(param):
+                qp.RX(param, wires=0)
+                return qp.expval(qp.SparseHamiltonian(csr_matrix(np.eye(4)), [0, 1]))
 
     def test_qnode_print(self):
         """Test that printing a QNode object yields the right information."""
@@ -469,12 +468,12 @@ class TestIntegration:
         assert dev.num_executions == 6
 
     def test_num_exec_caching(self):
-        """Test that caching reduces repeated legacy device executions."""
+        """Tests that the number of executions recorded is correct with caching."""
         dev = DefaultQubitLegacy(wires=2)
 
         cache = {}
 
-        @qp.qnode(dev, interface="numpy", cache=cache)
+        @qp.qnode(dev, cache=cache)
         def circuit():
             qp.RY(0.345, wires=0)
             return qp.expval(qp.PauliZ(0))
@@ -488,12 +487,13 @@ class TestIntegration:
         assert cache
 
     def test_num_exec_caching_two_exec(self):
-        """Test caching across distinct legacy device circuits."""
+        """Tests that the number of executions recorded is correct with caching,
+        even with multiple QNode evaluations."""
         dev = DefaultQubitLegacy(wires=2)
 
         cache = {}
 
-        @qp.qnode(dev, interface="numpy", cache=cache)
+        @qp.qnode(dev, cache=cache)
         def circuit0():
             qp.RY(0.345, wires=0)
             return qp.expval(qp.PauliZ(0))
@@ -501,7 +501,7 @@ class TestIntegration:
         for _ in range(15):
             circuit0()
 
-        @qp.qnode(dev, interface="numpy", cache=cache)
+        @qp.qnode(dev, cache=cache)
         def circuit2():
             qp.RZ(0.345, wires=0)
             return qp.expval(qp.PauliZ(0))
