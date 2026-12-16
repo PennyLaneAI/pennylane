@@ -50,7 +50,7 @@ from pennylane2.typing import AbstractArray, AbstractWires, Bool
 from pennylane2.wires import Wires, WiresLike
 
 from .controlled2 import Controlled2, ControlledOp2
-from .symbolicop import SymbolicOp
+from .symbolicop import SymbolicOp, _expected_ndim_params
 
 
 @overload
@@ -728,7 +728,7 @@ class Controlled(SymbolicOp):  # pylint: disable=too-many-public-methods
 
     @property
     def ndim_params(self):
-        return self.base.ndim_params
+        return _expected_ndim_params(self.base)
 
     # Properties on the control values ######################
     @property

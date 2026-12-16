@@ -244,6 +244,48 @@ class TestBatchingProperties:
         assert op.batch_size == 2
         assert op.ndim_params == (0, 0)
 
+    @pytest.mark.parametrize(
+        "make_op, expected",
+        [
+            (lambda base: qp.exp(base, 0.5), (0, 0, 0)),
+            (lambda base: qp.s_prod(0.5, base), (0, 0, 0)),
+            (lambda base: qp.adjoint(base), (0, 0)),
+            (lambda base: qp.pow(base, 2), (0, 0)),
+        ],
+    )
+    def test_ndim_params_with_linear_combination_base(self, make_op, expected):
+        """Test that a base setting ``ndim_params`` to ``None`` still reports a tuple.
+
+        ``LinearCombination`` defines ``ndim_params = None`` at the class level, so an
+        operator whose ``ndim_params`` is present but ``None`` must fall back to the
+        dimensions of its data, just like an operator without the attribute.
+        """
+        base = qp.Hamiltonian([0.5, 1.5], [qp.Z(0), qp.I(0)])
+        assert base.ndim_params is None
+
+        op = make_op(base)
+        assert op.ndim_params == expected
+        assert isinstance(op.ndim_params, tuple)
+        assert len(op.ndim_params) == len(op.data)
+
+    def test_scalar_symbolic_op_ndim_params_with_batched_linear_combination_base(self):
+        """Test that a batched combination keeps the scalar coefficient's dimension."""
+        base = qp.Hamiltonian(np.array([0.5, 1.5]), [qp.Z(0), qp.I(0)])
+        op = qp.exp(base, np.array([0.5, 0.8]))
+
+        assert op.batch_size == 2
+        assert op.ndim_params == (0, 0, 0)
+
+    def test_ndim_params_with_matrix_observables_in_linear_combination(self):
+        """Test that the dimensions follow the data of a combination with matrix observables."""
+        matrix = np.array([[1.0, 0.0], [0.0, 1.0j]])
+        base = qp.Hamiltonian([0.5], [qp.QubitUnitary(matrix, wires=0)])
+        assert base.ndim_params is None
+
+        # the data are the coefficient followed by the matrix of the observable
+        assert tuple(qp.math.ndim(p) for p in base.data) == (0, 2)
+        assert qp.exp(base, 0.5).ndim_params == (0, 0, 2)
+
 
 class TestScalarSymbolicOp:
     """Tests for the ScalarSymbolicOp class."""

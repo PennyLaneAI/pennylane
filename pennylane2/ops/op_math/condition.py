@@ -35,7 +35,7 @@ from pennylane2.core.apply import apply
 from pennylane2.core.operator import Operation, Operator, Operator1, Operator2
 from pennylane2.core.operator.base import AbstractOperator  # tach-ignore
 from pennylane2.exceptions import ConditionalTransformError
-from pennylane2.ops.op_math.symbolicop import SymbolicOp
+from pennylane2.ops.op_math.symbolicop import SymbolicOp, _expected_ndim_params
 
 
 def _add_abstract_shapes(f):
@@ -221,7 +221,7 @@ class Conditional(SymbolicOp, Operation):
 
     @property
     def ndim_params(self):
-        return self.base.ndim_params
+        return _expected_ndim_params(self.base)
 
     def map_wires(self, wire_map):
         meas_val = self.meas_val.map_wires(wire_map)

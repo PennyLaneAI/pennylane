@@ -285,6 +285,35 @@ class TestBroadcastExpand:
         result = fn(qp.execute(tapes, get_device(seed=seed), None))
         assert qp.math.allclose(result, qp.math.cos(coeffs))
 
+    def test_exp_with_batched_coefficient_and_linear_combination_base(self, seed):
+        """Test that an exponential of a linear combination is expanded per parameter.
+
+        ``LinearCombination`` reports ``ndim_params`` as ``None``, which used to leak into the
+        batching properties of the exponential and break the expansion.
+        """
+        coeffs = np.array([0.3, 0.8, 1.5])
+        obs = qp.Hamiltonian([0.5, 1.5], [qp.PauliZ(0), qp.PauliX(0)])
+        assert obs.ndim_params is None
+
+        ops = [qp.Hadamard(0), qp.exp(obs, -0.5j * coeffs)]
+        tape = qp.tape.QuantumScript(ops, [qp.expval(qp.PauliZ(0))])
+        assert tape.batch_size == 3
+
+        tapes, fn = qp.transforms.broadcast_expand(tape)
+        assert len(tapes) == 3
+        assert all(_tape.batch_size is None for _tape in tapes)
+        for _tape in tapes:
+            assert all(qp.math.ndim(p) == 0 for p in _tape.operations[1].data)
+
+        result = fn(qp.execute(tapes, get_device(seed=seed), None))
+
+        serial_tapes = [
+            qp.tape.QuantumScript(ops[:1] + [qp.exp(obs, -0.5j * c)], tape.measurements)
+            for c in coeffs
+        ]
+        expected = qp.math.ravel(qp.execute(serial_tapes, get_device(seed=seed), None))
+        assert qp.math.allclose(result, expected)
+
     @pytest.mark.autograd
     @pytest.mark.filterwarnings("ignore:Output seems independent of input")
     @pytest.mark.parametrize("params", parameters)
