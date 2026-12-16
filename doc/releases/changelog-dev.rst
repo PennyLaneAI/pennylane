@@ -2288,7 +2288,7 @@ Breaking changes 💔
 
 * The Autograd interface has been removed. QNodes support NumPy, JAX, and PyTorch;
   the NumPy interface does not support automatic differentiation. For forward execution,
-  use standard NumPy arrays. A NumPy QNode can also use
+  use standard NumPy arrays. A QNode using NumPy data can also use
   :func:`~.transforms.convert_to_numpy_parameters` to convert its circuit parameters.
   Quantum optimization workflows can use native JAX or PyTorch optimizers. :func:`~.grad` and
   :func:`~.jacobian` differentiate JAX inputs natively; for PyTorch, use ``torch.autograd``.
