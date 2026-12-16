@@ -57,6 +57,7 @@ def _controlled_t(control, target, work_wire, *, t_dag_on_control=True, t_dag_on
            work: ──────────────╰⊕──S──T──⊕╯─┤
                  ╰── C(S†) ──╯╰───C(Z^¾)───╯
 
+Note that the right elbow gate is written out as its measurement + ``CZ`` decomposition in the paper.
     On a basis state ``|x_c, x_t>``, the two parts contribute the phases, in units of pi / 4,
 
     * controlled-S^dagger: ``-x_c - x_t`` from the T^dagger gates and ``+(x_c XOR x_t)`` from the
