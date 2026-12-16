@@ -2959,7 +2959,7 @@ Bug fixes 🐛
 ~~~~~~~~~~~~
   
 * Fixed ``Prod2.simplify`` dropping or mis-merging later factors after same-axis rotations were
-  merged, because the merged rotation was stored without being simplified and re-hashed.
+  merged, because the merged rotation was stored with the hash of the pre-merge factor.
   `(#10776) <https://github.com/PennyLaneAI/pennylane/pull/10776>`__
 
 * Fixed ``num-iters`` hint handling for :func:`~.for_loop` and :func:`~.while_loop`.
