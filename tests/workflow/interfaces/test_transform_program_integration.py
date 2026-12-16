@@ -254,9 +254,8 @@ class TestCompilePipeline:
 
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.gradients.param_shift(argnums=[0, 1])
         @qp.transforms.split_non_commuting
-        @qp.qnode(device=dev, interface="jax")
+        @qp.qnode(device=dev, interface="jax", diff_method="parameter-shift")
         def circuit(x, y):
             qp.RX(x, wires=0)
             qp.RZ(y, wires=1)
@@ -266,7 +265,7 @@ class TestCompilePipeline:
         x = jax.numpy.array(0.1)
         y = jax.numpy.array(0.2)
 
-        res = circuit(x, y)
+        res = jax.jacobian(circuit, argnums=(0, 1))(x, y)
 
         assert isinstance(res, tuple)
         assert len(res) == 2

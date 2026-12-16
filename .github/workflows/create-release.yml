@@ -54,11 +54,10 @@ jobs:
           # Scope to [project] dependencies so ci-ecosystem pins are left untouched.
           sed -i -E "/^dependencies = \[/,/^\]/ s/pennylane-lightning>=[0-9A-Za-z.]*/pennylane-lightning>=${lightning_min_version}/" "pyproject.toml"
           sed -i -E "/^dependencies = \[/,/^\]/ s/pennylane-catalyst>=[0-9A-Za-z.]*/pennylane-catalyst>=${catalyst_version}/" "pyproject.toml"
-          sed -i -E "s/PL_CATALYST_MIN_VERSION = Version\(\"[0-9A-Za-z.]*\"\)/PL_CATALYST_MIN_VERSION = Version(\"${catalyst_version}\")/" "pennylane2/compiler/compiler.py"
           sed -i -E "s/[0-9]+\.[0-9]+\.[0-9]+[-A-Za-z0-9]+/${RELEASE_VERSION}/" pennylane2/_version.py
 
           echo "Pushing changes..."
-          git add pyproject.toml pennylane2/compiler/compiler.py pennylane2/_version.py
+          git add pyproject.toml pennylane2/_version.py
           git commit --allow-empty -m "Bump minimum Lightning, Catalyst, and Pennylane versions to ${lightning_min_version}, ${catalyst_version}, and ${RELEASE_VERSION}"
 
           git push
@@ -140,14 +139,11 @@ jobs:
             main_dependencies=$(git show origin/main:pyproject.toml | sed -nE '/^dependencies = \[/,/^\]/ p')
             lightning_min_version=$(sed -nE 's/.*"pennylane-lightning>=([0-9A-Za-z.]+).*/\1/p' <<< "$main_dependencies")
             catalyst_version=$(sed -nE 's/.*"pennylane-catalyst>=([0-9A-Za-z.]+).*/\1/p' <<< "$main_dependencies")
-            catalyst_min_version=$(git show origin/main:pennylane2/compiler/compiler.py | sed -nE 's/^PL_CATALYST_MIN_VERSION = Version\("([0-9A-Za-z.]+)"\)$/\1/p')
             : "${lightning_min_version:?Missing Lightning dependency minimum on main}" \
-              "${catalyst_version:?Missing Catalyst dependency minimum on main}" \
-              "${catalyst_min_version:?Missing Catalyst runtime minimum on main}"
+              "${catalyst_version:?Missing Catalyst dependency minimum on main}"
 
             sed -i -E "/^dependencies = \[/,/^\]/ s/pennylane-lightning>=[0-9A-Za-z.]+/pennylane-lightning>=${lightning_min_version}/" pyproject.toml
             sed -i -E "/^dependencies = \[/,/^\]/ s/pennylane-catalyst>=[0-9A-Za-z.]+/pennylane-catalyst>=${catalyst_version}/" pyproject.toml
-            sed -i -E "s/^PL_CATALYST_MIN_VERSION = Version\(\"[0-9A-Za-z.]+\"\)/PL_CATALYST_MIN_VERSION = Version(\"${catalyst_min_version}\")/" pennylane2/compiler/compiler.py
           fi
 
           git commit -am "[no ci] Bump version in in rc after release"
