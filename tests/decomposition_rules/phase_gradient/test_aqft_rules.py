@@ -13,6 +13,7 @@
 # limitations under the License.
 """Tests for ``qp.decomposition_rules.make_aqft_to_phase_gradient_decomp``."""
 
+import numpy as np
 import pytest
 from phase_gradient_helpers import assert_decomp_realizes_op
 
@@ -32,10 +33,10 @@ def _num_registers(n_wires, order):
     return num_phase_grad, num_work
 
 
-def _rule_and_op(n_wires, order):
+def _rule_and_op(n_wires, order, extra=0):
     """An AQFT on the wires ``0, ..., n_wires - 1`` and a rule with the smallest registers that it
-    requires, placed on the wires ``100, 101, ...``."""
-    num_phase_grad, num_work = _num_registers(n_wires, order)
+    requires, each extended by ``extra`` wires, placed on the wires ``100, 101, ...``."""
+    num_phase_grad, num_work = (num + extra for num in _num_registers(n_wires, order))
     phase_grad_wires = list(range(100, 100 + num_phase_grad))
     work_wires = list(range(100 + num_phase_grad, 100 + num_phase_grad + num_work))
     rule = make_aqft_to_phase_gradient_decomp(phase_grad_wires, work_wires)
@@ -59,6 +60,63 @@ def test_realizes_aqft(n_wires, order, seed):
     rule, op, phase_grad_wires = _rule_and_op(n_wires, order)
     tape = qp.testing.decomp_rule_to_tape(op, rule)
     assert_decomp_realizes_op(op, tape, phase_grad_wires, seed)
+
+
+@pytest.mark.parametrize("n_wires, order", [(3, 2), (4, 3), (5, 4)])
+def test_realizes_aqft_longer_registers(n_wires, order, seed):
+    """Test that the rule realizes the AQFT if its registers are longer than required."""
+    rule, op, phase_grad_wires = _rule_and_op(n_wires, order, extra=2)
+    assert rule.is_applicable(**op.arguments)
+    tape = qp.testing.decomp_rule_to_tape(op, rule)
+    assert_decomp_realizes_op(op, tape, phase_grad_wires, seed)
+
+
+@pytest.mark.catalyst
+def test_qjit(seed):
+    """Test that, compiled with qjit, the rule realizes the AQFT on a random product state, up to a
+    global phase, and returns all auxiliary wires to zero."""
+    pytest.importorskip("catalyst")
+    n_wires, order = 4, 3
+    num_phase_grad, num_work = _num_registers(n_wires, order)
+    # Catalyst requires the device wires to be 0, 1, ...
+    phase_grad_wires = list(range(n_wires, n_wires + num_phase_grad))
+    aux_wires = list(range(n_wires, n_wires + num_phase_grad + num_work))
+    rule = make_aqft_to_phase_gradient_decomp(phase_grad_wires, aux_wires[num_phase_grad:])
+    op = qp.AQFT(order=order, wires=range(n_wires))
+    angles = np.random.default_rng(seed).uniform(0, 2 * np.pi, size=(n_wires, 2))
+    gate_set = {"Toffoli", "CNOT", "X", "Z", "CZ", "Hadamard", "S", "Adjoint(S)", "T"}
+    gate_set |= {"Adjoint(T)", "SWAP", "RY", "RZ", "GlobalPhase", "measure", "PauliMeasure"}
+
+    def prepare():
+        for wire, (theta, phi) in enumerate(angles):
+            qp.RY(theta, wire)
+            qp.RZ(phi, wire)
+
+    with qp.decomposition.local_decomps():
+        # Catalyst only accepts fixed decompositions that are registered for the operator
+        qp.add_decomps(qp.AQFT, rule)
+
+        @qp.qjit(seed=42)
+        @qp.decompose(gate_set=gate_set, fixed_decomps={qp.AQFT: rule})
+        @qp.qnode(qp.device("lightning.qubit", wires=op.wires + qp.wires.Wires(aux_wires)))
+        def circuit():
+            prepare()
+            qp.PhaseGradientStatePrep(phase_grad_wires)
+            qp.apply(op)
+            qp.adjoint(qp.PhaseGradientStatePrep(phase_grad_wires))
+            return qp.state()
+
+        result = circuit()
+
+    @qp.qnode(qp.device("default.qubit", wires=op.wires))
+    def reference():
+        prepare()
+        qp.apply(op)
+        return qp.state()
+
+    expected = np.kron(reference(), np.eye(2 ** len(aux_wires), 1)[:, 0])
+    # Under qjit, PhaseGradientStatePrep and its adjoint leave a global phase
+    assert np.isclose(np.abs(np.vdot(expected, result)), 1)
 
 
 @pytest.mark.parametrize("n_wires, order", [(3, 2), (4, 3), (6, 4), (6, 5)])

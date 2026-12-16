@@ -92,7 +92,7 @@ def _add_phases_to_gradient(controls, target, phase_grad_wires, work_wires):
     Since these wires are only a slice of the phase gradient state, the addition modulo
     ``2**len(controls)`` misses the phase of the carry into wire 2. Hence, the carry ladders of a
     ``SemiAdder`` onto the wires ``2, ..., len(controls) + 2`` are used, with the carry into wire 2
-    replaced by its phase, a T.
+    replaced by its phase, a T, so that wire 2 itself is never acted on.
     """
     num_bits = len(controls)
     elbows = list(work_wires[:num_bits])
@@ -140,8 +140,8 @@ def make_aqft_to_phase_gradient_decomp(phase_grad_wires, work_wires):
     Parameters:
         phase_grad_wires (Wires): wires that carry a phase gradient state, most significant first.
             An :class:`~.AQFT` with :math:`m = \min(n-1, \texttt{order})\geq 3` controlled phases
-            per layer requires at least :math:`m+1` of them, of which only the wires
-            :math:`3,\dots,m` are used.
+            per layer requires at least :math:`m+1` of them, of which only those at the
+            (zero-based) positions :math:`3,\dots,m` are used.
         work_wires (Wires): zeroed work wires. An :class:`~.AQFT` with :math:`m\geq 3`
             controlled phases per layer requires at least :math:`2(m-2)` of them, and one with
             :math:`m=2` requires one.
