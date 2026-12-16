@@ -122,7 +122,7 @@ jobs:
         packages-dir: dist
 
   trigger-rc-benchmarks:
-    name: Benchmark the published RC
+    name: Run OFC benchmarks on the published RC
     needs: [setup-rc, upload-rc]
     if: github.ref == 'refs/heads/main' && needs.setup-rc.outputs.branch_exists == 'true'
     permissions: {}
@@ -151,11 +151,11 @@ jobs:
         fi
 
     # Use the same cross-repository webhook as !benchmark, with a distinct event type.
-    - name: Trigger RC benchmarks
+    - name: Trigger OFC benchmarks for the concrete baselines, abstract baselines and workflows
       if: steps.release.outputs.active == 'true'
       uses: peter-evans/repository-dispatch@v3
       with:
         token: ${{ secrets.PENNYLANE_BENCHMARKS_WEBHOOK_TOKEN }}
         repository: PennyLaneAI/${{ secrets.PENNYLANE_BENCHMARKS_REPOSITORY_NAME }}
-        event-type: rc-benchmark
+        event-type: ofc-rc-benchmark
         client-payload: '{"pennylane_version":"${{ needs.setup-rc.outputs.rc_version }}"}'

@@ -2346,8 +2346,12 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
-* PennyLane now triggers separate release candidate benchmarks after a successful nightly
-  RC upload to TestPyPI, until the corresponding final release.
+* Unit-test, GPU-test, documentation-test, and Read the Docs check jobs report the final
+  PennyLane, Catalyst, and Lightning package versions in a dedicated log step.
+  `(#10810) <https://github.com/PennyLaneAI/pennylane/pull/10810>`__
+
+* PennyLane now triggers separate OFC benchmarks after a successful nightly RC upload to
+  TestPyPI, until the corresponding final release.
   `(#10811) <https://github.com/PennyLaneAI/pennylane/pull/10811>`__
 
 * Breaks up `decomposition_rule.py` to maintain reasonable file lenths.
