@@ -2958,6 +2958,12 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed :func:`~.transforms.broadcast_expand` for operators that
+  :func:`~.ops.functions.bind_new_parameters` copies instead of rebuilding, such as
+  :class:`~.SpecialUnitary`. The copies kept the batch size of the broadcasted parameters,
+  so the expanded tapes were still treated as batched.
+  `(#XXXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXXX>`__
+
 * Fixed ``num-iters`` hint handling for :func:`~.for_loop` and :func:`~.while_loop`.
   Stacked hints consistently use outer-hint precedence across spelling variants, empty or
   unrelated hints preserve existing estimates, and nonfinite values raise a clear ``ValueError``.
@@ -3396,6 +3402,7 @@ Marcus Edwards,
 Sümeyye Nur Esin,
 Thomas C. Fraser,
 Connor Gambla,
+Mruthunjai Govindaraju,
 Vellala Gowthami,
 Pragati Gupta,
 Sengthai Heng,

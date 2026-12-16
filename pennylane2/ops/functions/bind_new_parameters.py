@@ -26,6 +26,7 @@ from pennylane2 import capture, ops, queuing
 from pennylane2.core import Operator2
 from pennylane2.core.apply import apply
 from pennylane2.core.operator import Operator
+from pennylane2.core.operator.base import _UNSET_BATCH_SIZE  # tach-ignore
 from pennylane2.ops import (
     Adjoint,
     CompositeOp,
@@ -78,6 +79,8 @@ def bind_new_parameters(op: Operator, params: Sequence[TensorLike]) -> Operator:
         # operation is doing something different with its call signature.
         new_op = copy.deepcopy(op)
         new_op._data = tuple(params)  # pylint: disable=protected-access
+        # The copy keeps the batch size of the old parameters, so recompute it lazily.
+        new_op._batch_size = _UNSET_BATCH_SIZE  # pylint: disable=protected-access
         if queuing.QueuingManager.recording() or capture.enabled():
             return apply(new_op)
         return new_op
