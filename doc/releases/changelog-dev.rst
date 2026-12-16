@@ -2357,6 +2357,10 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
+* Removed the runtime Catalyst minimum-version check. The minimum version is now enforced
+  by the dependency constraint in ``pyproject.toml``.
+  `(#10790) <https://github.com/PennyLaneAI/pennylane/pull/10790>`__
+  
 * Unit-test, GPU-test, documentation-test, and Read the Docs check jobs report the final
   PennyLane, Catalyst, and Lightning package versions in a dedicated log step.
   `(#10810) <https://github.com/PennyLaneAI/pennylane/pull/10810>`__

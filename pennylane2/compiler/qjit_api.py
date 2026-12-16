@@ -15,7 +15,7 @@
 
 from pennylane2.exceptions import CompileError
 
-from .compiler import AvailableCompilers, _check_compiler_version, available
+from .compiler import AvailableCompilers, available
 
 
 # pylint: disable-next=keyword-arg-before-vararg
@@ -289,9 +289,6 @@ def qjit(fn=None, *args, compiler="catalyst", **kwargs):
 
     if not available(compiler):
         raise CompileError(f"The {compiler} package is not installed.")  # pragma: no cover
-
-    # Check the minimum version of 'compiler' if installed
-    _check_compiler_version(compiler)
 
     compilers = AvailableCompilers.names_entrypoints
     qjit_loader = compilers[compiler]["qjit"].load()
