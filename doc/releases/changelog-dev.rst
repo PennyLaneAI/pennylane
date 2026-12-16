@@ -1782,6 +1782,11 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
+* Legacy devices no longer support ``diff_method="backprop"``. The ``LegacyDeviceFacade`` no longer
+  reads the ``passthru_interface`` and ``passthru_devices`` capabilities, and ``diff_method="best"``
+  on a legacy device now resolves to ``"device"`` or ``"parameter-shift"``.
+  `(#10759) <https://github.com/PennyLaneAI/pennylane/pull/10759>`__
+
 * Applying ``qp.gradients.param_shift`` or ``qp.gradients.finite_diff`` directly to a QNode now
   raises a ``TransformError``. Set ``diff_method="parameter-shift"`` or ``diff_method="finite-diff"``
   on the QNode and differentiate it with your autodifferentiation framework. The
