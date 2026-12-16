@@ -17,6 +17,7 @@ jobs:
     outputs:
       rc_branch: ${{ steps.check_rc.outputs.rc_branch }}
       branch_exists: ${{ steps.check_rc.outputs.branch_exists }}
+      rc_version: ${{ steps.build.outputs.rc_version }}
     steps:
     - name: Check that PL_RC_BRANCH is set
       env:
@@ -83,9 +84,15 @@ jobs:
         git push
 
     - name: Build wheels
+      id: build
       if: ${{ steps.check_rc.outputs.branch_exists == 'true' }}
       run: |
         uv build --wheel --out-dir dist
+        # Pass the normalized version to the benchmarks instead of relying on TestPyPI's
+        # index to have picked up the new wheel by the time the dispatcher runs.
+        wheels=(dist/pennylane2-*.whl)
+        version=${wheels[0]#dist/pennylane2-}
+        echo "rc_version=${version%%-*}" >> "$GITHUB_OUTPUT"
   
     - uses: actions/upload-artifact@v6
       if: ${{ steps.check_rc.outputs.branch_exists == 'true' }}
@@ -113,3 +120,42 @@ jobs:
       with:
         repository-url: https://test.pypi.org/legacy/
         packages-dir: dist
+
+  trigger-rc-benchmarks:
+    name: Benchmark the published RC
+    needs: [setup-rc, upload-rc]
+    if: github.ref == 'refs/heads/main' && needs.setup-rc.outputs.branch_exists == 'true'
+    permissions: {}
+    runs-on:
+      group: 'PennyLaneAI-Static-IP-Runners'
+      labels: ['pl-2-core-gh-runner']
+    steps:
+    - name: Check whether the release cycle is still open
+      id: release
+      env:
+        RC_VERSION: ${{ needs.setup-rc.outputs.rc_version }}
+      run: |
+        if [[ ! "$RC_VERSION" =~ ^([0-9]+\.[0-9]+\.[0-9]+)rc[0-9]+$ ]]; then
+          echo "::error::Expected a PennyLane RC wheel, got '$RC_VERSION'"
+          exit 1
+        fi
+        # PL_RC_BRANCH can outlive the release. Only the final tag or release branch
+        # closes the cycle, not a beta tag or the tag named after the RC branch.
+        release="v${BASH_REMATCH[1]}"
+        refs=$(git ls-remote --refs "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" \
+          "refs/tags/$release" "refs/heads/${release}_release")
+        if [[ -n "$refs" ]]; then
+          echo "$release is already released, skipping RC benchmarks"
+        else
+          echo "active=true" >> "$GITHUB_OUTPUT"
+        fi
+
+    # Use the same cross-repository webhook as !benchmark, with a distinct event type.
+    - name: Trigger RC benchmarks
+      if: steps.release.outputs.active == 'true'
+      uses: peter-evans/repository-dispatch@v3
+      with:
+        token: ${{ secrets.PENNYLANE_BENCHMARKS_WEBHOOK_TOKEN }}
+        repository: PennyLaneAI/${{ secrets.PENNYLANE_BENCHMARKS_REPOSITORY_NAME }}
+        event-type: rc-benchmark
+        client-payload: '{"pennylane_version":"${{ needs.setup-rc.outputs.rc_version }}"}'
