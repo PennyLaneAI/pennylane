@@ -36,20 +36,29 @@ def _handle_array(wires):
     if not "int" in wires.dtype.name:
         raise WireError(f"Wires must be non-negative integers. Got dtype {wires.dtype}")
     if wires.ndim == 0:
-        return (_to_int(wires),)
+        return (_to_valid_label(wires),)
     if wires.ndim == 1:
         if math.is_tracer(wires):
             # cant use .tolist(), as that converts to python values
             return tuple(wires)
         # for numpy, wires.tolist() converts contents to python ints, not numpy ints
         # for jax, wires.tolist() handles hashability issues
-        return tuple(_to_int(w) for w in wires.tolist())
+        labels = wires.tolist()
+        if min(labels, default=0) < 0:
+            raise WireError(f"Wire labels must now be non-negative. Got {wires}")
+        return tuple(labels)
     raise WireError(
         f"Wires must be a single scalar or a 1D vector of non-negative integers. Got shape {wires.shape}"
     )
 
 
-def _to_int(w):
+def _to_valid_label(w):
+    # check cases order of frequency of relative occurance
+    if isinstance(w, int):
+        if w < 0:
+            raise WireError(f"Wires can now only be non-negative integers. Got {w}")
+        return w
+
     if hasattr(w, "shape"):
         if w.shape != () or "int" not in w.dtype.name:
             raise WireError(f"Wires can now only be non-negative integers. Got {w}")
@@ -59,9 +68,17 @@ def _to_int(w):
         if w < 0:
             raise WireError(f"Wires can now only be non-negative integers. Got {w}")
         return w
-    if not isinstance(w, int) or w < 0:
-        raise WireError(f"Wires can now only be non-negative integers. Got {w}")
-    return w
+
+    if isinstance(w, DynamicWire):
+        return w
+
+    if isinstance(w, Wires):
+        if not len(w) == 1:
+            raise WireError(
+                f"Only Wires of length 1 can be places inside of another Wires object. Got {w}"
+            )
+        return w[0]
+    raise WireError(f"Wires can now only be non-negative integers. Got {w}")
 
 
 def _process(wires):
@@ -70,13 +87,16 @@ def _process(wires):
         # for some reason get_interface([]) gives numpy instead of builtin
         return _handle_array(wires)
 
+    if isinstance(wires, DynamicWire):
+        return (wires,)
+
     if isinstance(wires, int):
         if wires < 0:
             raise WireError(f"wires must now be non-negative integers. Got wire {wires}")
         return (wires,)
 
     try:
-        wires = tuple(_to_int(w) for w in wires)
+        wires = tuple(_to_valid_label(w) for w in wires)
     except TypeError as e:
         raise WireError(
             "Only non-negative integers or Sequences of integers are now permitted to be "

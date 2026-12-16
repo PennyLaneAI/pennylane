@@ -1052,6 +1052,10 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* Improved the construction performance of :class:`~pennylane2.wires.Wires` for small
+  concrete NumPy and JAX integer arrays.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * :func:`~pennylane2.draw` and :func:`~pennylane2.draw_mpl` now show the adjoint of a controlled
   gate with a dot on each control wire and a dagger (†) on the target gate.
   `(#10711) <https://github.com/PennyLaneAI/pennylane/pull/10711>`__
@@ -1781,6 +1785,11 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
+
+* Wire labels now *must* be non-negative integers. This brings the package in agreement with the restrictions
+  of catalyst. Examples of values that are no longer supported as wire labels are ``-1``, ``1.0``, ``"my_wire"``,
+  or any custom hashable class.
+  `(#10794) <https://github.com/PennyLaneAI/pennylane/pull/10794>`__
 
 * Removed ``qp.metric_tensor``, ``qp.adjoint_metric_tensor`` and their aliases in ``qp.gradients``,
   along with ``qp.gradients.classical_fisher``, ``qp.gradients.quantum_fisher``,
