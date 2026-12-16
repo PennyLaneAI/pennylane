@@ -138,15 +138,10 @@ class Transform:  # pylint: disable=too-many-instance-attributes
         expand_transform=None (Optional[Callable]): An optional transform that is applied directly
             before the input transform. It must be a function that satisfies the same requirements as
             ``tape_transform``.
-        classical_cotransform=None (Optional[Callable]): A classical co-transform is a function to
-            post-process the classical jacobian and the quantum jacobian and has the signature:
-            ``my_cotransform(qjac, cjac, tape) -> tensor_like``
         is_informative=False (bool): Whether or not a transform is informative. If true, the transform
             is queued at the end of the compile pipeline and the tapes or qnode aren't executed.
         final_transform=False (bool): Whether or not the transform is terminal. If true, the transform
             is queued at the end of the compile pipeline. ``is_informative`` supersedes ``final_transform``.
-        use_argnum_in_expand=False (bool): Whether to use ``argnum`` of the tape to determine trainable
-            parameters during the expansion transform process.
 
     **Example**
 
@@ -418,10 +413,8 @@ class Transform:  # pylint: disable=too-many-instance-attributes
         *,
         setup_inputs: Callable | None = None,
         expand_transform: Callable | None = None,
-        classical_cotransform: Callable | None = None,
         is_informative: bool = False,
         final_transform: bool = False,
-        use_argnum_in_expand: bool = False,
     ) -> Transform:
         if os.environ.get("SPHINX_BUILD") == "1":
             # If called during a Sphinx documentation build,
@@ -467,10 +460,8 @@ class Transform:  # pylint: disable=too-many-instance-attributes
         *,
         setup_inputs: None | Callable = None,
         expand_transform: Callable | None = None,
-        classical_cotransform: Callable | None = None,
         is_informative: bool = False,
         final_transform: bool = False,
-        use_argnum_in_expand: bool = False,
     ):
         if tape_transform is not None and not callable(tape_transform):
             raise TransformError(
@@ -481,21 +472,16 @@ class Transform:  # pylint: disable=too-many-instance-attributes
         if expand_transform is not None and not callable(expand_transform):
             raise TransformError("The expand function must be a valid Python function.")
 
-        if classical_cotransform is not None and not callable(classical_cotransform):
-            raise TransformError("The classical co-transform must be a valid Python function.")
-
         if tape_transform is None and pass_name is None:
             raise ValueError("Transforms must define either a tape transform or a pass_name")
 
         self._tape_transform = tape_transform
         self._expand_transform = expand_transform
-        self._classical_cotransform = classical_cotransform
         self._is_informative = is_informative
         # is_informative supersedes is_final_transform
         self._is_final_transform = is_informative or final_transform
         self._custom_qnode_transform = None
         self._pass_name = pass_name
-        self._use_argnum_in_expand = use_argnum_in_expand
 
         self._setup_inputs = setup_inputs or _default_setup_inputs
         if tape_transform:
@@ -663,11 +649,6 @@ class Transform:  # pylint: disable=too-many-instance-attributes
         return self._expand_transform
 
     @property
-    def classical_cotransform(self):
-        """The classical co-transform."""
-        return self._classical_cotransform
-
-    @property
     def is_informative(self):
         """``True`` if the transform is informative."""
         return self._is_informative
@@ -732,8 +713,6 @@ class BoundTransform:
         kwargs (Dict | None): The keyword arguments for use with the transform.
 
     Keyword Args:
-        use_argnum (bool): An advanced option used in conjunction with calculating
-            classical cotransforms of jax workflows.
 
     .. seealso:: :func:`~.pennylane2.transform`
 
@@ -802,8 +781,6 @@ class BoundTransform:
         transform: Transform,
         args: tuple | list = (),
         kwargs: None | dict = None,
-        *,
-        use_argnum: bool = False,
         **transform_config,
     ):
         if not isinstance(transform, Transform):
@@ -815,7 +792,6 @@ class BoundTransform:
         self._transform = transform
         self._args = tuple(args)
         self._kwargs = kwargs or {}
-        self._use_argnum = use_argnum
 
     def __repr__(self):
         name = self.tape_transform.__name__ if self.tape_transform else self.pass_name
@@ -842,7 +818,6 @@ class BoundTransform:
                 self._transform.tape_transform,
                 self._args,
                 self._kwargs,
-                self._transform.classical_cotransform,
                 self._transform.is_informative,
                 self._transform.is_final_transform,
             )
@@ -856,7 +831,6 @@ class BoundTransform:
             and self.tape_transform == other.tape_transform
             and self.pass_name == other.pass_name
             and self.kwargs == other.kwargs
-            and self.classical_cotransform == other.classical_cotransform
             and self.is_informative == other.is_informative
             and self.is_final_transform == other.is_final_transform
         )
@@ -875,7 +849,6 @@ class BoundTransform:
             self._transform.expand_transform,
             args=self.args,
             kwargs=self.kwargs,
-            use_argnum=self._transform._use_argnum_in_expand,  # pylint: disable=protected-access
         )
 
     @property
@@ -892,11 +865,6 @@ class BoundTransform:
     def kwargs(self) -> dict:
         """The stored quantum transform's ``kwargs``."""
         return self._kwargs
-
-    @property
-    def classical_cotransform(self) -> None | Callable:
-        """The stored quantum transform's classical co-transform."""
-        return self._transform.classical_cotransform
 
     @property
     def is_informative(self) -> bool:
