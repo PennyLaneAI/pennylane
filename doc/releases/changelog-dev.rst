@@ -2958,6 +2958,11 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed :func:`~.is_commuting` to support :class:`~.PauliRot`, so that
+  :func:`~.commute_controlled` and :func:`~.compile` no longer raise an error on circuits
+  containing ``PauliRot`` gates.
+  `(#10808) <https://github.com/PennyLaneAI/pennylane/pull/10808>`__
+
 * Fixed ``num-iters`` hint handling for :func:`~.for_loop` and :func:`~.while_loop`.
   Stacked hints consistently use outer-hint precedence across spelling variants, empty or
   unrelated hints preserve existing estimates, and nonfinite values raise a clear ``ValueError``.
