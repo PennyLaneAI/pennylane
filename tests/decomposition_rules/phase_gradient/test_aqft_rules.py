@@ -73,8 +73,8 @@ def test_realizes_aqft_longer_registers(n_wires, order, seed):
 
 @pytest.mark.catalyst
 def test_qjit(seed):
-    """Test that, compiled with qjit, the rule realizes the AQFT on a random product state, up to a
-    global phase, and returns all auxiliary wires to zero."""
+    """Test that, compiled with qjit, the rule realizes the AQFT on a random product state and
+    returns all auxiliary wires to zero."""
     pytest.importorskip("catalyst")
     n_wires, order = 4, 3
     num_phase_grad, num_work = _num_registers(n_wires, order)
@@ -92,21 +92,15 @@ def test_qjit(seed):
             qp.RY(theta, wire)
             qp.RZ(phi, wire)
 
-    with qp.decomposition.local_decomps():
-        # Catalyst only accepts fixed decompositions that are registered for the operator
-        qp.add_decomps(qp.AQFT, rule)
-
-        @qp.qjit(seed=42)
-        @qp.decompose(gate_set=gate_set, fixed_decomps={qp.AQFT: rule})
-        @qp.qnode(qp.device("lightning.qubit", wires=op.wires + qp.wires.Wires(aux_wires)))
-        def circuit():
-            prepare()
-            qp.PhaseGradientStatePrep(phase_grad_wires)
-            qp.apply(op)
-            qp.adjoint(qp.PhaseGradientStatePrep(phase_grad_wires))
-            return qp.state()
-
-        result = circuit()
+    @qp.qjit(seed=42)
+    @qp.decompose(gate_set=gate_set)
+    @qp.qnode(qp.device("lightning.qubit", wires=op.wires + qp.wires.Wires(aux_wires)))
+    def circuit():
+        prepare()
+        qp.PhaseGradientStatePrep(phase_grad_wires)
+        rule(wires=op.wires, order=order)
+        qp.adjoint(qp.PhaseGradientStatePrep(phase_grad_wires))
+        return qp.state()
 
     @qp.qnode(qp.device("default.qubit", wires=op.wires))
     def reference():
@@ -115,8 +109,7 @@ def test_qjit(seed):
         return qp.state()
 
     expected = np.kron(reference(), np.eye(2 ** len(aux_wires), 1)[:, 0])
-    # Under qjit, PhaseGradientStatePrep and its adjoint leave a global phase
-    assert np.isclose(np.abs(np.vdot(expected, result)), 1)
+    assert np.allclose(circuit(), expected)
 
 
 @pytest.mark.parametrize("n_wires, order", [(3, 2), (4, 3), (6, 4), (6, 5)])
