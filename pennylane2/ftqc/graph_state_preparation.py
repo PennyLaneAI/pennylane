@@ -191,11 +191,13 @@ class GraphStatePrep(Operation):
         self.hyperparameters["two_qubit_ops"] = two_qubit_ops
 
         if isinstance(graph, QubitGraph):
-            if wires is not None and len(set(wires)) != len(set(graph.node_labels)):
+            if wires is None:
+                raise ValueError("Wires are now required with GraphStatePrep")
+            if len(set(wires)) != len(set(graph.node_labels)):
                 raise ValueError(
                     "Please ensure the length of wires objects match the number of children in QubitGraph."
                 )
-            super().__init__(wires=wires if wires is not None else list(graph.children))
+            super().__init__(wires=wires)
         else:
             if wires is None:
                 raise ValueError("Please ensure wires is specified.")

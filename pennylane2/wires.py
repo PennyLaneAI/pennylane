@@ -69,6 +69,9 @@ def _to_valid_label(w):
             raise WireError(f"Wires can now only be non-negative integers. Got {w}")
         return w
 
+    if math.is_tracer(w) and isinstance(w.aval, AbstractQubit):
+        return w
+
     if isinstance(w, DynamicWire):
         return w
 
