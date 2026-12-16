@@ -16,10 +16,10 @@
 
 import pytest
 
-import pennylane as qp
-from pennylane.devices import ExecutionConfig, MCMConfig
-from pennylane.exceptions import QuantumFunctionError
-from pennylane.workflow.resolution import _resolve_execution_config
+import pennylane2 as qp
+from pennylane2.devices import ExecutionConfig, MCMConfig
+from pennylane2.exceptions import QuantumFunctionError
+from pennylane2.workflow.resolution import _resolve_execution_config
 
 
 def test_resolve_execution_config_with_gradient_method():
@@ -34,8 +34,8 @@ def test_resolve_execution_config_with_gradient_method():
     assert resolved_config.gradient_method == "backprop"
 
 
-def test_metric_tensor_lightning_edge_case():
-    """Test resolving an ExecutionConfig with the metric tensor transform on a lightning device."""
+def test_best_method_on_lightning():
+    """Test that lightning.qubit selects adjoint differentiation for an analytic circuit."""
     execution_config = ExecutionConfig(
         gradient_method="best",
     )

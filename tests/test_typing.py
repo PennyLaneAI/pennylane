@@ -21,10 +21,10 @@ import jax
 import numpy as np
 import pytest
 
-import pennylane as qp
-import pennylane.numpy as pnp
-from pennylane.core.operator.base import AbstractOperator
-from pennylane.typing import (
+import pennylane2 as qp
+import pennylane2.numpy as pnp
+from pennylane2.core.operator.base import AbstractOperator
+from pennylane2.typing import (
     AbstractArray,
     AbstractWires,
     Bool,
@@ -36,7 +36,7 @@ from pennylane.typing import (
     _AbstractTypeFactory,
     _AbstractWireTypeFactory,
 )
-from pennylane.wires import Wires
+from pennylane2.wires import Wires
 
 try:
     import torch
@@ -419,6 +419,9 @@ class TestAbstractArray:  # pylint: disable=too-many-public-methods
         assert a.ndim == 2
         assert a.T.shape == (3, 2)
         assert a.T.dtype == np.float64
+        data = np.ones((3, 2), dtype=np.float32)
+        assert a.T.is_compatible_with(data)
+        assert not AbstractArray((2, 3), np.float64).T.is_compatible_with(data)
 
         assert len(a) == 2
 
@@ -904,6 +907,7 @@ class TestAbstractWires:
     def test_is_compatible_with_sequences(self):
         """Test compatibility checks against sequences and arrays of wire labels."""
         assert AbstractWires(2).is_compatible_with([0, 1])
+        assert AbstractWires(2).is_compatible_with(Wires([("q", 0), ("q", 1)]))
         assert AbstractWires(2).is_compatible_with((3, 4))
         assert AbstractWires(2).is_compatible_with(np.array([0, 1]))
 

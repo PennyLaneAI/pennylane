@@ -19,36 +19,15 @@ import mcm_utils
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.devices.qubit.simulate import combine_measurements_core, measurement_with_no_shots
-from pennylane.ops import MidMeasure
-from pennylane.transforms.dynamic_one_shot import fill_in_value
+import pennylane2 as qp
+from pennylane2.ops import MidMeasure
+from pennylane2.transforms.dynamic_one_shot import fill_in_value
 
 pytestmark = pytest.mark.slow
 
 
-def test_combine_measurements_core():
-    """Test that combine_measurements_core raises for unsupported measurements."""
-    with pytest.raises(TypeError, match="Native mid-circuit measurement mode does not support"):
-        _ = combine_measurements_core(qp.classical_shadow(0), None)
-
-
-def test_measurement_with_no_shots():
-    """Test that measurement_with_no_shots returns the correct NaNs."""
-    assert np.isnan(measurement_with_no_shots(qp.expval(0)))
-    probs = measurement_with_no_shots(qp.probs(wires=0))
-    assert probs.shape == (2,)
-    assert all(np.isnan(probs).tolist())
-    probs = measurement_with_no_shots(qp.probs(wires=[0, 1]))
-    assert probs.shape == (4,)
-    assert all(np.isnan(probs).tolist())
-    probs = measurement_with_no_shots(qp.probs(op=qp.PauliY(0)))
-    assert probs.shape == (2,)
-    assert all(np.isnan(probs).tolist())
-
-
 @pytest.mark.parametrize("obs", ["mid-meas", "pauli"])
-@pytest.mark.parametrize("mcm_method", ["one-shot", "tree-traversal"])
+@pytest.mark.parametrize("mcm_method", ["one-shot"])
 def test_all_invalid_shots_circuit(obs, mcm_method):
     """Test that circuits in which all shots mismatch with post-selection conditions return the same answer as ``defer_measurements``."""
 
@@ -77,7 +56,7 @@ def test_all_invalid_shots_circuit(obs, mcm_method):
         assert np.all(np.isnan(r2))
 
 
-@pytest.mark.parametrize("mcm_method", ["one-shot", "tree-traversal"])
+@pytest.mark.parametrize("mcm_method", ["one-shot"])
 def test_unsupported_measurement(mcm_method):
     """Test that circuits with unsupported measurements raise the correct error."""
 
@@ -117,7 +96,7 @@ def obs_tape(x, y, z, reset=False, postselect=None):  # pylint: disable=unused-a
     return m0, m1
 
 
-@pytest.mark.parametrize("mcm_method", ["one-shot", "tree-traversal"])
+@pytest.mark.parametrize("mcm_method", ["one-shot"])
 @pytest.mark.parametrize("shots", [None, 5500, [5500, 5501]])
 @pytest.mark.parametrize(
     "params",
@@ -187,7 +166,7 @@ def test_multiple_measurements_and_reset(mcm_method, shots, params, postselect, 
             mcm_utils.validate_measurements(measure_f, shot, r1, r0, batch_size=batch_size)
 
 
-@pytest.mark.parametrize("mcm_method", ["one-shot", "tree-traversal"])
+@pytest.mark.parametrize("mcm_method", ["one-shot"])
 @pytest.mark.parametrize("shots", [None, 5000, [5000, 5001]])
 @pytest.mark.parametrize(
     "mcm_name, mcm_func",
@@ -286,7 +265,7 @@ def composite_mcm_gradient_measure_obs(shots, postselect, reset, measure_f, seed
     assert np.allclose(grad1, grad2, atol=0.01, rtol=0.3)
 
 
-@pytest.mark.parametrize("mcm_method", ["one-shot", "tree-traversal"])
+@pytest.mark.parametrize("mcm_method", ["one-shot"])
 def test_sample_with_broadcasting_and_postselection_error(mcm_method, seed):
     """Test that an error is raised if returning qp.sample if postselecting with broadcasting"""
     tape = qp.tape.QuantumScript(
@@ -312,7 +291,7 @@ def test_sample_with_broadcasting_and_postselection_error(mcm_method, seed):
 class TestJaxIntegration:
     """Integration tests for dynamic_one_shot with jax"""
 
-    @pytest.mark.parametrize("mcm_method", ["one-shot", "tree-traversal"])
+    @pytest.mark.parametrize("mcm_method", ["one-shot"])
     @pytest.mark.parametrize("shots", [100, [100, 101], [100, 100, 101]])
     @pytest.mark.parametrize("postselect", [None, 0, 1])
     def test_sample_with_prng_key(self, mcm_method, shots, postselect, seed):

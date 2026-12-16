@@ -21,20 +21,20 @@ from collections import defaultdict
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core.operator import Operation
-from pennylane.decomposition.decomposition_rule import null_decomp
-from pennylane.decomposition.gate_set import GateSet
-from pennylane.exceptions import DecompositionWarning
-from pennylane.ops.mid_measure import MidMeasure
-from pennylane.ops.mid_measure.pauli_measure import PauliMeasure
-from pennylane.ops.op_math.condition import Conditional
-from pennylane.transforms.decompose import (
+import pennylane2 as qp
+from pennylane2.core.operator import Operation
+from pennylane2.decomposition.gate_set import GateSet
+from pennylane2.decomposition_rules import null_decomp
+from pennylane2.exceptions import DecompositionWarning
+from pennylane2.ops.mid_measure import MidMeasure
+from pennylane2.ops.mid_measure.pauli_measure import PauliMeasure
+from pennylane2.ops.op_math.condition import Conditional
+from pennylane2.transforms.decompose import (
     _decompose_setup_inputs,
     _resolve_gate_set,
     _tape_decompose,
 )
-from pennylane.typing import Float, Wire
+from pennylane2.typing import Float, Wire
 from tests.core.operator.operator2_utils import DynOp, OneWireDynOp
 
 
@@ -84,7 +84,7 @@ def test_resolve_gate_set_requires_gate_set_with_stopping_condition():
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("excluded", [None, {}, {qp.CRX: ["_crx_to_ppr"]}])
+@pytest.mark.parametrize("excluded", [None, {}, {qp.CRX: ["to_paulirot"]}])
 def test_decompose_exclusions(excluded):
     """The public transform preserves provided exclusions and omits unset options."""
     bound_transform = qp.decompose(gate_set={"RX", "CZ"}, exclude_decomps=excluded)
@@ -109,7 +109,7 @@ def test_compiled_decompose_exclusions(use_name):
     """Compiled exclusions are local to a pass."""
     pytest.importorskip("catalyst")
     registered_rules = list(qp.list_decomps(qp.CRX))
-    rule = qp.list_decomps(qp.CRX)["_crx_to_h_crz"]
+    rule = qp.list_decomps(qp.CRX)["to_h_crz"]
     gate_set = {qp.RX, qp.CZ, qp.H, qp.CRZ}
 
     @qp.qnode(qp.device("null.qubit", wires=2))
@@ -123,7 +123,6 @@ def test_compiled_decompose_exclusions(use_name):
             gate_set=gate_set,
             exclude_decomps={qp.CRX: [rule.name if use_name else rule]},
         ),
-        capture=True,
         target="mlir",
     )
     assert qp.analyze(excluded_circuit, level="user")().resources.quantum_operations == {
@@ -131,9 +130,7 @@ def test_compiled_decompose_exclusions(use_name):
         "CZ": 2,
     }
 
-    unrestricted_circuit = qp.qjit(
-        qp.decompose(circuit, gate_set=gate_set), capture=True, target="mlir"
-    )
+    unrestricted_circuit = qp.qjit(qp.decompose(circuit, gate_set=gate_set), target="mlir")
     assert qp.analyze(unrestricted_circuit, level="user")().resources.quantum_operations == {
         "Hadamard": 2,
         "CRZ": 1,
@@ -205,7 +202,9 @@ class CustomOpDynamicWireDecomp(Operation):
         return {}
 
 
-@qp.register_resources({qp.Toffoli: 2, qp.CRot: 1}, work_wires={"burnable": 2})
+@qp.register_resources(
+    {qp.Toffoli: 2, qp.CRot: 1}, work_wires={"burnable": 2}, name="decomp_with_work_wire"
+)
 def _decomp_with_work_wire(wires, **__):
     with qp.allocation.allocate(2, state="zero", restored=False) as work_wires:
         qp.Toffoli(wires=[wires[0], wires[1], work_wires[0]])
@@ -213,7 +212,7 @@ def _decomp_with_work_wire(wires, **__):
         qp.CRot(0.1, 0.2, 0.3, wires=[work_wires[1], wires[2]])
 
 
-@qp.register_resources({qp.Toffoli: 4, qp.CRot: 3})
+@qp.register_resources({qp.Toffoli: 4, qp.CRot: 3}, name="decomp_without_work_wire")
 def _decomp_without_work_wire(wires, **__):
     qp.Toffoli(wires=wires)
     qp.CRot(0.1, 0, 0, wires=[wires[0], wires[1]])
@@ -234,7 +233,11 @@ class LargeOpDynamicWireDecomp(Operation):
         return {}
 
 
-@qp.register_resources({qp.Toffoli: 2, CustomOpDynamicWireDecomp: 2}, work_wires={"zeroed": 1})
+@qp.register_resources(
+    {qp.Toffoli: 2, CustomOpDynamicWireDecomp: 2},
+    work_wires={"zeroed": 1},
+    name="decomp2_with_work_wire",
+)
 def _decomp2_with_work_wire(wires, **__):
     with qp.allocation.allocate(1, state="zero", restored=True) as work_wires:
         qp.Toffoli(wires=[wires[0], wires[1], work_wires[0]])
@@ -243,7 +246,9 @@ def _decomp2_with_work_wire(wires, **__):
         CustomOpDynamicWireDecomp(wires=[wires[1], wires[2], wires[3]])
 
 
-@qp.register_resources({qp.Toffoli: 4, CustomOpDynamicWireDecomp: 2})
+@qp.register_resources(
+    {qp.Toffoli: 4, CustomOpDynamicWireDecomp: 2}, name="decomp2_without_work_wire"
+)
 def _decomp2_without_work_wire(wires, **__):
     qp.Toffoli(wires=[wires[0], wires[1], wires[2]])
     CustomOpDynamicWireDecomp(wires=[wires[1], wires[2], wires[3]])
@@ -349,7 +354,7 @@ class TestDecomposeGraphEnabled:
     def test_fixed_decomp(self):
         """Tests that a fixed decomposition rule is used instead of the stock ones."""
 
-        @qp.register_resources({qp.RY: 2, qp.CZ: 1, qp.Z: 2})
+        @qp.register_resources({qp.RY: 2, qp.CZ: 1, qp.Z: 2}, name="my_cnot")
         def my_cnot(wires, **__):
             qp.RY(np.pi / 2, wires[1])
             qp.Z(wires[1])
@@ -377,7 +382,7 @@ class TestDecomposeGraphEnabled:
     def test_alt_decomp_not_used(self):
         """Tests that alt_decomp isn't necessarily used if it's not efficient."""
 
-        @qp.register_resources({qp.RY: 2, qp.CZ: 1, qp.Z: 2})
+        @qp.register_resources({qp.RY: 2, qp.CZ: 1, qp.Z: 2}, name="my_cnot")
         def my_cnot(wires, **__):
             qp.RY(np.pi / 2, wires[1])
             qp.Z(wires[1])
@@ -401,7 +406,7 @@ class TestDecomposeGraphEnabled:
     def test_alt_decomp(self):
         """Tests that alternative decomposition rules are used when applicable."""
 
-        @qp.register_resources({qp.RY: 2, qp.CZ: 1, qp.Z: 2})
+        @qp.register_resources({qp.RY: 2, qp.CZ: 1, qp.Z: 2}, name="my_cnot")
         def my_cnot(wires, **__):
             qp.RY(np.pi / 2, wires[1])
             qp.Z(wires[1])
@@ -439,7 +444,7 @@ class TestDecomposeGraphEnabled:
             def decomposition(self):
                 return [qp.H(self.wires[1]), qp.CNOT(self.wires), qp.H(self.wires[1])]
 
-        @qp.register_resources({qp.CRZ: 1})
+        @qp.register_resources({qp.CRZ: 1}, name="my_decomp")
         def my_decomp(wires, **__):
             qp.CRZ(np.pi, wires=wires)
 
@@ -460,7 +465,7 @@ class TestDecomposeGraphEnabled:
     def test_strict_false(self, recwarn):
         """Test that a decomposition is found if strict=False."""
 
-        @qp.register_resources({AnotherOp: 1})
+        @qp.register_resources({AnotherOp: 1}, name="decomp")
         def _decomp(wires):
             AnotherOp(wires)
 
@@ -477,11 +482,11 @@ class TestDecomposeGraphEnabled:
         """Tests that when strict=False, ops without decompositions are not chosen
         if there is an alternative pathway available."""
 
-        @qp.register_resources({AnotherOp: 1})
+        @qp.register_resources({AnotherOp: 1}, name="decomp")
         def _decomp(wires):
             AnotherOp(wires)
 
-        @qp.register_resources({qp.H: 2, qp.CNOT: 1})
+        @qp.register_resources({qp.H: 2, qp.CNOT: 1}, name="decomp2")
         def _decomp2(wires):
             qp.H(wires[1])
             qp.CNOT(wires)
@@ -578,7 +583,7 @@ class TestDecomposeGraphEnabled:
     def test_adjoint_decomp(self):
         """Tests decomposing an adjoint operation."""
 
-        @qp.register_resources({qp.RX: 1, qp.RY: 1, qp.RZ: 1})
+        @qp.register_resources({qp.RX: 1, qp.RY: 1, qp.RZ: 1}, name="custom_decomp")
         def custom_decomp(theta, phi, omega, wires):
             qp.RX(theta, wires[0])
             qp.RY(phi, wires[0])
@@ -618,7 +623,7 @@ class TestDecomposeGraphEnabled:
             MidMeasure(wires=Wire[1]) if m_type == "mcm" else PauliMeasure("XY", wires=Wire[2])
         )
 
-        @qp.register_resources({qp.H: 2, measure_resource: 1})
+        @qp.register_resources({qp.H: 2, measure_resource: 1}, name="custom_decomp")
         def _custom_decomp(wires, **_):
             qp.H(wires[0])
             m0 = (
@@ -628,7 +633,7 @@ class TestDecomposeGraphEnabled:
             )
             qp.cond(m0, qp.H)(wires[1])
 
-        @qp.register_resources({qp.H: 3, qp.X: 2, qp.CNOT: 1})
+        @qp.register_resources({qp.H: 3, qp.X: 2, qp.CNOT: 1}, name="expensive_decomp")
         def _expensive_decomp(wires, **_):
             raise NotImplementedError
 
@@ -755,8 +760,7 @@ class TestDecomposeGraphEnabled:
         """Tests that the number of allocations can be minimized."""
 
         @qp.register_resources(
-            {qp.CNOT: 2, LargeOpDynamicWireDecomp: 2},
-            work_wires={"zeroed": 1},
+            {qp.CNOT: 2, LargeOpDynamicWireDecomp: 2}, work_wires={"zeroed": 1}, name="some_decomp"
         )
         def _some_decomp(wires):
             with qp.allocation.allocate(1, state="zero", restored=True) as work_wires:
@@ -810,7 +814,9 @@ class TestDecomposeGraphEnabled:
     def test_operator2_integration(self):
         """Tests that circuits containing Operator2 instances can be decomposed."""
 
-        @qp.register_resources({qp.H: 2, qp.CNOT: 1, DynOp(Float, Wire[2]): 2})
+        @qp.register_resources(
+            {qp.H: 2, qp.CNOT: 1, DynOp(Float, Wire[2]): 2}, name="custom_decomp"
+        )
         def _custom_decomp(theta, wires):
             qp.H(wires[0])
             qp.H(wires[1])
@@ -818,7 +824,7 @@ class TestDecomposeGraphEnabled:
             qp.CNOT(wires[:2])
             DynOp(theta / 2, wires[:2])
 
-        @qp.register_resources({qp.CNOT: 1, OneWireDynOp: 2})
+        @qp.register_resources({qp.CNOT: 1, OneWireDynOp: 2}, name="dynop_decomp")
         def _dynop_decomp(phi, wires):
             OneWireDynOp(phi / 2, wires[0])
             qp.CNOT(wires)

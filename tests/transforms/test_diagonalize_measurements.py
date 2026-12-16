@@ -19,12 +19,12 @@ observables in measurements on a tape.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import Hadamard, X, Y, Z
-from pennylane.core.qscript import QuantumScript
-from pennylane.measurements import ExpectationMP, SampleMP, VarianceMP
-from pennylane.pauli import diagonalize_qwc_pauli_words
-from pennylane.transforms.diagonalize_measurements import (
+import pennylane2 as qp
+from pennylane2 import Hadamard, X, Y, Z
+from pennylane2.core.qscript import QuantumScript
+from pennylane2.measurements import ExpectationMP, SampleMP, VarianceMP
+from pennylane2.pauli import diagonalize_qwc_pauli_words
+from pennylane2.transforms.diagonalize_measurements import (
     _check_if_diagonalizing,
     _diagonalize_all_pauli_obs,
     _diagonalize_observable,
@@ -267,6 +267,22 @@ class TestDiagonalizeObservable:
 
 class TestDiagonalizeTapeMeasurements:
     """Tests the diagonalize_measurements transform"""
+
+    def test_no_observables_mp_on_all_wires(self):
+        """Test a circuit on a measurement on all wires without an observable."""
+
+        tape = qp.core.QuantumScript([], [qp.probs()])
+        out = qp.transforms.diagonalize_measurements(tape)[0][0]
+        qp.assert_equal(out.measurements[0], qp.probs())
+
+    def test_mcm_measurements_raise_error(self):
+        """Test that an error is raised if the tape contains measurements of mid-circuit measurements."""
+
+        m0 = qp.measure(0)
+        tape = QuantumScript(m0.measurements, [qp.expval(X(1)), qp.expval(m0)])
+
+        with pytest.raises(ValueError, match="not currently compatible with measurements of mcms"):
+            diagonalize_measurements(tape)
 
     @pytest.mark.parametrize("to_eigvals", [True, False])
     def test_diagonalize_all_measurements(self, to_eigvals):

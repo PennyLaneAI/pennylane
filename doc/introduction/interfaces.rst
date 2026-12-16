@@ -1,3 +1,5 @@
+:orphan:
+
 .. role:: html(raw)
    :format: html
 
@@ -22,7 +24,7 @@ each of these libraries quantum-aware, allowing quantum circuits to be treated j
 like any other operation. Any automatic differentiation framework can be chosen with any device.
 
 In PennyLane, an automatic differentiation framework is declared using the ``interface`` argument when creating
-a :class:`QNode <pennylane.QNode>`, e.g.,
+a :class:`QNode <pennylane2.QNode>`, e.g.,
 
 .. code-block:: python
 
@@ -117,40 +119,8 @@ See the links below for walkthroughs of each specific interface:
 Optimizers
 ----------
 
-Optimizers are objects which can be used to automatically update the parameters of a quantum
-or hybrid machine learning model. The optimizers you should use are dependent on your choice
-of the classical autodifferentiation library, and are available from different access
-points.
-
-NumPy
-~~~~~
-
-When using the standard NumPy framework, PennyLane offers some built-in optimizers.
-Some of these are specific to quantum optimization, such as the :class:`~.QNGOptimizer`,
-:class:`~.RiemannianGradientOptimizer`, :class:`~.RotosolveOptimizer`, :class:`~.RotoselectOptimizer`,
-:class:`~.ShotAdaptiveOptimizer`, and :class:`~.QNSPSAOptimizer`.
-
-:html:`<div class="summary-table">`
-
-.. autosummary::
-    :nosignatures:
-
-    ~pennylane.AdagradOptimizer
-    ~pennylane.AdamOptimizer
-    ~pennylane.AdaptiveOptimizer
-    ~pennylane.GradientDescentOptimizer
-    ~pennylane.MomentumOptimizer
-    ~pennylane.NesterovMomentumOptimizer
-    ~pennylane.QNGOptimizer
-    ~pennylane.RiemannianGradientOptimizer
-    ~pennylane.RMSPropOptimizer
-    ~pennylane.RotosolveOptimizer
-    ~pennylane.RotoselectOptimizer
-    ~pennylane.ShotAdaptiveOptimizer
-    ~pennylane.SPSAOptimizer
-    ~pennylane.QNSPSAOptimizer
-
-:html:`</div>`
+PennyLane does not provide its own optimizers. Instead, use the native optimizers of the
+classical machine learning library that matches your chosen interface.
 
 PyTorch
 ~~~~~~~
@@ -163,20 +133,9 @@ JAX
 
 Check out the `JAXopt <https://github.com/google/jaxopt>`_ and the `Optax
 <https://optax.readthedocs.io/en/latest/>`_ packages to find optimizers for the
-:ref:`PennyLane JAX framework <jax_interf>`.
-
-For quantum-specific optimizers (not available in `Optax <https://optax.readthedocs.io/en/latest/>`_),
-PennyLane offers a built-in Jax-based implementation compatible with ``jax.jit`` and ``qp.qjit``.
-
-:html:`<div class="summary-table">`
-
-.. autosummary::
-    :nosignatures:
-
-    ~pennylane.QNGOptimizerQJIT
-    ~pennylane.MomentumQNGOptimizerQJIT
-
-:html:`</div>`
+:ref:`PennyLane JAX framework <jax_interf>`. Optax optimizers are compatible with ``jax.jit`` and
+:func:`~.qjit`; see the :doc:`Catalyst quickstart guide <catalyst:dev/quick_start>` for examples of
+using them in just-in-time compiled workflows.
 
 Gradients
 ---------
@@ -203,7 +162,7 @@ Simulation-based differentiation
 The following methods use `reverse accumulation
 <https://en.wikipedia.org/wiki/Automatic_differentiation#Reverse_accumulation>`__ to compute
 gradients; a well-known example of this approach is backpropagation. These methods are **not** hardware compatible; they are only supported on
-*statevector* simulator devices such as :class:`default.qubit <pennylane.devices.DefaultQubit>`.
+*statevector* simulator devices such as :class:`default.qubit <pennylane2.devices.DefaultQubit>`.
 
 However, for rapid prototyping on simulators, these methods typically out-perform forward-mode
 accumulators such as the parameter-shift rule and finite-differences. For more details, see the
@@ -213,7 +172,7 @@ accumulators such as the parameter-shift rule and finite-differences. For more d
 
   This differentiation method is only allowed on simulator
   devices that are classically end-to-end differentiable, for example
-  :class:`default.qubit <pennylane.devices.DefaultQubit>`. This method does *not* work on devices
+  :class:`default.qubit <pennylane2.devices.DefaultQubit>`. This method does *not* work on devices
   that estimate measurement statistics using a finite number of shots; please use
   the ``parameter-shift`` rule instead.
 
@@ -239,27 +198,6 @@ with the number of trainable circuit parameters.
 
 * ``"finite-diff"``: Use numerical finite-differences for all quantum operation arguments.
 
-* ``"hadamard"``: Use hadamard tests on the generators for all compatible quantum operations arguments.
-
-* ``"reversed-hadamard"``: Use a variant of ``"hadamard"``, where the role of the
-  observable being measured and the generators of the unitary operations in the
-  circuit are reversed; the generators are now the observables, and the Pauli
-  decomposition of the observables are now gates in the circuit. More information 
-  can be found in the documentation for :func:`qp.gradients.hadamard_grad <pennylane.gradients.hadamard_grad>`
-  and the `original paper outlining this gradient method <https://arxiv.org/pdf/2408.05406>`__.
-
-* ``"direct-hadamard"``: Use a variant of ``"hadamard"``, where the additional auxiliary
-  qubit needed in ``"hadamard"`` is exchanged for additional circuit executions.
-  More information can be found in the documentation for :func:`qp.gradients.hadamard_grad <pennylane.gradients.hadamard_grad>`
-  and the `original paper outlining this gradient method <https://arxiv.org/pdf/2408.05406>`__.
-
-* ``"reversed-direct-hadamard"``: Use a variant of ``"direct-hadamard"``, where 
-  the role of the observable and the generators of the unitary operations in the 
-  circuit swap in a similar fashion to the ``"reversed-hadamard"`` method. More 
-  information can be found in the documentation for :func:`qp.gradients.hadamard_grad <pennylane.gradients.hadamard_grad>`
-  and the
-  `original paper outlining this gradient method <https://arxiv.org/pdf/2408.05406>`__.
-
 
 Device gradients
 ~~~~~~~~~~~~~~~~
@@ -281,7 +219,7 @@ Gradient transforms
 
 In addition to registering the differentiation method of QNodes to be used with autodifferentiation
 frameworks, PennyLane also provides a library of **gradient transforms** via the
-:mod:`qp.gradients <pennylane.gradients>` module.
+:mod:`qp.gradients <pennylane2.gradients>` module.
 
 Quantum gradient transforms are strategies for computing the gradient of a quantum
 circuit that work by **transforming** the quantum circuit into one or more gradient circuits.
@@ -293,6 +231,8 @@ Examples of quantum gradient transforms include finite-difference rules and para
 rules; these can be applied *directly* to QNodes:
 
 .. code-block:: python
+
+    import pennylane2.numpy as np
 
     dev = qp.device("default.qubit", wires=2)
 
@@ -308,17 +248,14 @@ rules; these can be applied *directly* to QNodes:
 >>> circuit(weights)
 tensor([0.9658079, 0.0341921], requires_grad=True)
 >>> qp.gradients.param_shift(circuit)(weights)
-(tensor([-0.04673668,  0.04673668], requires_grad=True),
- tensor([-0.09442394,  0.09442394], requires_grad=True),
- tensor([-0.14409127,  0.14409127], requires_grad=True))
+tensor([[-0.04673668, -0.09442394, -0.14409127],
+        [ 0.04673668,  0.09442394,  0.14409127]], requires_grad=True)
 
-Note that, while gradient transforms allow quantum gradient rules to be applied directly to QNodes,
-this is not a replacement --- and should not be used instead of --- standard training workflows (for example,
-``qp.grad()`` if using Autograd, or ``loss.backward()`` for PyTorch).
-This is because gradient transforms do not take into account classical computation nodes, and only
-support gradients of QNodes.
+For training, set the QNode's ``diff_method`` and differentiate the full cost function with
+your framework. This includes any classical processing outside the QNode.
+
 For more details on available gradient transforms, as well as learning how to define your own
-gradient transform, please see the :mod:`qp.gradients <pennylane.gradients>` documentation.
+gradient transform, please see the :mod:`qp.gradients <pennylane2.gradients>` documentation.
 
 
 Differentiating gradient transforms and higher-order derivatives
@@ -343,15 +280,11 @@ gradients to be computed:
 >>> circuit(weights)
 tensor(0.9316158, requires_grad=True)
 >>> qp.gradients.param_shift(circuit)(weights)  # gradient
-(tensor(-0.09347337, requires_grad=True),
- tensor(-0.18884787, requires_grad=True),
- tensor(-0.28818254, requires_grad=True))
->>> def f(weights):
-...     return np.stack(qp.gradients.param_shift(circuit)(weights))
->>> qp.jacobian(f)(weights)  # hessian
-array([[[-0.9316158 ,  0.01894799,  0.0289147 ],
-        [ 0.01894799, -0.9316158 ,  0.05841749],
-        [ 0.0289147 ,  0.05841749, -0.9316158 ]]])
+tensor([-0.09347337, -0.18884787, -0.28818254], requires_grad=True)
+>>> qp.jacobian(qp.gradients.param_shift(circuit))(weights)  # Hessian
+array([[-0.9316158 ,  0.01894799,  0.0289147 ],
+       [ 0.01894799, -0.9316158 ,  0.05841749],
+       [ 0.0289147 ,  0.05841749, -0.9316158 ]])
 
 Another way to compute higher-order derivatives is by passing the ``max_diff`` and
 ``diff_method`` arguments to the QNode and by successive differentiation:
@@ -403,7 +336,7 @@ Supported configurations
        .rd-parent {background-color:#ffbbbb}
    </style>
 
-The table below show all the currently supported functionality for the ``"default.qubit"`` device.
+The table below shows all the currently supported functionality for the ``"default.qubit"`` device.
 At the moment, it takes into account the following parameters:
 
 * The interface, e.g. ``"jax"``
@@ -434,16 +367,6 @@ At the moment, it takes into account the following parameters:
 |                  | ``"parameter-shift"``         |    :rd:`2`   |     :rd:`2`   |    :rd:`2`   | :rd:`9`      | :rd:`2`       |   :rd:`2`      | :rd:`2`        | :rd:`2`     | :rd:`2`     | :rd:`2`     |
 +                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
 |                  | ``"finite-diff"``             |    :rd:`2`   |     :rd:`2`   |    :rd:`2`   | :rd:`9`      | :rd:`2`       |   :rd:`2`      | :rd:`2`        | :rd:`2`     | :rd:`2`     | :rd:`2`     |
-+                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
-|                  | ``"spsa"``                    |    :rd:`2`   |     :rd:`2`   |    :rd:`2`   | :rd:`9`      | :rd:`2`       |   :rd:`2`      | :rd:`2`        | :rd:`2`     | :rd:`2`     | :rd:`2`     |
-+                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
-|                  | ``"hadamard"``                |    :rd:`2`   |     :rd:`2`   |    :rd:`2`   | :rd:`9`      | :rd:`2`       |   :rd:`2`      | :rd:`2`        | :rd:`2`     | :rd:`2`     | :rd:`2`     |
-+                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
-|                  | ``"reversed-hadamard"``       |    :rd:`2`   |     :rd:`2`   |    :rd:`2`   | :rd:`9`      | :rd:`2`       |   :rd:`2`      | :rd:`2`        | :rd:`2`     | :rd:`2`     | :rd:`2`     |
-+                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
-|                  | ``"direct-hadamard"``         |    :rd:`2`   |     :rd:`2`   |    :rd:`2`   | :rd:`9`      | :rd:`2`       |   :rd:`2`      | :rd:`2`        | :rd:`2`     | :rd:`2`     | :rd:`2`     |
-+                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
-|                  | ``"reversed-direct-hadamard"``|   :rd:`2`    |     :rd:`2`   |    :rd:`2`   | :rd:`9`      | :rd:`2`       |   :rd:`2`      | :rd:`2`        | :rd:`2`     | :rd:`2`     | :rd:`2`     |
 +------------------+-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
 | ``"autograd"``   | ``"device"``                  |  :rd:`3`     |      :rd:`3`  |    :rd:`3`   | :rd:`9`      |   :rd:`3`     |  :rd:`3`       |   :rd:`3`      | :rd:`3`     | :rd:`3`     | :rd:`3`     |
 +                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
@@ -454,16 +377,6 @@ At the moment, it takes into account the following parameters:
 |                  | ``"parameter-shift"``         |   :rd:`10`   |    :rd:`10`   |   :gr:`8`    |  :rd:`9`     |   :gr:`8`     |   :gr:`8`      | :gr:`8`        |   :gr:`8`   |   :rd:`10`  |   :rd:`10`  |
 +                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
 |                  | ``"finite-diff"``             |   :rd:`10`   |    :rd:`10`   |   :gr:`8`    |  :rd:`9`     |   :gr:`8`     |   :gr:`8`      | :gr:`8`        |   :gr:`8`   |   :gr:`8`   |   :gr:`8`   |
-+                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
-|                  | ``"spsa"``                    |   :rd:`10`   |    :rd:`10`   |   :gr:`8`    |  :rd:`9`     |   :gr:`8`     |   :gr:`8`      | :gr:`8`        |   :gr:`8`   |   :gr:`8`   |   :gr:`8`   |
-+                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
-|                  | ``"hadamard"``                |   :rd:`10`   |    :rd:`10`   |   :gr:`8`    |  :rd:`9`     |   :gr:`8`     |   :gr:`8`      | :gr:`8`        |   :rd:`11`  |   :rd:`10`  |   :rd:`10`  |
-+                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
-|                  | ``"reversed-hadamard"``       |   :rd:`10`   |    :rd:`10`   |   :rd:`2`    |  :rd:`9`     |   :gr:`8`     |   :gr:`8`      | :gr:`8`        |   :rd:`11`  |   :rd:`10`  |   :rd:`10`  |
-+                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
-|                  | ``"direct-hadamard"``         |   :rd:`10`   |    :rd:`10`   |   :rd:`2`    |  :rd:`9`     |   :gr:`8`     |   :gr:`8`      | :gr:`8`        |   :rd:`11`  |   :rd:`10`  |   :rd:`10`  |
-+                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
-|                  | ``"reversed-direct-hadamard"``|   :rd:`10`   |    :rd:`10`   |   :rd:`2`    |  :rd:`9`     |   :gr:`8`     |   :gr:`8`      | :gr:`8`        |   :rd:`11`  |   :rd:`10`  |   :rd:`10`  |
 +------------------+-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
 | ``"jax"``        | ``"device"``                  |  :rd:`3`     |      :rd:`3`  |    :rd:`3`   | :rd:`9`      |   :rd:`3`     |  :rd:`3`       |   :rd:`3`      | :rd:`3`     | :rd:`3`     | :rd:`3`     |
 +                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
@@ -474,16 +387,6 @@ At the moment, it takes into account the following parameters:
 |                  | ``"parameter-shift"``         |   :rd:`10`   |    :rd:`10`   |   :gr:`8`    |  :rd:`9`     |   :gr:`8`     |   :gr:`8`      | :gr:`8`        |   :gr:`8`   |   :rd:`10`  |   :rd:`10`  |
 +                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
 |                  | ``"finite-diff"``             |   :rd:`10`   |    :rd:`10`   |   :gr:`8`    |  :rd:`9`     |   :gr:`8`     |   :gr:`8`      | :gr:`8`        |   :gr:`8`   |   :gr:`8`   |   :gr:`8`   |
-+                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
-|                  | ``"spsa"``                    |   :rd:`10`   |    :rd:`10`   |   :gr:`8`    |  :rd:`9`     |   :gr:`8`     |   :gr:`8`      | :gr:`8`        |   :gr:`8`   |   :gr:`8`   |   :gr:`8`   |
-+                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
-|                  | ``"hadamard"``                |   :rd:`10`   |    :rd:`10`   |   :gr:`8`    |  :rd:`9`     |   :gr:`8`     |   :gr:`8`      | :gr:`8`        |   :rd:`11`  |   :rd:`10`  |   :rd:`10`  |
-+                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
-|                  | ``"reversed-hadamard"``       |   :rd:`10`   |    :rd:`10`   |   :rd:`2`    |  :rd:`9`     |   :gr:`8`     |   :gr:`8`      | :gr:`8`        |   :rd:`11`  |   :rd:`10`  |   :rd:`10`  |
-+                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
-|                  | ``"direct-hadamard"``         |   :rd:`10`   |    :rd:`10`   |   :rd:`2`    |  :rd:`9`     |   :gr:`8`     |   :gr:`8`      | :gr:`8`        |   :rd:`11`  |   :rd:`10`  |   :rd:`10`  |
-+                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
-|                  | ``"reversed-direct-hadamard"``|   :rd:`10`   |    :rd:`10`   |   :rd:`2`    |  :rd:`9`     |   :gr:`8`     |   :gr:`8`      | :gr:`8`        |   :rd:`11`  |   :rd:`10`  |   :rd:`10`  |
 +------------------+-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
 | ``"torch"``      | ``"device"``                  |  :rd:`3`     |      :rd:`3`  |    :rd:`3`   | :rd:`9`      |   :rd:`3`     |  :rd:`3`       |   :rd:`3`      | :rd:`3`     | :rd:`3`     | :rd:`3`     |
 +                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
@@ -494,16 +397,6 @@ At the moment, it takes into account the following parameters:
 |                  | ``"parameter-shift"``         |   :rd:`10`   |    :rd:`10`   |   :gr:`8`    |  :rd:`9`     |   :gr:`8`     |   :gr:`8`      | :gr:`8`        |   :gr:`8`   |   :rd:`10`  |   :rd:`10`  |
 +                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
 |                  | ``"finite-diff"``             |   :rd:`10`   |    :rd:`10`   |   :gr:`8`    |  :rd:`9`     |   :gr:`8`     |   :gr:`8`      | :gr:`8`        |   :gr:`8`   |   :gr:`8`   |   :gr:`8`   |
-+                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
-|                  | ``"spsa"``                    |   :rd:`10`   |    :rd:`10`   |   :gr:`8`    |  :rd:`9`     |   :gr:`8`     |   :gr:`8`      | :gr:`8`        |   :gr:`8`   |   :gr:`8`   |   :gr:`8`   |
-+                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
-|                  | ``"hadamard"``                |   :rd:`10`   |    :rd:`10`   |   :gr:`8`    |  :rd:`9`     |   :gr:`8`     |   :gr:`8`      | :gr:`8`        |   :rd:`11`  |   :rd:`10`  |   :rd:`10`  |
-+                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
-|                  | ``"reversed-hadamard"``       |   :rd:`10`   |    :rd:`10`   |   :rd:`2`    |  :rd:`9`     |   :gr:`8`     |   :gr:`8`      | :gr:`8`        |   :rd:`11`  |   :rd:`10`  |   :rd:`10`  |
-+                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
-|                  | ``"direct-hadamard"``         |   :rd:`10`   |    :rd:`10`   |   :rd:`2`    |  :rd:`9`     |   :gr:`8`     |   :gr:`8`      | :gr:`8`        |   :rd:`11`  |   :rd:`10`  |   :rd:`10`  |
-+                  +-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
-|                  | ``"reversed-direct-hadamard"``|   :rd:`10`   |    :rd:`10`   |   :rd:`2`    |  :rd:`9`     |   :gr:`8`     |   :gr:`8`      | :gr:`8`        |   :rd:`11`  |   :rd:`10`  |   :rd:`10`  |
 +------------------+-------------------------------+--------------+---------------+--------------+--------------+---------------+----------------+----------------+-------------+-------------+-------------+
 
 1. Not supported. Gradients are not computed even though ``diff_method`` is provided. Fails with error.
@@ -525,7 +418,6 @@ At the moment, it takes into account the following parameters:
 9. Not supported. The discretization of the output caused by wave function collapse is
    not differentiable. The forward pass is still supported. See :ref:`Sample gradients <Sample gradients>` for details.
 10. Not supported. "We just don't have the theory yet."
-11. Not implemented.
 
 :html:`</div>`
 

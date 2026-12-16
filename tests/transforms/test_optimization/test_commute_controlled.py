@@ -18,10 +18,10 @@ Unit tests for the optimization transform ``commute_controlled``.
 import pytest
 from utils import check_matrix_equivalence, compare_operation_lists
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.transforms.optimization import commute_controlled
-from pennylane.wires import Wires
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.transforms.optimization import commute_controlled
+from pennylane2.wires import Wires
 
 
 class TestCommuteControlled:
@@ -438,7 +438,7 @@ with qp.queuing.AnnotatedQueue() as q:
     qp.PauliX(wires=1)
     qp.CRX(0.1, wires=[0, 1])
 
-tape_circuit = qp.tape.QuantumTape.from_queue(q)
+tape_circuit = qp.core.qscript.QuantumScript.from_queue(q)
 
 
 ### QFunc

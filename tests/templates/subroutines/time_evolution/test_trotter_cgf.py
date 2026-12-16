@@ -34,22 +34,24 @@ from scipy.linalg import expm
 
 jax = pytest.importorskip("jax")
 
-import pennylane as qp
-from pennylane.core.operator import abstractify
-from pennylane.decomposition.resources import Resources
-from pennylane.exceptions import CaptureWarning
-from pennylane.numeric_hamiltonians import CGFHamiltonian
-from pennylane.templates.subroutines.time_evolution._trotter_utils import _merge_leaves
-from pennylane.templates.subroutines.time_evolution.trotter_cgf import (
+import pennylane2 as qp
+from pennylane2.core.operator import abstractify
+from pennylane2.decomposition.resources import Resources
+from pennylane2.decomposition_rules.templates.subroutines.time_evolution._trotter_utils import (
+    _merge_leaves,
+)
+from pennylane2.decomposition_rules.templates.subroutines.time_evolution.trotter_cgf import (
     _apply_system_basis_rotation,
     _cgf_resource_counts,
-    _controlled_trotter_cgf_decomp,
     _energy_shift,
-    _trotter_cgf_decomposition,
+    controlled_trotter_cgf_standard,
+    trotter_cgf_standard,
 )
-from pennylane.testing import assert_decomposable
-from pennylane.typing import Float, Wire
-from pennylane.wires import Wires
+from pennylane2.exceptions import CaptureWarning
+from pennylane2.numeric_hamiltonians import CGFHamiltonian
+from pennylane2.testing import assert_decomposable
+from pennylane2.typing import Float, Wire
+from pennylane2.wires import Wires
 from tests.templates.subroutines.time_evolution.trotter_test_helpers import (
     CATALYST_GATE_SET_DOUBLE_PHASE,
     CATALYST_GATE_SET_GENUINE,
@@ -86,7 +88,7 @@ def cgf_reference_hamiltonian_leaves(ham):
     :class:`~.BasisRotation`\\ s and ``D_frag`` the diagonal generator from the Implementation
     Details. The one-body and two-body leaves follow *opposite* modal conventions: the one-body
     leaf stores its eigenvectors as columns, so ``B_0`` uses ``leaf_tensors[0][l]`` directly,
-    while each two-body leaf stores the modal index on its rows, so ``B_frag`` uses
+    while each two-body leaf stores its orbitals on its rows, so ``B_frag`` uses
     ``leaf_tensors[frag][l]^T``. The diagonal generators are
     ``D_0 = sum_{l,p} (-Z0[l,l,p,p] / 2) Z_{lp}`` for the one-body fragment and
     ``D_frag = sum_{l>m} sum_{p,q} (Z[frag][l,m][p,q] / 4) Z_{lp} Z_{mq}`` for the two-body
@@ -279,6 +281,14 @@ class TestInitialization:
         with pytest.raises(ValueError, match=match):
             qp.TrotterCGF(evolution_time=0.1, num_trotter_steps=123, hamiltonian=ham, wires=(0, 1))
 
+    def test_single_modal_raises(self):
+        """Test that a single modal per mode is rejected."""
+        ham = qp.CGFHamiltonian(
+            core_tensors=np.ones((2, 2, 2, 1, 1)), leaf_tensors=np.ones((2, 2, 1, 1))
+        )
+        with pytest.raises(ValueError, match="at least two modals"):
+            qp.TrotterCGF(0.1, 1, ham, wires=(0, 1))
+
 
 @pytest.mark.usefixtures("enable_and_disable_capture")
 def test_assert_valid(toy_hamiltonian_cgf_concrete):
@@ -366,11 +376,11 @@ class TestResourceRule:
         def circuit(t, *wires):
             system_wires = list(wires[:num_system_wires])
             if not has_control:
-                _trotter_cgf_decomposition(t, num_steps, ham, system_wires, False)
+                trotter_cgf_standard(t, num_steps, ham, system_wires, False)
                 return
             with qp.capture.pause():
                 base = qp.TrotterCGF(t, num_steps, ham, system_wires, double_phase=double_phase)
-            _controlled_trotter_cgf_decomp(
+            controlled_trotter_cgf_standard(
                 base, list(wires[num_system_wires:]), [1], [], "borrowed"
             )
 
@@ -418,7 +428,7 @@ class TestDecomposition:
         ham = CGFHamiltonian(core_tensors=core, leaf_tensors=leaf, nuc_constant=0.0)
         wires = list(range(num_modes * n_states))
 
-        tape = qp.tape.make_qscript(_trotter_cgf_decomposition)(
+        tape = qp.tape.make_qscript(trotter_cgf_standard)(
             evolution_time, num_steps, ham, wires, False
         )
         angles = np.array([op.data[0] for op in tape.operations if isinstance(op, qp.IsingZZ)])
@@ -480,7 +490,7 @@ class TestDecomposition:
         )
         ham = CGFHamiltonian(core_tensors=core, leaf_tensors=leaf, nuc_constant=0.37)
         wires = list(range(num_modes * n_states))
-        tape = qp.tape.make_qscript(_trotter_cgf_decomposition)(0.7, num_steps, ham, wires, False)
+        tape = qp.tape.make_qscript(trotter_cgf_standard)(0.7, num_steps, ham, wires, False)
 
         rotations = [op for op in tape.operations if isinstance(op, qp.BasisRotation)]
         fused = [op for op in rotations if np.iscomplexobj(op.parameters[0])]

@@ -23,7 +23,7 @@ from functools import partial
 import numpy as np
 import pytest
 
-import pennylane as qp
+import pennylane2 as qp
 
 pytestmark = [pytest.mark.jax, pytest.mark.capture]
 
@@ -31,8 +31,8 @@ jax = pytest.importorskip("jax")
 jnp = pytest.importorskip("jax.numpy")
 
 # must be below jax importorskip
-from pennylane.capture.primitives import for_loop_prim
-from pennylane.testing import extract_all_primitives
+from pennylane2.capture.primitives import for_loop_prim
+from pennylane2.testing import extract_all_primitives
 
 
 class TestCaptureForLoop:
@@ -174,7 +174,7 @@ class TestCaptureForLoop:
 
     def test_for_loop_grad(self):
         """Test simple for-loop primitive with gradient."""
-        from pennylane.capture.primitives import jacobian_prim
+        from pennylane2.capture.primitives import jacobian_prim
 
         @qp.qnode(qp.device("default.qubit", wires=2))
         def inner_func(x):
@@ -854,6 +854,25 @@ def test_pytree_inputs():
 
 class TestForLoopHintsCapture:
     """Tests that ``num-iters`` reaches the for-loop capture primitive."""
+
+    @pytest.mark.parametrize("inner_key", ["num-iters", "num_iters"])
+    @pytest.mark.parametrize("outer_key", ["num-iters", "num_iters"])
+    @pytest.mark.parametrize("hint_on_body", [False, True])
+    def test_stacked_hint_spellings(self, inner_key, outer_key, hint_on_body):
+        """Stacked body hints have the same outer-wins precedence as loop hints."""
+
+        def body(_, value):
+            return value + 1
+
+        if hint_on_body:
+            body = qp.hint(qp.hint(body, {inner_key: 7}), {outer_key: 10})
+            loop = qp.for_loop(3)(body)
+        else:
+            loop = qp.for_loop(3)(body)
+            loop = qp.hint(qp.hint(loop, {inner_key: 7}), {outer_key: 10})
+
+        jaxpr = jax.make_jaxpr(loop)(0)
+        assert jaxpr.eqns[0].params["estimated_iterations"] == 10
 
     def test_estimated_iterations_in_jaxpr(self):
         """``num-iters`` should become ``estimated_iterations`` on ``for_loop``."""

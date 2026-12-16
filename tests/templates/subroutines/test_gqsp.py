@@ -19,8 +19,8 @@ import numpy as np
 import pytest
 from numpy.linalg import matrix_power
 
-import pennylane as qp
-from pennylane.testing import assert_decomposable
+import pennylane2 as qp
+from pennylane2.testing import assert_decomposable
 
 
 class TestGQSP:
@@ -73,6 +73,22 @@ class TestGQSP:
         assert op.work_wires == qp.wires.Wires(())
         assert op.work_wire_type == "borrowed"
         assert op.shift == 0
+
+    @pytest.mark.parametrize("work_wire, register", [(0, "control"), (1, "unitary.wires")])
+    def test_work_wire_overlap(self, work_wire, register):
+        """Reject overlapping work wires before decomposition, even for a constant polynomial."""
+        with pytest.raises(ValueError, match=rf"{register} and work_wires must not overlap"):
+            qp.GQSP(qp.RX(0.3, 1), np.ones((3, 1)), control=0, work_wires=[work_wire])
+
+    @pytest.mark.parametrize(
+        "control, work_wires",
+        [(qp.typing.Wire[1], [2]), (0, qp.typing.Wire[1]), (qp.typing.Wire[1], qp.typing.Wire[1])],
+    )
+    def test_abstract_wire_registers(self, control, work_wires):
+        """Accept abstract and mixed wire registers during construction."""
+        op = qp.GQSP(qp.RX(0.3, 1), np.ones((3, 2)), control=control, work_wires=work_wires)
+        assert op.control == qp.wires.Wires(control)
+        assert op.work_wires == qp.wires.Wires(work_wires)
 
     @pytest.mark.parametrize("work_wire_type", ["borrowed", "zeroed"])
     def test_work_wires_are_forwarded_to_controlled_unitary(self, work_wire_type):
@@ -188,8 +204,8 @@ class TestGQSP:
 
         op = qp.GQSP(qp.RX(0.3, wires=1), np.ones([3, 3]), control=0)
         compare_op = qp.GQSP(qp.RX(0.3, wires=1), np.ones([3, 3]), control=0)
-        mapped_op = op.map_wires({0: "a", 1: "b"})
-        expected_mapped_op = qp.GQSP(qp.RX(0.3, wires="b"), np.ones([3, 3]), control="a")
+        mapped_op = op.map_wires({0: 11, 1: 10})
+        expected_mapped_op = qp.GQSP(qp.RX(0.3, wires=10), np.ones([3, 3]), control=11)
 
         qp.assert_equal(mapped_op, expected_mapped_op)
         # Check that the original op is not mutated

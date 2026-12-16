@@ -20,9 +20,9 @@ import pytest
 import scipy as base_scipy
 from sybil import Sybil
 from sybil.parsers.markdown import PythonCodeBlockParser as MarkDownPythonCodeBlockParser
-from sybil.parsers.rest import DocTestParser, PythonCodeBlockParser
+from sybil.parsers.rest import DocTestParser, PythonCodeBlockParser, SkipParser
 
-import pennylane as qp
+import pennylane2 as qp
 
 try:
     import jax
@@ -68,7 +68,7 @@ def local_decomp_context():
 def pytest_configure(config):
     """Used to amend to the pytest.ini used for testing."""
     config.addinivalue_line(
-        "filterwarnings", "error::pennylane.exceptions.PennyLaneDeprecationWarning"
+        "filterwarnings", "error::pennylane2.exceptions.PennyLaneDeprecationWarning"
     )
 
 
@@ -77,6 +77,7 @@ pytest_collect_file = Sybil(
     parsers=[
         DocTestParser(optionflags=ELLIPSIS | NORMALIZE_WHITESPACE),
         PythonCodeBlockParser(),
+        SkipParser(),
         MarkDownPythonCodeBlockParser(),
     ],
     fixtures=["local_decomp_context"],

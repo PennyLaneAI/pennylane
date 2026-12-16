@@ -16,9 +16,9 @@
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core.operator import Operator
-from pennylane.exceptions import EigvalsUndefinedError, MeasurementShapeError, QuantumFunctionError
+import pennylane2 as qp
+from pennylane2.core.operator import Operator
+from pennylane2.exceptions import EigvalsUndefinedError, MeasurementShapeError, QuantumFunctionError
 
 
 class TestSample:  # pylint: disable=too-many-public-methods
@@ -300,13 +300,7 @@ class TestSample:  # pylint: disable=too-many-public-methods
             (qp.Hermitian(np.diag([1, 2]), 0)),
             (qp.Hermitian(np.diag([1.0, 2.0]), 0)),
             # Tensor product observables
-            (
-                qp.PauliX("c")
-                @ qp.PauliY("a")
-                @ qp.PauliZ(1)
-                @ qp.Hadamard("wire1")
-                @ qp.Identity("b")
-            ),
+            (qp.PauliX(7) @ qp.PauliY(4) @ qp.PauliZ(1) @ qp.Hadamard(8) @ qp.Identity(6)),
             (qp.Projector([0, 1], wires=[0, 1]) @ qp.PauliZ(2)),
             (qp.Hermitian(np.array(np.eye(2)), wires=[0]) @ qp.PauliZ(2)),
             (qp.Projector([0, 1], wires=[0, 1]) @ qp.Hermitian(np.array(np.eye(2)), wires=[2])),
@@ -606,9 +600,10 @@ class TestJAXCompatibility:
 class TestSampleProcessCounts:
     """Tests for the process_counts method in the SampleMP class."""
 
-    def test_process_counts_multiple_wires(self):
+    @pytest.mark.parametrize("wires", [None, (0, 1)])
+    def test_process_counts_multiple_wires(self, wires):
         """Test process_counts method with multiple wires."""
-        sample_mp = qp.sample(wires=[0, 1])
+        sample_mp = qp.sample(wires=wires)
         counts = {"00": 2, "10": 3}
         wire_order = qp.wires.Wires((0, 1))
 

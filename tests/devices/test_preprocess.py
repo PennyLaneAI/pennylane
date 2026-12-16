@@ -20,10 +20,10 @@ import warnings
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core.operator import Operation
-from pennylane.core.qscript import QuantumScript
-from pennylane.devices.preprocess import (
+import pennylane2 as qp
+from pennylane2.core.operator import Operation
+from pennylane2.core.qscript import QuantumScript
+from pennylane2.devices.preprocess import (
     _operator_decomposition_gen,
     decompose,
     device_resolve_dynamic_wires,
@@ -38,8 +38,8 @@ from pennylane.devices.preprocess import (
     validate_multiprocessing_workers,
     validate_observables,
 )
-from pennylane.exceptions import DeviceError, QuantumFunctionError
-from pennylane.measurements import CountsMP, SampleMP
+from pennylane2.exceptions import DeviceError, QuantumFunctionError
+from pennylane2.measurements import CountsMP, SampleMP
 
 
 class NoMatOp(Operation):
@@ -402,7 +402,7 @@ class TestValidateMeasurements:
             validate_measurements(tape, lambda obj: True)
 
 
-@qp.register_resources({qp.H: 6, qp.RX: 1})
+@qp.register_resources({qp.H: 6, qp.RX: 1}, name="dummy_rz_decomp_0")
 def dummy_rz_decomp_0(phi, wires):
     qp.H(wires)
     qp.H(wires)
@@ -413,12 +413,12 @@ def dummy_rz_decomp_0(phi, wires):
     qp.H(wires)
 
 
-@qp.register_resources({qp.RX: 1})
+@qp.register_resources({qp.RX: 1}, name="dummy_rz_decomp_1")
 def dummy_rz_decomp_1(phi, wires):
     qp.RX(phi, wires)
 
 
-@qp.register_resources({qp.H: 1}, work_wires={"zeroed": 1})
+@qp.register_resources({qp.H: 1}, work_wires={"zeroed": 1}, name="dummy_rz_decomp_2")
 def dummy_rz_decomp_2(phi, wires):  # pylint: disable=unused-argument
     qp.H(wires)
 
@@ -457,7 +457,7 @@ class TestDecomposeTransformations:
     def test_valdiate_measurements_non_commuting_measurements(self, validation_transform):
         """Test that validate_measurements and validate_observables works when non commuting measurements exist in the circuit."""
 
-        qs = QuantumScript([NoMatOp("a")], [qp.expval(qp.PauliZ(0)), qp.expval(qp.PauliY(0))])
+        qs = QuantumScript([NoMatOp(1)], [qp.expval(qp.PauliZ(0)), qp.expval(qp.PauliY(0))])
 
         new_qs, _ = validation_transform(qs, lambda obj: True)
         new_qs = new_qs[0]
@@ -719,13 +719,13 @@ class TestGraphModeExclusiveFeatures:
             num_wires = 1
 
         # Fallback decomposition (no work wires needed)
-        @qp.register_resources({qp.H: 2})
+        @qp.register_resources({qp.H: 2}, name="decomp_fallback")
         def decomp_fallback(wires):
             qp.H(wires)
             qp.H(wires)
 
         # Work wire decomposition (needs 5 burnable wires)
-        @qp.register_resources({qp.X: 1}, work_wires={"burnable": 5})
+        @qp.register_resources({qp.X: 1}, work_wires={"burnable": 5}, name="decomp_with_work_wire")
         def decomp_with_work_wire(wires):
             qp.X(wires)
 

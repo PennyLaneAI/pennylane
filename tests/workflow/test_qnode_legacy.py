@@ -22,14 +22,14 @@ import pytest
 from default_qubit_legacy import DefaultQubitLegacy
 from scipy.sparse import csr_matrix
 
-import pennylane as qp
-from pennylane import QNode
-from pennylane import numpy as pnp
-from pennylane import qnode
-from pennylane.core.qscript import QuantumScript, QuantumScriptBatch
-from pennylane.exceptions import QuantumFunctionError
-from pennylane.resource import SpecsResources
-from pennylane.typing import PostprocessingFn
+import pennylane2 as qp
+from pennylane2 import QNode
+from pennylane2 import numpy as pnp
+from pennylane2 import qnode
+from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.exceptions import QuantumFunctionError
+from pennylane2.resource import SpecsResources
+from pennylane2.typing import PostprocessingFn
 
 
 def dummyfunc():
@@ -548,7 +548,7 @@ class TestIntegration:
         assert cache
 
     @pytest.mark.autograd
-    @pytest.mark.parametrize("diff_method", ["parameter-shift", "finite-diff", "spsa", "hadamard"])
+    @pytest.mark.parametrize("diff_method", ["parameter-shift", "finite-diff"])
     def test_single_expectation_value_with_argnum_one(self, diff_method, tol):
         """Tests correct output shape and evaluation for a QNode
         with a single expval output where only one parameter is chosen to
@@ -563,8 +563,6 @@ class TestIntegration:
         y = pnp.array(-0.654, requires_grad=True)
 
         gradient_kwargs = {"argnum": [1]}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
 
         @qnode(
             dev, diff_method=diff_method, gradient_kwargs=gradient_kwargs
@@ -922,7 +920,7 @@ class TestTapeExpansion:
             def decomposition(self):
                 return [qp.RX(3 * self.data[0], wires=self.wires)]
 
-        @qp.register_resources({qp.RX: 1})
+        @qp.register_resources({qp.RX: 1}, name="decomp")
         def _decomp(param, wires):
             qp.RX(3 * param, wires)
 
@@ -962,7 +960,7 @@ class TestTapeExpansion:
             def decomposition(self):
                 return [qp.RX(3 * self.data[0], wires=self.wires)]
 
-        @qp.register_resources({qp.RX: 1})
+        @qp.register_resources({qp.RX: 1}, name="decomp")
         def _decomp(data, wires):
             qp.RX(3 * data, wires)
 
@@ -993,7 +991,7 @@ class TestTapeExpansion:
             def decomposition(self):
                 return [qp.RY(3 * self.data[0], wires=self.wires)]
 
-        @qp.register_resources({qp.RY: 1})
+        @qp.register_resources({qp.RY: 1}, name="custom_decomposition")
         def custom_decomposition(phi, wires):
             qp.RY(3 * phi, wires=wires)
 

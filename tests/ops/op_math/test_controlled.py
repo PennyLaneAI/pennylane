@@ -25,20 +25,20 @@ import scipy as sp
 from gate_data import CH, CNOT, CSWAP, ControlledPhaseShift, CRot3, CRotx, CRoty, CRotz, Toffoli
 from scipy import sparse
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.core import Operator2
-from pennylane.core.operator import Operation, Operator
-from pennylane.core.qscript import QuantumScript
-from pennylane.decomposition import gate_sets
-from pennylane.decomposition.decomposition_rule import register_resources
-from pennylane.exceptions import DecompositionUndefinedError
-from pennylane.gradients import parameter_frequencies
-from pennylane.ops.op_math.controlled import Controlled, ControlledOp, ctrl
-from pennylane.ops.op_math.controlled2 import ControlledOp2
-from pennylane.transforms import _tape_decompose as decompose
-from pennylane.typing import Float, Wire
-from pennylane.wires import Wires
+import pennylane2 as qp
+from pennylane2 import numpy as pnp
+from pennylane2.core import Operator2
+from pennylane2.core.operator import Operation, Operator
+from pennylane2.core.qscript import QuantumScript
+from pennylane2.decomposition import gate_sets
+from pennylane2.decomposition.decomposition_rule import register_resources
+from pennylane2.exceptions import DecompositionUndefinedError
+from pennylane2.gradients import parameter_frequencies
+from pennylane2.ops.op_math.controlled import Controlled, ControlledOp, ctrl
+from pennylane2.ops.op_math.controlled2 import ControlledOp2
+from pennylane2.transforms import _tape_decompose as decompose
+from pennylane2.typing import Float, Wire
+from pennylane2.wires import Wires
 from tests.core.operator.operator2_utils import DynOp
 
 
@@ -597,18 +597,6 @@ class TestControlledOperationProperties:
         base = DummyOp(1)
         op = Controlled(base, 2)
         assert op.grad_method == gm
-
-    def test_basis(self):
-        """Test that controlled mimics the basis attribute of the base op."""
-
-        class DummyOp(Operation):
-            num_wires = 1
-            basis = "Z"
-
-        base = DummyOp(1)
-        op = Controlled(base, 2)
-        with pytest.warns(qp.exceptions.PennyLaneDeprecationWarning):
-            assert op.basis == "Z"
 
     @pytest.mark.parametrize(
         "base, expected",
@@ -1300,7 +1288,7 @@ class TestControlledSupportsBroadcasting:
 
         # Provide up to 6 wires and take as many as the class requires
         # This assumes that the class does *not* have `num_wires=None`
-        wires = [44, 5, 41, 48, -1, 9][: cls.num_wires]
+        wires = [44, 5, 41, 48, 1, 9][: cls.num_wires]
         base = cls(par, wires=wires)
         op = Controlled(base, 45)
 
@@ -1549,6 +1537,21 @@ def test_ctrl_non_boolean_control_values():
 
 class TestCtrl:
     """Tests for the ctrl transform."""
+
+    @pytest.mark.usefixtures("enable_and_disable_capture")
+    @pytest.mark.parametrize("op", [TempOperation(wires=0), qp.RX(0.123, wires=0), qp.RX])
+    def test_empty_controls(self, op):
+        """Empty controls return the original operator or callable."""
+        assert qp.ctrl(op, control=[]) is op
+
+    def test_empty_controls_queueing(self):
+        """Empty controls apply the original operator exactly once."""
+        with qp.queuing.AnnotatedQueue() as queue:
+            base = qp.RX(0.123, wires=0)
+            op = qp.ctrl(base, control=[])
+
+        assert queue.queue == [op]
+        qp.assert_equal(op, base)
 
     def test_sparse_qubit_unitary(self):
         """Test that the controlled sparse QubitUnitary works correctly"""
@@ -1848,7 +1851,7 @@ class TestTapeExpansionWithControlled:
 
         tape = QuantumScript.from_queue(q_tape)
 
-        @register_resources({qp.RZ: 2, qp.RY: 1})
+        @register_resources({qp.RZ: 2, qp.RY: 1}, name="rot_to_rz_ry_rz")
         def _rot_to_rz_ry_rz(phi, theta, omega, wires, **__):
             qp.RZ(phi, wires=wires)
             qp.RY(theta, wires=wires)

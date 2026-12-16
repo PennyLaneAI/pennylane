@@ -23,17 +23,17 @@ from functools import partial
 import numpy as np
 import pytest
 
-import pennylane as qp
-import pennylane.numpy as qnp
-from pennylane.core.operator import abstractify
-from pennylane.core.operator.base import Operator, Operator1
-from pennylane.exceptions import DeviceError
-from pennylane.ops.op_math import ChangeOpBasis, change_op_basis
-from pennylane.ops.op_math.change_op_basis import _convert_to_prod, _validate_callable
-from pennylane.templates import Subroutine
-from pennylane.testing import assert_decomposable
-from pennylane.typing import Float, Wire
-from pennylane.wires import Wires
+import pennylane2 as qp
+import pennylane2.numpy as qnp
+from pennylane2.core.operator import abstractify
+from pennylane2.core.operator.base import Operator, Operator1
+from pennylane2.exceptions import DeviceError
+from pennylane2.ops.op_math import ChangeOpBasis, change_op_basis
+from pennylane2.ops.op_math.change_op_basis import _convert_to_prod, _validate_callable
+from pennylane2.templates import Subroutine
+from pennylane2.testing import assert_decomposable
+from pennylane2.typing import Float, Wire
+from pennylane2.wires import Wires
 from tests.core.operator.operator2_utils import NonParametricOp
 
 X, Y, Z = qp.PauliX, qp.PauliY, qp.PauliZ
@@ -309,9 +309,9 @@ class TestInitialization:
 
     def test_init_change_op_basis_op(self):
         """Test the initialization of a ChangeOpBasis operator."""
-        change_op_basis_op = ChangeOpBasis(qp.PauliX(wires=0), qp.RZ(0.23, wires="a"))
+        change_op_basis_op = ChangeOpBasis(qp.PauliX(wires=0), qp.RZ(0.23, wires=6))
 
-        assert change_op_basis_op.wires == Wires((0, "a"))
+        assert change_op_basis_op.wires == Wires((0, 6))
         assert change_op_basis_op.num_wires == 2
         assert change_op_basis_op.name == "ChangeOpBasis"
 
@@ -322,8 +322,8 @@ class TestInitialization:
     def test_hash(self):
         """Testing some situations for the hash property."""
         # test not the same hash if different order
-        op1 = ChangeOpBasis(qp.PauliX("a"), qp.PauliY("a"), qp.PauliX(1))
-        op2 = ChangeOpBasis(qp.PauliY("a"), qp.PauliX("a"), qp.PauliX(1))
+        op1 = ChangeOpBasis(qp.PauliX(6), qp.PauliY(6), qp.PauliX(1))
+        op2 = ChangeOpBasis(qp.PauliY(6), qp.PauliX(6), qp.PauliX(1))
         assert hash(op1) != hash(op2)
 
     def test_batch_size(self):
@@ -341,7 +341,7 @@ class TestInitialization:
         "factors",
         (
             [qp.PauliX(wires=0), qp.PauliZ(wires=0)],
-            [qp.PauliX(wires=0), qp.RZ(0.612, "r")],
+            [qp.PauliX(wires=0), qp.RZ(0.612, 7)],
             [qp.PauliZ(wires=0), qp.PauliX(wires=0)],
             [MyOp(3.1, 0), qp.CNOT([0, 2])],
         ),
@@ -357,7 +357,7 @@ class TestInitialization:
         "factors",
         (
             [qp.PauliX(wires=0), qp.PauliZ(wires=0)],
-            [qp.PauliX(wires=0), qp.RZ(0.612, "r")],
+            [qp.PauliX(wires=0), qp.RZ(0.612, 7)],
             [qp.PauliZ(wires=0), qp.PauliX(wires=0)],
             [MyOp(3.1, 0), qp.CNOT([0, 2])],
         ),
@@ -566,7 +566,7 @@ class TestDecomposition:
         assert isinstance(op.base, ChangeOpBasis)
         assert_decomposable(op)
 
-        rule = qp.list_decomps(op)["_adjoint_change_op_basis_decomp"]
+        rule = qp.list_decomps(op)["adjoint_target"]
         tape = qp.testing.decomp_rule_to_tape(op, rule)
         assert [gate.name for gate in tape.operations] == expected_names
         with qp.capture.pause():

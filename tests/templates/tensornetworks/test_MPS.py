@@ -18,8 +18,8 @@ Tests for the MPS template.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.templates.tensornetworks.mps import MPS, compute_indices_MPS
+import pennylane2 as qp
+from pennylane2.templates.tensornetworks.mps import MPS, compute_indices_MPS
 
 
 def test_flatten_unflatten():
@@ -113,24 +113,24 @@ class TestIndicesMPS:
         ("wires", "n_block_wires", "offset", "expected_indices"),
         [
             ([1, 2, 3, 4], 2, 1, ((1, 2), (2, 3), (3, 4))),
-            (["a", "b", "c", "d"], 2, 1, (("a", "b"), ("b", "c"), ("c", "d"))),
+            ([16, 17, 19, 21], 2, 1, ((16, 17), (17, 19), (19, 21))),
             ([1, 2, 3, 4, 5, 6, 7, 8], 4, 3, ((1, 2, 3, 4), (4, 5, 6, 7))),
             (
-                ["a", "b", "c", "d", "e", "f", "g", "h"],
+                [16, 17, 19, 21, 22, 23, 24, 25],
                 4,
                 1,
                 (
-                    ("a", "b", "c", "d"),
-                    ("b", "c", "d", "e"),
-                    ("c", "d", "e", "f"),
-                    ("d", "e", "f", "g"),
-                    ("e", "f", "g", "h"),
+                    (16, 17, 19, 21),
+                    (17, 19, 21, 22),
+                    (19, 21, 22, 23),
+                    (21, 22, 23, 24),
+                    (22, 23, 24, 25),
                 ),
             ),
         ],
     )
     def test_indices_output(self, wires, n_block_wires, offset, expected_indices):
-        """Verifies the indices are correct for both integer and string wire labels."""
+        """Verifies the indices for consecutive and nonconsecutive integer wire labels."""
         indices = compute_indices_MPS(wires, n_block_wires, offset)
         assert indices == expected_indices
 

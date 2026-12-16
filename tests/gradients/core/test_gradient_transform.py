@@ -17,15 +17,18 @@ import inspect
 
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.core.transforms import Transform
-from pennylane.gradients.gradient_transform import (
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.core.transforms import Transform
+from pennylane2.gradients.gradient_transform import (
     SUPPORTED_GRADIENT_KWARGS,
     _find_gradient_methods,
+    _influencing_indices,
     _validate_gradient_methods,
     choose_trainable_param_indices,
 )
+from pennylane2.ops import MeasurementValue
+from pennylane2.wires import Wires
 
 
 def test_supported_gradient_kwargs():
@@ -33,13 +36,8 @@ def test_supported_gradient_kwargs():
     registered as supported gradient kwargs, and no others."""
     # Collect all gradient transforms
 
-    # Non-diff_methods to skip
-    methods_to_skip = ("metric_tensor", "classical_fisher", "quantum_fisher")
-
     grad_transforms = []
     for attr in dir(qp.gradients):
-        if attr in methods_to_skip:
-            continue
         obj = getattr(qp.gradients, attr)
         if isinstance(obj, Transform):
             grad_transforms.append(obj)
@@ -61,8 +59,64 @@ def test_supported_gradient_kwargs():
 def test_repr():
     """Test the repr method of gradient transforms."""
     assert repr(qp.gradients.param_shift) == "<transform: param_shift>"
-    assert repr(qp.gradients.spsa_grad) == "<transform: spsa_grad>"
     assert repr(qp.gradients.finite_diff) == "<transform: finite_diff>"
+
+
+class TestInfluencingIndices:
+    """Tests for ``_influencing_indices``, which finds the operations that can affect a
+    measurement so that the other parameters get a zero gradient."""
+
+    def test_unconnected_operations_excluded(self):
+        """Operations that cannot reach a measurement through shared wires are excluded."""
+        ops = [qp.RX(0.1, 0), qp.RY(0.2, 1), qp.CNOT([0, 2]), qp.RZ(0.3, 1)]
+        meas = [qp.expval(qp.Z(0))]
+        assert _influencing_indices(ops, meas, Wires([0, 1, 2])) == {0, 2, 4}
+
+    def test_dependency_propagates_backwards(self):
+        """An operation is included if it feeds a later operation that reaches a measurement."""
+        ops = [qp.RY(0.2, 1), qp.CNOT([1, 0]), qp.RZ(0.3, 1)]
+        meas = [qp.expval(qp.Z(0))]
+        assert _influencing_indices(ops, meas, Wires([0, 1])) == {0, 1, 3}
+
+    @pytest.mark.parametrize(
+        "mcm", [qp.ops.MidMeasure(1), qp.ops.PauliMeasure("Z", wires=1)], ids=["mid", "pauli"]
+    )
+    def test_mid_circuit_measurement_dependency(self, mcm):
+        """Operations before a mid-circuit measurement that controls a measured wire are
+        included."""
+        ops = [
+            qp.RY(0.2, 1),
+            mcm,
+            qp.ops.Conditional(MeasurementValue([mcm]), qp.X(0)),
+            qp.RZ(0.3, 2),
+        ]
+        meas = [qp.expval(qp.Z(0))]
+        assert _influencing_indices(ops, meas, Wires([0, 1, 2])) == {0, 1, 2, 4}
+
+    def test_unused_mid_circuit_measurement_excluded(self):
+        """A mid-circuit measurement whose result is not used by a relevant operation is
+        excluded."""
+        mcm = qp.ops.MidMeasure(1)
+        ops = [qp.RY(0.2, 1), mcm, qp.ops.Conditional(MeasurementValue([mcm]), qp.X(2))]
+        meas = [qp.expval(qp.Z(0))]
+        assert _influencing_indices(ops, meas, Wires([0, 1, 2])) == {3}
+
+    def test_multiple_measurements(self):
+        """Measurements are indexed after the operations, and each contributes its wires."""
+        ops = [qp.RX(0.1, 0), qp.RY(0.2, 1), qp.RZ(0.3, 2)]
+        meas = [qp.expval(qp.Z(0)), qp.var(qp.X(2))]
+        assert _influencing_indices(ops, meas, Wires([0, 1, 2])) == {0, 2, 3, 4}
+
+    def test_wireless_measurement(self):
+        """A measurement without wires depends on all operations."""
+        ops = [qp.RX(0.1, 0), qp.RY(0.2, 1)]
+        assert _influencing_indices(ops, [qp.state()], Wires([0, 1])) == {0, 1, 2}
+
+    def test_wireless_operation(self):
+        """An operation without wires connects all wires."""
+        ops = [qp.RX(0.1, 1), qp.GlobalPhase(0.2), qp.RY(0.3, 1)]
+        meas = [qp.expval(qp.Z(0))]
+        assert _influencing_indices(ops, meas, Wires([0, 1])) == {0, 1, 3}
 
 
 class TestGradAnalysis:
@@ -377,7 +431,7 @@ class TestGradientTransformIntegration:
                 """Decompose into a qp.RX gate."""
                 return [qp.RX(phi, wires=wires)]
 
-        @qp.register_resources({qp.RX: 1})
+        @qp.register_resources({qp.RX: 1}, name="decomp")
         def _decomp(phi, wires):
             qp.RX(phi, wires)
 

@@ -18,9 +18,11 @@ Tests for the AmplitudeAmplification template.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.templates.subroutines.amplitude_amplification import _get_fixed_point_angles
-from pennylane.testing import assert_decomposable
+import pennylane2 as qp
+from pennylane2.decomposition_rules.templates.subroutines.amplitude_amplification import (
+    _get_fixed_point_angles,
+)
+from pennylane2.testing import assert_decomposable
 
 
 @qp.prod
@@ -53,7 +55,7 @@ class TestInitialization:
         "wires, fixed_point, work_wire",
         (
             ([0, 1, 2], True, 2),
-            (["a", "b"], True, "a"),
+            ([8, 9], True, 8),
         ),
     )
     def test_error_wrong_work_wire(self, wires, fixed_point, work_wire):

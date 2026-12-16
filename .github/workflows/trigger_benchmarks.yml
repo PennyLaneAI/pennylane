@@ -13,10 +13,13 @@ permissions:
 
 jobs:
   trigger_benchmark_webhook:
-    runs-on: ubuntu-24.04
+    runs-on:
+      group: 'PennyLaneAI-Static-IP-Runners'
+      labels: ['pl-2-core-gh-runner']
 
-    # Only run for pull request comments (newly created)
-    if: github.event.issue.pull_request
+    # Only run for pull request comments (newly created) that mention the command, so that other
+    # comments don't take a static IP runner. The first step checks that it starts the comment
+    if: github.event.issue.pull_request && contains(github.event.comment.body, '!benchmark')
 
     steps:
       - name: Check Comment Body
@@ -51,7 +54,7 @@ jobs:
           result-encoding: string
           script: |
             const user = context.payload.sender.login;
-            console.log(`Checking permissions for '${user}' on repository ${process.env.REPO_OWNER}/${process.env.REPO_NAME}}`);
+            console.log(`Checking permissions for '${user}' on repository ${process.env.REPO_OWNER}/${process.env.REPO_NAME}`);
 
             const { data } = await github.rest.repos.getCollaboratorPermissionLevel({
               owner: process.env.REPO_OWNER,

@@ -12,18 +12,18 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Unit tests for the `pennylane.draw_text` function.
+Unit tests for the `pennylane2.draw_text` function.
 """
 
 from copy import copy
 
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.core.qscript import QuantumScript
-from pennylane.drawer import tape_text
-from pennylane.drawer._add_obj import (
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.core.qscript import QuantumScript
+from pennylane2.drawer import tape_text
+from pennylane2.drawer._add_obj import (
     _add_cond_grouping_symbols,
     _add_cwire_measurement,
     _add_cwire_measurement_grouping_symbols,
@@ -33,8 +33,8 @@ from pennylane.drawer._add_obj import (
     _add_obj,
     _add_subroutine_mcm_grouping_symbols,
 )
-from pennylane.drawer.tape_text import _Config
-from pennylane.ops.op_math import ControlledOp2
+from pennylane2.drawer.tape_text import _Config
+from pennylane2.ops.op_math import ControlledOp2
 
 default_wire_map = {0: 0, 1: 1, 2: 2, 3: 3}
 default_wire_layers = {i: [[-1, 10]] for i in range(4)}
@@ -352,18 +352,24 @@ class TestHelperFunctions:
             (([2, 0, 1, 3], [7], [5, 6, 4]), ["╭◑"] + ["├◑"] * 3 + ["├work"] * 3 + ["╰QROM"]),
         ],
     )
-    def test_add_qrom(self, all_wires, expected):
-        """Test adding the first operation to array of strings"""
+    @pytest.mark.parametrize("adjoint", [False, True])
+    @pytest.mark.parametrize("op_class", [qp.QROM, qp.QROMLoad, qp.SelectSwap])
+    def test_add_qrom(self, all_wires, expected, op_class, adjoint):
+        """Test adding a QROM, QROMLoad or SelectSwap, or their adjoints, to array of strings"""
         num_wires = sum(len(w) for w in all_wires)
-        op = qp.QROM(
+        op = op_class(
             np.ones((2 ** len(all_wires[0]), len(all_wires[1])), dtype=np.int64), *all_wires
         )
+        label = op_class.__name__
+        if adjoint:
+            op = qp.adjoint(op)
+            label += "†"
         _wire_map = {i: i for i in range(num_wires)}
         config = _Config(
             wire_map=_wire_map, bit_map=default_bit_map, num_op_layers=num_wires, cur_layer=1
         )
         out = _add_obj(op, ["─"] * num_wires, config)
-        assert expected == out
+        assert [e.replace("QROM", label) for e in expected] == out
 
     def test_add_obj_allocation(self):
         """Test _add_obj for allocation and deallocation."""
@@ -760,6 +766,10 @@ single_op_tests_data = [
         "0: ───┤ ╭<𝓗>\n1: ───┤ ╰<𝓗>",
     ),
     # Operations (both regular and controlled) and nested multi-valued controls
+    (
+        qp.adjoint(qp.ctrl(qp.RY(0.5, 2), [0, 1], control_values=[0, 1])),
+        "0: ─╭○─────────┤\n1: ─├●─────────┤\n2: ─╰RY(0.50)†─┤",
+    ),
     (qp.ctrl(qp.PauliX(wires=2), control=[0, 1]), "0: ─╭●─┤\n1: ─├●─┤\n2: ─╰X─┤"),
     (qp.ctrl(qp.CNOT(wires=[1, 2]), control=0), "0: ─╭●─┤\n1: ─├●─┤\n2: ─╰X─┤"),
     (
@@ -959,28 +969,4 @@ class TestShowMatrices:
         )
 
         assert tape_text(tape_matrices, show_matrices=True, cache=cache) == expected
-
-
-def test_nested_tapes():
-    """Test nested tapes inside the qnode."""
-
-    def circ():
-        with qp.tape.QuantumTape():
-            qp.PauliX(0)
-            with qp.tape.QuantumTape():
-                qp.PauliY(0)
-        with qp.tape.QuantumTape():
-            qp.PauliZ(0)
-            with qp.tape.QuantumTape():
-                qp.PauliX(0)
-        return qp.expval(qp.PauliZ(0))
-
-    expected = (
-        "0: ──Tape:0──Tape:1─┤  <Z>\n\n"
-        "Tape:0\n0: ──X──Tape:2─┤\n\n"
-        "Tape:2\n0: ──Y─┤\n\n"
-        "Tape:1\n0: ──Z──Tape:3─┤\n\n"
-        "Tape:3\n0: ──X─┤"
-    )
-
-    assert qp.draw(circ)() == expected
+        assert set(cache) == {"matrices"}

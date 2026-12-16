@@ -24,10 +24,9 @@ import pytest
 from cachetools import LRUCache
 from param_shift_dev import ParamShiftDerivativesDevice
 
-import pennylane as qp
-from pennylane.exceptions import QuantumFunctionError
-from pennylane.measurements import Shots
-from pennylane.workflow.jacobian_products import (
+import pennylane2 as qp
+from pennylane2.exceptions import QuantumFunctionError
+from pennylane2.workflow.jacobian_products import (
     DeviceDerivatives,
     DeviceJacobianProducts,
     JacobianProductCalculator,
@@ -58,13 +57,6 @@ def param_shift_cached_jpc(seed):
     )
 
 
-def hadamard_grad_jpc(seed):
-    """Hadamard-test Jacobian product calculator."""
-    inner_execute = partial(inner_execute_numpy, seed=seed)
-    kwargs = {"aux_wire": "aux", "mode": "standard"}
-    return TransformJacobianProducts(inner_execute, qp.gradients.hadamard_grad, kwargs)
-
-
 def device_jacs(seed):
     return DeviceDerivatives(qp.device("default.qubit", seed=seed), adjoint_config)
 
@@ -86,7 +78,7 @@ def lightning_vjps(seed):
     return DeviceJacobianProducts(dev_lightning, execution_config=adjoint_config)
 
 
-transform_jpc_matrix = [param_shift_jpc, param_shift_cached_jpc, hadamard_grad_jpc]
+transform_jpc_matrix = [param_shift_jpc, param_shift_cached_jpc]
 dev_deriv_matrix = [device_jacs, device_ps_jacs]
 dev_jpc_matrix = [device_native_jps, device_ps_native_jps, lightning_vjps]
 jpc_matrix = transform_jpc_matrix + dev_deriv_matrix + dev_jpc_matrix
@@ -98,14 +90,6 @@ def _accepts_finite_shots(jpc):
     if isinstance(jpc, (DeviceDerivatives, DeviceJacobianProducts)):
         return isinstance(jpc._device, ParamShiftDerivativesDevice)
     return False
-
-
-def _accepts_partitioned_shots(jpc):
-    if not _accepts_finite_shots(jpc):
-        return False
-    if isinstance(jpc, TransformJacobianProducts):
-        return not jpc._gradient_transform is qp.gradients.hadamard_grad
-    return True
 
 
 def _tol_for_shots(shots):
@@ -135,19 +119,17 @@ class TestBasics:
 
     def test_transform_jacobian_product_basics(self):
         """Test the initialization and basic properties of a TransformJacobianProduct class."""
-        jpc = TransformJacobianProducts(
-            inner_execute_numpy, qp.gradients.hadamard_grad, {"aux_wire": "aux"}
-        )
+        jpc = TransformJacobianProducts(inner_execute_numpy, qp.gradients.finite_diff, {"h": 0.01})
 
         assert isinstance(jpc, JacobianProductCalculator)
         assert jpc._inner_execute is inner_execute_numpy
-        assert jpc._gradient_transform is qp.gradients.hadamard_grad
-        assert jpc._gradient_kwargs == {"aux_wire": "aux"}
+        assert jpc._gradient_transform is qp.gradients.finite_diff
+        assert jpc._gradient_kwargs == {"h": 0.01}
 
         expected_repr = (
             f"TransformJacobianProducts({repr(inner_execute_numpy)}, "
-            "gradient_transform=<transform: hadamard_grad>, "
-            "gradient_kwargs={'aux_wire': 'aux'}, cache_full_jacobian=False)"
+            "gradient_transform=<transform: finite_diff>, "
+            "gradient_kwargs={'h': 0.01}, cache_full_jacobian=False)"
         )
         assert repr(jpc) == expected_repr
 
@@ -188,7 +170,7 @@ class TestBasics:
             r" gradient_method='adjoint', gradient_keyword_arguments={},"
             r" device_options={}, interface=<Interface.NUMPY: 'numpy'>, derivative_order=1,"
             r" mcm_config=MCMConfig(mcm_method=None, postselect_mode=None), convert_to_numpy=True,"
-            r" executor_backend=<class 'pennylane.concurrency.executors.native.multiproc.MPPoolExec'>)>"
+            r" executor_backend=<class 'pennylane2.concurrency.executors.native.multiproc.MPPoolExec'>)>"
         )
 
         assert repr(jpc) == expected
@@ -208,7 +190,7 @@ class TestBasics:
             r" gradient_method='adjoint', gradient_keyword_arguments={}, device_options={},"
             r" interface=<Interface.NUMPY: 'numpy'>, derivative_order=1,"
             r" mcm_config=MCMConfig(mcm_method=None, postselect_mode=None), convert_to_numpy=True,"
-            r" executor_backend=<class 'pennylane.concurrency.executors.native.multiproc.MPPoolExec'>)>"
+            r" executor_backend=<class 'pennylane2.concurrency.executors.native.multiproc.MPPoolExec'>)>"
         )
 
         assert repr(jpc) == expected
@@ -329,10 +311,6 @@ class TestJacobianProductResults:
         jpc = jpc(seed)
         if shots and not _accepts_finite_shots(jpc):
             pytest.skip("jpc does not work with finite shots.")
-        if Shots(shots).has_partitioned_shots and not _accepts_partitioned_shots(jpc):
-            pytest.skip(
-                "hadamard gradient does not support multiple measurements with partitioned shots."
-            )
 
         x = 0.385
         y = 1.92
@@ -371,10 +349,6 @@ class TestJacobianProductResults:
         jpc = jpc(seed)
         if shots and not _accepts_finite_shots(jpc):
             pytest.skip("jpc does not work with finite shots.")
-        if Shots(shots).has_partitioned_shots and not _accepts_partitioned_shots(jpc):
-            pytest.skip(
-                "hadamard gradient does not work with partitioned shots and multiple measurements."
-            )
 
         x = np.array(0.28)
         y = np.array(1.62)
@@ -422,10 +396,6 @@ class TestJacobianProductResults:
         jpc = jpc(seed)
         if shots and not _accepts_finite_shots(jpc):
             pytest.skip("jpc does not work with finite shots.")
-        if Shots(shots).has_partitioned_shots and not _accepts_partitioned_shots(jpc):
-            pytest.skip(
-                "hadamard gradient does not work with partitioned shots and multiple measurements."
-            )
 
         x = np.array(0.28)
         y = np.array(1.62)

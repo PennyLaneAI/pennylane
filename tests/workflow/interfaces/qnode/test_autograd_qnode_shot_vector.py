@@ -15,28 +15,24 @@
 
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane import qnode
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2 import qnode
 
 pytestmark = pytest.mark.autograd
 
 shots_and_num_copies = [(((5, 2), 1, 10), 4), ((1, 10, (5, 2)), 4)]
 shots_and_num_copies_hess = [(((5, 1), 10), 2), ((10, (5, 1)), 2)]
 
-SEED_FOR_SPSA = 42
-spsa_kwargs = {"h": 0.05, "num_directions": 20, "sampler_rng": np.random.default_rng(SEED_FOR_SPSA)}
 
 qubit_device_and_diff_method = [
     ["default.qubit", "finite-diff", {"h": 0.05}],
     ["default.qubit", "parameter-shift", {}],
-    ["default.qubit", "spsa", spsa_kwargs],
 ]
 
 TOLS = {
     "finite-diff": 0.3,
     "parameter-shift": 1e-2,
-    "spsa": 0.3,
 }
 
 
@@ -509,8 +505,6 @@ class TestReturnShotVectorHessian:
         self, dev_name, diff_method, gradient_kwargs, shots, num_copies
     ):
         """The hessian of multiple measurements with multiple params return a tuple of arrays."""
-        if diff_method == "spsa":
-            pytest.skip("SPSA does not support iterated differentiation in Autograd.")
         dev = qp.device(dev_name, wires=2)
 
         par_0 = np.array(0.1)
@@ -543,8 +537,6 @@ class TestReturnShotVectorHessian:
         self, dev_name, diff_method, gradient_kwargs, shots, num_copies
     ):
         """The hessian of multiple measurements with a multiple param array return a single array."""
-        if diff_method == "spsa":
-            pytest.skip("SPSA does not support iterated differentiation in Autograd.")
 
         dev = qp.device(dev_name, wires=2)
 

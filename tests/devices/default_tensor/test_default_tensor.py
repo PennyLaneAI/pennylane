@@ -22,12 +22,12 @@ import pytest
 from scipy.linalg import expm
 from scipy.sparse import csr_matrix
 
-import pennylane as qp
-from pennylane.devices import ExecutionConfig
-from pennylane.devices.default_tensor import _operations, stopping_condition
-from pennylane.exceptions import DeviceError, WireError
-from pennylane.math.decomposition import givens_decomposition
-from pennylane.typing import TensorLike
+import pennylane2 as qp
+from pennylane2.devices import ExecutionConfig
+from pennylane2.devices.default_tensor import _operations, stopping_condition
+from pennylane2.exceptions import DeviceError, WireError
+from pennylane2.math.decomposition import givens_decomposition
+from pennylane2.typing import TensorLike
 
 quimb = pytest.importorskip("quimb")
 
@@ -531,7 +531,7 @@ def test_wire_order_dense_vector(method, num_orbitals):
 class TestMCMs:
     """Test that default.tensor can handle mid circuit measurements."""
 
-    @pytest.mark.parametrize("mcm_method", ("one-shot", "tree-traversal"))
+    @pytest.mark.parametrize("mcm_method", ("one-shot", "device"))
     def test_error_on_unsupported_mcm_method(self, mcm_method):
         """Test that an error is raised on unsupported mcm methods."""
 
@@ -678,13 +678,15 @@ class TestGraphModeExclusiveFeatures:  # pylint: disable=too-few-public-methods
             num_wires = 1
 
         # Fallback decomposition (no work wires needed)
-        @qp.register_resources({qp.Hadamard: 2})
+        @qp.register_resources({qp.Hadamard: 2}, name="decomp_fallback")
         def decomp_fallback(wires):
             qp.Hadamard(wires)
             qp.Hadamard(wires)
 
         # Work wire decomposition (needs more wires than available)
-        @qp.register_resources({qp.PauliX: 1}, work_wires={"burnable": 3})
+        @qp.register_resources(
+            {qp.PauliX: 1}, work_wires={"burnable": 3}, name="decomp_with_work_wire"
+        )
         def decomp_with_work_wire(wires):
             qp.PauliX(wires)
 

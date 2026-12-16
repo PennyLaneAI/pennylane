@@ -30,15 +30,15 @@ from gate_data import (
 from helpers.decomposition_helpers import assert_basis_change_decomposition
 from scipy.linalg import expm, fractional_matrix_power
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.gradients import parameter_frequencies
-from pennylane.ops.op_math.change_op_basis2 import _change_op_basis_abstract
-from pennylane.ops.qubit.qchem_ops import (
+import pennylane2 as qp
+from pennylane2 import numpy as pnp
+from pennylane2.decomposition_rules.qubit.qchem_ops import (
     _SingleExcitationBasis,
     _SingleExcitationRotations,
 )
-from pennylane.typing import Float, Wire
+from pennylane2.gradients import parameter_frequencies
+from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
+from pennylane2.typing import Float, Wire
 
 PARAMETRIZED_QCHEM_OPERATIONS = [
     qp.SingleExcitation(0.14, wires=[0, 1]),
@@ -140,16 +140,18 @@ class TestSingleExcitation:
         decomp2 = qp.SingleExcitation.compute_decomposition(phi, wires=[0, 1])
 
         for decomp in [decomp1, decomp2]:
-            with qp.tape.QuantumTape() as tape:
+            with qp.core.queuing.AnnotatedQueue() as tape_queue:
                 for op in decomp:
                     qp.apply(op)
+
+            tape = qp.core.qscript.QuantumScript.from_queue(tape_queue)
 
             decomposed_matrix = qp.matrix(tape, wire_order=[0, 1])
             assert np.allclose(decomposed_matrix, exp)
 
     def test_single_excitation_ppr_crz_decomp(self):
         """Tests that the Clifford operations belong to the basis change, leaving only CRZ as target."""
-        rule = qp.list_decomps(qp.SingleExcitation)["_single_excitation_ppr_crz"]
+        rule = qp.list_decomps(qp.SingleExcitation)["to_ppr_crz"]
         with qp.queuing.AnnotatedQueue() as q:
             rule(0.2, [0, 1])
 
@@ -323,7 +325,7 @@ class TestSingleExcitationDecompositions:
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize(
         "rule_name",
-        ["_single_excitation_decomp", "_single_excitation_ppr_rz", "_single_excitation_ppr_crz"],
+        ["basis_change_ry", "to_ppr_rz", "to_ppr_crz"],
     )
     def test_basis_change_resources_and_matrix(self, rule_name):
         """Test that basis changes preserve the excitation matrix and resource identities."""
@@ -334,7 +336,7 @@ class TestSingleExcitationDecompositions:
     @pytest.mark.capture
     @pytest.mark.parametrize(
         "rule_name",
-        ["_single_excitation_decomp", "_single_excitation_ppr_rz", "_single_excitation_ppr_crz"],
+        ["basis_change_ry", "to_ppr_rz", "to_ppr_crz"],
     )
     def test_subcircuit_replays_dynamic_arguments(self, rule_name):
         """Test that captured target subcircuits retain dynamic angles and wire assignments."""
@@ -601,7 +603,6 @@ class TestDoubleExcitation:
         op = qp.DoubleExcitation(Float, wires=Wire[4])
         assert op.phi == Float
         assert op.arg_specs == {"phi": Float, "wires": Wire[4]}
-        assert op.wire_sizes == (4,)
 
     @pytest.mark.parametrize("phi", [-0.1, 0.2, np.pi / 4])
     def test_double_excitation_matrix(self, phi):
@@ -1159,7 +1160,7 @@ class TestFermionicSWAP:
     def test_decomposition_rule(self, phi, wires):
         """Test the registered decomposition matrix and resource counts."""
         op = qp.FermionicSWAP(phi, wires=wires)
-        rule = qp.list_decomps(qp.FermionicSWAP)["_fermionic_swap_decomp"]
+        rule = qp.list_decomps(qp.FermionicSWAP)["to_multirz_single_qubit"]
         qp.testing.assert_valid_decomp_rule(op, rule)
 
     @pytest.mark.parametrize("phi", [-0.1, 0.2, np.pi / 4])

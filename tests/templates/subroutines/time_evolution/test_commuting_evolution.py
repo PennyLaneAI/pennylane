@@ -18,9 +18,9 @@ Tests for the CommutingEvolution template.
 import pytest
 from scipy.linalg import expm
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.testing import assert_decomposable
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.testing import assert_decomposable
 
 
 @pytest.mark.usefixtures("enable_and_disable_capture")
@@ -121,7 +121,7 @@ def test_captured_decomposition_does_not_add_hamiltonian_to_tape():
     """The reconstructed Hamiltonian is consumed as an input, not collected separately."""
     hamiltonian = qp.Hamiltonian([1.0, 2.0], [qp.X(0), qp.Y(0)])
 
-    rule = qp.list_decomps(qp.CommutingEvolution)["_commuting_evolution_decomposition"]
+    rule = qp.list_decomps(qp.CommutingEvolution)["to_approx_time_evolution"]
 
     def decomposition(time):
         rule(time, wires=hamiltonian.wires, hamiltonian=hamiltonian)

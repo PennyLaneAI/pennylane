@@ -20,8 +20,8 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.debugging import PLDB, pldb_device_manager
+import pennylane2 as qp
+from pennylane2.debugging import PLDB, pldb_device_manager
 
 
 class TestPLDB:
@@ -59,7 +59,7 @@ class TestPLDB:
     def test_valid_context_not_compatible_device(self):
         """Test that valid_context raises an error when breakpoint
         is called with an incompatible device."""
-        dev = qp.device("default.mixed", wires=2)
+        dev = qp.device("null.qubit", wires=2)
 
         @qp.qnode(dev)
         def my_circ():
@@ -308,7 +308,7 @@ def test_breakpoint_integration(mock_method):
 @patch.object(PLDB, "set_trace")
 def test_breakpoint_integration_with_valid_context_error(mock_method):
     """Test that the PLDB.valid_context() integrates well with qp.breakpoint"""
-    dev = qp.device("default.mixed", wires=2)
+    dev = qp.device("null.qubit", wires=2)
 
     @qp.qnode(dev)
     def my_circ():

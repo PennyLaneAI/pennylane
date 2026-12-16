@@ -15,8 +15,8 @@
 
 import pytest
 
-import pennylane as qp
-from pennylane.workflow import get_best_diff_method
+import pennylane2 as qp
+from pennylane2.workflow import get_best_diff_method
 
 
 def dummyfunc():
@@ -107,8 +107,12 @@ class TestValidation:
         x = qp.numpy.array(0.5)
 
         original_method = get_best_diff_method(circuit)(x)
-        metric_tensor_method = get_best_diff_method(qp.metric_tensor(circuit))(x)
+
+        @qp.transform
+        def finite_shots(tape):
+            return [tape.copy(shots=100)], lambda results: results[0]
+
+        transformed_method = get_best_diff_method(finite_shots(circuit))(x)
 
         assert original_method == "adjoint"
-
-        assert metric_tensor_method == "parameter-shift"
+        assert transformed_method == "parameter-shift"

@@ -2,12 +2,12 @@
 
 import pytest
 
-import pennylane as qp
-from pennylane.fermi.conversion import parity_transform
-from pennylane.fermi.fermionic import FermiSentence, FermiWord
-from pennylane.ops import Identity, SProd
-from pennylane.pauli import PauliSentence, PauliWord
-from pennylane.pauli.conversion import pauli_sentence
+import pennylane2 as qp
+from pennylane2.fermi.conversion import parity_transform
+from pennylane2.fermi.fermionic import FermiSentence, FermiWord
+from pennylane2.ops import Identity, SProd
+from pennylane2.pauli import PauliSentence, PauliWord
+from pennylane2.pauli.conversion import pauli_sentence
 
 
 def test_error_is_raised_for_incompatible_type():
@@ -684,14 +684,14 @@ WIRE_MAP_FOR_FERMI_SENTENCE = [
         ],
     ),
     (
-        {0: "b", 1: "a"},
+        {0: 8, 1: 7},
         [
-            qp.s_prod(-0.25j, qp.PauliY("b")),
-            qp.s_prod((0.25j), qp.prod(qp.PauliY("b"), qp.PauliZ("a"))),
-            qp.s_prod((-0.25 + 0j), qp.prod(qp.PauliX("b"), qp.PauliZ("a"))),
-            qp.s_prod(0.25, qp.PauliX("b")),
-            qp.s_prod((0.5 + 0j), qp.Identity("b")),
-            qp.s_prod((-0.5 + 0j), qp.PauliZ("b")),
+            qp.s_prod(-0.25j, qp.PauliY(8)),
+            qp.s_prod((0.25j), qp.prod(qp.PauliY(8), qp.PauliZ(7))),
+            qp.s_prod((-0.25 + 0j), qp.prod(qp.PauliX(8), qp.PauliZ(7))),
+            qp.s_prod(0.25, qp.PauliX(8)),
+            qp.s_prod((0.5 + 0j), qp.Identity(8)),
+            qp.s_prod((-0.5 + 0j), qp.PauliZ(8)),
         ],
     ),
 ]
@@ -749,12 +749,12 @@ WIRE_MAP_FOR_FERMI_WORDS = [
         ],
     ),
     (
-        {0: "b", 1: "a"},
+        {0: 8, 1: 7},
         [
-            qp.s_prod(-0.25j, qp.PauliY("b")),
-            qp.s_prod(0.25 + 0j, qp.prod(qp.PauliX("b"), qp.PauliZ("a"))),
-            qp.s_prod(0.25 + 0j, qp.PauliX("b")),
-            qp.s_prod(-0.25j, qp.prod(qp.PauliY("b"), qp.PauliZ("a"))),
+            qp.s_prod(-0.25j, qp.PauliY(8)),
+            qp.s_prod(0.25 + 0j, qp.prod(qp.PauliX(8), qp.PauliZ(7))),
+            qp.s_prod(0.25 + 0j, qp.PauliX(8)),
+            qp.s_prod(-0.25j, qp.prod(qp.PauliY(8), qp.PauliZ(7))),
         ],
     ),
 ]

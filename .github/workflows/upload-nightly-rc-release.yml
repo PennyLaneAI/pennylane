@@ -18,6 +18,15 @@ jobs:
       rc_branch: ${{ steps.check_rc.outputs.rc_branch }}
       branch_exists: ${{ steps.check_rc.outputs.branch_exists }}
     steps:
+    - name: Check that PL_RC_BRANCH is set
+      env:
+        RC_BRANCH: ${{ vars.PL_RC_BRANCH }}
+      run: |
+        if [[ -z "$RC_BRANCH" ]]; then
+          echo "::error::Set PL_RC_BRANCH in Settings → Secrets and variables → Actions → Variables."
+          exit 1
+        fi
+
     - name: Checkout PennyLane repo
       uses: actions/checkout@v6
       with:
@@ -29,24 +38,23 @@ jobs:
       with:
         python-version: "3.12"
         
-    # Ensure setuptools is up-to-date for pyproject.toml processing
-    - name: Install latest setuptools 
-      run: |
-        python -m pip install --upgrade pip
-        pip install --upgrade setuptools        
-
     - name: Check for rc branch
       id: check_rc
+      env:
+        RC_BRANCH: ${{ vars.PL_RC_BRANCH }}
       run: |
-        VERSION=$(python setup.py --version)
-        IFS=. read MAJ MIN PAT <<< "${VERSION%-dev[0-9]*}"
-        RC_BRANCH="v${MAJ}.$((MIN-1)).${PAT}-rc0"
         if git ls-remote --exit-code origin "refs/heads/$RC_BRANCH"; then
           echo "branch_exists=true" >> $GITHUB_OUTPUT
           echo "rc_branch=$RC_BRANCH" >> $GITHUB_OUTPUT
           echo "Found rc branch: $RC_BRANCH"
         else
-          echo "branch_exists=false" >> $GITHUB_OUTPUT
+          status=$?
+          if [[ "$status" -eq 2 ]]; then
+            echo "::error::PL_RC_BRANCH points to missing branch '$RC_BRANCH'. Correct PL_RC_BRANCH in Settings → Secrets and variables → Actions → Variables."
+          else
+            echo "::error::Could not verify RC branch '$RC_BRANCH' on origin."
+          fi
+          exit "$status"
         fi
 
     - name: Checkout PennyLane repo
@@ -69,8 +77,8 @@ jobs:
         python $GITHUB_WORKSPACE/.github/workflows/scripts/set_nightly_version_rc.py
         git config --global user.email '${{ secrets.AUTO_UPDATE_VERSION_RINGO_EMAIL }}'
         git config --global user.name "ringo-but-quantum"
-        git add $GITHUB_WORKSPACE/pennylane/_version.py
-        DEV_VERSION=$(grep __version__ "$GITHUB_WORKSPACE/pennylane/_version.py" | cut -d'"' -f2 | cut -d'-' -f2)
+        git add $GITHUB_WORKSPACE/pennylane2/_version.py
+        DEV_VERSION=$(grep __version__ "$GITHUB_WORKSPACE/pennylane2/_version.py" | cut -d'"' -f2 | cut -d'-' -f2)
         git commit -m "[no ci] bump nightly version to ${DEV_VERSION}"
         git push
 

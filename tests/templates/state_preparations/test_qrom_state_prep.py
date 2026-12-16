@@ -18,9 +18,9 @@ Unit tests for the QROMStatePreparation template.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.templates.state_preparations.qrom_state_prep import _float_to_binary
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.templates.state_preparations.qrom_state_prep import _float_to_binary
 
 
 @pytest.mark.parametrize(
@@ -137,7 +137,7 @@ class TestQROMStatePreparation:
         )
 
         for gate in decomposition:
-            assert gate.name in ["QROM", "Adjoint(QROM)", "CRY", "C(GlobalPhase)"]
+            assert gate.name in ["SelectSwap", "Adjoint(SelectSwap)", "CRY", "C(GlobalPhase)"]
 
     @pytest.mark.jax
     def test_interface_jax(self):

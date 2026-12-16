@@ -25,11 +25,11 @@ import warnings
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core.qscript import QuantumScript
-from pennylane.drawer import tape_mpl
-from pennylane.drawer.tape_mpl import _ppm_controlled
-from pennylane.ops.op_math import ControlledOp2
+import pennylane2 as qp
+from pennylane2.core.qscript import QuantumScript
+from pennylane2.drawer import tape_mpl
+from pennylane2.drawer.tape_mpl import _ppm_controlled
+from pennylane2.ops.op_math import ControlledOp2
 
 mpl = pytest.importorskip("matplotlib")
 plt = pytest.importorskip("matplotlib.pyplot")
@@ -491,6 +491,7 @@ class TestSpecialGates:
 
 
 controlled_data = [
+    (qp.adjoint(qp.ctrl(qp.RY(0.5, 1), control=0)), "RY†"),
     (qp.CY(wires=(0, 1)), "Y"),
     (qp.CRX(1.2345, wires=(0, 1)), "RX"),
     (qp.CRot(1.2, 2.2, 3.3, wires=(0, 1)), "Rot"),

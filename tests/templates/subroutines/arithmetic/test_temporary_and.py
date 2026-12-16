@@ -18,28 +18,28 @@ Tests for the TemporaryAND template.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core.operator import abstractify
-from pennylane.templates.subroutines.arithmetic.temporary_and import (
-    _adjoint_temporary_and,
-    _adjoint_temporary_and_ppm,
-    _adjoint_temporary_and_to_toffoli,
+import pennylane2 as qp
+from pennylane2.core.operator import abstractify
+from pennylane2.decomposition_rules.templates.subroutines.arithmetic.temporary_and import (
+    adjoint_temporary_and_measurement,
+    adjoint_temporary_and_to_ppm,
+    adjoint_temporary_and_to_toffoli,
 )
-from pennylane.testing import assert_valid_decomp_rule
-from pennylane.typing import Bool, Wire
+from pennylane2.testing import assert_valid_decomp_rule
+from pennylane2.typing import Bool, Wire
 
 expected_adjoint_temporary_and_rule_ops = [
     (
-        _adjoint_temporary_and,
+        adjoint_temporary_and_measurement,
         [
             "H(2)",
             "MidMeasure(wires=[2], postselect=None, reset=True)",
             "Conditional(CZ)(wires=[0, 1])",
         ],
     ),
-    (_adjoint_temporary_and_to_toffoli, ["Toffoli(wires=[0, 1, 2])"]),
+    (adjoint_temporary_and_to_toffoli, ["Toffoli(wires=[0, 1, 2])"]),
     (
-        _adjoint_temporary_and_ppm,
+        adjoint_temporary_and_to_ppm,
         [
             "PauliMeasure('X', wires=[2])",
             "Conditional(CZ)(wires=[0, 1])",
@@ -80,11 +80,11 @@ class TestTemporaryAND:
 
     def test_repr_and_str(self):
         """Test the repr and str of TemporaryAND."""
-        assert repr(qp.TemporaryAND(wires=[0, "a", 2])) == "TemporaryAND(wires=[0, 'a', 2])"
-        assert str(qp.TemporaryAND(wires=[0, "a", 2])) == "TemporaryAND(wires=[0, 'a', 2])"
+        assert repr(qp.TemporaryAND(wires=[0, 5, 2])) == "TemporaryAND(wires=[0, 5, 2])"
+        assert str(qp.TemporaryAND(wires=[0, 5, 2])) == "TemporaryAND(wires=[0, 5, 2])"
         assert (
-            repr(qp.TemporaryAND(wires=[0, "a", 2], control_values=(0, 1)))
-            == "TemporaryAND(wires=[0, 'a', 2], control_values=[False, True])"
+            repr(qp.TemporaryAND(wires=[0, 5, 2], control_values=(0, 1)))
+            == "TemporaryAND(wires=[0, 5, 2], control_values=[False, True])"
         )
         assert (
             repr(qp.TemporaryAND(wires=Wire[3], control_values=Bool[2]))
@@ -107,8 +107,8 @@ class TestTemporaryAND:
 
     def test_alias(self):
         """Test that Elbow is an alias of TemporaryAND"""
-        op1 = qp.TemporaryAND(wires=[0, "a", 2], control_values=(0, 0))
-        op2 = qp.Elbow(wires=[0, "a", 2], control_values=(0, 0))
+        op1 = qp.TemporaryAND(wires=[0, 5, 2], control_values=(0, 0))
+        op2 = qp.Elbow(wires=[0, 5, 2], control_values=(0, 0))
         qp.assert_equal(op1, op2)
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
@@ -198,12 +198,12 @@ class TestTemporaryAND:
         qp.testing.assert_valid(sandwich.compute_op)
         qp.testing.assert_decomposable(sandwich.uncompute_op)
 
-    @pytest.mark.parametrize("rule", qp.list_decomps("Adjoint(TemporaryAND)"))
+    @pytest.mark.parametrize("rule", [rule for rule, _ in expected_adjoint_temporary_and_rule_ops])
     @pytest.mark.parametrize("control_values", [(0, 0), (0, 1), (1, 0), (1, 1)])
     def test_adjoint_temporary_and_decomposition(self, control_values, rule, seed):
         """Validate various decompositions of Adjoint(TemporaryAND), excluding the PPM-based rule,
         which is tested in test_adjoint_temporary_and_ppm_decomposition below."""
-        if rule == _adjoint_temporary_and_ppm:
+        if rule == adjoint_temporary_and_to_ppm:
             pytest.skip(
                 reason=(
                     "The PPM-based decomposition requires special handling and is tested separately "
@@ -239,14 +239,14 @@ class TestTemporaryAND:
 
         gate_set = {"Toffoli", "CNOT", "RX", "RY", "RZ", "PauliMeasure", "X", "CZ", "GlobalPhase"}
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.decompose(gate_set=gate_set)
         @qp.qnode(dev, shots=100, mcm_method="one-shot")
         def circuit(state):
             # Prepare control state
             qp.StatePrep(state, wires=sys_wires[:2])
             op = qp.TemporaryAND(wires=sys_wires, control_values=control_values)
-            _adjoint_temporary_and_ppm(op)
+            adjoint_temporary_and_to_ppm(op)
             qp.adjoint(qp.MottonenStatePreparation.compute_decomposition)(
                 state, wires=sys_wires[:2]
             )
@@ -261,13 +261,9 @@ class TestTemporaryAND:
     def test_all_adjoint_temporary_and_rules_are_tested(self):
         """Test that the test cases in `expected_adjoint_temporary_and_rule_ops` cover all
         implemented decomposition rules."""
-        if len(expected_adjoint_temporary_and_rule_ops) != len(
-            qp.list_decomps("Adjoint(TemporaryAND)")
-        ):
-            raise NotImplementedError(
-                "Need to add the expected operators for at least one decomposition rule of "
-                "Adjoint(TemporaryAND) to `expected_adjoint_temporary_and_rule_ops` in the tests."
-            )
+        op = qp.adjoint(qp.TemporaryAND([0, 1, 2]))
+        applicable_rules = set(qp.list_decomps(op.name).applicable_to(op))
+        assert applicable_rules == {rule for rule, _ in expected_adjoint_temporary_and_rule_ops}
 
     @pytest.mark.parametrize(
         "rule, expected_ops_per_elbow", expected_adjoint_temporary_and_rule_ops

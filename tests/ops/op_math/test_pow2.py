@@ -22,21 +22,21 @@ import numpy as np
 import pytest
 from scipy.linalg import fractional_matrix_power
 
-import pennylane as qp
-from pennylane.core.operator import Operator2
-from pennylane.decomposition.resources import Resources
-from pennylane.exceptions import (
+import pennylane2 as qp
+from pennylane2.core.operator import Operator2
+from pennylane2.decomposition.resources import pow_resource_rep, resource_rep
+from pennylane2.exceptions import (
     AdjointUndefinedError,
     DecompositionUndefinedError,
     PowUndefinedError,
     SparseMatrixUndefinedError,
 )
-from pennylane.ops import ISWAP, Identity, PhaseShift, S, T, Z
-from pennylane.ops.op_math.controlled2 import ControlledOp2
-from pennylane.ops.op_math.pow import pow
-from pennylane.ops.op_math.pow2 import Pow2, pow_rotation
-from pennylane.typing import Float, Wire
-from tests.core.operator.operator2_utils import DynOp, OneWireDynOp
+from pennylane2.ops import ISWAP, Identity, PhaseShift, S, T, Z
+from pennylane2.ops.op_math.controlled2 import ControlledOp2
+from pennylane2.ops.op_math.pow import pow
+from pennylane2.ops.op_math.pow2 import Pow2, _pow_abstract
+from pennylane2.typing import Float, Wire
+from tests.core.operator.operator2_utils import DynOp
 from tests.ops.op_math.test_adjoint2 import RX2, SX2
 
 
@@ -49,7 +49,7 @@ def pow_using_dunder_method(base, z):
 class NoPowOp(Operator2):
     """A base operator whose ``pow`` always raises ``PowUndefinedError``."""
 
-    wire_sizes = (1,)
+    arg_specs = {"wires": Wire[1]}
 
     def __init__(self, wires):  # pylint: disable=useless-parent-delegation
         super().__init__(wires)
@@ -61,7 +61,7 @@ class NoPowOp(Operator2):
 class BadPowOp(Operator2):
     """A base operator whose ``pow`` raises a generic (non-``Pow``) error."""
 
-    wire_sizes = (1,)
+    arg_specs = {"wires": Wire[1]}
 
     def __init__(self, wires):  # pylint: disable=useless-parent-delegation
         super().__init__(wires)
@@ -75,7 +75,7 @@ class RealPowOp(Operator2):
 
     dynamic_argnames = ("phi",)
 
-    wire_sizes = (1,)
+    arg_specs = {"wires": Wire[1]}
 
     def __init__(self, phi, wires):  # pylint: disable=useless-parent-delegation
         super().__init__(phi, wires)
@@ -327,20 +327,6 @@ def test_label(exp, sup):
     assert op.label(decimals=2) == "DynOp\n(1.20)" + sup
 
 
-def test_pow_rotation2():
-    """Tests the pow_rotation decomposition with an ``Operator2`` base."""
-
-    op = pow(OneWireDynOp(0.3, wires=[0]), 2.5)
-    assert isinstance(op, Pow2)
-
-    tape = qp.testing.decomp_rule_to_tape(op, pow_rotation)
-
-    assert tape.operations == [OneWireDynOp(0.3 * 2.5, wires=[0])]
-    assert pow_rotation.compute_resources(**op.arguments) == Resources(
-        {OneWireDynOp(Float, wires=Wire[1]): 1}
-    )
-
-
 @pytest.mark.parametrize(
     "z, power_method", [(0.5, Pow2), (1.5, pow_using_dunder_method), (-0.5, qp.pow)]
 )
@@ -360,8 +346,51 @@ def test_eigvals_fractional_power_negative_eigenvalue_2(z, power_method):
     assert np.allclose(eigvals, np.diag(qp.matrix(op)))
 
 
+@pytest.mark.parametrize(
+    "exponent, expected", [(0.5, False), (-0.5, False), (2, True), (np.array(2), True)]
+)
+def test_hermiticity_of_power(exponent, expected):
+    """Only integer powers of X are guaranteed to remain Hermitian."""
+    op = qp.pow(qp.X(0), exponent)
+    assert op.is_verified_hermitian == expected
+    assert qp.is_hermitian(op) == expected
+    assert qp.is_hermitian(qp.adjoint(op)) == expected
+    assert qp.is_hermitian(qp.ctrl(op, 1)) == expected
+
+
 class TestCapture:
     """Tests Capture"""
+
+    @pytest.mark.capture
+    @pytest.mark.parametrize("exponent", [0, 1, 2, 0.5])
+    @pytest.mark.parametrize("preconstructed", [False, True])
+    def test_eager_power_replaces_base(self, exponent, preconstructed):
+        """The simplified power appears exactly once, at its point of use."""
+        outside = qp.X(0)
+
+        def circuit():
+            base = outside if preconstructed else qp.X(0)
+            qp.H(0)
+            qp.pow(base, exponent, lazy=False)
+
+        trace = jax.make_jaxpr(circuit)()
+        tape = qp.testing.plxpr_to_tape(trace.jaxpr, trace.consts)
+        expected = fractional_matrix_power(qp.X.compute_matrix(), exponent) @ qp.H.compute_matrix()
+        assert np.allclose(qp.matrix(tape, wire_order=[0]), expected)
+
+    @pytest.mark.capture
+    @pytest.mark.parametrize("exponent", [0.25, 2])
+    def test_adjoint_of_eager_power(self, exponent):
+        """The fallback wrapper and multi-gate result can be consumed by another modifier."""
+
+        def circuit():
+            qp.adjoint(qp.pow(qp.ISWAP([0, 1]), exponent, lazy=False))
+
+        trace = jax.make_jaxpr(circuit)()
+        tape = qp.testing.plxpr_to_tape(trace.jaxpr, trace.consts)
+        expected = fractional_matrix_power(qp.ISWAP.compute_matrix(), exponent).conj().T
+        assert len(tape.operations) == 1
+        assert np.allclose(qp.matrix(tape, wire_order=[0, 1]), expected)
 
     @pytest.mark.jax
     def test_pow_2_eigvals_is_jittable(self):
@@ -376,3 +405,28 @@ class TestCapture:
         expected = np.array([np.cos(x) + np.sin(x) * 1j, np.cos(x) - np.sin(x) * 1j])
 
         assert np.allclose(f(x), expected)
+
+
+class DummyHadamard(qp.operation.Operator):
+    resource_keys = set({})
+    num_wires = 1
+
+
+def test_pow_abstract2():
+    """Tests _pow_abstract for both the resource-rep and operator branches."""
+
+    # a resource representation abstractifies to a CompressedResourceOp and yields
+    # a pow_resource_rep
+    assert _pow_abstract(resource_rep(DummyHadamard), 2) == pow_resource_rep(DummyHadamard, {}, 2)
+
+    # a legacy operator type is also abstractified into a CompressedResourceOp
+    assert _pow_abstract(DummyHadamard, 3) == pow_resource_rep(DummyHadamard, {}, 3)
+
+    # the default exponent is 1
+    assert _pow_abstract(resource_rep(DummyHadamard)) == pow_resource_rep(DummyHadamard, {}, 1)
+
+    # an (abstract) Operator2 yields a Pow2
+    abstract_base = DynOp(Float, wires=Wire[3])
+    op = _pow_abstract(abstract_base, 2)
+    assert isinstance(op, Pow2)
+    qp.assert_equal(op, pow(abstract_base, 2))

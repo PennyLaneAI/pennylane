@@ -21,9 +21,9 @@ from copy import copy
 import pytest
 import rustworkx as rx
 
-import pennylane as qp
-from pennylane.core.qscript import QuantumScript, QuantumScriptBatch
-from pennylane.core.transforms.compile_pipeline import (
+import pennylane2 as qp
+from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms.compile_pipeline import (
     DEVICE_PREPROCESSING,
     CotransformCache,
     ProtectedLevel,
@@ -31,14 +31,14 @@ from pennylane.core.transforms.compile_pipeline import (
     _batch_postprocessing,
     null_postprocessing,
 )
-from pennylane.exceptions import QuantumFunctionError
-from pennylane.transforms.core import (
+from pennylane2.exceptions import QuantumFunctionError
+from pennylane2.transforms.core import (
     BoundTransform,
     CompilePipeline,
     TransformError,
     transform,
 )
-from pennylane.typing import PostprocessingFn, Result, ResultBatch
+from pennylane2.typing import PostprocessingFn, Result, ResultBatch
 
 
 def first_valid_transform(
@@ -518,9 +518,9 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
             _ = pipeline + right
 
     def test_actual_final_transform_error(self):
-        """qp.gradients.param_shift + qp.gradients.hadamard should raise an error since both are final transforms."""
+        """qp.gradients.param_shift + qp.gradients.finite_diff should raise an error since both are final transforms."""
         with pytest.raises(TransformError, match="are final transforms and cannot be combined."):
-            _ = qp.gradients.param_shift + qp.gradients.hadamard_grad
+            _ = qp.gradients.param_shift + qp.gradients.finite_diff
 
     def test_dispatcher_add_container_both_final_error(self):
         """Test that adding a final container to a final dispatcher raises an error."""
@@ -1403,11 +1403,11 @@ class TestCompilePipelineCall:
         def scale_two(results):
             return results[0] * 2.0
 
-        def transform_add(tape: qp.tape.QuantumTape):
+        def transform_add(tape: qp.core.qscript.QuantumScript):
             """A valid transform."""
             return (tape,), add_one
 
-        def transform_mul(tape: qp.tape.QuantumTape):
+        def transform_mul(tape: qp.core.qscript.QuantumScript):
             return (tape,), scale_two
 
         container1 = BoundTransform(transform(transform_add))

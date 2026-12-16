@@ -22,9 +22,9 @@ import numpy as np
 import pytest
 import scipy as sp
 
-import pennylane as qp
-from pennylane.core.operator import StatePrepBase, StatePrepBase2
-from pennylane.exceptions import WireError
+import pennylane2 as qp
+from pennylane2.core.operator import StatePrepBase, StatePrepBase2
+from pennylane2.exceptions import WireError
 
 densitymat0 = np.array([[1.0, 0.0], [0.0, 0.0]])
 
@@ -318,7 +318,7 @@ class TestStatePrepIntegration:
 
         state = input_type([1, 0, 0, 0])
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("lightning.qubit", wires=2))
         def circuit():
             qp.StatePrep(state, wires=[0, 1])
@@ -335,7 +335,7 @@ class TestStatePrepIntegration:
 
         state = input_type([1, 0])
 
-        @qp.qjit(capture=True, target="mlir")
+        @qp.qjit(target="mlir")
         @qp.qnode(qp.device("lightning.qubit", wires=2))
         def circuit():
             qp.BasisState(state, wires=[0, 1])
@@ -401,9 +401,9 @@ class TestStateVector:
             (2, None, (1, 0)),
             (2, [1, 2], (1, 0)),
             (3, [0, 1, 2], (0, 1, 0)),
-            (3, ["a", 1, 2], (0, 1, 0)),
+            (3, [6, 1, 2], (0, 1, 0)),
             (3, [1, 2, 0], (1, 0, 0)),
-            (3, [1, 2, "a"], (1, 0, 0)),
+            (3, [1, 2, 6], (1, 0, 0)),
             (3, [2, 1, 0], (0, 1, 0)),
             (4, [3, 2, 0, 1], (0, 0, 0, 1)),
         ],
@@ -422,9 +422,9 @@ class TestStateVector:
             (2, None, [(0, 1, 0), (1, 0, 1)]),
             (2, [1, 2], [(0, 1, 0), (1, 0, 1)]),
             (3, [0, 1, 2], [(0, 0, 1, 0), (1, 0, 0, 1)]),
-            (3, ["a", 1, 2], [(0, 0, 1, 0), (1, 0, 0, 1)]),
+            (3, [6, 1, 2], [(0, 0, 1, 0), (1, 0, 0, 1)]),
             (3, [1, 2, 0], [(0, 1, 0, 0), (1, 0, 1, 0)]),
-            (3, [1, 2, "a"], [(0, 1, 0, 0), (1, 0, 1, 0)]),
+            (3, [1, 2, 6], [(0, 1, 0, 0), (1, 0, 1, 0)]),
             (3, [2, 1, 0], [(0, 0, 1, 0), (1, 1, 0, 0)]),
             (4, [3, 2, 0, 1], [(0, 0, 0, 0, 1), (1, 0, 1, 0, 0)]),
         ],
@@ -565,9 +565,9 @@ class TestStateVector:
             (2, [1, 2], (0, 1)),
             (2, [2, 1], (1, 0)),
             (3, [0, 1, 2], (0, 0, 1)),
-            (3, ["a", 1, 2], (0, 0, 1)),
+            (3, [6, 1, 2], (0, 0, 1)),
             (3, [1, 2, 0], (0, 1, 0)),
-            (3, [1, 2, "a"], (0, 1, 0)),
+            (3, [1, 2, 6], (0, 1, 0)),
         ],
     )
     def test_BasisState_state_vector(self, num_wires, wire_order, one_position):
@@ -654,9 +654,9 @@ class TestSparseStateVector:
             (2, None, (1, 0)),
             (2, [1, 2], (1, 0)),
             (3, [0, 1, 2], (0, 1, 0)),
-            (3, ["a", 1, 2], (0, 1, 0)),
+            (3, [6, 1, 2], (0, 1, 0)),
             (3, [1, 2, 0], (1, 0, 0)),
-            (3, [1, 2, "a"], (1, 0, 0)),
+            (3, [1, 2, 6], (1, 0, 0)),
             (3, [2, 1, 0], (0, 1, 0)),
             (4, [3, 2, 0, 1], (0, 0, 0, 1)),
         ],

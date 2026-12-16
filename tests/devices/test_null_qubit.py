@@ -16,11 +16,11 @@
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core.measurements import SampleMeasurement, StateMeasurement
-from pennylane.devices import ExecutionConfig, NullQubit, preprocess
-from pennylane.exceptions import PennyLaneDeprecationWarning
-from pennylane.measurements import (
+import pennylane2 as qp
+from pennylane2.core.measurements import SampleMeasurement, StateMeasurement
+from pennylane2.devices import ExecutionConfig, NullQubit, preprocess
+from pennylane2.exceptions import PennyLaneDeprecationWarning
+from pennylane2.measurements import (
     ClassicalShadowMP,
     ShadowExpvalMP,
 )
@@ -1247,12 +1247,12 @@ class TestNullQubitGraphModeExclusive:
         class MyNullQubitOp(qp.operation.Operator):  # pylint: disable=too-few-public-methods
             num_wires = 1
 
-        @qp.register_resources({qp.H: 2})
+        @qp.register_resources({qp.H: 2}, name="decomp_fallback")
         def decomp_fallback(wires):
             qp.H(wires)
             qp.H(wires)
 
-        @qp.register_resources({qp.X: 1}, work_wires={"burnable": 5})
+        @qp.register_resources({qp.X: 1}, work_wires={"burnable": 5}, name="decomp_with_work_wire")
         def decomp_with_work_wire(wires):
             qp.X(wires)
 

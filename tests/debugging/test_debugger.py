@@ -17,9 +17,9 @@ Tests for debugger helpers in the debugging module.
 
 import numpy as np
 
-import pennylane as qp
-from pennylane.debugging import debug_expval, debug_probs, debug_state
-from pennylane.decomposition import add_decomps, register_resources
+import pennylane2 as qp
+from pennylane2.debugging import debug_expval, debug_probs, debug_state
+from pennylane2.decomposition import add_decomps, register_resources
 
 
 class _DecomposingOp(qp.operation.Operation):  # pylint: disable=too-few-public-methods
@@ -34,7 +34,7 @@ class _DecomposingOp(qp.operation.Operation):  # pylint: disable=too-few-public-
         return [qp.RY(0.5, wires=wires), qp.RX(0.5, wires=wires)]
 
 
-@register_resources({qp.RY: 1, qp.RX: 1})
+@register_resources({qp.RY: 1, qp.RX: 1}, name="ry_rx_decompose")
 def _ry_rx_decompose(wires, **__):
     qp.RY(0.5, wires=wires)
     qp.RX(0.5, wires=wires)

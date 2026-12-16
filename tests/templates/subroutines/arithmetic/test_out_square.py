@@ -17,19 +17,19 @@ Tests for the OutSquare template.
 
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.core.operator import abstractify
-from pennylane.decomposition.gate_sets import ROTATIONS_PLUS_CNOT
-from pennylane.ops.op_math import Adjoint
-from pennylane.templates.subroutines.arithmetic.out_square import (
-    OutSquare,
-    _out_square_with_adder_zeroed,
-    _out_square_with_caddsub,
+import pennylane2 as qp
+from pennylane2 import numpy as np
+from pennylane2.core.operator import abstractify
+from pennylane2.decomposition.gate_sets import ROTATIONS_PLUS_CNOT
+from pennylane2.decomposition_rules.templates.subroutines.arithmetic.out_square import (
+    out_square_with_adder_zeroed,
+    out_square_with_caddsub,
 )
-from pennylane.templates.subroutines.arithmetic.signed_out_square import SignedOutSquare
-from pennylane.testing import assert_decomposable, assert_valid_decomp_rule
-from pennylane.typing import Wire
+from pennylane2.ops.op_math import Adjoint
+from pennylane2.templates.subroutines.arithmetic.out_square import OutSquare
+from pennylane2.templates.subroutines.arithmetic.signed_out_square import SignedOutSquare
+from pennylane2.testing import assert_decomposable, assert_valid_decomp_rule
+from pennylane2.typing import Wire
 
 
 @pytest.mark.parametrize("output_wires_zeroed", [False, True])
@@ -357,7 +357,7 @@ class TestOutSquare:
             [7, 8, 9, 10],
         )
         with qp.queuing.AnnotatedQueue() as q:
-            _out_square_with_adder_zeroed(x_wires, output_wires, work_wires)
+            out_square_with_adder_zeroed(x_wires, output_wires, work_wires)
 
         expected = [
             # controlled copy
@@ -384,7 +384,7 @@ class TestOutSquare:
         x_wires, output_wires, work_wires = [0, 1], [2, 3, 4], [5, 6, 7, 8]
 
         with qp.queuing.AnnotatedQueue() as q:
-            _out_square_with_caddsub(x_wires, output_wires, work_wires, output_wires_zeroed=True)
+            out_square_with_caddsub(x_wires, output_wires, work_wires, output_wires_zeroed=True)
 
         expected = [
             # Controlled add-subtract block (contains decomposed adder)
@@ -421,7 +421,7 @@ class TestOutSquare:
         x_wires, output_wires, work_wires = [0, 1, 2], [3, 4, 5], [6, 7]
 
         with qp.queuing.AnnotatedQueue() as q:
-            _out_square_with_caddsub(x_wires, output_wires, work_wires, output_wires_zeroed=False)
+            out_square_with_caddsub(x_wires, output_wires, work_wires, output_wires_zeroed=False)
 
         expected = [
             # Controlled add-subtract block (contains decomposed adder)
