@@ -14,7 +14,6 @@
 """Classical shadow transforms"""
 
 import warnings
-from functools import partial
 from itertools import product
 
 import numpy as np
@@ -120,7 +119,7 @@ def _shadow_state_undiffable(tape, wires):
     return [tape], post_processing
 
 
-@partial(transform, final_transform=True)
+@transform
 def shadow_state(
     tape: QuantumScript, wires, diffable=False
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:

@@ -301,11 +301,7 @@ def _expand_transform_finite_diff(  # pylint: disable=too-many-arguments,unused-
     return [new_tape], postprocessing
 
 
-@partial(
-    transform,
-    expand_transform=_expand_transform_finite_diff,
-    final_transform=True,
-)
+@partial(transform, expand_transform=_expand_transform_finite_diff)
 def finite_diff(  # pylint: disable=too-many-arguments,too-many-statements
     tape: QuantumScript,
     argnum=None,

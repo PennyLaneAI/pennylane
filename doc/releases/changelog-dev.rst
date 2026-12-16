@@ -1782,6 +1782,12 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
+* Removed the ``final_transform`` argument from ``qp.transform``, the ``is_final_transform``
+  property from ``Transform`` and ``BoundTransform``, and ``CompilePipeline.has_final_transform``.
+  Unpacking a ``BoundTransform`` now yields four values
+  ``(tape_transform, args, kwargs, is_informative)``.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * Applying ``qp.gradients.param_shift`` or ``qp.gradients.finite_diff`` directly to a QNode now
   raises a ``TransformError``. Set ``diff_method="parameter-shift"`` or ``diff_method="finite-diff"``
   on the QNode and differentiate it with your autodifferentiation framework. The
