@@ -2350,8 +2350,9 @@ Internal changes ⚙️
   PennyLane, Catalyst, and Lightning package versions in a dedicated log step.
   `(#10810) <https://github.com/PennyLaneAI/pennylane/pull/10810>`__
 
-* PennyLane now triggers separate OFC benchmarks after a successful nightly RC upload to
-  TestPyPI, until the corresponding final release.
+* Nightly RC builds continue numbering after the highest RC on the branch or TestPyPI,
+  even after a beta release. Each successful upload triggers separate OFC benchmarks
+  until the corresponding final release.
   `(#10811) <https://github.com/PennyLaneAI/pennylane/pull/10811>`__
 
 * Breaks up `decomposition_rule.py` to maintain reasonable file lenths.

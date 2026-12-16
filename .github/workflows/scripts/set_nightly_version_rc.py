@@ -12,38 +12,45 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""
-Bump the nightly RC suffix in pennylane2/_version.py, starting at -rc0 if absent.
-"""
+"""Bump the checked-out RC branch above the versions already published on TestPyPI."""
 
-import os
+import json
 import re
+from pathlib import Path
+from urllib.request import Request, urlopen
 
-version_file_path = os.path.join(os.path.dirname(__file__), "../../../pennylane2/_version.py")
 
-assert os.path.isfile(version_file_path)
+def next_rc_version(current: str, published: list[str]) -> str:
+    """Continue the RC sequence even if the branch now carries a beta version."""
+    match = re.fullmatch(r"(\d+\.\d+\.\d+)(?:[-.]?(?:a|b|dev|rc)\d+)?", current)
+    if not match:
+        raise ValueError(f"Unexpected PennyLane version: {current!r}")
 
-with open(version_file_path, "r+", encoding="UTF-8") as f:
-    lines = f.readlines()
+    release = match[1]
+    # The branch uses "-rcN"; TestPyPI normalizes the wheel version to "rcN".
+    rc = re.compile(rf"{re.escape(release)}[-.]?rc(\d+)")
+    numbers = (int(m[1]) for v in [current, *published] if (m := rc.fullmatch(v)))
+    return f"{release}-rc{max(numbers, default=-1) + 1}"
 
-    version_line = lines[-1]
-    assert "__version__ = " in version_line
-    pattern = r"(\d+).(\d+).(\d+)-rc(\d+)"
-    match = re.search(pattern, version_line)
-    if match:
-        # Case 1: Version has RC suffix
-        major, minor, bug, rc = match.groups()
-        replacement = f'__version__ = "{major}.{minor}.{bug}-rc{int(rc)+1}"\n'
-    else:
-        # Case 2: Version has no RC suffix
-        base_pattern = r"(\d+).(\d+).(\d+)"
-        base_match = re.search(base_pattern, version_line)
-        assert base_match, "Version string must be in format X.Y.Z or X.Y.Z-rcN"
-        major, minor, bug = base_match.groups()
-        replacement = f'__version__ = "{major}.{minor}.{bug}-rc0"\n'
 
-    lines[-1] = replacement
+def main() -> None:
+    """Update the version in the working tree, not the checkout that supplied this script."""
+    path = Path("pennylane2/_version.py")
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    match = re.fullmatch(r'__version__ = "([^"]+)"\n?', lines[-1])
+    if not match:
+        raise ValueError(f"Expected __version__ on the last line of {path}")
 
-    f.seek(0)
-    f.writelines(lines)
-    f.truncate()
+    request = Request(
+        "https://test.pypi.org/simple/pennylane2/",
+        headers={"Accept": "application/vnd.pypi.simple.v1+json"},
+    )
+    with urlopen(request, timeout=30) as response:
+        published = json.load(response)["versions"]
+    version = next_rc_version(match[1], published)
+    lines[-1] = f'__version__ = "{version}"\n'
+    path.write_text("".join(lines), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
