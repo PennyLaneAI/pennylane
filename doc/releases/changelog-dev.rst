@@ -1052,6 +1052,13 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* The new :func:`~.decomposition_rules.make_aqft_to_phase_gradient_decomp` creates a decomposition
+  rule for :class:`~.AQFT` that exploits the static angles of its controlled phases. Following
+  `Nam, Su and Maslov <https://arxiv.org/abs/1803.04933>`__, it realizes them with Clifford+T
+  gates, :class:`~.TemporaryAND` elbows and one addition onto a phase gradient register per layer,
+  instead of three full rotations per :class:`~.ControlledPhaseShift`.
+  `(#10807) <https://github.com/PennyLaneAI/pennylane/pull/10807>`__
+
 * :func:`~pennylane2.draw` and :func:`~pennylane2.draw_mpl` now show the adjoint of a controlled
   gate with a dot on each control wire and a dagger (†) on the target gate.
   `(#10711) <https://github.com/PennyLaneAI/pennylane/pull/10711>`__
@@ -1782,6 +1789,11 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
+* Legacy devices no longer support ``diff_method="backprop"``. The ``LegacyDeviceFacade`` no longer
+  reads the ``passthru_interface`` and ``passthru_devices`` capabilities, and ``diff_method="best"``
+  on a legacy device now resolves to ``"device"`` or ``"parameter-shift"``.
+  `(#10759) <https://github.com/PennyLaneAI/pennylane/pull/10759>`__
+
 * Applying ``qp.gradients.param_shift`` or ``qp.gradients.finite_diff`` directly to a QNode now
   raises a ``TransformError``. Set ``diff_method="parameter-shift"`` or ``diff_method="finite-diff"``
   on the QNode and differentiate it with your autodifferentiation framework. The
@@ -2352,6 +2364,10 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
+* Removed the runtime Catalyst minimum-version check. The minimum version is now enforced
+  by the dependency constraint in ``pyproject.toml``.
+  `(#10790) <https://github.com/PennyLaneAI/pennylane/pull/10790>`__
+  
 * Unit-test, GPU-test, documentation-test, and Read the Docs check jobs report the final
   PennyLane, Catalyst, and Lightning package versions in a dedicated log step.
   `(#10810) <https://github.com/PennyLaneAI/pennylane/pull/10810>`__

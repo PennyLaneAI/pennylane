@@ -29,7 +29,7 @@ class AQFT(Operator2):
     The `AQFT <https://arxiv.org/abs/1803.04933>`_ method helps to reduce the number of ``ControlledPhaseShift`` operations required
     for QFT by only using a maximum of ``order`` number of ``ControlledPhaseShift`` gates per qubit.
 
-    .. seealso:: :class:`~.QFT`
+    .. seealso:: :class:`~.QFT`, :func:`~.decomposition_rules.make_aqft_to_phase_gradient_decomp`
 
     Args:
         order (int): the order of approximation

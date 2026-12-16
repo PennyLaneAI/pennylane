@@ -24,9 +24,11 @@ initialization and can be imported from this package.
     rz_layer
     crz
     select_pauli_rot
+    aqft
     state_preparation
 """
 
+from .aqft import make_aqft_to_phase_gradient_decomp
 from .common import phase_gradient_precision_stats, validate_phase_gradient_wires
 from .rz import make_rz_to_phase_gradient_decomp
 from .rz_layer import make_rzlayer_to_phase_gradient_decomp
@@ -39,6 +41,7 @@ from .state_preparation import (
 )
 
 __all__ = [
+    "make_aqft_to_phase_gradient_decomp",
     "make_crz_to_phase_gradient_decomp",
     "make_phase_gradient_distillation_decomp",
     "make_rz_to_phase_gradient_decomp",
