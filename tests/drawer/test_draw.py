@@ -228,7 +228,7 @@ class TestMatrixParameters:
     def test_matrix_parameters_batch_transform(self):
         """Test matrix parameters only printed once after a batch transform."""
 
-        @qp.gradients.param_shift(shifts=[(0.2,)])
+        @qp.transforms.broadcast_expand
         @qp.qnode(qp.device("default.qubit", wires=2))
         def matrices_circuit(x):
             qp.StatePrep([1.0, 0.0, 0.0, 0.0], wires=(0, 1))
@@ -243,7 +243,7 @@ class TestMatrixParameters:
             "1: ─╰|Ψ⟩──RX(0.80)─┤  <𝓗(M0)>\n\n"
             "M0 = \n[[1. 0.]\n [0. 1.]]"
         )
-        output = draw(matrices_circuit, level="gradient")(pnp.array(1.0, requires_grad=True))
+        output = draw(matrices_circuit, level="gradient")(pnp.array([1.2, 0.8]))
         assert output == expected1
 
         expected2 = (
@@ -252,7 +252,7 @@ class TestMatrixParameters:
             "0: ─╭|Ψ⟩──U(M0)────┤\n"
             "1: ─╰|Ψ⟩──RX(0.80)─┤  <𝓗(M0)>"
         )
-        output = draw(matrices_circuit, show_matrices=False)(pnp.array(1.0, requires_grad=True))
+        output = draw(matrices_circuit, show_matrices=False)(pnp.array([1.2, 0.8]))
         assert output == expected2
 
 
@@ -1440,7 +1440,7 @@ class TestWireAllocation:
 def test_draw_batch_transform():
     """Test that drawing a batch transform works correctly."""
 
-    @qp.gradients.param_shift(shifts=[(0.2,)])
+    @qp.transforms.broadcast_expand
     @qp.qnode(qp.device("default.qubit", wires=1))
     def circ(x):
         qp.Hadamard(wires=0)
@@ -1448,7 +1448,7 @@ def test_draw_batch_transform():
         return qp.expval(qp.PauliZ(0))
 
     expected = "0: ──H──RX(0.8)─┤  <Z>\n\n0: ──H──RX(0.4)─┤  <Z>"
-    assert draw(circ, decimals=1)(pnp.array(0.6, requires_grad=True)) == expected
+    assert draw(circ, decimals=1)(pnp.array([0.8, 0.4])) == expected
 
 
 def test_applied_transforms():

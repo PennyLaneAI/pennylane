@@ -1787,6 +1787,12 @@ Breaking changes 💔
   on a legacy device now resolves to ``"device"`` or ``"parameter-shift"``.
   `(#10759) <https://github.com/PennyLaneAI/pennylane/pull/10759>`__
 
+* Applying ``qp.gradients.param_shift`` or ``qp.gradients.finite_diff`` directly to a QNode now
+  raises a ``TransformError``. Set ``diff_method="parameter-shift"`` or ``diff_method="finite-diff"``
+  on the QNode and differentiate it with your autodifferentiation framework. The
+  ``classical_cotransform`` and ``use_argnum_in_expand`` options for custom transforms have been removed.
+  `(#10792) <https://github.com/PennyLaneAI/pennylane/pull/10792>`__
+
 * Removed ``qp.metric_tensor``, ``qp.adjoint_metric_tensor`` and their aliases in ``qp.gradients``,
   along with ``qp.gradients.classical_fisher``, ``qp.gradients.quantum_fisher``,
   ``qp.gradients.param_shift_hessian``, ``qp.gradients.spsa_grad`` and ``qp.gradients.hadamard_grad``.
