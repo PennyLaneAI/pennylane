@@ -303,10 +303,18 @@ class TestIntegration:
 
         jac = torch.autograd.functional.jacobian(qnode, x)
         assert qp.math.shape(jac) == (16,)
-        # The four controlled-RX shift coefficients have squared sum 3/8.
-        # Shifting 4x or 2x leaves the probabilities unchanged. Shifting x
-        # by an odd multiple of pi/2 changes their variance to cos²(x)/4.
-        jac_var = (3 / 8) * ((4**2 + 2**2) * prob_var + np.cos(self.x) ** 2 / 4)
+        # The four-term parameter-shift rule (see qp.CRX) has squared
+        # coefficients summing to 3/8.
+        shift_weight = 3 / 8
+        
+        # Inactive controls still contribute independent sampling noise,
+        # scaled by the squared chain-rule factors for RX(4x) and RX(2x).
+        inactive_var = (4**2 + 2**2) * prob_var
+        
+        # The active RX(x) is shifted by odd multiples of pi/2.
+        active_var = np.cos(self.x) ** 2 / 4
+        
+        jac_var = shift_weight * (inactive_var + active_var)
         jac_tol = tol if shots is None else 3 * np.sqrt(jac_var / shots)
         assert qp.math.allclose(jac, self.exp_jac, atol=jac_tol, rtol=0)
 
