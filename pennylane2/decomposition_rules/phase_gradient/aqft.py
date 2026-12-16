@@ -47,35 +47,35 @@ def _controlled_s(control, target, *, t_on_control=True, t_on_target=True):
 
 def _controlled_t(control, target, work_wire, *, t_dag_on_control=True, t_dag_on_target=True):
     """Controlled-T as controlled-Z^(3/4), from an elbow onto a zeroed work wire, times
-    controlled-S^dagger, optionally without the single-qubit T^dagger gates of the latter on the
-    control or the target. See Sec. III, second paragraph of https://arxiv.org/abs/1803.04933.
+        controlled-S^dagger, optionally without the single-qubit T^dagger gates of the latter on the
+        control or the target. See Sec. III, second paragraph of https://arxiv.org/abs/1803.04933.
 
-    .. code-block::
+        .. code-block::
 
-        control: ─╭●────╭●─T†──╭●────────●╮─┤
-         target: ─╰X──T─╰X─T†──├●────────●┤─┤
-           work: ──────────────╰⊕──S──T──⊕╯─┤
-                 ╰── C(S†) ──╯╰───C(Z^¾)───╯
+            control: ─╭●────╭●─T†──╭●────────●╮─┤
+             target: ─╰X──T─╰X─T†──├●────────●┤─┤
+               work: ──────────────╰⊕──S──T──⊕╯─┤
+                     ╰── C(S†) ──╯╰───C(Z^¾)───╯
 
-Note that the right elbow gate is written out as its measurement + ``CZ`` decomposition in the paper.
-    On a basis state ``|x_c, x_t>``, the two parts contribute the phases, in units of pi / 4,
+    Note that the right elbow gate is written out as its measurement + ``CZ`` decomposition in the paper.
+        On a basis state ``|x_c, x_t>``, the two parts contribute the phases, in units of pi / 4,
 
-    * controlled-S^dagger: ``-x_c - x_t`` from the T^dagger gates and ``+(x_c XOR x_t)`` from the
-      T between the CNOTs, so ``-2 x_c x_t`` in total, as for the controlled-S in
-      ``_controlled_s`` but with the signs flipped,
-    * controlled-Z^(3/4): the elbow writes ``x_c x_t`` onto the work wire, where ``S T`` adds
-      ``3 x_c x_t``, and the adjoint elbow resets the work wire to ``|0>``.
+        * controlled-S^dagger: ``-x_c - x_t`` from the T^dagger gates and ``+(x_c XOR x_t)`` from the
+          T between the CNOTs, so ``-2 x_c x_t`` in total, as for the controlled-S in
+          ``_controlled_s`` but with the signs flipped,
+        * controlled-Z^(3/4): the elbow writes ``x_c x_t`` onto the work wire, where ``S T`` adds
+          ``3 x_c x_t``, and the adjoint elbow resets the work wire to ``|0>``.
 
-    Together, they give ``x_c x_t``, i.e. the controlled phase pi / 4. Without the T^dagger gates
-    on the control and the target, the circuit is the controlled-T times a T gate on both wires:
+        Together, they give ``x_c x_t``, i.e. the controlled phase pi / 4. Without the T^dagger gates
+        on the control and the target, the circuit is the controlled-T times a T gate on both wires:
 
-    .. code-block::
+        .. code-block::
 
-        control: ─╭●────╭●─╭●────────●╮─┤   control: ─╭●──T─┤
-         target: ─╰X──T─╰X─├●────────●┤─┤ =  target: ─╰T──T─┤
-           work: ──────────╰⊕──S──T──⊕╯─┤
+            control: ─╭●────╭●─╭●────────●╮─┤   control: ─╭●──T─┤
+             target: ─╰X──T─╰X─├●────────●┤─┤ =  target: ─╰T──T─┤
+               work: ──────────╰⊕──S──T──⊕╯─┤
 
-    These T gates cancel against those that the caller drops from neighbouring controlled-S gates.
+        These T gates cancel against those that the caller drops from neighbouring controlled-S gates.
     """
     adjoint(_controlled_s)(
         control, target, t_on_control=t_dag_on_control, t_on_target=t_dag_on_target
@@ -95,7 +95,7 @@ def _add_phases_to_gradient(controls, target, phase_grad_wires, work_wires):
     ``2**len(controls)`` misses the phase of the carry into wire 2. Hence, the carry ladders of a
     ``SemiAdder`` onto the wires ``2, ..., len(controls) + 2`` are used, with the carry into wire 2
     replaced by its phase, a T, so that wire 2 itself is never acted on.
-    
+
     This corresponds to Fig. 3 in https://arxiv.org/abs/1803.04933, where the right elbow
     gates (``adjoint(TemporaryAND)``) are written out as their measure + ``CZ`` decomposition
     """
