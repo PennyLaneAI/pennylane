@@ -2967,6 +2967,10 @@ Documentation 📝
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
+* Fixed a bug in :func:`~.transforms.pattern_matching_optimization` where
+  replacement operations could be mapped to incorrect physical wires for certain
+  wire-label orderings.
+  `(#10667) <https://github.com/PennyLaneAI/pennylane/pull/10667>`__
   
 * Fixed ``num-iters`` hint handling for :func:`~.for_loop` and :func:`~.while_loop`.
   Stacked hints consistently use outer-hint precedence across spelling variants, empty or
@@ -3431,4 +3435,5 @@ David Wierichs,
 Ziqi Xu,
 Jake Zaia,
 Hongsheng Zheng,
-Zinan Zhou.
+Zinan Zhou,
+Shivesh Raja. 

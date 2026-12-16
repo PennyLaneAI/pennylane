@@ -36,6 +36,35 @@ from pennylane2.transforms.optimization.pattern_matching import (
 class TestPatternMatchingOptimization:
     """Pattern matching circuit optimization tests."""
 
+    @pytest.mark.parametrize(
+        "spectator_wire, matched_wire",
+        [
+            (1, 0),
+            (2, 0),
+            ("b", "a"),
+        ],
+    )
+    def test_pattern_matching_preserves_physical_wire_mapping(self, spectator_wire, matched_wire):
+        """Test that pattern matching preserves the original physical wire labels."""
+        pattern = qp.tape.QuantumScript([qp.S(0), qp.S(0), qp.PauliZ(0)])
+
+        tape = qp.tape.QuantumScript(
+            [
+                qp.PauliX(spectator_wire),
+                qp.PauliZ(matched_wire),
+                qp.S(matched_wire),
+            ]
+        )
+
+        (optimized_tape,), _ = pattern_matching_optimization(tape, pattern_tapes=[pattern])
+
+        wire_order = sorted(tape.wires, key=str)
+
+        assert np.allclose(
+            qp.matrix(tape, wire_order=wire_order),
+            qp.matrix(optimized_tape, wire_order=wire_order),
+        )
+
     def test_simple_quantum_function_pattern_matching(self):
         """Test pattern matching algorithm for circuit optimization with a CNOTs template."""
 
