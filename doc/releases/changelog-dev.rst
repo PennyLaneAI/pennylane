@@ -2962,7 +2962,7 @@ Bug fixes 🐛
   :func:`~.ops.functions.bind_new_parameters` copies instead of rebuilding, such as
   :class:`~.SpecialUnitary`. The copies kept the batch size of the broadcasted parameters,
   so the expanded tapes were still treated as batched.
-  `(#XXXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXXX>`__
+  `(#10795) <https://github.com/PennyLaneAI/pennylane/pull/10795>`__
 
 * Fixed ``num-iters`` hint handling for :func:`~.for_loop` and :func:`~.while_loop`.
   Stacked hints consistently use outer-hint precedence across spelling variants, empty or
