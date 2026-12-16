@@ -27,11 +27,11 @@ from pennylane2.ops import (
     PPR_2,
     PPR_4,
     PPR_8,
+    SX,
     GlobalPhase,
     Hadamard,
     MidMeasure,
     PauliMeasure,
-    S,
     X,
     Z,
 )
@@ -178,13 +178,15 @@ def _jones_success_probabilities(register_sizes):
 
 def _jones_seed(wires):
     """Prepare the Clifford seed from Jones, Eq. (4), conjugated to the negative-phase convention,
-    i.e., with S replaced by S†."""
-    for wire in wires:
-        Hadamard(wire)
+    i.e., with S replaced by S†. The wires start in |0>, where S†H acts like SX up to a global
+    phase."""
     if wires:
+        Hadamard(wires[0])
         Z(wires[0])
     if len(wires) > 1:
-        ops.adjoint(S(wires[1]))
+        SX(wires[1])
+    for wire in wires[2:]:
+        Hadamard(wire)
 
 
 def _reset(wires):
@@ -279,18 +281,19 @@ def _distillation_resources(num_wires, mode):
     resources = defaultdict(int)
 
     if len(register_sizes) == 1:
-        resources[Hadamard] += num_wires
+        resources[Hadamard] += num_wires - (num_wires > 1)
         if num_wires:
             resources[Z] += 1
         if num_wires > 1:
-            resources[ops.adjoint(S(Wire[1]))] += 1
+            resources[SX] += 1
         return resources
 
     num_states = 2 ** (len(register_sizes) - 1)
     seed_size = register_sizes[0]
-    resources[Hadamard] += num_states * seed_size
+    resources[Hadamard] += num_states * (seed_size - (seed_size > 1))
     resources[Z] += num_states
-    resources[ops.adjoint(S(Wire[1]))] += num_states
+    if seed_size > 1:
+        resources[SX] += num_states
 
     for level, (child_size, output_size) in enumerate(
         zip(register_sizes[:-1], register_sizes[1:], strict=True), start=1
@@ -365,7 +368,7 @@ def make_phase_gradient_distillation_decomp(aux_wires, work_wires, mode="repeat-
 
     >>> sorted(qp.analyze(circuit)().resources.quantum_operations)
     ['Adjoint(S)', 'Adjoint(T)', 'CNOT', 'Hadamard', 'MidCircuitMeasure', 'PPM-w1', 'PauliX',
-     'PauliZ', 'T']
+     'PauliZ', 'S', 'T']
     """
 
     # ``mode="repeat-until-success"`` implements local retries with nested

@@ -23,7 +23,7 @@ import numpy as np
 from pennylane2 import capture, math
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition import add_decomps, register_resources
-from pennylane2.ops import CNOT, SWAP, Hadamard, S, X, Z, adjoint, change_op_basis, ctrl
+from pennylane2.ops import CNOT, SWAP, SX, Hadamard, X, Z, adjoint, change_op_basis, ctrl
 from pennylane2.ops.subcircuit import subcircuit
 from pennylane2.templates.subroutines.arithmetic.semi_adder import SemiAdder
 from pennylane2.templates.subroutines.multix import MultiX
@@ -135,7 +135,7 @@ def _apply_loaded_rotation(psi_down, angle_wires, beth, pairs, gradient_wires, w
         \mathrm{SE}(\theta) = \left(H_0\,\mathrm{CNOT}_{01}\right)^\dagger
         \left[R_y(-\theta/2)_0 \otimes R_y(-\theta/2)_1\right]
         \left(H_0\,\mathrm{CNOT}_{01}\right) ,
-        \qquad R_y(\alpha) = S H R_z(\alpha) H S^\dagger ,
+        \qquad R_y(\alpha) = \sqrt{X}^\dagger R_z(\alpha) \sqrt{X} ,
 
     both :math:`R_y` carry the same angle, so each becomes one addition of the
     same loaded value under a fixed Clifford: two additions per Givens pair, and no
@@ -161,14 +161,12 @@ def _apply_loaded_rotation(psi_down, angle_wires, beth, pairs, gradient_wires, w
         Hadamard(lower)
         CNOT(wires=[lower, upper])
         for wire in (lower, upper):
-            adjoint(S(wire))
-            Hadamard(wire)
+            SX(wire)
             ctrl(MultiX([1] * len(bits), wires=bits), control=wire)
             adjoint(SemiAdder(bits, gradient_wires, adder_work))
             ctrl(MultiX([1] * len(bits), wires=bits), control=wire)
             Z(wire)
-            Hadamard(wire)
-            S(wire)
+            adjoint(SX(wire))
         CNOT(wires=[lower, upper])
         Hadamard(lower)
 
@@ -216,10 +214,10 @@ def _select_basis_resources(  # pylint: disable=too-many-arguments
     if num_pairs:
         resources.update(
             {
-                Hadamard: 6 * num_pairs,
+                Hadamard: 2 * num_pairs,
                 CNOT: 2 * num_pairs,
-                adjoint(S(Wire[1])): 2 * num_pairs,
-                S: 2 * num_pairs,
+                SX: 2 * num_pairs,
+                adjoint(SX(Wire[1])): 2 * num_pairs,
                 Z: 2 * num_pairs,
                 ctrl(MultiX([1] * beth, Wire[beth]), control=Wire[1]): 4 * num_pairs,
                 adjoint(SemiAdder(Wire[beth], gradient_wires, Wire[beth])): 2 * num_pairs,
