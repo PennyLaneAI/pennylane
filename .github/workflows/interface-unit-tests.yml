@@ -260,7 +260,6 @@ jobs:
       additional_pip_packages: |
         ${{ needs.default-dependency-versions.outputs.pytorch-version }}
         ${{ inputs.additional_python_packages }}
-      additional_pip_packages_post: ${{ needs.default-dependency-versions.outputs.pennylane-lightning-latest }}
       pytest_additional_args: ${{ needs.warnings-as-errors-setup.outputs.pytest_warning_args }}
       pytest_coverage_flags: ${{ inputs.pytest_coverage_flags }}
       pytest_xml_file_path: '${{ inputs.job_name_prefix }}torch-tests (${{ matrix.python-version }})${{ inputs.job_name_suffix }}.xml'
@@ -294,7 +293,6 @@ jobs:
       coverage_artifact_name: core-interfaces-coverage-autograd-${{ matrix.python-version }}
       python_version: ${{ matrix.python-version }}
       additional_pip_packages: ${{ inputs.additional_python_packages }}
-      additional_pip_packages_post: ${{ needs.default-dependency-versions.outputs.pennylane-lightning-latest }}
       pytest_coverage_flags: ${{ inputs.pytest_coverage_flags }}
       pytest_additional_args: ${{ needs.warnings-as-errors-setup.outputs.pytest_warning_args }}
       pytest_xml_file_path: '${{ inputs.job_name_prefix }}autograd-tests (${{ matrix.python-version }})${{ inputs.job_name_suffix }}.xml'
@@ -331,7 +329,6 @@ jobs:
       additional_pip_packages: |
         ${{ needs.default-dependency-versions.outputs.jax-version }}
         ${{ inputs.additional_python_packages }}
-      additional_pip_packages_post: ${{ needs.default-dependency-versions.outputs.pennylane-lightning-latest }}
       pytest_coverage_flags: ${{ inputs.pytest_coverage_flags }}
       pytest_markers: jax and not finite-diff and not param-shift and not capture and not catalyst
       pytest_additional_args: --dist=loadscope --splits 4 --group ${{ matrix.group }} --splitting-algorithm least_duration ${{ needs.warnings-as-errors-setup.outputs.pytest_warning_args }}
@@ -368,7 +365,6 @@ jobs:
       additional_pip_packages: |
         ${{ needs.default-dependency-versions.outputs.catalyst-jax-version }}
         ${{ inputs.additional_python_packages }}
-      additional_pip_packages_post: ${{ needs.default-dependency-versions.outputs.pennylane-lightning-latest }}
       pytest_coverage_flags: ${{ inputs.pytest_coverage_flags }}
       pytest_markers: capture and not finite-diff and not param-shift and not catalyst
       pytest_additional_args: --dist=loadscope ${{ needs.warnings-as-errors-setup.outputs.pytest_warning_args }}
@@ -404,7 +400,6 @@ jobs:
       coverage_artifact_name: core-interfaces-coverage-core-${{ matrix.python-version }}-${{ matrix.group }}
       python_version: ${{ matrix.python-version }}
       additional_pip_packages: ${{ inputs.additional_python_packages }}
-      additional_pip_packages_post: ${{ needs.default-dependency-versions.outputs.pennylane-lightning-latest }}
       pytest_coverage_flags: ${{ inputs.pytest_coverage_flags }}
       pytest_markers: core and not finite-diff and not param-shift and not catalyst
       pytest_additional_args: --splits 6 --group ${{ matrix.group }} --splitting-algorithm least_duration ${{ needs.warnings-as-errors-setup.outputs.pytest_warning_args }}
@@ -442,7 +437,6 @@ jobs:
         ${{ needs.default-dependency-versions.outputs.jax-version }}
         ${{ needs.default-dependency-versions.outputs.pytorch-version }}
         ${{ inputs.additional_python_packages }}
-      additional_pip_packages_post: ${{ needs.default-dependency-versions.outputs.pennylane-lightning-latest }}
       pytest_coverage_flags: ${{ inputs.pytest_coverage_flags }}
       pytest_markers: all_interfaces
       pytest_additional_args: ${{ needs.warnings-as-errors-setup.outputs.pytest_warning_args }}
@@ -482,7 +476,6 @@ jobs:
       additional_pip_packages: |
         --group external-libraries
         ${{ needs.default-dependency-versions.outputs.jax-version }}
-        ${{ needs.default-dependency-versions.outputs.catalyst-nightly }} --no-deps
         ${{ inputs.additional_python_packages }}
 
   catalyst-tests:
@@ -520,7 +513,6 @@ jobs:
       additional_pip_packages: |
         matplotlib
         ${{ needs.default-dependency-versions.outputs.jax-version }}
-        ${{ needs.default-dependency-versions.outputs.catalyst-nightly }} --no-deps
         ${{ inputs.additional_python_packages }}
 
   qchem-tests:
@@ -550,7 +542,6 @@ jobs:
       branch: ${{ inputs.branch }}
       coverage_artifact_name: qchem-coverage
       python_version: ${{ matrix.python-version }}
-      additional_pip_packages_post: ${{ needs.default-dependency-versions.outputs.pennylane-lightning-latest }}
       pytest_coverage_flags: ${{ inputs.pytest_coverage_flags }}
       pytest_markers: qchem
       pytest_additional_args: ${{ needs.warnings-as-errors-setup.outputs.pytest_warning_args }}
@@ -596,7 +587,6 @@ jobs:
         ${{ needs.default-dependency-versions.outputs.jax-version }}
         ${{ needs.default-dependency-versions.outputs.pytorch-version }}
         ${{ inputs.additional_python_packages }}
-      additional_pip_packages_post: ${{ needs.default-dependency-versions.outputs.pennylane-lightning-latest }}
       pytest_coverage_flags: ${{ inputs.pytest_coverage_flags }}
       pytest_markers: ${{ matrix.config.suite }}
 
@@ -628,7 +618,6 @@ jobs:
       branch: ${{ inputs.branch }}
       coverage_artifact_name: data-coverage-${{ matrix.python-version }}
       python_version: ${{ matrix.python-version }}
-      additional_pip_packages_post: ${{ needs.default-dependency-versions.outputs.pennylane-lightning-latest }}
       pytest_coverage_flags: ${{ inputs.pytest_coverage_flags }}
       pytest_additional_args: ${{ needs.warnings-as-errors-setup.outputs.pytest_warning_args }}
       pytest_markers: data
@@ -674,7 +663,6 @@ jobs:
         ${{ !contains(matrix.config.skip_interface, 'jax') && needs.default-dependency-versions.outputs.jax-version || '' }}
         ${{ !contains(matrix.config.skip_interface, 'torch') && needs.default-dependency-versions.outputs.pytorch-version || '' }}
         ${{ inputs.additional_python_packages }}
-      additional_pip_packages_post: ${{ needs.default-dependency-versions.outputs.pennylane-lightning-latest }}
       pytest_test_directory: pennylane2/devices/tests
       pytest_coverage_flags: ${{ inputs.pytest_coverage_flags }}
       pytest_additional_args: --device=${{ matrix.config.device }} --shots=${{ matrix.config.shots }} ${{ needs.warnings-as-errors-setup.outputs.pytest_warning_args }}
