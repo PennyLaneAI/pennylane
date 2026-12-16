@@ -31,8 +31,7 @@ from pennylane2.core.operator import Operator
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.decomposition import gate_sets
 from pennylane2.devices.preprocess import decompose
-from pennylane2.exceptions import DecompositionUndefinedError
-from pennylane2.gradients.gradient_transform import contract_qjac_with_cjac
+from pennylane2.exceptions import DecompositionUndefinedError, TransformError
 from pennylane2.measurements import ProbabilityMP
 from pennylane2.transforms.core import transform
 from pennylane2.typing import PostprocessingFn
@@ -305,7 +304,6 @@ def _expand_transform_finite_diff(  # pylint: disable=too-many-arguments,unused-
 @partial(
     transform,
     expand_transform=_expand_transform_finite_diff,
-    classical_cotransform=contract_qjac_with_cjac,
     final_transform=True,
 )
 def finite_diff(  # pylint: disable=too-many-arguments,too-many-statements
@@ -318,10 +316,16 @@ def finite_diff(  # pylint: disable=too-many-arguments,too-many-statements
     f0=None,
     validate_params: bool = True,
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
-    r"""Transform a circuit to compute the finite-difference gradient of all gate parameters with respect to its inputs.
+    r"""Compute derivatives with respect to trainable tape parameters using finite differences.
+
+    .. warning::
+
+        This transform cannot be applied directly to a QNode. To differentiate
+        a QNode using finite differences, set ``diff_method="finite-diff"``
+        and differentiate the QNode using your preferred automatic differentiation framework.
 
     Args:
-        tape (QNode or QuantumScript): quantum circuit to differentiate
+        tape (QuantumScript): quantum circuit to differentiate
         argnum (int or list[int] or None): Trainable parameter indices to differentiate
             with respect to. If not provided, the derivatives with respect to all
             trainable parameters are returned. Note that the indices are with respect to
@@ -346,11 +350,8 @@ def finite_diff(  # pylint: disable=too-many-arguments,too-many-statements
             If ``False``, the finite-difference method will be applied to all parameters.
 
     Returns:
-        qnode (QNode) or tuple[List[QuantumScript], function]:
-
-        The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`. Executing this circuit
-        will provide the Jacobian in the form of a tensor, a tuple, or a nested tuple depending upon the nesting
-        structure of measurements in the original circuit.
+        tuple[QuantumScriptBatch, function]: The gradient tapes and a function that
+        computes the Jacobian from their execution results.
 
     **Example**
 
@@ -390,27 +391,10 @@ def finite_diff(  # pylint: disable=too-many-arguments,too-many-statements
     .. details::
         :title: Usage Details
 
-        This gradient transform can be applied directly to :class:`QNode <pennylane2.QNode>`
-        objects. However, for performance reasons, we recommend providing the gradient transform
-        as the ``diff_method`` argument of the QNode decorator, and differentiating with your
-        preferred machine learning framework.
+        Applying the transform to a :class:`~.core.QuantumScript` returns the gradient
+        tapes and a postprocessing function without executing the tapes.
 
-        >>> @qp.qnode(dev)
-        ... def circuit(params):
-        ...     qp.RX(params[0], wires=0)
-        ...     qp.RY(params[1], wires=0)
-        ...     qp.RX(params[2], wires=0)
-        ...     return qp.expval(qp.Z(0)), qp.var(qp.Z(0))
         >>> params = np.array([0.1, 0.2, 0.3], requires_grad=True)
-        >>> qp.gradients.finite_diff(circuit)(params)
-        (tensor([-0.38751724, -0.18884792, -0.38355708], requires_grad=True),
-         tensor([0.69916868, 0.34072432, 0.69202365], requires_grad=True))
-
-        This quantum gradient transform can also be applied to low-level
-        :class:`~.core.QuantumScript` objects. This will result in no implicit quantum
-        device evaluation. Instead, the processed tapes, and post-processing
-        function, which together define the gradient are directly returned:
-
         >>> ops = [qp.RX(p, wires=0) for p in params]
         >>> measurements = [qp.expval(qp.Z(0)), qp.var(qp.Z(0))]
         >>> tape = qp.core.QuantumScript(ops, measurements)
@@ -452,17 +436,16 @@ def finite_diff(  # pylint: disable=too-many-arguments,too-many-statements
         >>> shots = (10, 100, 1000)
         >>> dev = qp.device("default.qubit")
         >>> @qp.set_shots(shots=shots)
-        ... @qp.qnode(dev)
+        ... @qp.qnode(dev, interface="jax", diff_method="finite-diff", gradient_kwargs={"h": 0.1})
         ... def circuit(params):
         ...     qp.RX(params[0], wires=0)
         ...     qp.RY(params[1], wires=0)
         ...     qp.RX(params[2], wires=0)
         ...     return qp.expval(qp.Z(0)), qp.var(qp.Z(0))
-        >>> params = np.array([0.1, 0.2, 0.3], requires_grad=True)
-        >>> qp.gradients.finite_diff(circuit, h=0.1)(params)
-        ((array([-2., -2.,  0.]), array([3.6, 3.6, 0. ])),
-         (array([1. , 0.2, 0.4]), array([-1.78 , -0.34 , -0.688])),
-         (array([-0.9 , -0.22, -0.48]), array([1.5498 , 0.3938 , 0.84672])))
+        >>> params = jax.numpy.array([0.1, 0.2, 0.3])
+        >>> jac = jax.jacobian(circuit)(params)
+        >>> [(mean.shape, variance.shape) for mean, variance in jac]
+        [((3,), (3,)), ((3,), (3,)), ((3,), (3,))]
 
         The outermost tuple contains results corresponding to each element of the shot vector.
     """
@@ -609,3 +592,12 @@ def finite_diff(  # pylint: disable=too-many-arguments,too-many-statements
     )
 
     return gradient_tapes, processing_fn
+
+
+@finite_diff.custom_qnode_transform
+def _reject_qnode(*_):
+    """Direct QNode users to differentiation through their interface."""
+    raise TransformError(
+        'finite_diff cannot be applied directly to a QNode. Set diff_method="finite-diff" '
+        "on the QNode and differentiate it using your autodifferentiation framework."
+    )

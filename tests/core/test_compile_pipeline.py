@@ -19,19 +19,16 @@
 from copy import copy
 
 import pytest
-import rustworkx as rx
 
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.transforms.compile_pipeline import (
     DEVICE_PREPROCESSING,
-    CotransformCache,
     ProtectedLevel,
     _apply_postprocessing_stack,
     _batch_postprocessing,
     null_postprocessing,
 )
-from pennylane2.exceptions import QuantumFunctionError
 from pennylane2.transforms.core import (
     BoundTransform,
     CompilePipeline,
@@ -654,48 +651,6 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
         with pytest.raises(TransformError, match="already has a terminal transform"):
             pipeline1 += pipeline2
 
-    def test_pipeline_iadd_pipeline_with_cotransform_cache(self):
-        """Test that __iadd__ correctly handles cotransform_cache when adding pipelines."""
-
-        @qp.qnode(qp.device("default.qubit"))
-        def f(*_, **__):
-            return qp.state()
-
-        new_t = qp.transform(
-            qp.gradients.param_shift.tape_transform, classical_cotransform=lambda *args: 0
-        )
-        hybrid_t = BoundTransform(new_t, (), {"hybrid": True})
-
-        # pipeline1 has no cotransform_cache, pipeline2 has cotransform_cache
-        pipeline1 = CompilePipeline()
-        pipeline2 = CompilePipeline((hybrid_t,))
-        pipeline2.set_classical_component(f, (1,), {"a": 2})
-
-        pipeline1 += pipeline2
-        assert pipeline1.cotransform_cache == CotransformCache(f, (1,), {"a": 2})
-
-    def test_pipeline_iadd_pipeline_with_both_cotransform_cache_error(self):
-        """Test that __iadd__ raises error when both pipelines have cotransform_cache."""
-
-        @qp.qnode(qp.device("default.qubit"))
-        def f(*_, **__):
-            return qp.state()
-
-        new_t = qp.transform(
-            qp.gradients.param_shift.tape_transform, classical_cotransform=lambda *args: 0
-        )
-        hybrid_t = BoundTransform(new_t, (), {"hybrid": True})
-
-        pipeline1 = CompilePipeline((hybrid_t,))
-        pipeline1.set_classical_component(f, (1,), {"a": 2})
-        pipeline2 = CompilePipeline((hybrid_t,))
-        pipeline2.set_classical_component(f, (2,), {"b": 3})
-
-        with pytest.raises(
-            ValueError, match="Cannot add two compile pipelines with cotransform caches"
-        ):
-            pipeline1 += pipeline2
-
     def test_pipeline_iadd_invalid_type_raises_error(self):
         """Test that __iadd__ with invalid type raises TypeError."""
         container = BoundTransform(qp.transform(first_valid_transform))
@@ -858,7 +813,6 @@ class TestCompilePipelineConstruction:
 
         pipeline = CompilePipeline()
         assert not pipeline
-        assert pipeline.cotransform_cache is None
         assert len(pipeline) == 0
 
         with pytest.raises(IndexError):
@@ -1257,56 +1211,6 @@ class TestCompilePipeline:
 
         with pytest.raises(TypeError, match="Only BoundTransform or Transform"):
             program.remove(42)
-
-
-class TestClassicalCotransfroms:
-    """Test for handling the classical cotransform component."""
-
-    def test_classical_cotransform_caching(self):
-        """Tests for setting the classical cotransform."""
-
-        @qp.qnode(qp.device("default.qubit"))
-        def f(*_, **__):
-            return qp.state()
-
-        pipeline1 = CompilePipeline()  # no hybrid transforms
-        assert pipeline1.cotransform_cache is None
-        pipeline1.set_classical_component(f, (1,), {"a": 2})
-        assert pipeline1.cotransform_cache is None
-
-        new_t = qp.transform(
-            qp.gradients.param_shift.tape_transform, classical_cotransform=lambda *args: 0
-        )
-
-        hybrid_t = BoundTransform(new_t, (), {"hybrid": True})
-        pipeline2 = CompilePipeline((hybrid_t,))
-        pipeline2.set_classical_component(f, (1,), {"a": 2})
-        assert pipeline2.cotransform_cache == CotransformCache(f, (1,), {"a": 2})
-
-        pipeline3 = pipeline1 + pipeline2
-        assert pipeline3.cotransform_cache == CotransformCache(f, (1,), {"a": 2})
-
-        pipeline4 = pipeline2 + pipeline1
-        assert pipeline4.cotransform_cache == CotransformCache(f, (1,), {"a": 2})
-
-        with pytest.raises(ValueError, match=r"pipelines with cotransform caches"):
-            _ = pipeline2 + pipeline2
-
-    @pytest.mark.parametrize("arg", (0.5, rx.PyGraph()))
-    def test_error_on_numpy_qnode(self, arg):
-        """Test an error is raised if there are no trainable parameters for a hybrid pipeline."""
-
-        @qp.qnode(qp.device("default.qubit"))
-        def circuit(x):
-            qp.RX(x, 0)
-            return qp.expval(qp.Z(0))
-
-        circuit = qp.gradients.param_shift(circuit, hybrid=True)
-        circuit.compile_pipeline.set_classical_component(circuit, (arg,), {})
-
-        tape = qp.tape.QuantumScript([], [])
-        with pytest.raises(QuantumFunctionError, match="No trainable parameters"):
-            circuit.compile_pipeline((tape,))
 
 
 class TestCompilePipelineCall:
