@@ -141,17 +141,15 @@ def ry_to_rx_cliff(phi, wires: WiresLike):
 
 
 @subcircuit
-@register_resources({ops.Hadamard: 1, ops.adjoint(ops.S(wires=Wire[1])): 1})
+@register_resources({ops.SX: 1})
 def _YToZBasis(wires: WiresLike):
-    ops.adjoint(ops.S(wires))
-    ops.Hadamard(wires)
+    ops.SX(wires)
 
 
 @subcircuit
-@register_resources({ops.Hadamard: 1, ops.S: 1})
+@register_resources({ops.adjoint(ops.SX(wires=Wire[1])): 1})
 def _ZToYBasis(wires: WiresLike):
-    ops.Hadamard(wires)
-    ops.S(wires)
+    ops.adjoint(ops.SX(wires))
 
 
 @register_resources(

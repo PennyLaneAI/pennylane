@@ -413,7 +413,22 @@ def sx_to_rx(wires: WiresLike | None = None):
     ops.GlobalPhase(-np.pi / 4)
 
 
-add_decomps(SX, sx_to_rx)
+@register_resources({PPR_4(1, "X", Wire[1]): 1, ops.GlobalPhase: 1}, name="to_ppr")
+def sx_to_ppr(wires: WiresLike):
+    """Decompose ``SX`` using the ``to_ppr`` strategy."""
+    PPR_4(1, "X", wires=wires)
+    ops.GlobalPhase(-np.pi / 4)
+
+
+@register_resources({Hadamard: 2, S: 1}, name="to_h_s")
+def sx_to_h_s(wires: WiresLike):
+    """Decompose ``SX`` using the ``to_h_s`` strategy."""
+    Hadamard(wires)
+    S(wires)
+    Hadamard(wires)
+
+
+add_decomps(SX, sx_to_rx, sx_to_ppr, sx_to_h_s)
 
 
 @register_condition(lambda base, z: math.shape(z) == () and z % 4 == 2)

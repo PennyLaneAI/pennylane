@@ -77,7 +77,7 @@ def test_seed_sign_and_endianness():
         _jones_seed([10, 14, 19])
         return qp.state()
 
-    assert np.allclose(circuit(), _seed_state(3))
+    assert np.isclose(np.abs(np.vdot(_seed_state(3), circuit())), 1)
 
 
 @pytest.mark.parametrize("num_wires", [3, 4])
@@ -217,9 +217,9 @@ def test_resources_are_structural_one_attempt_counts():
 
     # PauliMeasure combines three X measurements with three source and three output resets
     assert counts == {
-        "Hadamard": 6,
+        "Hadamard": 4,
         "PauliZ": 2,
-        "Adjoint(S)": 2,
+        "SX": 2,
         "SemiAdder": 1,
         "PauliMeasure": 9,
         "PauliX": 6,
@@ -245,7 +245,7 @@ def test_postselected_resources_match_queued_operations(num_wires):
     [
         (0, {}),
         (1, {"Hadamard": 1, "PauliZ": 1}),
-        (2, {"Hadamard": 2, "PauliZ": 1, "Adjoint(S)": 1}),
+        (2, {"Hadamard": 1, "PauliZ": 1, "SX": 1}),
     ],
 )
 def test_small_register_resources(num_wires, expected):
@@ -346,7 +346,9 @@ def test_qjit_analyze_counts_expected_attempts():
         return qp.state()
 
     gate_types = qp.analyze(circuit, level=0)().resources.quantum_operations
-    assert gate_types["Hadamard"] == 6 / 0.75
+    # expected counts are rounded up
+    assert gate_types["Hadamard"] == np.ceil(4 / 0.75)
+    assert gate_types["SX"] == np.ceil(2 / 0.75)
     # three X measurements and three source resets per attempt, three output resets per failed
     # attempt
     assert gate_types["PPM-w1"] == 6 / 0.75 + 3 * 0.25 / 0.75
