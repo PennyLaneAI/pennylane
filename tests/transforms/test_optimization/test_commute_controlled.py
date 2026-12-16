@@ -264,6 +264,31 @@ class TestCommuteControlled:
 
         compare_operation_lists(ops, names_expected, wires_expected)
 
+    @pytest.mark.parametrize(
+        "pauli_word, rot_wire, cnot_wires, expected_order",
+        [
+            ("X", 0, [0, 1], ["PauliRot", "CNOT"]),
+            ("X", 1, [0, 1], ["CNOT", "PauliRot"]),
+            ("X", 0, [1, 0], ["CNOT", "PauliRot"]),
+            ("Z", 0, [0, 1], ["CNOT", "PauliRot"]),
+            ("Z", 1, [0, 1], ["PauliRot", "CNOT"]),
+            ("Y", 1, [0, 1], ["PauliRot", "CNOT"]),
+        ],
+    )
+    def test_push_pauli_rot(self, pauli_word, rot_wire, cnot_wires, expected_order):
+        """Test that PauliRot gates are pushed through CNOT gates only when they commute."""
+        tape = qp.tape.QuantumScript(
+            [qp.PauliRot(0.3, pauli_word, wires=rot_wire), qp.CNOT(wires=cnot_wires)],
+            [qp.state()],
+        )
+
+        [transformed_tape], _ = commute_controlled(tape)
+
+        assert [op.name for op in transformed_tape.operations] == expected_order
+        assert check_matrix_equivalence(
+            qp.matrix(tape, wire_order=[0, 1]), qp.matrix(transformed_tape, wire_order=[0, 1])
+        )
+
     @pytest.mark.parametrize("direction", [("left"), ("right")])
     def test_push_mixed_with_matrix(self, direction):
         """Test that arbitrary gates after controlled gates on controls *and*

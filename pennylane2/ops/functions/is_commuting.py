@@ -252,13 +252,34 @@ def check_commutation_two_non_simplified_rotations(operation1, operation2):
 
 
 unsupported_operations = [
-    "PauliRot",
     "QubitDensityMatrix",
     "ApproxTimeEvolution",
     "ArbitraryUnitary",
     "CommutingEvolution",
     "Exp",
 ]
+
+
+def _pauli_rot_to_pauli_word(op):
+    """Replace a ``PauliRot`` with the Pauli word operator of its generator.
+
+    ``PauliRot(theta, word) = exp(-i theta / 2 P)`` is a function of its Pauli generator ``P``,
+    so commutation with the rotation can be checked through ``P``. Other operations are
+    returned unchanged.
+    """
+    if not isinstance(op, qp.PauliRot):
+        return op
+
+    pauli_classes = {"X": qp.PauliX, "Y": qp.PauliY, "Z": qp.PauliZ}
+    pauli_word = op.arguments["pauli_word"]
+    factors = [
+        pauli_classes[pauli](wire) for wire, pauli in zip(op.wires, pauli_word) if pauli != "I"
+    ]
+    if not factors:
+        return qp.Identity(op.wires)
+    if len(factors) == 1:
+        return factors[0]
+    return qp.prod(*factors)
 
 
 def is_commuting(operation1, operation2):  # pylint: disable=too-many-return-statements
@@ -271,9 +292,8 @@ def is_commuting(operation1, operation2):  # pylint: disable=too-many-return-sta
 
         Most PennyLane operations are supported. Unsupported operations include:
 
-        :class:`~.PauliRot`, :class:`~.QubitDensityMatrix`,
-        :class:`~.ApproxTimeEvolution`, :class:`~.ArbitraryUnitary`, :class:`~.CommutingEvolution`,
-        :class:`~.Exp`
+        :class:`~.QubitDensityMatrix`, :class:`~.ApproxTimeEvolution`,
+        :class:`~.ArbitraryUnitary`, :class:`~.CommutingEvolution`, :class:`~.Exp`
 
     Args:
         operation1 (.Operation): A first quantum operation.
@@ -305,6 +325,11 @@ def is_commuting(operation1, operation2):  # pylint: disable=too-many-return-sta
     with qp.QueuingManager.stop_recording():
         operation1 = qp.simplify(operation1)
         operation2 = qp.simplify(operation2)
+        operation1 = _pauli_rot_to_pauli_word(operation1)
+        operation2 = _pauli_rot_to_pauli_word(operation2)
+
+    if operation1.pauli_rep is not None and operation2.pauli_rep is not None:
+        return _pword_is_commuting(operation1, operation2)
 
     # Arithmetic non-disjoint operations only contain Pauli words
     _check_opmath_operations(operation1, operation2)

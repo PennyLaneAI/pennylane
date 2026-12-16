@@ -882,9 +882,13 @@ class TestCommutingFunction:  # pylint: disable=too-many-public-methods
 
     def test_operation_2_not_supported(self):
         """Test that giving a non supported operation raises an error."""
+        rho = np.zeros((2**1, 2**1), dtype=np.complex128)
+        rho[0, 0] = 1
 
-        with pytest.raises(QuantumFunctionError, match="Operation PauliRot not supported."):
-            qp.is_commuting(qp.PauliX(wires=0), qp.PauliRot(1, "X", wires=0))
+        with pytest.raises(
+            QuantumFunctionError, match="Operation QubitDensityMatrix not supported."
+        ):
+            qp.is_commuting(qp.PauliX(wires=0), qp.QubitDensityMatrix(rho, wires=[0]))
 
     @pytest.mark.parametrize(
         "op, name",
@@ -897,6 +901,39 @@ class TestCommutingFunction:  # pylint: disable=too-many-public-methods
 
         with pytest.raises(QuantumFunctionError, match=f"Operation {name} not supported."):
             qp.is_commuting(qp.PauliX(wires=0), op)
+
+    @pytest.mark.parametrize(
+        "op1,op2,commute_status",
+        [
+            # PauliRot against Pauli words
+            (qp.PauliRot(0.3, "X", wires=0), qp.PauliX(0), True),
+            (qp.PauliRot(0.3, "X", wires=0), qp.PauliZ(0), False),
+            (qp.PauliRot(0.3, "Z", wires=0), qp.prod(qp.PauliX(1), qp.PauliZ(0)), True),
+            (qp.PauliRot(0.3, "XY", wires=[0, 1]), qp.prod(qp.PauliY(0), qp.PauliX(1)), True),
+            (qp.PauliRot(0.3, "XY", wires=[0, 1]), qp.PauliZ(0), False),
+            # single-qubit PauliRot against controlled gates
+            (qp.PauliRot(0.3, "X", wires=0), qp.CNOT([0, 1]), False),
+            (qp.PauliRot(0.3, "X", wires=1), qp.CNOT([0, 1]), True),
+            (qp.PauliRot(0.3, "Z", wires=0), qp.CNOT([0, 1]), True),
+            (qp.PauliRot(0.3, "Z", wires=1), qp.CNOT([0, 1]), False),
+            (qp.PauliRot(0.3, "Y", wires=1), qp.CRY(0.4, [0, 1]), True),
+            (qp.PauliRot(0.3, "X", wires=1), qp.CRX(0.4, [0, 1]), True),
+            (qp.PauliRot(0.3, "Z", wires=0), qp.MultiControlledX(wires=[0, 1, 2]), True),
+            # multi-qubit PauliRot against another PauliRot
+            (qp.PauliRot(0.3, "ZZ", wires=[0, 1]), qp.PauliRot(0.4, "XX", wires=[0, 1]), True),
+            (qp.PauliRot(0.3, "ZZ", wires=[0, 1]), qp.PauliRot(0.4, "XZ", wires=[0, 1]), False),
+            # identity characters in the Pauli word do not restrict commutation
+            (qp.PauliRot(0.3, "IX", wires=[0, 1]), qp.CNOT([0, 1]), True),
+            (qp.PauliRot(0.3, "I", wires=0), qp.PauliX(0), True),
+            # adjoints of PauliRot are simplified before checking
+            (qp.adjoint(qp.PauliRot(0.3, "Z", wires=0)), qp.CNOT([0, 1]), True),
+            (qp.adjoint(qp.PauliRot(0.3, "Z", wires=1)), qp.CNOT([0, 1]), False),
+        ],
+    )
+    def test_pauli_rot(self, op1, op2, commute_status):
+        """Test that PauliRot commutes with an operation exactly when its Pauli generator does."""
+        assert qp.is_commuting(op1, op2) == commute_status
+        assert qp.is_commuting(op2, op1) == commute_status
 
     def test_non_commuting(self):
         """Test the function with an operator from the non-commuting list."""

@@ -18,7 +18,7 @@ Unit tests for the ``compile`` transform.
 from functools import partial
 
 import pytest
-from test_optimization.utils import compare_operation_lists
+from test_optimization.utils import check_matrix_equivalence, compare_operation_lists
 
 import pennylane2 as qp
 from pennylane2 import numpy as np
@@ -99,6 +99,25 @@ class TestCompile:
 
         tape = qp.workflow.construct_tape(transformed_qnode)(0.3, 0.4, 0.5)
         compare_operation_lists(tape.operations, names_expected, wires_expected)
+
+    def test_compile_pauli_rot(self):
+        """Test that compile handles circuits that contain or introduce PauliRot gates."""
+        tape = qp.tape.QuantumScript(
+            [
+                qp.adjoint(qp.CRZ(1.57, [1, 2])),
+                qp.adjoint(qp.SX(0)),
+                qp.Toffoli([1, 2, 0]),
+                qp.adjoint(qp.IsingYY(0.79, [1, 2])),
+            ],
+            [qp.state()],
+        )
+
+        [compiled_tape], _ = compile(tape)
+
+        assert check_matrix_equivalence(
+            qp.matrix(tape, wire_order=[0, 1, 2]),
+            qp.matrix(compiled_tape, wire_order=[0, 1, 2]),
+        )
 
     def test_compile_non_commuting_observables(self):
         """Test that compile works with non-commuting observables."""
