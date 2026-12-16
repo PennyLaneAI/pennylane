@@ -1786,7 +1786,7 @@ Breaking changes 💔
   property from ``Transform`` and ``BoundTransform``, and ``CompilePipeline.has_final_transform``.
   Unpacking a ``BoundTransform`` now yields four values
   ``(tape_transform, args, kwargs, is_informative)``.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10812) <https://github.com/PennyLaneAI/pennylane/pull/10812>`__
 
 * Applying ``qp.gradients.param_shift`` or ``qp.gradients.finite_diff`` directly to a QNode now
   raises a ``TransformError``. Set ``diff_method="parameter-shift"`` or ``diff_method="finite-diff"``
