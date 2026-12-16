@@ -162,9 +162,9 @@ class TestTranspile:
             return qp.expval(qp.PauliZ(0))
 
         transpiled_circ = transpile(circuit, coupling_map=[(0, 1), (1, 2)])
-        transpiled_qnode = qp.QNode(transpiled_circ, dev, interface="jax")
+        transpiled_qnode = qp.QNode(transpiled_circ, dev, diff_method="parameter-shift")
         params = jnp.array([0.5, 0.1, 0.2])
-        gradient = qp.gradients.param_shift(transpiled_qnode)(params)
+        gradient = qp.grad(transpiled_qnode)(params)
         assert qp.math.shape(gradient) == (3,)
         assert qp.math.allclose(gradient, jnp.array([-jnp.sin(params[0]), 0.0, 0.0]))
 

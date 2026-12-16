@@ -225,12 +225,10 @@ class TestMatrixParameters:
         expected2 = "0: ─╭|Ψ⟩──U(M0)─┤  <𝓗(M0)>\n1: ─╰|Ψ⟩────────┤\n\nM0 = \n[[1. 0.]\n [0. 1.]]"
         assert draw(matrices_circuit)() == expected2
 
-    @pytest.mark.torch
     def test_matrix_parameters_batch_transform(self):
         """Test matrix parameters only printed once after a batch transform."""
-        import torch
 
-        @qp.gradients.param_shift(shifts=[(0.2,)])
+        @qp.transforms.broadcast_expand
         @qp.qnode(qp.device("default.qubit", wires=2))
         def matrices_circuit(x):
             qp.StatePrep([1.0, 0.0, 0.0, 0.0], wires=(0, 1))
@@ -245,9 +243,7 @@ class TestMatrixParameters:
             "1: ─╰|Ψ⟩──RX(0.80)─┤  <𝓗(M0)>\n\n"
             "M0 = \n[[1. 0.]\n [0. 1.]]"
         )
-        output = draw(matrices_circuit, level="gradient")(
-            torch.tensor(1.0, dtype=torch.float64, requires_grad=True)
-        )
+        output = draw(matrices_circuit, level="gradient")(np.array([1.2, 0.8]))
         assert output == expected1
 
         expected2 = (
@@ -256,9 +252,7 @@ class TestMatrixParameters:
             "0: ─╭|Ψ⟩──U(M0)────┤\n"
             "1: ─╰|Ψ⟩──RX(0.80)─┤  <𝓗(M0)>"
         )
-        output = draw(matrices_circuit, show_matrices=False)(
-            torch.tensor(1.0, dtype=torch.float64, requires_grad=True)
-        )
+        output = draw(matrices_circuit, show_matrices=False)(np.array([1.2, 0.8]))
         assert output == expected2
 
 
@@ -1448,12 +1442,10 @@ class TestWireAllocation:
         assert out == expected
 
 
-@pytest.mark.torch
 def test_draw_batch_transform():
     """Test that drawing a batch transform works correctly."""
-    import torch
 
-    @qp.gradients.param_shift(shifts=[(0.2,)])
+    @qp.transforms.broadcast_expand
     @qp.qnode(qp.device("default.qubit", wires=1))
     def circ(x):
         qp.Hadamard(wires=0)
@@ -1461,10 +1453,7 @@ def test_draw_batch_transform():
         return qp.expval(qp.PauliZ(0))
 
     expected = "0: ──H──RX(0.8)─┤  <Z>\n\n0: ──H──RX(0.4)─┤  <Z>"
-    assert (
-        draw(circ, decimals=1)(torch.tensor(0.6, dtype=torch.float64, requires_grad=True))
-        == expected
-    )
+    assert draw(circ, decimals=1)(np.array([0.8, 0.4])) == expected
 
 
 def test_applied_transforms():

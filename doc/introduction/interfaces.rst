@@ -54,8 +54,8 @@ optimization of arbitrary hybrid circuits by making use of the library's native 
 
 When specifying an interface, the objects of the chosen framework are converted
 into NumPy objects and are passed to a device in most cases. Exceptions include
-cases when the devices support end-to-end computations in a framework. Such
-devices may be referred to as backpropagation or passthru devices.
+cases when the devices support end-to-end computations in a framework, such as
+``default.qubit`` with ``diff_method="backprop"``.
 
 See the links below for walkthroughs of each specific interface:
 
@@ -227,16 +227,20 @@ They accompany these circuits with a function that **post-processes** their outp
 These gradient circuits, once executed and post-processed, return the gradient
 of the original circuit.
 
-Examples of quantum gradient transforms include finite-difference rules and parameter-shift
-rules; these can be applied *directly* to QNodes:
+Use ``diff_method="parameter-shift"`` or ``diff_method="finite-diff"`` when creating the QNode.
+Applying ``qp.gradients.param_shift`` or ``qp.gradients.finite_diff`` directly to a QNode
+raises a :class:`~pennylane2.exceptions.TransformError`.
 
 .. code-block:: python
 
-    import pennylane2.numpy as np
+    import jax
+    import jax.numpy as jnp
+
+    jax.config.update("jax_enable_x64", True)
 
     dev = qp.device("default.qubit", wires=2)
 
-    @qp.qnode(dev)
+    @qp.qnode(dev, diff_method="parameter-shift")
     def circuit(weights):
         qp.RX(weights[0], wires=0)
         qp.RY(weights[1], wires=1)
@@ -244,12 +248,12 @@ rules; these can be applied *directly* to QNodes:
         qp.RX(weights[2], wires=1)
         return qp.probs(wires=1)
 
->>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
+>>> weights = jnp.array([0.1, 0.2, 0.3])
 >>> circuit(weights)
-tensor([0.9658079, 0.0341921], requires_grad=True)
->>> qp.gradients.param_shift(circuit)(weights)
-tensor([[-0.04673668, -0.09442394, -0.14409127],
-        [ 0.04673668,  0.09442394,  0.14409127]], requires_grad=True)
+Array([0.9658079, 0.0341921], dtype=float64)
+>>> qp.jacobian(circuit)(weights)
+Array([[-0.04673668, -0.09442394, -0.14409127],
+       [ 0.04673668,  0.09442394,  0.14409127]], dtype=float64)
 
 For training, set the QNode's ``diff_method`` and differentiate the full cost function with
 your framework. This includes any classical processing outside the QNode.
@@ -268,29 +272,6 @@ gradients to be computed:
 
     dev = qp.device("default.qubit", wires=2)
 
-    @qp.qnode(dev)
-    def circuit(weights):
-        qp.RX(weights[0], wires=0)
-        qp.RY(weights[1], wires=1)
-        qp.CNOT(wires=[0, 1])
-        qp.RX(weights[2], wires=1)
-        return qp.expval(qp.PauliZ(1))
-
->>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
->>> circuit(weights)
-tensor(0.9316158, requires_grad=True)
->>> qp.gradients.param_shift(circuit)(weights)  # gradient
-tensor([-0.09347337, -0.18884787, -0.28818254], requires_grad=True)
->>> qp.jacobian(qp.gradients.param_shift(circuit))(weights)  # Hessian
-array([[-0.9316158 ,  0.01894799,  0.0289147 ],
-       [ 0.01894799, -0.9316158 ,  0.05841749],
-       [ 0.0289147 ,  0.05841749, -0.9316158 ]])
-
-Another way to compute higher-order derivatives is by passing the ``max_diff`` and
-``diff_method`` arguments to the QNode and by successive differentiation:
-
-.. code-block:: python
-
     @qp.qnode(dev, diff_method="parameter-shift", max_diff=2)
     def circuit(weights):
         qp.RX(weights[0], wires=0)
@@ -299,11 +280,15 @@ Another way to compute higher-order derivatives is by passing the ``max_diff`` a
         qp.RX(weights[2], wires=1)
         return qp.expval(qp.PauliZ(1))
 
->>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
+>>> weights = jnp.array([0.1, 0.2, 0.3])
+>>> circuit(weights)
+Array(0.9316158, dtype=float64)
+>>> qp.jacobian(circuit)(weights)  # gradient
+Array([-0.09347337, -0.18884787, -0.28818254], dtype=float64)
 >>> qp.jacobian(qp.jacobian(circuit))(weights)  # hessian
-array([[-0.9316158 ,  0.01894799,  0.0289147 ],
+Array([[-0.9316158 ,  0.01894799,  0.0289147 ],
        [ 0.01894799, -0.9316158 ,  0.05841749],
-       [ 0.0289147 ,  0.05841749, -0.9316158 ]])
+       [ 0.0289147 ,  0.05841749, -0.9316158 ]], dtype=float64)
 
 Note that the ``max_diff`` argument only applies to gradient transforms and that its default value is ``1``; failing to
 set its value correctly may yield incorrect results for higher-order derivatives. Also, passing

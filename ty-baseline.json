@@ -1403,38 +1403,6 @@
         "lineCount": 1
       }
     ],
-    "pennylane2/core/transforms/cotransform_cache.py": [
-      {
-        "rule": "possibly-missing-submodule",
-        "startColumn": 10,
-        "endColumn": 18,
-        "lineCount": 1
-      },
-      {
-        "rule": "possibly-missing-submodule",
-        "startColumn": 9,
-        "endColumn": 17,
-        "lineCount": 1
-      },
-      {
-        "rule": "possibly-missing-submodule",
-        "startColumn": 16,
-        "endColumn": 35,
-        "lineCount": 1
-      },
-      {
-        "rule": "possibly-missing-submodule",
-        "startColumn": 16,
-        "endColumn": 35,
-        "lineCount": 1
-      },
-      {
-        "rule": "possibly-missing-submodule",
-        "startColumn": 13,
-        "endColumn": 21,
-        "lineCount": 1
-      }
-    ],
     "pennylane2/core/transforms/transform.py": [
       {
         "rule": "invalid-argument-type",

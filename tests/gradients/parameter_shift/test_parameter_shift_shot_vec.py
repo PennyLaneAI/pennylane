@@ -18,7 +18,6 @@
 from functools import partial
 
 import jax
-import jax.numpy as jnp
 import pytest
 from default_qubit_legacy import DefaultQubitLegacy
 from device_shots_to_analytic import shots_to_analytic
@@ -251,26 +250,29 @@ class TestParamShift:
             assert np.allclose(result[1][2], 0)
 
     @pytest.mark.parametrize("broadcast", [True, False])
+    @pytest.mark.jax
     def test_all_zero_diff_methods(self, broadcast):
         """Test that the transform works correctly when the diff method for every parameter is
         identified to be 0, and that no tapes were generated."""
         dev = qp.device("default.qubit", wires=4)
 
         @qp.set_shots(default_shot_vector)
-        @qp.qnode(dev)
+        @qp.qnode(dev, diff_method="parameter-shift")
         def circuit(params):
             qp.Rot(*params, wires=0)
             return qp.probs([2, 3])
 
-        params = jnp.array([0.5, 0.5, 0.5])
+        params = jax.numpy.array([0.5, 0.5, 0.5])
+
+        result = jax.jacobian(circuit)(params)
+        assert np.allclose(result, np.zeros((4, 3)), atol=0, rtol=0)
 
         tape = qp.workflow.construct_tape(circuit)(params)
-
-        result = qp.gradients.param_shift(circuit)(params)
-        assert np.allclose(result, jnp.zeros((4, 3)), atol=0, rtol=0)
-
-        tapes, _ = qp.gradients.param_shift(tape, broadcast=broadcast)
+        # Concrete JAX arrays are not marked trainable outside jax.jacobian.
+        tape.trainable_params = [0, 1, 2]
+        tapes, postprocess = qp.gradients.param_shift(tape, broadcast=broadcast)
         assert tapes == []
+        assert np.array_equal(postprocess([]), np.zeros((len(default_shot_vector), 3, 4)))
 
     @pytest.mark.parametrize("ops_with_custom_recipe", [[0], [1], [0, 1]])
     def test_recycled_unshifted_tape(self, ops_with_custom_recipe):
@@ -1877,11 +1879,12 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
         return [qp.probs([0, 1]), qp.probs([2, 3])]
 
     costs_and_expected_expval = [
-        (cost1, (3,), np.ndarray),
+        (cost1, (3,), jax.Array),
         (cost2, (1, 3), list),
         (cost3, (2, 3), list),
     ]
 
+    @pytest.mark.jax
     @pytest.mark.parametrize("cost, expected_shape, exp_type", costs_and_expected_expval)
     def test_output_shape_matches_qnode_expval(self, cost, expected_shape, exp_type, broadcast):
         """Test that the transform output shape matches that of the QNode."""
@@ -1890,10 +1893,15 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
         exp_type = jax.Array if exp_type is np.ndarray else exp_type
         dev = qp.device("default.qubit", wires=4)
 
-        x = jnp.asarray(np.random.rand(3))
-        circuit = qp.set_shots(qp.QNode(cost, dev), shots=shot_vec)
+        x = jax.numpy.array(np.random.rand(3))
+        circuit = qp.set_shots(
+            qp.QNode(
+                cost, dev, diff_method="parameter-shift", gradient_kwargs={"broadcast": broadcast}
+            ),
+            shots=shot_vec,
+        )
 
-        all_res = qp.gradients.param_shift(circuit, broadcast=broadcast)(x)
+        all_res = jax.jacobian(circuit)(x)
         assert len(all_res) == len(many_shots_shot_vector)
         assert isinstance(all_res, tuple)
 
@@ -1902,11 +1910,12 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
             assert qp.math.shape(res) == expected_shape
 
     costs_and_expected_probs = [
-        (cost4, (4, 3), np.ndarray),
+        (cost4, (4, 3), jax.Array),
         (cost5, (1, 4, 3), list),
         (cost6, (2, 4, 3), list),
     ]
 
+    @pytest.mark.jax
     @pytest.mark.parametrize("cost, expected_shape, exp_type", costs_and_expected_probs)
     def test_output_shape_matches_qnode_probs(self, cost, expected_shape, exp_type, broadcast):
         """Test that the transform output shape matches that of the QNode."""
@@ -1914,10 +1923,15 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
         exp_type = jax.Array if exp_type is np.ndarray else exp_type
         dev = qp.device("default.qubit", wires=4)
 
-        x = jnp.asarray(np.random.rand(3))
-        circuit = qp.set_shots(qp.QNode(cost, dev), shots=shot_vec)
+        x = jax.numpy.array(np.random.rand(3))
+        circuit = qp.set_shots(
+            qp.QNode(
+                cost, dev, diff_method="parameter-shift", gradient_kwargs={"broadcast": broadcast}
+            ),
+            shots=shot_vec,
+        )
 
-        all_res = qp.gradients.param_shift(circuit, broadcast=broadcast)(x)
+        all_res = jax.jacobian(circuit)(x)
         assert len(all_res) == len(many_shots_shot_vector)
         assert isinstance(all_res, tuple)
 

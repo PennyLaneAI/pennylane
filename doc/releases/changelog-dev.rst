@@ -1785,6 +1785,17 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
+* Legacy devices no longer support ``diff_method="backprop"``. The ``LegacyDeviceFacade`` no longer
+  reads the ``passthru_interface`` and ``passthru_devices`` capabilities, and ``diff_method="best"``
+  on a legacy device now resolves to ``"device"`` or ``"parameter-shift"``.
+  `(#10759) <https://github.com/PennyLaneAI/pennylane/pull/10759>`__
+
+* Applying ``qp.gradients.param_shift`` or ``qp.gradients.finite_diff`` directly to a QNode now
+  raises a ``TransformError``. Set ``diff_method="parameter-shift"`` or ``diff_method="finite-diff"``
+  on the QNode and differentiate it with your autodifferentiation framework. The
+  ``classical_cotransform`` and ``use_argnum_in_expand`` options for custom transforms have been removed.
+  `(#10792) <https://github.com/PennyLaneAI/pennylane/pull/10792>`__
+
 * Removed ``qp.metric_tensor``, ``qp.adjoint_metric_tensor`` and their aliases in ``qp.gradients``,
   along with ``qp.gradients.classical_fisher``, ``qp.gradients.quantum_fisher``,
   ``qp.gradients.param_shift_hessian``, ``qp.gradients.spsa_grad`` and ``qp.gradients.hadamard_grad``.
@@ -2376,6 +2387,10 @@ Deprecations 👋
 
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
+
+* Unit-test, GPU-test, documentation-test, and Read the Docs check jobs report the final
+  PennyLane, Catalyst, and Lightning package versions in a dedicated log step.
+  `(#10810) <https://github.com/PennyLaneAI/pennylane/pull/10810>`__
 
 * Breaks up `decomposition_rule.py` to maintain reasonable file lenths.
   `(#10758) <https://github.com/PennyLaneAI/pennylane/pull/10758>`__
@@ -2989,6 +3004,16 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed ``num-iters`` hint handling for :func:`~.for_loop` and :func:`~.while_loop`.
+  Stacked hints consistently use outer-hint precedence across spelling variants, empty or
+  unrelated hints preserve existing estimates, and nonfinite values raise a clear ``ValueError``.
+  Updated examples and clarified accepted values, fractional rounding, and dependent inner loops.
+  `(#10770) <https://github.com/PennyLaneAI/pennylane/pull/10770>`__
+
+* The device test suite's custom-measurement tests no longer fail when skipping IonQ or Braket
+  devices that implement the new :class:`~.devices.Device` API, which has no ``short_name``.
+  `(#10769) <https://github.com/PennyLaneAI/pennylane/pull/10769>`__
+
 * Fixed :func:`~.single_qubit_fusion` to preserve single-wire state preparations and channels
   instead of attempting to extract rotation angles from operations without matrices.
   `(#10746) <https://github.com/PennyLaneAI/pennylane/pull/10746>`__

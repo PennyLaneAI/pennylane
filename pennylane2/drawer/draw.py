@@ -191,16 +191,15 @@ def draw(  # pylint: disable=too-many-arguments
 
         .. code-block:: python
 
-            import torch
+            import numpy as np
 
-            @qp.gradients.param_shift(shifts=[(0.1,)])
+            @qp.transforms.broadcast_expand
             @qp.qnode(qp.device('default.qubit', wires=1))
             def transformed_circuit(x):
                 qp.RX(x, wires=0)
                 return qp.expval(qp.Z(0))
 
-        >>> angle = torch.tensor(1.0, dtype=torch.float64, requires_grad=True)
-        >>> print(qp.draw(transformed_circuit)(angle))
+        >>> print(qp.draw(transformed_circuit)(np.array([1.1, 0.9])))
         0: ──RX(1.10)─┤  <Z>
         0: ──RX(0.90)─┤  <Z>
 
