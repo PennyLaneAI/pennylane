@@ -65,7 +65,8 @@ def _adjoint_jacobian_state(tape: QuantumScript):
                     apply_operation(qp.QubitUnitary(d_op_matrix, wires=op.wires), state)
                 )
 
-            param_idx += 1
+        # a gate can contribute more than one entry to ``get_parameters``
+        param_idx += len(op.data)
         state = apply_operation(op, state)
 
     return tuple(jac.flatten() for jac in jacobian)
@@ -129,7 +130,9 @@ def adjoint_jacobian(tape: QuantumScript, state=None):
                 jac[:, trainable_param_number] = _dot_product_real(bras, ket_temp, len(tape.wires))
 
                 trainable_param_number -= 1
-            param_number -= 1
+
+        # a gate can contribute more than one entry to ``get_parameters``
+        param_number -= len(op.data)
 
         for kk in range(n_obs):
             bras[kk, ...] = apply_operation(adj_op, bras[kk, ...])
@@ -210,7 +213,9 @@ def adjoint_jvp(tape: QuantumScript, tangents: tuple[Number], state=None):
                     )
 
                 trainable_param_number -= 1
-            param_number -= 1
+
+        # a gate can contribute more than one entry to ``get_parameters``
+        param_number -= len(op.data)
 
         for i in range(n_obs):
             bras[i] = apply_operation(adj_op, bras[i])
@@ -410,7 +415,9 @@ def adjoint_vjp(tape: QuantumScript, cotangents: tuple[Number, ...], state=None)
                 cotangents_in[trainable_param_number] = cot_in
 
                 trainable_param_number -= 1
-            param_number -= 1
+
+        # a gate can contribute more than one entry to ``get_parameters``
+        param_number -= len(op.data)
 
         bras = apply_operation(adj_op, bras, is_state_batched=bool(batch_size))
 
