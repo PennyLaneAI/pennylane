@@ -306,14 +306,14 @@ class TestIntegration:
         # The four-term parameter-shift rule (see qp.CRX) has squared
         # coefficients summing to 3/8.
         shift_weight = 3 / 8
-        
+
         # Inactive controls still contribute independent sampling noise,
         # scaled by the squared chain-rule factors for RX(4x) and RX(2x).
         inactive_var = (4**2 + 2**2) * prob_var
-        
+
         # The active RX(x) is shifted by odd multiples of pi/2.
         active_var = np.cos(self.x) ** 2 / 4
-        
+
         jac_var = shift_weight * (inactive_var + active_var)
         jac_tol = tol if shots is None else 3 * np.sqrt(jac_var / shots)
         assert qp.math.allclose(jac, self.exp_jac, atol=jac_tol, rtol=0)

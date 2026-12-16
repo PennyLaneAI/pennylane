@@ -543,7 +543,6 @@ class TestFiniteDiffIntegration:
 
             assert np.allclose(res, expected, atol=0.15, rtol=0)
 
-    @pytest.mark.local_salt(1)
     def test_single_expectation_value_with_argnum_one(self, approx_order, strategy, validate, seed):
         """Tests correct output shape and evaluation for a tape
         with a single expval output where only one parameter is chosen to
@@ -579,7 +578,16 @@ class TestFiniteDiffIntegration:
 
         expected = [0, np.cos(y) * np.cos(x)]
 
-        for res in all_res:
+        # Each shifted Pauli measurement has outcomes ±1, so its variance is 1 - ⟨ZX⟩².
+        coeffs, shifts = qp.gradients.finite_diff_coeffs(1, approx_order, strategy)
+        shifted_means = np.cos(x) * np.sin(y + shifts * h_val)
+        shifted_variances = 1 - shifted_means**2
+
+        # Independent shifts contribute in proportion to their squared derivative weights.
+        weights = coeffs / h_val
+        gradient_var = np.sum(weights**2 * shifted_variances)
+
+        for res, shots in zip(all_res, many_shots_shot_vector, strict=True):
             assert isinstance(res, tuple)
             assert len(res) == 2
 
@@ -589,7 +597,8 @@ class TestFiniteDiffIntegration:
             assert isinstance(res[1], numpy.ndarray)
             assert res[1].shape == ()
 
-            assert np.allclose(res, expected, atol=0.12, rtol=0)
+            std_error = np.sqrt(gradient_var / shots)
+            assert np.allclose(res, expected, atol=[0, 3 * std_error], rtol=0)
 
     def test_probs_expval_with_argnum_one(self, approx_order, strategy, validate, seed):
         """Tests correct output shape and evaluation for a tape
