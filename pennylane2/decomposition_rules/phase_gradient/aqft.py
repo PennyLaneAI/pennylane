@@ -95,6 +95,9 @@ def _add_phases_to_gradient(controls, target, phase_grad_wires, work_wires):
     ``2**len(controls)`` misses the phase of the carry into wire 2. Hence, the carry ladders of a
     ``SemiAdder`` onto the wires ``2, ..., len(controls) + 2`` are used, with the carry into wire 2
     replaced by its phase, a T, so that wire 2 itself is never acted on.
+    
+    This corresponds to Fig. 3 in https://arxiv.org/abs/1803.04933, where the right elbow
+    gates (``adjoint(TemporaryAND)``) are written out as their measure + ``CZ`` decomposition
     """
     num_bits = len(controls)
     elbows = list(work_wires[:num_bits])
