@@ -1,3 +1,5 @@
+:orphan:
+
 .. _unsupported_gradients:
 
 Unsupported gradient configurations
