@@ -2364,6 +2364,11 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
+* The documentation tests now install their dependencies with ``uv``, run the ``pennylane2``
+  examples in parallel with ``pytest-xdist``, keeping each file on one worker, and report the
+  slowest examples.
+  `(#10774) <https://github.com/PennyLaneAI/pennylane/pull/10774>`__
+
 * Removed the runtime Catalyst minimum-version check. The minimum version is now enforced
   by the dependency constraint in ``pyproject.toml``.
   `(#10790) <https://github.com/PennyLaneAI/pennylane/pull/10790>`__
@@ -2984,6 +2989,10 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* The ZX transforms no longer change NumPy's print options when they import ``pyzx``, which
+  calls ``np.set_printoptions(suppress=True)`` on import.
+  `(#10774) <https://github.com/PennyLaneAI/pennylane/pull/10774>`__
+
 * Fixed ``num-iters`` hint handling for :func:`~.for_loop` and :func:`~.while_loop`.
   Stacked hints consistently use outer-hint precedence across spelling variants, empty or
   unrelated hints preserve existing estimates, and nonfinite values raise a clear ``ValueError``.

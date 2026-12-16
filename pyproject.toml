@@ -141,6 +141,7 @@ doctest = [
     # Tools needed for documentation testing
     "sybil",
     "pytest>=8.4.1",
+    "pytest-xdist>=2.5.0",
 
     # Used in docstrings of tested modules
     "matplotlib",
