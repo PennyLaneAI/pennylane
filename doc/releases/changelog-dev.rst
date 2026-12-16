@@ -1052,6 +1052,13 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* The new :func:`~.decomposition_rules.make_aqft_to_phase_gradient_decomp` creates a decomposition
+  rule for :class:`~.AQFT` that exploits the static angles of its controlled phases. Following
+  `Nam, Su and Maslov <https://arxiv.org/abs/1803.04933>`__, it realizes them with Clifford+T
+  gates, :class:`~.TemporaryAND` elbows and one addition onto a phase gradient register per layer,
+  instead of three phase gradient rotations per :class:`~.ControlledPhaseShift`.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * :func:`~pennylane2.draw` and :func:`~pennylane2.draw_mpl` now show the adjoint of a controlled
   gate with a dot on each control wire and a dagger (†) on the target gate.
   `(#10711) <https://github.com/PennyLaneAI/pennylane/pull/10711>`__
