@@ -34,7 +34,8 @@ def _aqft_num_phases(n_wires, order, layer):
 
 def _controlled_s(control, target, *, t_on_control=True, t_on_target=True):
     """Controlled-S as exp(i pi/4 (x_c + x_t - x_c XOR x_t)), optionally without its single-qubit
-    T gates on the control or the target. See Fig. 5 of https://arxiv.org/abs/1803.04933."""
+    T gates on the control or the target. See Fig. 5 of https://arxiv.org/abs/1803.04933,
+    where it is called a Controlled-P gate."""
     if t_on_control:
         T(control)
     if t_on_target:
