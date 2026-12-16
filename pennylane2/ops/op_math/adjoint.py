@@ -33,7 +33,7 @@ from pennylane2.core.queuing import QueuingManager
 from pennylane2.math import conj, moveaxis, transpose
 
 from .adjoint2 import Adjoint2
-from .symbolicop import SymbolicOp
+from .symbolicop import SymbolicOp, _expected_ndim_params
 
 
 @overload
@@ -340,7 +340,7 @@ class Adjoint(SymbolicOp):
 
     @property
     def ndim_params(self):
-        return self.base.ndim_params
+        return _expected_ndim_params(self.base)
 
     def label(self, decimals=None, base_label=None, cache=None):
         base_label = self.base.label(decimals, base_label, cache=cache)

@@ -36,7 +36,7 @@ from pennylane2.ops._pauli_conversion import to_operator
 from pennylane2.ops.identity import Identity
 
 from .pow2 import Pow2
-from .symbolicop import ScalarSymbolicOp
+from .symbolicop import ScalarSymbolicOp, _expected_ndim_params
 
 _superscript = str.maketrans("0123456789.+-", "⁰¹²³⁴⁵⁶⁷⁸⁹⋅⁺⁻")
 
@@ -213,7 +213,7 @@ class Pow(ScalarSymbolicOp):
 
     @property
     def ndim_params(self):
-        return self.base.ndim_params
+        return _expected_ndim_params(self.base)
 
     @property
     def data(self):

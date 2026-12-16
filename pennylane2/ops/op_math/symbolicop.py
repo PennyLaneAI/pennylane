@@ -30,6 +30,41 @@ from pennylane2.pytrees import flatten, unflatten
 from .composite import handle_recursion_error
 
 
+def _expected_ndim_params(base: Operator) -> tuple[int, ...]:
+    """The number of dimensions of each parameter of ``base``, without accounting for
+    a broadcasting dimension.
+
+    ``base`` may fail to declare ``ndim_params`` in two different ways: the attribute may be
+    missing altogether, as it does for composite operators that only infer the size of a
+    broadcasting dimension, or it may be present but set to ``None``, as it is for
+    :class:`~.ops.LinearCombination`. Only a declared, non-``None`` value is authoritative;
+    everything else is derived from ``base``.
+
+    The result always has one entry per parameter in ``base.data``, and is therefore always a
+    tuple.
+    """
+    if (declared := getattr(base, "ndim_params", None)) is not None:
+        return tuple(declared)
+
+    data_dims = tuple(pl_math.ndim(p) for p in base.data)
+
+    # Operators that do not declare the expected number of dimensions of their parameters infer
+    # them from their operands, which each declare their own. Operands that are not consistent
+    # with the data of ``base`` are rejected, because that consistency is the contract relied on
+    # by ``_check_batching`` and :func:`~.broadcast_expand` when they look for a broadcasting
+    # dimension.
+    if (operands := getattr(base, "operands", None)) is not None:
+        operand_dims = tuple(dim for operand in operands for dim in _expected_ndim_params(operand))
+        if len(operand_dims) == len(data_dims) and all(
+            dim == data_dim or dim + 1 == data_dim
+            for dim, data_dim in zip(operand_dims, data_dims, strict=True)
+        ):
+            return operand_dims
+
+    # Only the dimensions of the current data are known, so use them as the expected dimensions.
+    return data_dims
+
+
 class SymbolicOp(Operator):
     """Developer-facing base class for single-operator symbolic operators.
 
@@ -95,6 +130,12 @@ class SymbolicOp(Operator):
     @property
     def batch_size(self):
         return self.base.batch_size
+
+    @property
+    @handle_recursion_error
+    def ndim_params(self):
+        """Number of dimensions per trainable parameter of the base operator."""
+        return _expected_ndim_params(self.base)
 
     @property
     def base(self) -> Operator:
@@ -171,6 +212,16 @@ class ScalarSymbolicOp(SymbolicOp):
         self.scalar = np.array(scalar) if isinstance(scalar, list) else scalar
         super().__init__(base)
         self._batch_size = _UNSET_BATCH_SIZE
+
+    @property
+    @handle_recursion_error
+    def ndim_params(self):
+        """Number of dimensions per trainable parameter of the operator.
+
+        The scalar coefficient is expected to be a scalar, while the parameters of the
+        base operator keep their own expected number of dimensions.
+        """
+        return (0, *_expected_ndim_params(self.base))
 
     @property
     @handle_recursion_error

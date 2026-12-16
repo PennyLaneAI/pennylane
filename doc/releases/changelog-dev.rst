@@ -2958,6 +2958,15 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed an ``AttributeError`` raised by :func:`~.broadcast_expand` for symbolic operators with
+  broadcasted parameters, such as an :class:`~.Exp` with a broadcasted coefficient. Symbolic
+  operators now report the number of dimensions of their parameters, ``ndim_params``, instead of
+  relying on the batch size having been inferred beforehand. Operators that do not report their
+  expected parameter dimensions, either because the attribute is missing or because it is
+  ``None`` as it is for :class:`~.ops.LinearCombination`, have them derived from their operands
+  or their data, so that ``ndim_params`` is always a tuple.
+  `(#10778) <https://github.com/PennyLaneAI/pennylane/issues/10778>`__
+
 * Fixed ``num-iters`` hint handling for :func:`~.for_loop` and :func:`~.while_loop`.
   Stacked hints consistently use outer-hint precedence across spelling variants, empty or
   unrelated hints preserve existing estimates, and nonfinite values raise a clear ``ValueError``.
