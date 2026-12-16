@@ -217,6 +217,12 @@ or *outside* of ``qjit``, where they dispatch to JAX:
 >>> qp.grad(circuit)(angles)
 Array([-1.98669331e-01,  6.21609968e-01,  ...], dtype=float64)
 
+JAX differentiation methods can also be called directly *outside* of ``qjit``:
+
+>>> import jax
+>>> jax.grad(circuit)(angles)
+Array([-1.98669331e-01,  6.21609968e-01,  ...], dtype=float64)
+
 .. _optimizing:
 
 Optimizing circuits
