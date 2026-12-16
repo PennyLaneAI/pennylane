@@ -188,9 +188,8 @@ Here is a simple PennyLane Classic circuit that we take the gradient of:
 [-1.98669331e-01  6.21609968e-01 -2.71082344e-17]
 
 In PennyLane2, differentiate with :func:`~pennylane2.grad` and
-:func:`~pennylane2.jacobian`, either *within* ``qjit``:
-In PennyLane2, differentiate with :func:`~pennylane2.grad` and
 :func:`~pennylane2.jacobian` *within* ``qjit``:
+
 .. code-block:: python
 
   import pennylane2 as qp
