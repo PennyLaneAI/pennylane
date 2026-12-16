@@ -3384,6 +3384,7 @@ Contributors ✍️
 
 This release contains contributions from (in alphabetical order):
 
+Vaibhav D A,
 Runor Agbaire,
 Usman Ahmed,
 Guillermo Alonso,
