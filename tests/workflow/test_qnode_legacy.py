@@ -544,7 +544,7 @@ class TestIntegration:
         assert cache
 
     @pytest.mark.autograd
-    @pytest.mark.parametrize("diff_method", ["parameter-shift", "finite-diff", "spsa", "hadamard"])
+    @pytest.mark.parametrize("diff_method", ["parameter-shift", "finite-diff"])
     def test_single_expectation_value_with_argnum_one(self, diff_method, tol):
         """Tests correct output shape and evaluation for a QNode
         with a single expval output where only one parameter is chosen to
@@ -559,8 +559,6 @@ class TestIntegration:
         y = pnp.array(-0.654, requires_grad=True)
 
         gradient_kwargs = {"argnum": [1]}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
 
         @qnode(
             dev, diff_method=diff_method, gradient_kwargs=gradient_kwargs

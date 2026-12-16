@@ -47,9 +47,9 @@ classifiers = [
 ]
 [dependency-groups]
 ci-ecosystem = [
-    # Pin these to wheels built from the intended RC branches for release testing.
-    "pennylane-catalyst>=0.16.0.dev0; (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')) or (sys_platform == 'darwin' and platform_machine == 'arm64')",
-    "pennylane-lightning>=0.46.0.dev0",
+    # Keep main on development wheels even when beta and RC wheels are available.
+    "pennylane-catalyst>=0.16.0.dev0,<0.16.0a0; (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')) or (sys_platform == 'darwin' and platform_machine == 'arm64')",
+    "pennylane-lightning>=0.46.0.dev0,<0.46.0a0",
 ]
 ci = [
     "matplotlib",
