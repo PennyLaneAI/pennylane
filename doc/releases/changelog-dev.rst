@@ -3384,12 +3384,12 @@ Contributors ✍️
 
 This release contains contributions from (in alphabetical order):
 
-Vaibhav D A,
 Runor Agbaire,
 Usman Ahmed,
 Guillermo Alonso,
 Abdullah Al Omar Galib,
 Ali Asadi,
+Vaibhav Ashoka,
 Gabriel Bottrill,
 Joseph Bowles,
 Astral Cai,
