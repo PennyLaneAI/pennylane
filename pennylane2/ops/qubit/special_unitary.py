@@ -545,8 +545,6 @@ class SpecialUnitary(Operation):
                 computation. Has to be one of ``["jax", "torch"]``.
 
         Raises:
-            NotImplementedError: If the chosen interface is ``"autograd"``. Autograd
-                does not support differentiation of ``linalg.expm``.
             ValueError: If the chosen interface is not supported.
 
         Returns:
@@ -585,8 +583,7 @@ class SpecialUnitary(Operation):
         .. warning::
 
             An auto-differentiation framework is required for this function.
-            The matrix exponential is not differentiable in Autograd. Therefore this function
-            only supports JAX and Torch.
+            This function only supports JAX and Torch.
 
         """
         theta = self.data[0]
@@ -611,12 +608,6 @@ class SpecialUnitary(Operation):
 
             rjac, ijac = torch.autograd.functional.jacobian(split_matrix, theta)
             jac = rjac + 1j * ijac
-
-        elif interface == "autograd":
-            # TODO check whether we can add support for Autograd using eigenvalue decomposition
-            raise NotImplementedError(
-                "The matrix exponential expm is not differentiable in Autograd."
-            )
 
         else:
             raise ValueError(f"The interface {interface} is not supported.")
@@ -665,8 +656,7 @@ class SpecialUnitary(Operation):
         .. warning::
 
             An auto-differentiation framework is required by this function.
-            The matrix exponential is not differentiable in Autograd. Therefore this function
-            only supports JAX and Torch.
+            This function only supports JAX and Torch.
 
         .. seealso:: :meth:`~.SpecialUnitary.get_one_parameter_generators`
 

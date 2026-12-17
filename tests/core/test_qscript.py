@@ -1077,7 +1077,7 @@ class TestQScriptDraw:
 
     def test_show_matrices(self):
         """Test show_matrices keyword argument."""
-        qs = QuantumScript([qp.QubitUnitary(qp.numpy.eye(2), wires=0)])
+        qs = QuantumScript([qp.QubitUnitary(np.eye(2), wires=0)])
 
         assert qs.draw() == qp.drawer.tape_text(qs)
         assert qs.draw(show_matrices=True) == qp.drawer.tape_text(qs, show_matrices=True)
@@ -1397,7 +1397,7 @@ class TestParameters:
     @pytest.fixture
     def make_tape_with_hermitian(self):
         params = [0.432, 0.123, 0.546, 0.32, 0.76]
-        hermitian = qp.numpy.eye(2, requires_grad=False)
+        hermitian = np.eye(2)
 
         ops = [
             qp.RX(params[0], wires=0),

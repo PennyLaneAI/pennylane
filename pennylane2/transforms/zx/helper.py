@@ -18,6 +18,7 @@ Helper functions for the ZX calculus module.
 from collections.abc import Callable
 from functools import wraps
 
+import numpy as np
 from packaging.version import Version
 
 from pennylane2.core.qscript import QuantumScript
@@ -32,7 +33,9 @@ def _needs_pyzx(func):
     @wraps(func)
     def wrapper(*args, **kwargs):
         try:
-            import pyzx  # pylint: disable=import-outside-toplevel
+            # Importing pyzx calls ``np.set_printoptions(suppress=True)``; undo it.
+            with np.printoptions():
+                import pyzx  # pylint: disable=import-outside-toplevel
 
         except ModuleNotFoundError as e:
             raise ModuleNotFoundError(

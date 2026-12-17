@@ -16,9 +16,10 @@ r"""Resource operators for PennyLane subroutine templates."""
 import math
 from collections import defaultdict
 
+import numpy as np
+
 import pennylane2.estimator as qre
 from pennylane2 import math as pl_math
-from pennylane2 import numpy as qnp
 from pennylane2.estimator.ops.op_math.symbolic import Controlled
 from pennylane2.estimator.resource_operator import (
     CompressedResourceOp,
@@ -3435,7 +3436,7 @@ class Reflection(ResourceOperator):
     ) -> None:
         self.queue()
 
-        if not 0 <= alpha <= 2 * qnp.pi:
+        if not 0 <= alpha <= 2 * np.pi:
             raise ValueError(f"alpha must be within [0, 2pi], got {alpha}")
         self.alpha = alpha
 
@@ -3495,10 +3496,10 @@ class Reflection(ResourceOperator):
         # -1 * Identity = GlobalPhase(Pi) == X * Z * X * Z
         gate_types.append(qre.GateCount(x, 2))
         gate_types.append(qre.GateCount(z, 2))
-        if qnp.isclose(alpha % (2 * math.pi), 0):
+        if np.isclose(alpha % (2 * math.pi), 0):
             return gate_types
 
-        base_op = z if qnp.isclose(alpha, math.pi) else qre.PhaseShift.resource_rep()
+        base_op = z if np.isclose(alpha, math.pi) else qre.PhaseShift.resource_rep()
         adj_cmpr_U = qre.Adjoint.resource_rep(cmpr_U)
 
         gate_types.append(qre.GateCount(cmpr_U))  # conjugate with U, U dagger
@@ -3567,7 +3568,7 @@ class Reflection(ResourceOperator):
         num_wires = target_resource_params["num_wires"]
 
         base_op = (
-            qre.Z.resource_rep() if qnp.isclose(alpha, math.pi) else qre.PhaseShift.resource_rep()
+            qre.Z.resource_rep() if np.isclose(alpha, math.pi) else qre.PhaseShift.resource_rep()
         )
 
         x = qre.X.resource_rep()
@@ -3580,7 +3581,7 @@ class Reflection(ResourceOperator):
         # Controlled-GlobalPhase(Pi) == MCX * Z * MCX * Z
         gate_types.append(qre.GateCount(mcx, 2))
         gate_types.append(qre.GateCount(z, 2))
-        if qnp.isclose(alpha % (2 * math.pi), 0):
+        if np.isclose(alpha % (2 * math.pi), 0):
             return gate_types
 
         gate_types.append(qre.GateCount(cmpr_U))
@@ -3632,7 +3633,7 @@ class Reflection(ResourceOperator):
         Returns:
             :class:`~.pennylane2.estimator.resource_operator.CompressedResourceOp`: the operator in a compressed representation
         """
-        if not 0 <= alpha <= 2 * qnp.pi:
+        if not 0 <= alpha <= 2 * np.pi:
             raise ValueError(f"alpha must be within [0, 2pi], got {alpha}")
 
         if cmpr_U is None and num_wires is None:

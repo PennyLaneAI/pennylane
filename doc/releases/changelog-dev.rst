@@ -1052,9 +1052,12 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
-* Improved the construction performance of :class:`~pennylane2.wires.Wires` for small
-  concrete NumPy and JAX integer arrays.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+* The new :func:`~.decomposition_rules.make_aqft_to_phase_gradient_decomp` creates a decomposition
+  rule for :class:`~.AQFT` that exploits the static angles of its controlled phases. Following
+  `Nam, Su and Maslov <https://arxiv.org/abs/1803.04933>`__, it realizes them with Clifford+T
+  gates, :class:`~.TemporaryAND` elbows and one addition onto a phase gradient register per layer,
+  instead of three full rotations per :class:`~.ControlledPhaseShift`.
+  `(#10807) <https://github.com/PennyLaneAI/pennylane/pull/10807>`__
 
 * :func:`~pennylane2.draw` and :func:`~pennylane2.draw_mpl` now show the adjoint of a controlled
   gate with a dot on each control wire and a dagger (†) on the target gate.
@@ -1091,6 +1094,9 @@ Improvements 🛠
   ``GradientDescentOptimizer`` and its subclasses raise an error for JAX parameters
   and point to native JAX optimizers such as Optax.
   `(#10560) <https://github.com/PennyLaneAI/pennylane/pull/10560>`__
+
+* Gradient transforms now respect PyTorch arguments marked with ``requires_grad=False``.
+  `(#10551) <https://github.com/PennyLaneAI/pennylane/pull/10551>`__
 
 * The new :func:`~.qchem.molecular_integrals` computes molecular integrals with PySCF
   for Hamiltonian construction and factorization.
@@ -1791,6 +1797,11 @@ Breaking changes 💔
   or any custom hashable class.
   `(#10794) <https://github.com/PennyLaneAI/pennylane/pull/10794>`__
   
+* The ``pennylane2.numpy`` module (``qp.numpy``) has been removed, including the ``autograd`` package dependency; its Autograd-backed
+  ``tensor`` class with the ``requires_grad`` attribute and its ``fft``, ``linalg`` and ``random``
+  wrappers have been removed. Use standard NumPy for non-differentiable data, and :func:`~.grad` or :func:`~.jacobian` for differentiable data. Additionally, ``qp.math.unwrap`` no longer accepts ``max_depth`` and ``qp.exceptions.NonDifferentiableError`` has been removed.
+  `(#10633) <https://github.com/PennyLaneAI/pennylane/pull/10633>`__
+
 * Legacy devices no longer support ``diff_method="backprop"``. The ``LegacyDeviceFacade`` no longer
   reads the ``passthru_interface`` and ``passthru_devices`` capabilities, and ``diff_method="best"``
   on a legacy device now resolves to ``"device"`` or ``"parameter-shift"``.
@@ -2298,6 +2309,31 @@ Breaking changes 💔
   simplification and separate compilation into blocks.
   `(#10413) <https://github.com/PennyLaneAI/pennylane/pull/10413>`__
 
+* The Autograd interface has been removed. QNodes support NumPy, JAX, and PyTorch;
+  the NumPy interface does not support automatic differentiation. For forward execution,
+  use standard NumPy arrays. A QNode using NumPy data can also use
+  :func:`~.transforms.convert_to_numpy_parameters` to convert its circuit parameters.
+  Quantum optimization workflows can use native JAX or PyTorch optimizers. :func:`~.grad` and
+  :func:`~.jacobian` differentiate JAX inputs natively; for PyTorch, use ``torch.autograd``.
+  `(#10551) <https://github.com/PennyLaneAI/pennylane/pull/10551>`__
+
+  .. code-block:: python
+
+      import numpy as np
+      import pennylane2 as qp
+
+      @qp.qnode(qp.device("default.qubit"), interface="numpy")
+      def circuit(theta):
+          qp.RX(theta, 0)
+          return qp.expval(qp.Z(0))
+
+      theta = np.array(0.2)
+
+  .. code-block:: pycon
+
+      >>> round(float(circuit(theta)), 8)
+      0.98006658
+
 * ``qp.BooleanFn``, the ``pennylane2.boolean_fn`` module, and ``qp.operation.is_trainable``
   have been removed. Legacy device stopping conditions are now ordinary callables.
   `(#10601) <https://github.com/PennyLaneAI/pennylane/pull/10601>`__
@@ -2365,6 +2401,11 @@ Deprecations 👋
 
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
+
+* The documentation tests now install their dependencies with ``uv``, run the ``pennylane2``
+  examples in parallel with ``pytest-xdist``, keeping each file on one worker, and report the
+  slowest examples.
+  `(#10774) <https://github.com/PennyLaneAI/pennylane/pull/10774>`__
 
 * Removed the runtime Catalyst minimum-version check. The minimum version is now enforced
   by the dependency constraint in ``pyproject.toml``.
@@ -2924,7 +2965,7 @@ Documentation 📝
   `(#10739) <https://github.com/PennyLaneAI/pennylane/pull/10739>`__
 
 * Removed the TensorFlow section, sidebar entry, and dedicated interface page
-  from the :doc:`Gradients and training </introduction/interfaces>` docs.
+  from the Gradients and training docs.
   `(#10193) <https://github.com/PennyLaneAI/pennylane/pull/10193>`__
 
 * Corrected spelling errors in documentation, comments, and internal variable names across the codebase.
@@ -2986,6 +3027,10 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* The ZX transforms no longer change NumPy's print options when they import ``pyzx``, which
+  calls ``np.set_printoptions(suppress=True)`` on import.
+  `(#10774) <https://github.com/PennyLaneAI/pennylane/pull/10774>`__
+
 * Fixed ``num-iters`` hint handling for :func:`~.for_loop` and :func:`~.while_loop`.
   Stacked hints consistently use outer-hint precedence across spelling variants, empty or
   unrelated hints preserve existing estimates, and nonfinite values raise a clear ``ValueError``.

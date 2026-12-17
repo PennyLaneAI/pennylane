@@ -73,13 +73,17 @@ Utility functions
 Registering autodifferentiation gradients
 -----------------------------------------
 
-All PennyLane QNodes are automatically differentiable, and can be included
+QNodes using JAX or PyTorch are automatically differentiable and can be included
 seamlessly within an autodiff pipeline. When creating a :class:`QNode <pennylane2.QNode>`, the
 strategy for determining the optimal differentiation strategy is *automated*,
 and takes into account the circuit, device, autodiff framework, and metadata
 (such as whether a finite number of shots are used).
 
 .. code-block:: python
+
+    import jax
+    import jax.numpy as jnp
+    jax.config.update("jax_enable_x64", True)
 
     dev = qp.device("default.qubit")
 
@@ -125,7 +129,7 @@ Applying either transform directly to a QNode raises a :class:`~.exceptions.Tran
 
 .. code-block:: python
 
-    import pennylane2.numpy as np
+    import jax.numpy as jnp
 
     dev = qp.device("default.qubit")
 
@@ -137,12 +141,12 @@ Applying either transform directly to a QNode raises a :class:`~.exceptions.Tran
         qp.RX(weights[2], wires=1)
         return qp.probs(wires=1)
 
->>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
+>>> weights = jnp.array([0.1, 0.2, 0.3])
 >>> circuit(weights)
-array([0.9658079, 0.0341921])
+Array([0.9658079, 0.0341921], dtype=float64)
 >>> qp.jacobian(circuit)(weights)
-array([[-0.04673668, -0.09442394, -0.14409127],
-       [ 0.04673668,  0.09442394,  0.14409127]])
+Array([[-0.04673668, -0.09442394, -0.14409127],
+       [ 0.04673668,  0.09442394,  0.14409127]], dtype=float64)
 
 .. note::
 
@@ -168,15 +172,15 @@ gradients to be computed:
         qp.RX(weights[2], wires=1)
         return qp.expval(qp.Z(1))
 
->>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
+>>> weights = jnp.array([0.1, 0.2, 0.3])
 >>> circuit(weights)
-array(0.9316158)
+Array(0.9316158, dtype=float64)
 >>> qp.jacobian(circuit)(weights)  # gradient
-array([-0.09347337, -0.18884787, -0.28818254])
+Array([-0.09347337, -0.18884787, -0.28818254], dtype=float64)
 >>> qp.jacobian(qp.jacobian(circuit))(weights)  # hessian
-array([[-0.9316158 ,  0.01894799,  0.0289147 ],
+Array([[-0.9316158 ,  0.01894799,  0.0289147 ],
        [ 0.01894799, -0.9316158 ,  0.05841749],
-       [ 0.0289147 ,  0.05841749, -0.9316158 ]])
+       [ 0.0289147 ,  0.05841749, -0.9316158 ]], dtype=float64)
 
 Note that the ``max_diff`` argument only applies to gradient transforms and that its default value is ``1``; failing to
 set its value correctly may yield incorrect results for higher-order derivatives. Also, passing
@@ -190,7 +194,7 @@ a datastructure representing variational quantum algorithms:
 
 .. code-block:: python
 
-    weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
+    weights = jnp.array([0.1, 0.2, 0.3])
 
     ops = [
         qp.RX(weights[0], wires=0),
@@ -220,7 +224,9 @@ the gradient:
 
 >>> dev = qp.device("default.qubit")
 >>> fn(qp.execute(gradient_tapes, dev, None))
-(array(-0.09347337), array(-0.18884787), array(-0.28818254))
+(Array(-0.09347337, dtype=float64),
+ Array(-0.18884787, dtype=float64),
+ Array(-0.28818254, dtype=float64))
 
 Note that the post-processing function ``fn`` returned by the
 gradient transform is applied to the flat list of results returned

@@ -15,10 +15,10 @@
 
 from itertools import product
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-import pennylane2.numpy as np
 from pennylane2.exceptions import QuantumFunctionError
 from pennylane2.ops import MeasurementValue, MidMeasure
 from pennylane2.wires import Wires

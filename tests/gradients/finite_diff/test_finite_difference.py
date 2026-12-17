@@ -15,12 +15,13 @@
 Tests for the gradients.finite_difference module.
 """
 
-import numpy
+import jax
+import jax.numpy as jnp
+import numpy as np
 import pytest
 from default_qubit_legacy import DefaultQubitLegacy
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2.gradients import finite_diff, finite_diff_coeffs
 
 
@@ -145,7 +146,7 @@ class TestFiniteDiff:
     def test_non_differentiable_error(self):
         """Test error raised if attempting to differentiate with
         respect to a non-differentiable argument"""
-        psi = np.array([1, 0, 1, 0], requires_grad=False) / np.sqrt(2)
+        psi = np.array([1, 0, 1, 0]) / np.sqrt(2)
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.StatePrep(psi, wires=[0, 1])
@@ -169,10 +170,10 @@ class TestFiniteDiff:
         res = fn(dev.execute(tapes))
         assert isinstance(res, tuple)
 
-        assert isinstance(res[0], numpy.ndarray)
+        assert isinstance(res[0], np.ndarray)
         assert res[0].shape == (4,)
 
-        assert isinstance(res[1], numpy.ndarray)
+        assert isinstance(res[1], np.ndarray)
         assert res[1].shape == (4,)
 
     def test_independent_parameter(self, mocker):
@@ -193,8 +194,8 @@ class TestFiniteDiff:
         assert isinstance(res, tuple)
         assert len(res) == 2
 
-        assert isinstance(res[0], numpy.ndarray)
-        assert isinstance(res[1], numpy.ndarray)
+        assert isinstance(res[0], np.ndarray)
+        assert isinstance(res[1], np.ndarray)
 
         assert len(spy.call_args_list) == 1
 
@@ -220,7 +221,7 @@ class TestFiniteDiff:
         res = post_processing(qp.execute(g_tapes, dev, None))
 
         assert g_tapes == []
-        assert isinstance(res, numpy.ndarray)
+        assert isinstance(res, np.ndarray)
         assert res.shape == (0,)
 
     def test_no_trainable_params_multiple_return_tape(self):
@@ -249,8 +250,6 @@ class TestFiniteDiff:
     def test_all_zero_diff_methods(self, prefactor):
         """Test that the transform works correctly when the diff method for every parameter is
         identified to be 0."""
-        import jax
-
         dev = qp.device("default.qubit", wires=4)
 
         @qp.qnode(dev, diff_method="finite-diff")
@@ -270,8 +269,6 @@ class TestFiniteDiff:
     def test_all_zero_diff_methods_multiple_returns(self):
         """Test that the transform works correctly when the diff method for every parameter is
         identified to be 0."""
-
-        import jax
 
         dev = qp.device("default.qubit", wires=4)
 
@@ -358,8 +355,6 @@ class TestFiniteDiff:
     @pytest.mark.jax
     def test_output_shape_matches_qnode(self):
         """Test that the transform output shape matches that of the QNode."""
-        import jax
-
         dev = qp.device("default.qubit", wires=4)
 
         def cost1(x):
@@ -416,6 +411,9 @@ class TestFiniteDiff:
             multiplication with scalars and addition.
             """
 
+            # Dispatch like a built-in Python object in ``qp.math``.
+            __module__ = "builtins"
+
             def __init__(self, val):
                 self.val = val
 
@@ -470,19 +468,30 @@ class TestFiniteDiff:
 
         dev = DeviceSupportingSpecialObservable(wires=1, shots=None)
 
-        @qp.qnode(dev, diff_method="finite-diff")
+        @qp.qnode(dev, interface="numpy", diff_method=None)
         def qnode(x):
             qp.RY(x, wires=0)
             return qp.expval(SpecialObservable(wires=0))
 
-        @qp.qnode(dev, diff_method="finite-diff")
+        @qp.qnode(dev, interface="numpy", diff_method=None)
         def reference_qnode(x):
             qp.RY(x, wires=0)
             return qp.expval(qp.PauliZ(wires=0))
 
-        par = np.array(0.2, requires_grad=True)
-        assert np.isclose(qnode(par).item().val, reference_qnode(par))
-        assert np.isclose(qp.jacobian(qnode)(par).item().val, qp.jacobian(reference_qnode)(par))
+        par = 0.2
+        assert np.isclose(qnode(par).item().val, qp.math.toarray(reference_qnode(par)).item())
+
+        tape = qp.workflow.construct_tape(qnode)(par)
+        reference_tape = qp.workflow.construct_tape(reference_qnode)(par)
+        tape.trainable_params = [0]
+        reference_tape.trainable_params = [0]
+        tapes, postprocessing = qp.gradients.finite_diff(tape)
+        reference_tapes, reference_postprocessing = qp.gradients.finite_diff(reference_tape)
+        result = postprocessing(qp.execute(tapes, dev, interface=None, diff_method=None))
+        expected = reference_postprocessing(
+            qp.execute(reference_tapes, dev, interface=None, diff_method=None)
+        )
+        assert np.isclose(result.item().val, expected.item())
 
 
 @pytest.mark.parametrize("approx_order", [2, 4])
@@ -547,10 +556,10 @@ class TestFiniteDiffIntegration:
         assert isinstance(res, tuple)
         assert len(res) == 2
 
-        assert isinstance(res[0], numpy.ndarray)
+        assert isinstance(res[0], np.ndarray)
         assert res[0].shape == ()
 
-        assert isinstance(res[1], numpy.ndarray)
+        assert isinstance(res[1], np.ndarray)
         assert res[1].shape == ()
 
         expected = np.array([[-np.sin(y) * np.sin(x), np.cos(y) * np.cos(x)]])
@@ -584,10 +593,10 @@ class TestFiniteDiffIntegration:
         assert isinstance(res, tuple)
         assert len(res) == 2
 
-        assert isinstance(res[0], numpy.ndarray)
+        assert isinstance(res[0], np.ndarray)
         assert res[0].shape == ()
 
-        assert isinstance(res[1], numpy.ndarray)
+        assert isinstance(res[1], np.ndarray)
         assert res[1].shape == ()
 
         expected = np.array([[-np.sin(y) * np.sin(x), np.cos(y) * np.cos(x)]])
@@ -621,10 +630,10 @@ class TestFiniteDiffIntegration:
         assert isinstance(res, tuple)
         assert len(res) == 2
 
-        assert isinstance(res[0], numpy.ndarray)
+        assert isinstance(res[0], np.ndarray)
         assert res[0].shape == ()
 
-        assert isinstance(res[1], numpy.ndarray)
+        assert isinstance(res[1], np.ndarray)
         assert res[1].shape == ()
 
         expected = [0, np.cos(y) * np.cos(x)]
@@ -691,14 +700,14 @@ class TestFiniteDiffIntegration:
         assert isinstance(res[0], tuple)
         assert len(res[0]) == 2
         assert np.allclose(res[0], [-np.sin(x), 0], atol=tol, rtol=0)
-        assert isinstance(res[0][0], numpy.ndarray)
-        assert isinstance(res[0][1], numpy.ndarray)
+        assert isinstance(res[0][0], np.ndarray)
+        assert isinstance(res[0][1], np.ndarray)
 
         assert isinstance(res[1], tuple)
         assert len(res[1]) == 2
         assert np.allclose(res[1], [0, np.cos(y)], atol=tol, rtol=0)
-        assert isinstance(res[1][0], numpy.ndarray)
-        assert isinstance(res[1][1], numpy.ndarray)
+        assert isinstance(res[1][0], np.ndarray)
+        assert isinstance(res[1][1], np.ndarray)
 
     def test_var_expectation_values(self, approx_order, strategy, validate, tol):
         """Tests correct output shape and evaluation for a tape
@@ -726,14 +735,14 @@ class TestFiniteDiffIntegration:
         assert isinstance(res[0], tuple)
         assert len(res[0]) == 2
         assert np.allclose(res[0], [-np.sin(x), 0], atol=tol, rtol=0)
-        assert isinstance(res[0][0], numpy.ndarray)
-        assert isinstance(res[0][1], numpy.ndarray)
+        assert isinstance(res[0][0], np.ndarray)
+        assert isinstance(res[0][1], np.ndarray)
 
         assert isinstance(res[1], tuple)
         assert len(res[1]) == 2
         assert np.allclose(res[1], [0, -2 * np.cos(y) * np.sin(y)], atol=tol, rtol=0)
-        assert isinstance(res[1][0], numpy.ndarray)
-        assert isinstance(res[1][1], numpy.ndarray)
+        assert isinstance(res[1][0], np.ndarray)
+        assert isinstance(res[1][1], np.ndarray)
 
     def test_prob_expectation_values(self, approx_order, strategy, validate, tol):
         """Tests correct output shape and evaluation for a tape
@@ -761,9 +770,9 @@ class TestFiniteDiffIntegration:
         assert isinstance(res[0], tuple)
         assert len(res[0]) == 2
         assert np.allclose(res[0][0], -np.sin(x), atol=tol, rtol=0)
-        assert isinstance(res[0][0], numpy.ndarray)
+        assert isinstance(res[0][0], np.ndarray)
         assert np.allclose(res[0][1], 0, atol=tol, rtol=0)
-        assert isinstance(res[0][1], numpy.ndarray)
+        assert isinstance(res[0][1], np.ndarray)
 
         assert isinstance(res[1], tuple)
         assert len(res[1]) == 2
@@ -778,7 +787,7 @@ class TestFiniteDiffIntegration:
             atol=tol,
             rtol=0,
         )
-        assert isinstance(res[1][0], numpy.ndarray)
+        assert isinstance(res[1][0], np.ndarray)
         assert np.allclose(
             res[1][1],
             [
@@ -790,69 +799,13 @@ class TestFiniteDiffIntegration:
             atol=tol,
             rtol=0,
         )
-        assert isinstance(res[1][1], numpy.ndarray)
+        assert isinstance(res[1][1], np.ndarray)
 
 
 @pytest.mark.parametrize("approx_order", [2])
 @pytest.mark.parametrize("strategy", ["center"])
 class TestFiniteDiffGradients:
     """Test that the transform is differentiable"""
-
-    @pytest.mark.autograd
-    def test_autograd(self, approx_order, strategy, tol):
-        """Tests that the output of the finite-difference transform
-        can be differentiated using autograd, yielding second derivatives."""
-        dev = qp.device("default.qubit", wires=2)
-        params = np.array([0.543, -0.654], requires_grad=True)
-
-        def cost_fn(x):
-            with qp.queuing.AnnotatedQueue() as q:
-                qp.RX(x[0], wires=[0])
-                qp.RY(x[1], wires=[1])
-                qp.CNOT(wires=[0, 1])
-                qp.expval(qp.PauliZ(0) @ qp.PauliX(1))
-
-            tape = qp.tape.QuantumScript.from_queue(q)
-            tape.trainable_params = {0, 1}
-            tapes, fn = finite_diff(tape, n=1, approx_order=approx_order, strategy=strategy)
-            return np.array(fn(dev.execute(tapes)))
-
-        res = qp.jacobian(cost_fn)(params)
-        x, y = params
-        expected = np.array(
-            [
-                [-np.cos(x) * np.sin(y), -np.cos(y) * np.sin(x)],
-                [-np.cos(y) * np.sin(x), -np.cos(x) * np.sin(y)],
-            ]
-        )
-
-        assert np.allclose(res, expected, atol=tol, rtol=0)
-
-    @pytest.mark.autograd
-    def test_autograd_ragged(self, approx_order, strategy, tol):
-        """Tests that the output of the finite-difference transform
-        of a ragged tape can be differentiated using autograd, yielding second derivatives."""
-        dev = qp.device("default.qubit", wires=2)
-        params = np.array([0.543, -0.654], requires_grad=True)
-
-        def cost_fn(x):
-            with qp.queuing.AnnotatedQueue() as q:
-                qp.RX(x[0], wires=[0])
-                qp.RY(x[1], wires=[1])
-                qp.CNOT(wires=[0, 1])
-                qp.expval(qp.PauliZ(0))
-                qp.probs(wires=[1])
-
-            tape = qp.tape.QuantumScript.from_queue(q)
-            tape.trainable_params = {0, 1}
-            tapes, fn = finite_diff(tape, n=1, approx_order=approx_order, strategy=strategy)
-            jac = fn(dev.execute(tapes))
-            return jac[1][0]
-
-        x, y = params
-        res = qp.jacobian(cost_fn)(params)[0]
-        expected = np.array([-np.cos(x) * np.cos(y) / 2, np.sin(x) * np.sin(y) / 2])
-        assert np.allclose(res, expected, atol=tol, rtol=0)
 
     @pytest.mark.torch
     def test_torch(self, approx_order, strategy, tol):
@@ -893,8 +846,6 @@ class TestFiniteDiffGradients:
     def test_jax(self, approx_order, strategy, tol):
         """Tests that the output of the finite-difference transform
         can be differentiated using JAX, yielding second derivatives."""
-        import jax
-        from jax import numpy as jnp
 
         dev = qp.device("default.qubit", wires=2)
         params = jnp.array([0.543, -0.654])
@@ -925,7 +876,6 @@ class TestFiniteDiffGradients:
     @pytest.mark.jax
     def test_jax_probs(self, approx_order, strategy, tol):
         """Finite differences and backpropagation agree for multiple probability measurements."""
-        import jax
 
         @qp.qnode(qp.device("default.qubit"), diff_method="backprop")
         def circuit(x):
@@ -956,7 +906,6 @@ class TestJaxArgnums:
 
     def test_single_expectation_value(self, argnums, interface, approx_order, strategy):
         """Test for single expectation value."""
-        import jax
 
         dev = qp.device("default.qubit", wires=2)
 
@@ -985,7 +934,6 @@ class TestJaxArgnums:
 
     def test_multi_expectation_values(self, argnums, interface, approx_order, strategy):
         """Test for multiple expectation values."""
-        import jax
 
         dev = qp.device("default.qubit", wires=2)
 
@@ -1016,7 +964,6 @@ class TestJaxArgnums:
 
     def test_hessian(self, argnums, interface, approx_order, strategy):
         """Test for hessian."""
-        import jax
 
         dev = qp.device("default.qubit", wires=2)
 
