@@ -3022,6 +3022,10 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed ``Prod2.simplify`` dropping or mis-merging later factors after same-axis rotations were
+  merged, because the merged rotation was stored with the hash of the pre-merge factor.
+  `(#10776) <https://github.com/PennyLaneAI/pennylane/pull/10776>`__
+
 * The ZX transforms no longer change NumPy's print options when they import ``pyzx``, which
   calls ``np.set_printoptions(suppress=True)`` on import.
   `(#10774) <https://github.com/PennyLaneAI/pennylane/pull/10774>`__
@@ -3453,6 +3457,7 @@ Usman Ahmed,
 Guillermo Alonso,
 Abdullah Al Omar Galib,
 Ali Asadi,
+Vaibhav Ashoka,
 Gabriel Bottrill,
 Joseph Bowles,
 Astral Cai,
