@@ -428,7 +428,7 @@ def taper_hf(generators, paulixops, paulix_sector, num_electrons, num_wires):
     >>> paulixops = qp.qchem.paulix_ops(generators, 4)
     >>> paulix_sector = qp.qchem.optimal_sector(H, generators, n_elec)
     >>> taper_hf(generators, paulixops, paulix_sector, n_elec, n_qubits)
-    tensor([1, 1], requires_grad=True)
+    array([1, 1])
     """
     # build the untapered Hartree Fock state
     hf = np.where(np.arange(num_wires) < num_electrons, 1, 0)

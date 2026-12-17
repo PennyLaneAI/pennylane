@@ -24,7 +24,6 @@ import scipy
 
 import pennylane2 as qp
 from pennylane2 import X, Y, Z
-from pennylane2 import numpy as pnp
 from pennylane2.ops import LinearCombination
 from pennylane2.pauli import PauliSentence, PauliWord
 from pennylane2.wires import Wires
@@ -819,14 +818,13 @@ class TestLinearCombination:  # pylint: disable=too-many-public-methods
 
     def test_terms(self):
         """Tests that the terms representation is returned correctly."""
-        coeffs = pnp.array([1.0, 2.0], requires_grad=True)
+        coeffs = np.array([1.0, 2.0])
         ops = [X(0), Z(1)]
         h = qp.ops.LinearCombination(coeffs, ops)
         c, o = h.terms()
         assert isinstance(c, Iterable)
         assert isinstance(o, list)
-        assert all(isinstance(item, np.ndarray) for item in c)
-        assert all(item.requires_grad for item in c)
+        assert all(isinstance(item, np.floating) for item in c)
         assert all(isinstance(item, qp.operation.Operator) for item in o)
 
     def test_LinearCombination_no_empty_wire_list_error(self):
@@ -836,7 +834,7 @@ class TestLinearCombination:  # pylint: disable=too-many-public-methods
 
     def test_map_wires_no_grouping(self):
         """Test the map_wires method."""
-        coeffs = pnp.array([1.0, 2.0, -3.0], requires_grad=True)
+        coeffs = np.array([1.0, 2.0, -3.0])
         ops = [X(0), Z(1), Y(2)]
         h = qp.ops.LinearCombination(coeffs, ops)
         wire_map = {0: 10, 1: 11, 2: 12}
@@ -852,7 +850,7 @@ class TestLinearCombination:  # pylint: disable=too-many-public-methods
 
     def test_map_wires_grouping(self):
         """Test the map_wires method."""
-        coeffs = pnp.array([1.0, 2.0, -3.0], requires_grad=True)
+        coeffs = np.array([1.0, 2.0, -3.0])
         ops = [X(0), Z(1), Y(2)]
         h = qp.ops.LinearCombination(coeffs, ops, grouping_type="qwc")
         group_indices_before = copy(h.grouping_indices)
@@ -982,73 +980,6 @@ class TestLinearCombinationArithmeticTorch:
         H2 = qp.ops.LinearCombination(coeffs2, obs2)
 
         coeffs_expected = torch.tensor([-4.0, -2.0, -2.0, -1.0])
-        obs_expected = [
-            qp.prod(Y(1), Y(3)),
-            qp.prod(X(0), Y(3)),
-            qp.prod(X(2), Y(1)),
-            qp.prod(X(0), X(2)),
-        ]
-        H = qp.ops.LinearCombination(coeffs_expected, obs_expected)
-
-        assert H == (H1 @ H2)
-
-
-@pytest.mark.autograd
-class TestLinearCombinationArithmeticAutograd:
-    """Tests creation of LinearCombinations using arithmetic
-    operations with autograd tensor coefficients."""
-
-    def test_LinearCombination_equal(self):
-        """Tests equality"""
-        coeffs = pnp.array([0.5, -1.6])
-        obs = [X(0), Y(1)]
-        H1 = qp.ops.LinearCombination(coeffs, obs)
-
-        coeffs2 = pnp.array([-1.6, 0.5])
-        obs2 = [Y(1), X(0)]
-        H2 = qp.ops.LinearCombination(coeffs2, obs2)
-
-        assert H1 == (H2)
-
-    def test_LinearCombination_add(self):
-        """Tests that LinearCombinations are added correctly"""
-        coeffs = pnp.array([0.5, -1.5])
-        obs = [X(0), Y(1)]
-        H1 = qp.ops.LinearCombination(coeffs, obs)
-
-        coeffs2 = pnp.array([0.5, -0.5])
-        H2 = qp.ops.LinearCombination(coeffs2, obs)
-
-        coeffs_expected = pnp.array([1.0, -2.0])
-        H = qp.ops.LinearCombination(coeffs_expected, obs)
-
-        assert H == (H1 + H2)
-
-    def test_LinearCombination_sub(self):
-        """Tests that LinearCombinations are subtracted correctly"""
-        coeffs = pnp.array([1.0, -2.0])
-        obs = [X(0), Y(1)]
-        H1 = qp.ops.LinearCombination(coeffs, obs)
-
-        coeffs2 = pnp.array([0.5, -0.5])
-        H2 = qp.ops.LinearCombination(coeffs2, obs)
-
-        coeffs_expected = pnp.array([0.5, -1.5])
-        H = qp.ops.LinearCombination(coeffs_expected, obs)
-
-        assert H == (H1 - H2)
-
-    def test_LinearCombination_matmul(self):
-        """Tests that LinearCombinations are tensored correctly"""
-        coeffs = pnp.array([1.0, 2.0])
-        obs = [X(0), Y(1)]
-        H1 = qp.ops.LinearCombination(coeffs, obs)
-
-        coeffs2 = pnp.array([-1.0, -2.0])
-        obs2 = [X(2), Y(3)]
-        H2 = qp.ops.LinearCombination(coeffs2, obs2)
-
-        coeffs_expected = pnp.array([-4.0, -2.0, -2.0, -1.0])
         obs_expected = [
             qp.prod(Y(1), Y(3)),
             qp.prod(X(0), Y(3)),

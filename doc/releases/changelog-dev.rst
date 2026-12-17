@@ -1792,6 +1792,11 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
+* The ``pennylane2.numpy`` module (``qp.numpy``) has been removed, including the ``autograd`` package dependency; its Autograd-backed
+  ``tensor`` class with the ``requires_grad`` attribute and its ``fft``, ``linalg`` and ``random``
+  wrappers have been removed. Use standard NumPy for non-differentiable data, and :func:`~.grad` or :func:`~.jacobian` for differentiable data. Additionally, ``qp.math.unwrap`` no longer accepts ``max_depth`` and ``qp.exceptions.NonDifferentiableError`` has been removed.
+  `(#10633) <https://github.com/PennyLaneAI/pennylane/pull/10633>`__
+
 * Legacy devices no longer support ``diff_method="backprop"``. The ``LegacyDeviceFacade`` no longer
   reads the ``passthru_interface`` and ``passthru_devices`` capabilities, and ``diff_method="best"``
   on a legacy device now resolves to ``"device"`` or ``"parameter-shift"``.
@@ -2300,10 +2305,8 @@ Breaking changes 💔
   `(#10413) <https://github.com/PennyLaneAI/pennylane/pull/10413>`__
 
 * The Autograd interface has been removed. QNodes support NumPy, JAX, and PyTorch;
-  the NumPy interface does not support automatic differentiation. Automatic interface
-  inference also rejects ``pennylane2.numpy`` tensors, including those with
-  ``requires_grad=False``. For forward execution, select ``interface="numpy"`` or convert
-  legacy inputs with ``numpy.asarray``. A NumPy QNode can also use
+  the NumPy interface does not support automatic differentiation. For forward execution,
+  use standard NumPy arrays. A QNode using NumPy data can also use
   :func:`~.transforms.convert_to_numpy_parameters` to convert its circuit parameters.
   Quantum optimization workflows can use native JAX or PyTorch optimizers. :func:`~.grad` and
   :func:`~.jacobian` differentiate JAX inputs natively; for PyTorch, use ``torch.autograd``.
@@ -2313,18 +2316,17 @@ Breaking changes 💔
 
       import numpy as np
       import pennylane2 as qp
-      from pennylane2 import numpy as pnp
 
       @qp.qnode(qp.device("default.qubit"), interface="numpy")
       def circuit(theta):
           qp.RX(theta, 0)
           return qp.expval(qp.Z(0))
 
-      legacy_theta = pnp.array(0.2, requires_grad=False)
+      theta = np.array(0.2)
 
   .. code-block:: pycon
 
-      >>> round(float(circuit(np.asarray(legacy_theta))), 8)
+      >>> round(float(circuit(theta)), 8)
       0.98006658
 
 * ``qp.BooleanFn``, the ``pennylane2.boolean_fn`` module, and ``qp.operation.is_trainable``
@@ -2958,7 +2960,7 @@ Documentation 📝
   `(#10739) <https://github.com/PennyLaneAI/pennylane/pull/10739>`__
 
 * Removed the TensorFlow section, sidebar entry, and dedicated interface page
-  from the :doc:`Gradients and training </introduction/interfaces>` docs.
+  from the Gradients and training docs.
   `(#10193) <https://github.com/PennyLaneAI/pennylane/pull/10193>`__
 
 * Corrected spelling errors in documentation, comments, and internal variable names across the codebase.

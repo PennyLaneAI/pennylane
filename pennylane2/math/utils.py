@@ -22,7 +22,6 @@ import autoray as ar
 import jax
 import numpy as _np
 import scipy as sp
-from autograd.numpy.numpy_boxes import ArrayBox
 from autoray import numpy as np
 
 from pennylane2 import math
@@ -305,8 +304,6 @@ def cast_like(tensor1, tensor2):
     # This is important for JAX 0.7.0+ which has additional tracer types
     if is_tracer(tensor2):
         dtype = tensor2.dtype
-    elif isinstance(tensor2, ArrayBox):
-        dtype = ar.to_numpy(tensor2._value).dtype.type  # pylint: disable=protected-access
     elif hasattr(tensor2, "dtype"):
         dtype = tensor2.dtype
     else:
@@ -354,12 +351,8 @@ def is_tracer(tensor, like=None):
 
     .. note::
 
-        Currently Autograd tensors and Torch tensors will always return ``False``.
-        This is because:
-
-        - Autograd does not provide JIT compilation, and
-
-        - ``@torch.jit.script`` is not currently compatible with QNodes.
+        Currently Torch tensors will always return ``False``, because
+        ``@torch.jit.script`` is not currently compatible with QNodes.
 
     Args:
         tensor (tensor_like): input tensor
@@ -417,8 +410,6 @@ def is_tracer(tensor, like=None):
 
         return False
 
-    # Autograd does not have a JIT
-
     # QNodes do not currently support TorchScript:
     #   NotSupportedError: Compiled functions can't take variable number of arguments or
     #   use keyword-only arguments with defaults.
@@ -437,8 +428,8 @@ def requires_grad(tensor, interface=None):
         The implementation depends on the contained tensor type, and
         may be context dependent.
 
-        For example, Torch tensors and PennyLane tensors track trainability
-        as a property of the tensor itself.
+        For example, Torch tensors track trainability as a property of the tensor itself,
+        while JAX tensors are only trainable when traced.
 
     Args:
         tensor (tensor_like): input tensor
@@ -450,24 +441,13 @@ def requires_grad(tensor, interface=None):
 
     **Example**
 
-    Calling this function on a PennyLane NumPy array:
-
-    >>> x = np.array([1., 5.], requires_grad=True)
+    >>> x = torch.tensor([1., 5.], requires_grad=True)
     >>> requires_grad(x)
     True
-    >>> x.requires_grad = False
-    >>> requires_grad(x)
+    >>> requires_grad(x.detach())
     False
-
-    PyTorch has similar behaviour.
     """
     interface = interface or math.get_interface(tensor)
-
-    if interface == "autograd":
-        if isinstance(tensor, ArrayBox):
-            return True
-
-        return getattr(tensor, "requires_grad", False)
 
     if interface == "torch":
         return getattr(tensor, "requires_grad", False)
@@ -483,8 +463,7 @@ def requires_grad(tensor, interface=None):
 
 
 def in_backprop(tensor, interface=None):
-    """Returns True if the tensor is considered to be in a backpropagation environment, it works for Autograd
-    and Jax. It is not only checking the differentiability of the tensor like :func:`~.requires_grad`, but
+    """Returns True if the tensor is considered to be in a backpropagation environment, it works for Jax. It is not only checking the differentiability of the tensor like :func:`~.requires_grad`, but
     rather checking if the gradient is actually calculated.
 
     Args:
@@ -497,8 +476,7 @@ def in_backprop(tensor, interface=None):
 
     **Example**
 
-    >>> from pennylane2 import numpy as np
-    >>> x = np.array(0.6, requires_grad=True)
+    >>> x = jax.numpy.array(0.6)
     >>> in_backprop(x)
     False
     >>> def cost(x):
@@ -506,14 +484,11 @@ def in_backprop(tensor, interface=None):
     ...     return x ** 2
     >>> qp.grad(cost)(x)
     True
-    tensor(1.2, requires_grad=True)
+    Array(1.2, dtype=float32, weak_type=True)
 
     .. seealso:: :func:`~.requires_grad`
     """
     interface = interface or math.get_interface(tensor)
-
-    if interface == "autograd":
-        return isinstance(tensor, ArrayBox)
 
     if interface == "jax":
 

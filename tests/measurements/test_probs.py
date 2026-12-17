@@ -196,7 +196,7 @@ class TestProbs:  # pylint: disable=too-many-public-methods
         assert qp.math.allclose(subset_probs, expected)
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch", "autograd"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_process_density_matrix_basic(self, interface):
         """Test that process_density_matrix returns correct probabilities from a density matrix."""
         dm = qp.math.array([[0.5, 0], [0, 0.5]], like=interface)
@@ -207,7 +207,7 @@ class TestProbs:  # pylint: disable=too-many-public-methods
         assert qp.math.allclose(calculated_probs, expected)
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch", "autograd"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     @pytest.mark.parametrize(
         "subset_wires, expected",
         [
@@ -230,7 +230,7 @@ class TestProbs:  # pylint: disable=too-many-public-methods
         assert qp.math.allclose(subset_probs, expected)
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch", "autograd"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     @pytest.mark.parametrize(
         "subset_wires, expected",
         [
@@ -270,7 +270,7 @@ class TestProbs:  # pylint: disable=too-many-public-methods
         ), f"Value mismatch: expected {expected.tolist()}, got {subset_probs.tolist()}"
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch", "autograd"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     @pytest.mark.parametrize(
         "subset_wires",
         [[3, 1, 0]],

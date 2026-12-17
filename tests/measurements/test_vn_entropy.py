@@ -115,7 +115,7 @@ class TestInitialization:
         assert meas.shape(shots, 1) == shape
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch", "autograd"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     @pytest.mark.parametrize(
         "subset_wires, log_base, expected_entropy",
         [

@@ -15,11 +15,11 @@
 Unit tests for the optimization transform ``undo_swaps``.
 """
 
+import numpy as np
 import pytest
 from utils import compare_operation_lists
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2.transforms.optimization import undo_swaps
 from pennylane2.wires import Wires
 

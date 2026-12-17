@@ -17,13 +17,11 @@
 
 
 import autoray
-import numpy as onp
+import numpy as np
 import pytest
 from autoray import numpy as anp
 
-from pennylane2 import grad as qp_grad
 from pennylane2 import math as fn
-from pennylane2 import numpy as np
 
 pytestmark = pytest.mark.all_interfaces
 
@@ -34,9 +32,8 @@ jnp = pytest.importorskip("jax.numpy")
 test_multi_dispatch_stack_data = [
     [[1.0, 0.0], [2.0, 3.0]],
     ([1.0, 0.0], [2.0, 3.0]),
-    onp.array([[1.0, 0.0], [2.0, 3.0]]),
-    anp.array([[1.0, 0.0], [2.0, 3.0]]),
     np.array([[1.0, 0.0], [2.0, 3.0]]),
+    anp.array([[1.0, 0.0], [2.0, 3.0]]),
     jnp.array([[1.0, 0.0], [2.0, 3.0]]),
 ]
 
@@ -72,15 +69,14 @@ def test_multi_dispatch_decorate(x):
     def tensordot(x, like, axes=None):
         return np.tensordot(x[0], x[1], axes=axes)
 
-    assert fn.allequal(tensordot(x, axes=(0, 0)).numpy(), 2)
+    assert fn.allequal(tensordot(x, axes=(0, 0)), 2)
 
 
 test_data0 = [
     (1, 2, 3),
     [1, 2, 3],
-    onp.array([1, 2, 3]),
-    anp.array([1, 2, 3]),
     np.array([1, 2, 3]),
+    anp.array([1, 2, 3]),
     torch.tensor([1, 2, 3]),
     jnp.array([1, 2, 3]),
 ]
@@ -96,14 +92,13 @@ def test_multi_dispatch_decorate_argnum_none(t1, t2):
     def tensordot(tensor1, tensor2, like, axes=None):
         return np.tensordot(tensor1, tensor2, axes=axes)
 
-    assert fn.allequal(tensordot(t1, t2, axes=(0, 0)).numpy(), 14)
+    assert fn.allequal(tensordot(t1, t2, axes=(0, 0)), 14)
 
 
 test_data_values = [
     [[1, 2, 3] for _ in range(5)],
     [(1, 2, 3) for _ in range(5)],
     [np.array([1, 2, 3]) for _ in range(5)],
-    [onp.array([1, 2, 3]) for _ in range(5)],
     [anp.array([1, 2, 3]) for _ in range(5)],
     [torch.tensor([1, 2, 3]) for _ in range(5)],
     [jnp.array([1, 2, 3]) for _ in range(5)],
@@ -164,11 +159,6 @@ def test_unwrap():
             np.array([0.2, 0.3, 0.4]),
             np.array([0.87941963, 0.90835799, 0.92757383]),
         ),
-        (
-            0.1,
-            onp.array([0.2, 0.3, 0.4]),
-            onp.array([0.87941963, 0.90835799, 0.92757383]),
-        ),
     ],
 )
 def test_gammainc(n, t, gamma_ref):
@@ -176,35 +166,6 @@ def test_gammainc(n, t, gamma_ref):
     gamma = fn.gammainc(n, t)
 
     assert np.allclose(gamma, gamma_ref)
-
-
-def test_dot_autograd():
-
-    x = np.array([1.0, 2.0], requires_grad=False)
-    y = np.array([2.0, 3.0], requires_grad=True)
-
-    res = fn.dot(x, y)
-    assert isinstance(res, np.tensor)
-    assert res.requires_grad
-    assert fn.allclose(res, 8)
-
-    assert fn.allclose(qp_grad(fn.dot)(x, y), x)
-
-
-def test_dot_autograd_with_scalar():
-
-    x = np.array(1.0, requires_grad=False)
-    y = np.array([2.0, 3.0], requires_grad=True)
-
-    res = fn.dot(x, y)
-    assert isinstance(res, np.tensor)
-    assert res.requires_grad
-    assert fn.allclose(res, [2.0, 3.0])
-
-    res = fn.dot(y, x)
-    assert isinstance(res, np.tensor)
-    assert res.requires_grad
-    assert fn.allclose(res, [2.0, 3.0])
 
 
 def test_dot_torch_with_scalar():
@@ -248,21 +209,9 @@ class TestDetach:
 
     def test_numpy(self):
         """Test that detach works with NumPy and does not do anything."""
-        x = onp.array(0.3)
+        x = np.array(0.3)
         detached_x = fn.detach(x)
         assert x is detached_x
-
-    def test_autograd(self):
-        """Test that detach works with Autograd."""
-        import autograd
-
-        x = np.array(0.3, requires_grad=True)
-        assert fn.requires_grad(x) is True
-        detached_x = fn.detach(x)
-        assert fn.requires_grad(detached_x) is False
-        with pytest.warns(UserWarning, match="Output seems independent"):
-            jac = autograd.jacobian(fn.detach)(x)
-        assert fn.isclose(jac, jac * 0.0)
 
     @pytest.mark.parametrize("use_jit", [True, False])
     def test_jax(self, use_jit):
@@ -285,7 +234,7 @@ class TestDetach:
 
 
 @pytest.mark.all_interfaces
-class TestNorm:
+class TestNorm:  # pylint: disable=too-few-public-methods
     mats_intrf_norm = (
         (np.array([0.5, -1, 2]), "numpy", np.array(2), {}),
         (np.array([[5, 6], [-2, 3]]), "numpy", np.array(11), {}),
@@ -302,41 +251,6 @@ class TestNorm:
         assert np.allclose(computed_norm, expected_norm)
         assert fn.get_interface(computed_norm) == expected_intrf
 
-    @pytest.mark.parametrize(
-        "arr",
-        [
-            np.array([1.0, 2.0, 3.0, 4.0, 5.0]),
-            np.array(
-                [
-                    [[0.123, 0.456, 0.789], [-0.123, -0.456, -0.789]],
-                    [[1.23, 4.56, 7.89], [-1.23, -4.56, -7.89]],
-                ]
-            ),
-            np.array(
-                [
-                    [
-                        [0.123 - 0.789j, 0.456 + 0.456j, 0.789 - 0.123j],
-                        [-0.123 + 0.789j, -0.456 - 0.456j, -0.789 + 0.123j],
-                    ],
-                    [
-                        [1.23 + 4.56j, 4.56 - 7.89j, 7.89 + 1.23j],
-                        [-1.23 - 7.89j, -4.56 + 1.23j, -7.89 - 4.56j],
-                    ],
-                ]
-            ),
-        ],
-    )
-    def test_autograd_norm_gradient(self, arr):
-        """Test that qp.math.norm has the correct gradient with autograd
-        when the order and axis are not specified."""
-        norm = fn.norm(arr)
-        expected_norm = onp.linalg.norm(arr)
-        assert np.isclose(norm, expected_norm)
-
-        grad = qp_grad(fn.norm)(arr)
-        expected_grad = (norm**-1) * arr.conj()
-        assert fn.allclose(grad, expected_grad)
-
 
 @pytest.mark.all_interfaces
 class TestSVD:
@@ -347,7 +261,7 @@ class TestSVD:
 
     mats_interface = (
         (
-            onp.array(mat),
+            np.array(mat),
             "numpy",
         ),
         (

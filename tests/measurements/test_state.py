@@ -47,7 +47,7 @@ class TestStateMP:
         assert qp.math.allclose(processed, vec)
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["numpy", "autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_state_returns_itself_if_wires_match(self, interface):
         """Test that when wire_order matches the StateMP, the state is returned."""
         ket = qp.math.array([0.48j, 0.48, -0.64j, 0.36], like=interface)
@@ -56,7 +56,7 @@ class TestStateMP:
         )
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["numpy", "autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     @pytest.mark.parametrize("wires, wire_order", [([1, 0], [0, 1]), ([11, 9], [9, 11])])
     def test_reorder_state(self, interface, wires, wire_order):
         """Test that a state can be re-ordered."""
@@ -66,7 +66,7 @@ class TestStateMP:
         assert qp.math.get_interface(ket) == interface
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["numpy", "autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_reorder_state_three_wires(self, interface):
         """Test that a 3-qubit state can be re-ordered."""
         input_wires = Wires([2, 0, 1])
@@ -78,7 +78,7 @@ class TestStateMP:
         assert qp.math.get_interface(ket) == interface
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["numpy", "autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_reorder_state_three_wires_batched(self, interface):
         """Test that a batched, 3-qubit state can be re-ordered."""
         input_wires = Wires([2, 0, 1])

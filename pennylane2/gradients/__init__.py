@@ -129,6 +129,8 @@ Applying either transform directly to a QNode raises a :class:`~.exceptions.Tran
 
 .. code-block:: python
 
+    import jax.numpy as jnp
+
     dev = qp.device("default.qubit")
 
     @qp.qnode(dev, diff_method="parameter-shift")

@@ -19,7 +19,6 @@ import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as pnp
 from pennylane2.testing import assert_decomposable
 
 
@@ -167,16 +166,6 @@ class TestFable:
 
         assert qp.math.allclose(qp.matrix(circuit_default), qp.matrix(circuit_jax))
         assert qp.math.get_interface(qp.matrix(circuit_jax)) == "jax"
-
-    @pytest.mark.autograd
-    def test_autograd(self, input_matrix):
-        """Test that the Fable operator matrix is correct for autograd."""
-        circuit_default = qp.FABLE(input_matrix, wires=range(5), tol=0)
-        grad_matrix = pnp.array(input_matrix)
-        circuit_grad = qp.FABLE(grad_matrix, wires=range(5), tol=0)
-
-        assert qp.math.allclose(qp.matrix(circuit_default), qp.matrix(circuit_grad))
-        assert qp.math.get_interface(qp.matrix(circuit_grad)) == "autograd"
 
     @pytest.mark.jax
     @pytest.mark.pl2do(

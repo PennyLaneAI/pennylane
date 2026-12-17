@@ -18,10 +18,10 @@ Tests for the QDrift template.
 import copy
 from functools import reduce
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as qnp
 from pennylane2.exceptions import QuantumFunctionError
 from pennylane2.math import allclose, isclose
 from pennylane2.templates.subroutines.time_evolution.qdrift import _sample_decomposition
@@ -132,7 +132,7 @@ class TestDecomposition:
     def test_private_sample(self, coeffs, ops, time, seed, n):
         """Test the private function which samples the decomposition"""
         ops_to_coeffs = dict(zip(ops, coeffs))
-        normalization = qnp.sum(qnp.abs(coeffs))
+        normalization = np.sum(np.abs(coeffs))
 
         with qp.core.queuing.AnnotatedQueue() as tape_queue:
             decomp = _sample_decomposition(coeffs, ops, time, n, seed)
@@ -204,7 +204,7 @@ class TestIntegration:
 
         expected_decomp = _sample_decomposition(coeffs, ops, time, n=n, seed=seed)
 
-        initial_state = qnp.zeros(2 ** (len(wires)))
+        initial_state = np.zeros(2 ** (len(wires)))
         initial_state[0] = 1
 
         expected_state = (

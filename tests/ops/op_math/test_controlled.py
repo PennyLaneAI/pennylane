@@ -26,7 +26,6 @@ from gate_data import CH, CNOT, CSWAP, ControlledPhaseShift, CRot3, CRotx, CRoty
 from scipy import sparse
 
 import pennylane2 as qp
-from pennylane2 import numpy as pnp
 from pennylane2.core import Operator2
 from pennylane2.core.operator import Operation, Operator
 from pennylane2.core.qscript import QuantumScript
@@ -265,7 +264,7 @@ class TestControlledProperties:
     def test_data(self):
         """Test that Controlled data is read-only."""
 
-        x = pnp.array(1.234)
+        x = np.array(1.234)
 
         base = qp.RX(x, wires=37)
         op = Controlled(base, (0, 1))
@@ -275,7 +274,7 @@ class TestControlledProperties:
         with pytest.raises(
             AttributeError, match="property 'data' of 'ControlledOp' object has no setter"
         ):
-            setattr(op, "data", (pnp.array(2.3454),))
+            setattr(op, "data", (np.array(2.3454),))
 
     @pytest.mark.parametrize(
         "val, arr", ((4, [1, 0, 0]), (6, [1, 1, 0]), (1, [0, 0, 1]), (5, [1, 0, 1]))
@@ -482,7 +481,7 @@ class TestControlledMiscMethods:
 
     def test_label_matrix_param(self):
         """Test that the label method simply returns the label of the base and updates the cache."""
-        U = pnp.eye(2)
+        U = np.eye(2)
         base = qp.QubitUnitary(U, wires=0)
         op = Controlled(base, [37, 39])
 
@@ -496,10 +495,10 @@ class TestControlledMiscMethods:
         op = Controlled(base, (2, 3))
 
         mat = op.matrix()
-        mat_eigvals = pnp.sort(qp.math.linalg.eigvals(mat))
+        mat_eigvals = np.sort(qp.math.linalg.eigvals(mat))
 
         eigs = op.eigvals()
-        sort_eigs = pnp.sort(eigs)
+        sort_eigs = np.sort(eigs)
 
         assert qp.math.allclose(mat_eigvals, sort_eigs)
 
@@ -710,7 +709,7 @@ class TestMatrix:
     def test_correct_matrix_dimensions_with_batching(self):
         """Test batching returns a matrix of the correct dimensions"""
 
-        x = pnp.array([1.0, 2.0, 3.0])
+        x = np.array([1.0, 2.0, 3.0])
         base = qp.RX(x, 0)
         op = Controlled(base, 1)
         matrix = op.matrix()
@@ -920,12 +919,12 @@ class TestDecomposition:
         """
 
         theta = 1.2
-        op = qp.CRZ(qp.numpy.array(theta), wires=[1, 0])
+        op = qp.CRZ(np.array(theta), wires=[1, 0])
         decomp = op.decomposition()
 
-        qp.assert_equal(decomp[0], qp.RZ(qp.numpy.array(theta / 2), 0))
+        qp.assert_equal(decomp[0], qp.RZ(np.array(theta / 2), 0))
         qp.assert_equal(decomp[1], qp.CNOT(wires=(1, 0)))
-        qp.assert_equal(decomp[2], qp.RZ(qp.numpy.array(-theta / 2), 0))
+        qp.assert_equal(decomp[2], qp.RZ(np.array(-theta / 2), 0))
         qp.assert_equal(decomp[3], qp.CNOT(wires=(1, 0)))
 
         decomp_mat = qp.matrix(op.decomposition, wire_order=op.wires)()
@@ -935,12 +934,12 @@ class TestDecomposition:
         """Assert that a differentiable qubit special unitary uses the zyz decomposition with multiple controlled wires."""
 
         theta = 1.2
-        op = qp.ctrl(qp.RZ(qp.numpy.array(theta), 0), (1, 2, 3, 4))
+        op = qp.ctrl(qp.RZ(np.array(theta), 0), (1, 2, 3, 4))
         decomp = op.decomposition()
 
-        qp.assert_equal(decomp[0], qp.RZ(qp.numpy.array(theta / 2), [0]))
+        qp.assert_equal(decomp[0], qp.RZ(np.array(theta / 2), [0]))
         qp.assert_equal(decomp[1], qp.MultiControlledX(wires=[1, 2, 3, 4, 0]))
-        qp.assert_equal(decomp[2], qp.RZ(qp.numpy.array(-theta / 2), wires=[0]))
+        qp.assert_equal(decomp[2], qp.RZ(np.array(-theta / 2), wires=[0]))
         qp.assert_equal(decomp[3], qp.MultiControlledX(wires=[1, 2, 3, 4, 0]))
 
         decomp_mat = qp.matrix(op.decomposition, wire_order=op.wires)()
@@ -1140,7 +1139,7 @@ class TestDifferentiation:
         dev = qp.device("default.qubit", wires=2)
         init_state = torch.tensor(
             [1.0, -1.0], requires_grad=False, dtype=torch.complex128
-        ) / pnp.sqrt(2)
+        ) / np.sqrt(2)
 
         @qp.qnode(dev, diff_method=diff_method)
         def circuit(b):
@@ -1153,9 +1152,9 @@ class TestDifferentiation:
         loss.backward()
 
         res = b.grad.detach()
-        expected = pnp.sin(b.detach() / 2) / 2
+        expected = np.sin(b.detach() / 2) / 2
 
-        assert pnp.allclose(res, expected)
+        assert np.allclose(res, expected)
 
     @pytest.mark.jax
     @pytest.mark.parametrize("jax_interface", ["auto", "jax"])
@@ -1172,16 +1171,16 @@ class TestDifferentiation:
 
         @qp.qnode(dev, diff_method=diff_method, interface=jax_interface)
         def circuit(b):
-            init_state = np.array([1.0, -1.0]) / pnp.sqrt(2)
+            init_state = np.array([1.0, -1.0]) / np.sqrt(2)
             qp.StatePrep(init_state, wires=0)
             qp.ctrl(qp.RY(b, wires=1), control=0)
             return qp.expval(qp.PauliX(0))
 
         b = jnp.array(0.123)
         res = jax.grad(circuit)(b)
-        expected = pnp.sin(b / 2) / 2
+        expected = np.sin(b / 2) / 2
 
-        assert pnp.allclose(res, expected)
+        assert np.allclose(res, expected)
 
 
 class TestControlledSupportsBroadcasting:
@@ -1247,7 +1246,7 @@ class TestControlledSupportsBroadcasting:
         """Test that a Controlled operation whose base is a single-scalar-parameter operations
         on a single wire marked as supporting parameter broadcasting actually do support broadcasting.
         """
-        par = pnp.array([0.25, 2.1, -0.42])
+        par = np.array([0.25, 2.1, -0.42])
         wires = [44]
 
         cls = getattr(qp, name)
@@ -1264,7 +1263,7 @@ class TestControlledSupportsBroadcasting:
         """Test that a Controlled operation whose base is a single-scalar-parameter operations
         on multiple wires marked as supporting parameter broadcasting actually do support broadcasting.
         """
-        par = pnp.array([0.25, 2.1, -0.42])
+        par = np.array([0.25, 2.1, -0.42])
         cls = getattr(qp, name)
 
         # Provide up to 6 wires and take as many as the class requires
@@ -1283,7 +1282,7 @@ class TestControlledSupportsBroadcasting:
         """Test that a Controlled operation whose base is a two-scalar-parameter operations
         on a single wire marked as supporting parameter broadcasting actually do support broadcasting.
         """
-        par = (pnp.array([0.25, 2.1, -0.42]), pnp.array([-6.2, 0.12, 0.421]))
+        par = (np.array([0.25, 2.1, -0.42]), np.array([-6.2, 0.12, 0.421]))
         wires = [44]
 
         cls = getattr(qp, name)
@@ -1302,9 +1301,9 @@ class TestControlledSupportsBroadcasting:
         on a single wire marked as supporting parameter broadcasting actually do support broadcasting.
         """
         par = (
-            pnp.array([0.25, 2.1, -0.42]),
-            pnp.array([-6.2, 0.12, 0.421]),
-            pnp.array([0.2, 1.1, -5.2]),
+            np.array([0.25, 2.1, -0.42]),
+            np.array([-6.2, 0.12, 0.421]),
+            np.array([0.2, 1.1, -5.2]),
         )
         wires = [44]
 
@@ -1324,9 +1323,9 @@ class TestControlledSupportsBroadcasting:
         on multiple wires marked as supporting parameter broadcasting actually do support broadcasting.
         """
         par = (
-            pnp.array([0.25, 2.1, -0.42]),
-            pnp.array([-6.2, 0.12, 0.421]),
-            pnp.array([0.2, 1.1, -5.2]),
+            np.array([0.25, 2.1, -0.42]),
+            np.array([-6.2, 0.12, 0.421]),
+            np.array([0.2, 1.1, -5.2]),
         )
         wires = [44, 214]
 
@@ -1344,7 +1343,7 @@ class TestControlledSupportsBroadcasting:
     def test_controlled_diagonal_qubit_unitary(self):
         """Test that a Controlled operation whose base is a DiagonalQubitUnitary, which is marked
         as supporting parameter broadcasting, actually does support broadcasting."""
-        diag = pnp.array([[1j, 1, 1, -1j], [-1j, 1j, 1, -1], [1j, -1j, 1.0, -1]])
+        diag = np.array([[1j, 1, 1, -1j], [-1j, 1j, 1, -1], [1j, -1j, 1.0, -1]])
         wires = [37, 5]
 
         base = qp.DiagonalQubitUnitary(diag, wires=wires)
@@ -1361,7 +1360,7 @@ class TestControlledSupportsBroadcasting:
     def test_controlled_pauli_rot(self, pauli_word, wires):
         """Test that a Controlled operation whose base is PauliRot, which is marked as supporting
         parameter broadcasting, actually does support broadcasting."""
-        par = pnp.array([0.25, 2.1, -0.42])
+        par = np.array([0.25, 2.1, -0.42])
 
         base = qp.PauliRot(par, pauli_word, wires=wires)
         op = Controlled(base, 45)
@@ -1377,7 +1376,7 @@ class TestControlledSupportsBroadcasting:
     def test_controlled_multi_rz(self, wires):
         """Test that a Controlled operation whose base is MultiRZ, which is marked as supporting
         parameter broadcasting, actually does support broadcasting."""
-        par = pnp.array([0.25, 2.1, -0.42])
+        par = np.array([0.25, 2.1, -0.42])
 
         base = qp.MultiRZ(par, wires=wires)
         op = Controlled(base, 45)
@@ -1389,13 +1388,13 @@ class TestControlledSupportsBroadcasting:
 
     @pytest.mark.parametrize(
         "state_, num_wires",
-        [([1.0, 0.0], 1), ([0.5, -0.5j, 0.5, -0.5], 2), (pnp.ones(8) / pnp.sqrt(8), 3)],
+        [([1.0, 0.0], 1), ([0.5, -0.5j, 0.5, -0.5], 2), (np.ones(8) / np.sqrt(8), 3)],
     )
     def test_controlled_qubit_state_vector(self, state_, num_wires):
         """Test that StatePrep, which is marked as supporting parameter broadcasting,
         actually does support broadcasting."""
 
-        state = pnp.array([state_])
+        state = np.array([state_])
         base = qp.StatePrep(state, wires=list(range(num_wires)))
         op = Controlled(base, 45)
 
@@ -1403,7 +1402,7 @@ class TestControlledSupportsBroadcasting:
         qp.StatePrep.compute_decomposition(state, list(range(num_wires)))
         op.decomposition()
 
-        state = pnp.array([state_] * 3)
+        state = np.array([state_] * 3)
         base = qp.StatePrep(state, wires=list(range(num_wires)))
         op = Controlled(base, 45)
         assert op.batch_size == 3
@@ -1412,20 +1411,20 @@ class TestControlledSupportsBroadcasting:
 
     @pytest.mark.parametrize(
         "state, num_wires",
-        [([1.0, 0.0], 1), ([0.5, -0.5j, 0.5, -0.5], 2), (pnp.ones(8) / pnp.sqrt(8), 3)],
+        [([1.0, 0.0], 1), ([0.5, -0.5j, 0.5, -0.5], 2), (np.ones(8) / np.sqrt(8), 3)],
     )
     def test_controlled_amplitude_embedding(self, state, num_wires):
         """Test that AmplitudeEmbedding, which is marked as supporting parameter broadcasting,
         actually does support broadcasting."""
 
-        features = pnp.array([state])
+        features = np.array([state])
         base = qp.AmplitudeEmbedding(features, wires=list(range(num_wires)))
         op = Controlled(base, 45)
         assert op.batch_size == 1
         qp.AmplitudeEmbedding.compute_decomposition(features, list(range(num_wires)))
         op.decomposition()
 
-        features = pnp.array([state] * 3)
+        features = np.array([state] * 3)
         base = qp.AmplitudeEmbedding(features, wires=list(range(num_wires)))
         op = Controlled(base, 45)
         assert op.batch_size == 3
@@ -1435,9 +1434,9 @@ class TestControlledSupportsBroadcasting:
     @pytest.mark.parametrize(
         "angles, num_wires",
         [
-            (pnp.array([[0.5], [2.1]]), 1),
-            (pnp.array([[0.5, -0.5], [0.2, 1.5]]), 2),
-            (pnp.ones((2, 5)), 5),
+            (np.array([[0.5], [2.1]]), 1),
+            (np.array([[0.5, -0.5], [0.2, 1.5]]), 2),
+            (np.ones((2, 5)), 5),
         ],
     )
     def test_controlled_angle_embedding(self, angles, num_wires):
@@ -1453,8 +1452,8 @@ class TestControlledSupportsBroadcasting:
     @pytest.mark.parametrize(
         "features, num_wires",
         [
-            (pnp.array([[0.5, -0.5], [0.2, 1.5]]), 2),
-            (pnp.ones((2, 5)), 5),
+            (np.array([[0.5, -0.5], [0.2, 1.5]]), 2),
+            (np.ones((2, 5)), 5),
         ],
     )
     def test_controlled_iqp_embedding(self, features, num_wires):
@@ -1475,9 +1474,9 @@ class TestControlledSupportsBroadcasting:
     @pytest.mark.parametrize(
         "features, weights, num_wires, batch_size",
         [
-            (pnp.array([[0.5], [2.1]]), pnp.array([[0.61], [0.3]]), 1, 2),
-            (pnp.array([[0.5, -0.5], [0.2, 1.5]]), pnp.ones((2, 4, 3)), 2, 2),
-            (pnp.array([0.5, -0.5, 0.2]), pnp.ones((3, 2, 6)), 3, 3),
+            (np.array([[0.5], [2.1]]), np.array([[0.61], [0.3]]), 1, 2),
+            (np.array([[0.5, -0.5], [0.2, 1.5]]), np.ones((2, 4, 3)), 2, 2),
+            (np.array([0.5, -0.5, 0.2]), np.ones((3, 2, 6)), 3, 3),
         ],
     )
     def test_controlled_qaoa_embedding(self, features, weights, num_wires, batch_size):
@@ -1762,7 +1761,7 @@ unitaries = (
     qp.PauliY.compute_matrix(),
     qp.PauliZ.compute_matrix(),
     qp.Hadamard.compute_matrix(),
-    pnp.array(
+    np.array(
         [
             [1 + 2j, -3 + 4j],
             [3 + 4j, 1 - 2j],
@@ -1931,7 +1930,7 @@ class TestTapeExpansionWithControlled:
             qp.Toffoli(wires=[2, 1, 0])
 
         def circuit(ansatz, params):
-            qp.RX(pnp.pi / 4.0, wires=2)
+            qp.RX(np.pi / 4.0, wires=2)
             ansatz(params)
             return qp.state()
 
@@ -1973,7 +1972,7 @@ class TestTapeExpansionWithControlled:
             for i, j in enumerate(ctrl_val):
                 if not bool(j):
                     exp_op.append(qp.PauliX(ctrl_wires[i]))
-            exp_op.append(Controlled(qp.PhaseShift(pnp.pi / 2, [0]), [3, 7]))
+            exp_op.append(Controlled(qp.PhaseShift(np.pi / 2, [0]), [3, 7]))
             for i, j in enumerate(ctrl_val):
                 if not bool(j):
                     exp_op.append(qp.PauliX(ctrl_wires[i]))
@@ -2044,7 +2043,7 @@ class TestTapeExpansionWithControlled:
         "op, params, depth, expected",
         [
             (qp.templates.QFT, [], 2, 11),
-            (qp.templates.BasicEntanglerLayers, [pnp.ones([3, 2])], 1, 9),
+            (qp.templates.BasicEntanglerLayers, [np.ones([3, 2])], 1, 9),
         ],
     )
     def test_ctrl_templates(self, op, params, depth, expected):
@@ -2062,7 +2061,7 @@ class TestTapeExpansionWithControlled:
         """Test that a combination of controlled templates and operations correctly expands
         on a device that doesn't support it"""
 
-        weights = pnp.ones([3, 2])
+        weights = np.ones([3, 2])
 
         def ansatz(weights, wires):
             qp.PauliX(wires=wires[0])
@@ -2094,7 +2093,7 @@ class TestCtrlTransformDifferentiation:
         dev = qp.device("default.qubit", wires=2)
         init_state = torch.tensor(
             [1.0, -1.0], requires_grad=False, dtype=torch.complex128
-        ) / pnp.sqrt(2)
+        ) / np.sqrt(2)
 
         @qp.qnode(dev, diff_method=diff_method)
         def circuit(b):
@@ -2107,9 +2106,9 @@ class TestCtrlTransformDifferentiation:
         loss.backward()
 
         res = b.grad.detach()
-        expected = pnp.sin(b.detach() / 2) / 2
+        expected = np.sin(b.detach() / 2) / 2
 
-        assert pnp.allclose(res, expected)
+        assert np.allclose(res, expected)
 
     @pytest.mark.jax
     @pytest.mark.parametrize("jax_interface", ["auto", "jax"])
@@ -2133,6 +2132,6 @@ class TestCtrlTransformDifferentiation:
 
         b = jnp.array(0.123)
         res = jax.grad(circuit)(b)
-        expected = pnp.sin(b / 2) / 2
+        expected = np.sin(b / 2) / 2
 
-        assert pnp.allclose(res, expected)
+        assert np.allclose(res, expected)

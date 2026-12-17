@@ -32,6 +32,7 @@ of a QNode:
 
 .. code-block:: python
 
+    import numpy as np
     import pennylane2 as qp
 
     @qp.qjit

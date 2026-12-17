@@ -1986,7 +1986,7 @@ The resource estimation tools in the :mod:`~.estimator` module were originally p
   explanation about the different choices of the ``alpha`` parameter.
   [(#8100)](https://github.com/PennyLaneAI/pennylane/pull/8100)
 
-* A warning has been added to the :doc:`interfaces documentation </introduction/interfaces>`
+* A warning has been added to the interfaces documentation
   under the Pytorch section to explain that all Pytorch floating-point inputs are promoted to 
   ``torch.float64``.
   [(#8124)](https://github.com/PennyLaneAI/pennylane/pull/8124)
