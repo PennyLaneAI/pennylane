@@ -74,6 +74,7 @@ class LinearCombination(Sum):
     The coefficients can be a trainable tensor, for example:
 
     >>> import jax
+    >>> jax.config.update("jax_enable_x64", True)
     >>> coeffs = jax.numpy.array([0.2, -0.543])
     >>> obs = [qp.X(0) @ qp.Z(1), qp.Z(0) @ qp.Hadamard(2)]
     >>> H = qp.ops.LinearCombination(coeffs, obs)
@@ -541,6 +542,7 @@ class Hamiltonian:  # pylint: disable=too-few-public-methods
     The coefficients can be a trainable tensor, for example:
 
     >>> import jax
+    >>> jax.config.update("jax_enable_x64", True)
     >>> coeffs = jax.numpy.array([0.2, -0.543])
     >>> obs = [qp.X(0) @ qp.Z(1), qp.Z(0) @ qp.Hadamard(2)]
     >>> H = qp.Hamiltonian(coeffs, obs)
