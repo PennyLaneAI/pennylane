@@ -337,7 +337,7 @@ class TestProbs:  # pylint: disable=too-many-public-methods
     @pytest.mark.parametrize("shots", (None, 500))
     @pytest.mark.parametrize("obs", ([0, 1], qp.PauliZ(0) @ qp.PauliZ(1)))
     @pytest.mark.parametrize("params", (np.pi / 2, [np.pi / 2, np.pi / 2, np.pi / 2]))
-    def test_integration_jax(self, tol_stochastic, shots, obs, params, seed):
+    def test_integration_jax(self, tol, shots, obs, params, seed):
         """Test the probability is correct for a known state preparation when jitted with JAX."""
         jax = pytest.importorskip("jax")
 
@@ -362,7 +362,8 @@ class TestProbs:  # pylint: disable=too-many-public-methods
 
         res = jax.jit(circuit)(params)
         expected = np.array([0.5, 0.5, 0, 0])
-        assert np.allclose(res, expected, atol=tol_stochastic, rtol=0)
+        atol = tol if shots is None else 3 * np.sqrt(expected * (1 - expected) / shots)
+        assert np.allclose(res, expected, atol=atol, rtol=0)
 
     @pytest.mark.parametrize("shots", [100, [1, 10, 100]])
     def test_integration_analytic_false(self, tol, shots):

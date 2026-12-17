@@ -210,9 +210,11 @@ class TestIntegration:
         return qp.probs(wires=range(4))
 
     x = np.array(0.25)
-    # not calculated analytically, we are only ensuring that the results are consistent accross interfaces
-    exp_result = np.array([0, 0, 0.9835, 0.0165, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-    exp_jac = np.array([0, 0, -0.12342829, 0.12342829, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+    # Only control wire 2 is active, so RX(x) mixes |0010> and |0011>.
+    exp_result = np.zeros(16)
+    exp_result[2:4] = np.cos(x / 2) ** 2, np.sin(x / 2) ** 2
+    exp_jac = np.zeros(16)
+    exp_jac[2:4] = -np.sin(x) / 2, np.sin(x) / 2
 
     def test_qnode_numpy(self):
         """Test that the QNode executes with Numpy."""
@@ -258,7 +260,7 @@ class TestIntegration:
 
     @pytest.mark.torch
     @pytest.mark.parametrize("shots", [None, 50000])
-    def test_qnode_torch(self, shots, seed):
+    def test_qnode_torch(self, shots, seed, tol):
         """Test that the QNode executes and is differentiable with Torch. The shots
         argument controls whether autodiff or parameter-shift gradients are used."""
 
@@ -274,11 +276,26 @@ class TestIntegration:
         x = torch.tensor(self.x, requires_grad=True)
         res = qnode(x)
         assert qp.math.shape(res) == (16,)
-        assert qp.math.allclose(res, self.exp_result, atol=0.002)
+        prob_var = np.sin(self.x) ** 2 / 4
+        prob_tol = tol if shots is None else 3 * np.sqrt(prob_var / shots)
+        assert qp.math.allclose(res, self.exp_result, atol=prob_tol, rtol=0)
 
         jac = torch.autograd.functional.jacobian(qnode, x)
         assert qp.math.shape(jac) == (16,)
-        assert qp.math.allclose(jac, self.exp_jac, atol=0.005)
+        # The four-term parameter-shift rule (see qp.CRX) has squared
+        # coefficients summing to 3/8.
+        shift_weight = 3 / 8
+
+        # Inactive controls still contribute independent sampling noise,
+        # scaled by the squared chain-rule factors for RX(4x) and RX(2x).
+        inactive_var = (4**2 + 2**2) * prob_var
+
+        # The active RX(x) is shifted by odd multiples of pi/2.
+        active_var = np.cos(self.x) ** 2 / 4
+
+        jac_var = shift_weight * (inactive_var + active_var)
+        jac_tol = tol if shots is None else 3 * np.sqrt(jac_var / shots)
+        assert qp.math.allclose(jac, self.exp_jac, atol=jac_tol, rtol=0)
 
     def test_prod_rx_rx_compiled_circuit(self):
         """Test that a circuit can execute successfully using qp.compile and

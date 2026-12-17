@@ -1556,11 +1556,17 @@ class TestClassicalShadows:
 
         ops = [qp.Hadamard(0), qp.Hadamard(1)]
         meas = [qp.shadow_expval(qp.PauliX(0) @ qp.PauliX(1), seed=seed)]
-        qs = qp.tape.QuantumScript(ops, meas, shots=10000)
+        shots = 10000
+        qs = qp.tape.QuantumScript(ops, meas, shots=shots)
         res = dev.execute(qs)
 
         assert res.shape == ()
-        assert np.allclose(res, 1.0, rtol=0.05)
+
+        # Both bases must be X. A matching snapshot contributes 9, all others zero.
+        match_prob = (1 / 3) ** 2
+        snapshot_var = 9**2 * match_prob * (1 - match_prob)
+        std_error = np.sqrt(snapshot_var / shots)
+        assert np.allclose(res, 1.0, atol=3 * std_error, rtol=0)
 
     @pytest.mark.parametrize("n_qubits", [1, 2, 3])
     @pytest.mark.parametrize("max_workers", max_workers_list)
