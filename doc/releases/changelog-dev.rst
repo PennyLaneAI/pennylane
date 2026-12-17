@@ -1095,6 +1095,9 @@ Improvements 🛠
   and point to native JAX optimizers such as Optax.
   `(#10560) <https://github.com/PennyLaneAI/pennylane/pull/10560>`__
 
+* Gradient transforms now respect PyTorch arguments marked with ``requires_grad=False``.
+  `(#10551) <https://github.com/PennyLaneAI/pennylane/pull/10551>`__
+
 * The new :func:`~.qchem.molecular_integrals` computes molecular integrals with PySCF
   for Hamiltonian construction and factorization.
   `(#10581) <https://github.com/PennyLaneAI/pennylane/pull/10581>`__
@@ -1789,6 +1792,11 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
+* The ``pennylane2.numpy`` module (``qp.numpy``) has been removed, including the ``autograd`` package dependency; its Autograd-backed
+  ``tensor`` class with the ``requires_grad`` attribute and its ``fft``, ``linalg`` and ``random``
+  wrappers have been removed. Use standard NumPy for non-differentiable data, and :func:`~.grad` or :func:`~.jacobian` for differentiable data. Additionally, ``qp.math.unwrap`` no longer accepts ``max_depth`` and ``qp.exceptions.NonDifferentiableError`` has been removed.
+  `(#10633) <https://github.com/PennyLaneAI/pennylane/pull/10633>`__
+
 * Legacy devices no longer support ``diff_method="backprop"``. The ``LegacyDeviceFacade`` no longer
   reads the ``passthru_interface`` and ``passthru_devices`` capabilities, and ``diff_method="best"``
   on a legacy device now resolves to ``"device"`` or ``"parameter-shift"``.
@@ -2296,6 +2304,31 @@ Breaking changes 💔
   simplification and separate compilation into blocks.
   `(#10413) <https://github.com/PennyLaneAI/pennylane/pull/10413>`__
 
+* The Autograd interface has been removed. QNodes support NumPy, JAX, and PyTorch;
+  the NumPy interface does not support automatic differentiation. For forward execution,
+  use standard NumPy arrays. A QNode using NumPy data can also use
+  :func:`~.transforms.convert_to_numpy_parameters` to convert its circuit parameters.
+  Quantum optimization workflows can use native JAX or PyTorch optimizers. :func:`~.grad` and
+  :func:`~.jacobian` differentiate JAX inputs natively; for PyTorch, use ``torch.autograd``.
+  `(#10551) <https://github.com/PennyLaneAI/pennylane/pull/10551>`__
+
+  .. code-block:: python
+
+      import numpy as np
+      import pennylane2 as qp
+
+      @qp.qnode(qp.device("default.qubit"), interface="numpy")
+      def circuit(theta):
+          qp.RX(theta, 0)
+          return qp.expval(qp.Z(0))
+
+      theta = np.array(0.2)
+
+  .. code-block:: pycon
+
+      >>> round(float(circuit(theta)), 8)
+      0.98006658
+
 * ``qp.BooleanFn``, the ``pennylane2.boolean_fn`` module, and ``qp.operation.is_trainable``
   have been removed. Legacy device stopping conditions are now ordinary callables.
   `(#10601) <https://github.com/PennyLaneAI/pennylane/pull/10601>`__
@@ -2363,6 +2396,11 @@ Deprecations 👋
 
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
+
+* The documentation tests now install their dependencies with ``uv``, run the ``pennylane2``
+  examples in parallel with ``pytest-xdist``, keeping each file on one worker, and report the
+  slowest examples.
+  `(#10774) <https://github.com/PennyLaneAI/pennylane/pull/10774>`__
 
 * Removed the runtime Catalyst minimum-version check. The minimum version is now enforced
   by the dependency constraint in ``pyproject.toml``.
@@ -2927,7 +2965,7 @@ Documentation 📝
   `(#10739) <https://github.com/PennyLaneAI/pennylane/pull/10739>`__
 
 * Removed the TensorFlow section, sidebar entry, and dedicated interface page
-  from the :doc:`Gradients and training </introduction/interfaces>` docs.
+  from the Gradients and training docs.
   `(#10193) <https://github.com/PennyLaneAI/pennylane/pull/10193>`__
 
 * Corrected spelling errors in documentation, comments, and internal variable names across the codebase.
@@ -2989,6 +3027,17 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
+  `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
+
+* Fixed ``Prod2.simplify`` dropping or mis-merging later factors after same-axis rotations were
+  merged, because the merged rotation was stored with the hash of the pre-merge factor.
+  `(#10776) <https://github.com/PennyLaneAI/pennylane/pull/10776>`__
+
+* The ZX transforms no longer change NumPy's print options when they import ``pyzx``, which
+  calls ``np.set_printoptions(suppress=True)`` on import.
+  `(#10774) <https://github.com/PennyLaneAI/pennylane/pull/10774>`__
+
 * Fixed ``num-iters`` hint handling for :func:`~.for_loop` and :func:`~.while_loop`.
   Stacked hints consistently use outer-hint precedence across spelling variants, empty or
   unrelated hints preserve existing estimates, and nonfinite values raise a clear ``ValueError``.
@@ -3416,6 +3465,7 @@ Usman Ahmed,
 Guillermo Alonso,
 Abdullah Al Omar Galib,
 Ali Asadi,
+Vaibhav Ashoka,
 Gabriel Bottrill,
 Joseph Bowles,
 Astral Cai,

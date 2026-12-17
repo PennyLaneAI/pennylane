@@ -19,7 +19,6 @@ from copy import copy, deepcopy
 import numpy as np
 import pytest
 
-from pennylane2 import numpy as pnp
 from pennylane2.bose import BoseSentence, BoseWord
 from pennylane2.exceptions import PennyLaneDeprecationWarning
 
@@ -400,8 +399,8 @@ class TestBoseWordArithmetic:  # pylint: disable=too-many-public-methods
         (bw2, 3.7, BoseSentence({bw2: 3.7})),  # float
         (bw2, 2j, BoseSentence({bw2: 2j})),  # complex
         (bw2, np.array([2]), BoseSentence({bw2: 2})),  # numpy array
-        (bw1, pnp.array([2]), BoseSentence({bw1: 2})),  # pennylane2 numpy array
-        (bw1, pnp.array([2, 2])[0], BoseSentence({bw1: 2})),  # pennylane2 tensor with no length
+        (bw1, np.array([2]), BoseSentence({bw1: 2})),  # numpy array
+        (bw1, np.array([2, 2])[0], BoseSentence({bw1: 2})),  # numpy scalar with no length
     )
 
     @pytest.mark.parametrize("bw, number, result", WORDS_AND_NUMBERS_MUL)
@@ -488,12 +487,12 @@ class TestBoseWordArithmetic:  # pylint: disable=too-many-public-methods
         (bw2, 2.8, BoseSentence({bw2: 1, bw4: 2.8})),  # float
         (bw3, (1 + 3j), BoseSentence({bw3: 1, bw4: (1 + 3j)})),  # complex
         (bw1, np.array([5]), BoseSentence({bw1: 1, bw4: 5})),  # numpy array
-        (bw2, pnp.array([2.8]), BoseSentence({bw2: 1, bw4: 2.8})),  # pennylane2 numpy array
+        (bw2, np.array([2.8]), BoseSentence({bw2: 1, bw4: 2.8})),  # numpy array
         (
             bw1,
-            pnp.array([2, 2])[0],
+            np.array([2, 2])[0],
             BoseSentence({bw1: 1, bw4: 2}),
-        ),  # pennylane2 tensor with no length
+        ),  # numpy scalar with no length
         (bw4, 2, BoseSentence({bw4: 3})),  # BoseWord is Identity
     ]
 
@@ -556,12 +555,12 @@ class TestBoseWordArithmetic:  # pylint: disable=too-many-public-methods
         (bw2, 2.8, BoseSentence({bw2: 1, bw4: -2.8})),  # float
         (bw3, (1 + 3j), BoseSentence({bw3: 1, bw4: -(1 + 3j)})),  # complex
         (bw1, np.array([5]), BoseSentence({bw1: 1, bw4: -5})),  # numpy array
-        (bw2, pnp.array([2.8]), BoseSentence({bw2: 1, bw4: -2.8})),  # pennylane2 numpy array
+        (bw2, np.array([2.8]), BoseSentence({bw2: 1, bw4: -2.8})),  # numpy array
         (
             bw1,
-            pnp.array([2, 2])[0],
+            np.array([2, 2])[0],
             BoseSentence({bw1: 1, bw4: -2}),
-        ),  # pennylane2 tensor with no length
+        ),  # numpy scalar with no length
         (bw4, 2, BoseSentence({bw4: -1})),  # BoseWord is Identity
     ]
 
@@ -582,12 +581,12 @@ class TestBoseWordArithmetic:  # pylint: disable=too-many-public-methods
         (bw2, 2.8, BoseSentence({bw2: -1, bw4: 2.8})),  # float
         (bw3, (1 + 3j), BoseSentence({bw3: -1, bw4: (1 + 3j)})),  # complex
         (bw1, np.array([5]), BoseSentence({bw1: -1, bw4: 5})),  # numpy array
-        (bw2, pnp.array([2.8]), BoseSentence({bw2: -1, bw4: 2.8})),  # pennylane2 numpy array
+        (bw2, np.array([2.8]), BoseSentence({bw2: -1, bw4: 2.8})),  # numpy array
         (
             bw1,
-            pnp.array([2, 2])[0],
+            np.array([2, 2])[0],
             BoseSentence({bw1: -1, bw4: 2}),
-        ),  # pennylane2 tensor with no length
+        ),  # numpy scalar with no length
         (bw4, 2, BoseSentence({bw4: 1})),  # BoseWord is Identity
     ]
 
@@ -939,14 +938,14 @@ class TestBoseSentenceArithmetic:  # pylint: disable=too-many-public-methods
         ),  # numpy array
         (
             bs1,
-            pnp.array([2]),
+            np.array([2]),
             BoseSentence({bw1: 1.23 * 2, bw2: 4j * 2, bw3: -0.5 * 2}),
-        ),  # pennylane2 numpy array
+        ),  # numpy array
         (
             bs1,
-            pnp.array([2, 2])[0],
+            np.array([2, 2])[0],
             BoseSentence({bw1: 1.23 * 2, bw2: 4j * 2, bw3: -0.5 * 2}),
-        ),  # pennylane2 tensor with no length
+        ),  # numpy scalar with no length
     )
 
     @pytest.mark.parametrize("bs, number, result", SENTENCES_AND_NUMBERS_MUL)
@@ -1015,14 +1014,14 @@ class TestBoseSentenceArithmetic:  # pylint: disable=too-many-public-methods
         ),  # numpy array
         (
             BoseSentence({bw1: 1.2, bw3: 3j}),
-            pnp.array([3]),
+            np.array([3]),
             BoseSentence({bw1: 1.2, bw3: 3j, bw4: 3}),
-        ),  # pennylane2 numpy array
+        ),  # numpy array
         (
             BoseSentence({bw1: 1.2, bw3: 3j}),
-            pnp.array([3, 0])[0],
+            np.array([3, 0])[0],
             BoseSentence({bw1: 1.2, bw3: 3j, bw4: 3}),
-        ),  # pennylane2 tensor with no length
+        ),  # numpy scalar with no length
     ]
 
     @pytest.mark.parametrize("s, c, res", SENTENCES_AND_CONSTANTS_ADD)
@@ -1087,14 +1086,14 @@ class TestBoseSentenceArithmetic:  # pylint: disable=too-many-public-methods
         ),  # numpy array
         (
             BoseSentence({bw1: 1.2, bw3: 3j}),
-            pnp.array([3]),
+            np.array([3]),
             BoseSentence({bw1: 1.2, bw3: 3j, bw4: -3}),
-        ),  # pennylane2 numpy array
+        ),  # numpy array
         (
             BoseSentence({bw1: 1.2, bw3: 3j}),
-            pnp.array([3, 2])[0],
+            np.array([3, 2])[0],
             BoseSentence({bw1: 1.2, bw3: 3j, bw4: -3}),
-        ),  # pennylane2 tensor with no len
+        ),  # numpy scalar with no length
     )
 
     @pytest.mark.parametrize("bs, c, result", SENTENCE_MINUS_CONSTANT)
@@ -1123,14 +1122,14 @@ class TestBoseSentenceArithmetic:  # pylint: disable=too-many-public-methods
         ),  # numpy array
         (
             BoseSentence({bw1: 1.2, bw3: 3j}),
-            pnp.array([3]),
+            np.array([3]),
             BoseSentence({bw1: -1.2, bw3: -3j, bw4: 3}),
-        ),  # pennylane2 numpy array
+        ),  # numpy array
         (
             BoseSentence({bw1: 1.2, bw3: 3j}),
-            pnp.array([3, 3])[0],
+            np.array([3, 3])[0],
             BoseSentence({bw1: -1.2, bw3: -3j, bw4: 3}),
-        ),  # pennylane2 tensor with to len
+        ),  # numpy scalar with no length
     )
 
     @pytest.mark.parametrize("bs, c, result", CONSTANT_MINUS_SENTENCE)

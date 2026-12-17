@@ -18,7 +18,6 @@ be installed alongside PennyLane:
 * `JAX <https://docs.jax.dev/>`_ == 0.7.1, which also installs ``jaxlib``
 * `NetworkX <https://networkx.github.io/>`_
 * `rustworkx <https://github.com/Qiskit/rustworkx>`_ >= 0.14.0
-* `autograd <https://github.com/HIPS/autograd>`_ < 1.9
 * `appdirs <https://github.com/ActiveState/appdirs>`_
 * `autoray <https://github.com/jcmgray/autoray>`__ >= 0.8.4, <= 0.8.10
 * `cachetools <https://github.com/tkem/cachetools>`_

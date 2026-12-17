@@ -75,6 +75,21 @@ def test_error_if_not_legacy_device():
         LegacyDeviceFacade(target)
 
 
+@pytest.mark.parametrize("interface", ["numpy", None])
+def test_numpy_forward_with_legacy_parameters(interface):
+    """Legacy capability probing permits explicit NumPy forward execution."""
+    dev = LegacyDeviceFacade(DefaultQubitLegacy(wires=1))
+
+    @qp.qnode(dev, interface=interface)
+    def circuit(angle):
+        qp.RX(angle, 0)
+        return qp.expval(qp.Z(0))
+
+    angle = np.array(0.4)
+    assert circuit.diff_method == "best"
+    assert qp.math.allclose(circuit(angle), np.cos(0.4))
+
+
 def test_copy():
     """Test that copy works correctly"""
     dev = LegacyDeviceFacade(DefaultQubitLegacy(wires=1))
@@ -427,12 +442,10 @@ class TestGradientSupport:
         }
         assert processed_config.grad_on_execution is True
 
-        tape = qp.tape.QuantumScript(
-            [qp.Rot(qp.numpy.array(1.2), 2.3, 3.4, 0)], [qp.expval(qp.Z(0))]
-        )
+        tape = qp.tape.QuantumScript([qp.Rot(np.array(1.2), 2.3, 3.4, 0)], [qp.expval(qp.Z(0))])
         (new_tape,), _ = program((tape,))
         expected = qp.tape.QuantumScript(
-            [qp.RZ(qp.numpy.array(1.2), 0), qp.RY(2.3, 0), qp.RZ(3.4, 0)],
+            [qp.RZ(np.array(1.2), 0), qp.RY(2.3, 0), qp.RZ(3.4, 0)],
             [qp.expval(qp.Z(0))],
         )
         qp.assert_equal(new_tape, expected)

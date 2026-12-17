@@ -25,6 +25,7 @@ import warnings
 from collections.abc import Callable, Iterable, Sequence
 from typing import TYPE_CHECKING, Literal, get_args
 
+import numpy as np
 from cachetools import Cache
 
 import pennylane2 as qp
@@ -36,7 +37,6 @@ from pennylane2.core.transforms import BoundTransform, CompilePipeline, Transfor
 from pennylane2.exceptions import QuantumFunctionError, TransformError
 from pennylane2.logging import debug_logger
 from pennylane2.math import Interface
-from pennylane2.typing import TensorLike
 
 from .execution import execute
 from .resolution import SupportedDiffMethods
@@ -126,7 +126,7 @@ def _to_qfunc_output_type(results: Result, qfunc_output, has_partitioned_shots: 
 
     # A final transform can combine multiple measurements into a single result.
     if len(results_leaves) != len(qfunc_output_leaves):
-        if isinstance(qfunc_output, (Sequence, qp.measurements.MeasurementProcess)):
+        if isinstance(qfunc_output, (Sequence, np.ndarray, qp.measurements.MeasurementProcess)):
             return results
         return type(qfunc_output)(results)
 
@@ -155,15 +155,9 @@ def _validate_qfunc_output(qfunc_output, measurements) -> None:
     if len(measurement_processes) == 0:
         measurement_processes = None
     else:
-        # patch for tensor measurement objects, e.g., qp.math.hstack <-> [tensor([tensor(...), tensor(...)])]
-        if isinstance(measurement_processes[0], Iterable) and any(
-            isinstance(m, TensorLike) for m in measurement_processes[0]
-        ):
-            measurement_processes = [
-                m.base.item()
-                for m in measurement_processes[0]
-                if isinstance(m.base.item(), qp.measurements.MeasurementProcess)
-            ]
+        # patch for object arrays of measurements, e.g. from qp.math.hstack or qp.math.stack
+        if isinstance(measurement_processes[0], np.ndarray):
+            measurement_processes = list(measurement_processes[0].flat)
 
     if not measurement_processes or not all(
         isinstance(m, qp.measurements.MeasurementProcess) for m in measurement_processes
@@ -215,14 +209,9 @@ class QNode:  # pylint: disable=too-many-instance-attributes
     Args:
         func (Callable): a quantum function
         device (~.Device): a PennyLane-compatible device
-        interface (str): The interface that will be used for classical backpropagation.
+        interface (str): The interface used for execution and classical backpropagation.
             This affects the types of objects that can be passed to/returned from the QNode. See
-            ``qp.math.SUPPORTED_INTERFACE_USER_INPUT`` for a list of all accepted strings.
-
-            * ``"autograd"``: Allows autograd to backpropagate
-              through the QNode. The QNode accepts default Python types
-              (floats, ints, lists, tuples, dicts) as well as NumPy array arguments,
-              and returns NumPy arrays.
+            ``qp.math.SUPPORTED_INTERFACE_NAMES`` for the supported interfaces.
 
             * ``"torch"``: Allows PyTorch to backpropagate
               through the QNode. The QNode accepts and returns Torch tensors.
@@ -231,7 +220,7 @@ class QNode:  # pylint: disable=too-many-instance-attributes
               through the QNode. The QNode accepts and returns
               JAX ``Array`` objects.
 
-            * ``None``: The QNode accepts default Python types
+            * ``"numpy"`` or ``None``: The QNode accepts default Python types
               (floats, ints, lists, tuples, dicts) as well as NumPy array arguments,
               and returns NumPy arrays. It does not connect to any
               machine learning library automatically for backpropagation.

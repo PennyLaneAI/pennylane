@@ -126,7 +126,6 @@ def to_zx(tape, expand_measurements=False):
 
     .. code-block:: python
 
-        import pyzx
         dev = qp.device('default.qubit', wires=2)
 
         @qp.transforms.to_zx
@@ -151,6 +150,7 @@ def to_zx(tape, expand_measurements=False):
 
     It is now a PyZX graph and can apply function from the framework on your Graph, for example you can draw it:
 
+    >>> import pyzx
     >>> pyzx.draw_matplotlib(g)
     <Figure size ... with 1 Axes>
 

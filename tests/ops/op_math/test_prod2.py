@@ -393,6 +393,22 @@ class TestSimplify:
 
         qp.assert_equal(simplified, qp.RY(0.3, 1))
 
+    @pytest.mark.parametrize(
+        "angles",
+        [(0.4, -0.4, -0.4), (np.pi,) * 5],
+        ids=["cancelling_pair_then_repeat", "five_pi_rotations"],
+    )
+    def test_simplify_rotations_summing_to_identity_then_repeat(self, angles):
+        """Test that a rotation following a run of same-axis rotations that merged into the
+        identity is not absorbed into that identity (#10775)."""
+        op = Prod2([qp.RZ(angle, 0) for angle in angles])
+
+        simplified = op.simplify()
+
+        assert qp.math.allclose(
+            qp.matrix(simplified, wire_order=[0]), qp.matrix(op, wire_order=[0])
+        )
+
 
 class TestValidity:
     """Standard validity checks."""

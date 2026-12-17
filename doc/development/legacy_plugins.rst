@@ -26,11 +26,6 @@ Here's a quick primer on PennyLane plugins:
 * Depending on the scope of the plugin, you may wish to provide additional (custom)
   quantum operations and observables that the user can import.
 
-.. important::
-
-    In your plugin module, **standard NumPy** (*not* the wrapped Autograd version of NumPy, ``pennylane2.numpy``)
-    should be imported in all places (i.e., ``import numpy as np``).
-
 
 Creating your device
 --------------------

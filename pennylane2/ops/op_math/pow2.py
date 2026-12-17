@@ -235,7 +235,8 @@ class Pow2(SymbolicOp2):
             base_eigvals = qp.math.array(base_eigvals)
         is_single_precision = math.get_dtype_name(base_eigvals) in ("float32", "complex64")
         complex_dtype = "complex64" if is_single_precision else "complex128"
-        return math.cast(base_eigvals, complex_dtype) ** self.z
+        z = math.expand_dims(self.z, -1) if math.ndim(self.z) else self.z
+        return math.cast(base_eigvals, complex_dtype) ** z
 
     @property
     @override
