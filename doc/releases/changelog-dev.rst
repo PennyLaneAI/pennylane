@@ -1497,13 +1497,13 @@ Improvements 🛠
 
   .. code-block:: text
 
-      c1: ─╭●─╭●─╭●─╭●─┤  State
-      c2: ─├●─├●─├●─├●─┤  State
-      c3: ─├●─├●─├●─├●─┤  State
-       3: ─╰X─│──│──│──┤  State
-       2: ────╰X─│──│──┤  State
-       1: ───────╰X─│──┤  State
-       0: ──────────╰X─┤  State
+      0: ──────────╭X─┤ ╭State
+      1: ───────╭X─│──┤ ├State
+      2: ────╭X─│──│──┤ ├State
+      3: ─╭X─│──│──│──┤ ├State
+      4: ─├●─├●─├●─├●─┤ ├State
+      5: ─├●─├●─├●─├●─┤ ├State
+      6: ─╰●─╰●─╰●─╰●─┤ ╰State
 
   With this upgrade, it decomposes into a ``TemporaryAND`` ladder and individual ``CNOT`` gates when work wires are available:
 
@@ -1514,22 +1514,22 @@ Improvements 🛠
       )
       @qp.qnode(qp.device("default.qubit"))
       def qnode():
-          qp.ctrl(qp.X(0) @ qp.X(1) @ qp.X(2) @ qp.X(3), control=["c1", "c2", "c3"], work_wires=["w1", "w2"], work_wire_type="zeroed")
+          qp.ctrl(qp.X(0) @ qp.X(1) @ qp.X(2) @ qp.X(3), control=[4, 5, 6], work_wires=[7, 8], work_wire_type="zeroed")
           return qp.state()
 
       print(qp.draw(qnode)())
 
   .. code-block:: text
 
-      c1: ─╭●─────────────────────●╮─┤  State
-      c2: ─├●─────────────────────●┤─┤  State
-      w1: ─╰⊕─╭●──────────────●╮──⊕╯─┤  State
-      c3: ────├●──────────────●┤─────┤  State
-      w2: ────╰⊕─╭●─╭●─╭●─╭●──⊕╯─────┤  State
-       3: ───────╰X─│──│──│──────────┤  State
-       2: ──────────╰X─│──│──────────┤  State
-       1: ─────────────╰X─│──────────┤  State
-       0: ────────────────╰X─────────┤  State
+      0: ────────────────╭X─────────┤ ╭State
+      1: ─────────────╭X─│──────────┤ ├State
+      2: ──────────╭X─│──│──────────┤ ├State
+      3: ───────╭X─│──│──│──────────┤ ├State
+      4: ─╭●────│──│──│──│───────●╮─┤ ├State
+      5: ─├●────│──│──│──│───────●┤─┤ ├State
+      6: ─│──╭●─│──│──│──│───●╮───│─┤ ├State
+      7: ─╰⊕─├●─│──│──│──│───●┤──⊕╯─┤ ├State
+      8: ────╰⊕─╰●─╰●─╰●─╰●──⊕╯─────┤ ╰State
 
   `(#9368) <https://github.com/PennyLaneAI/pennylane/pull/9368>`__
 

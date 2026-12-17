@@ -806,7 +806,7 @@ def test_simplify_crot():
 
 @pytest.mark.parametrize(
     "control, control_values",
-    [([0, 1], [True, False]), ([10, "a"], (0, 0)), ([2], 1), (2, (True,))],
+    [([0, 1], [True, False]), ([10, 11], (0, 0)), ([2], 1), (2, (True,))],
 )
 @pytest.mark.parametrize(
     "base_op", [qp.CRX(0.2, [21, 22]), qp.CNOT([21, 22]), qp.CPhase(0.6, [21, 22])]

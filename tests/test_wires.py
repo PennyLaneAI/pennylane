@@ -27,7 +27,7 @@ import pennylane2 as qp
 from pennylane2.allocation import DynamicRegister
 from pennylane2.exceptions import WireError
 from pennylane2.typing import Wire
-from pennylane2.wires import Wires
+from pennylane2.wires import Wires, concatenate_wires
 
 
 @pytest.fixture(name="array_module", params=["numpy", pytest.param("jax", marks=pytest.mark.jax)])
@@ -135,7 +135,7 @@ class TestWiresValidation:
 
 
 class TestWiresArrays:
-    """Concrete integer arrays and scalar-array labels."""
+    """Concrete array inputs and scalar-array labels."""
 
     @pytest.mark.parametrize("labels", [0, [], [0], [3, 0, 7]])
     @pytest.mark.parametrize("dtype", ["int32", "uint32"])
@@ -147,6 +147,11 @@ class TestWiresArrays:
         assert wires.labels == expected
         assert all(isinstance(label, int) for label in wires)
         assert hash(wires) == hash(Wires(expected))
+
+    @pytest.mark.parametrize("dtype", [None, "float32", "complex64", "bool"])
+    def test_empty_array_with_non_integer_dtype(self, array_module, dtype):
+        """An empty array represents no wires even when its dtype is not integral."""
+        assert Wires(array_module.array([], dtype=dtype)) == Wires([])
 
     def test_mixed_scalar_labels(self, array_module):
         """Scalar arrays inside a Python sequence use the same integer identity."""
@@ -180,7 +185,7 @@ class TestWiresArrays:
         with pytest.raises(WireError, match="non-negative integers"):
             Wires([array_module.array(0, dtype=dtype)])
 
-    @pytest.mark.parametrize("shape", [(1, 2), (1, 1, 2), (1, 1, 1, 1)])
+    @pytest.mark.parametrize("shape", [(0, 2), (1, 2), (1, 1, 2), (1, 1, 1, 1)])
     def test_multidimensional_arrays(self, array_module, shape):
         """Only scalar and one-dimensional arrays can specify wire labels."""
         with pytest.raises(WireError, match="single scalar or a 1D vector"):
@@ -300,6 +305,17 @@ class TestTracedWires:
         """Using the same scalar tracer twice violates uniqueness during tracing."""
         with pytest.raises(WireError, match="Wires must be unique"):
             jax.make_jaxpr(lambda wire: Wires([wire, wire]).labels)(jnp.array(0))
+
+    @pytest.mark.capture
+    def test_allocated_qubit_tracer(self):
+        """An allocated qubit tracer is a single wire label."""
+
+        def circuit():
+            with qp.allocate(1) as allocated:
+                wire = allocated[0]
+                assert Wires(wire)[0] is wire
+
+        jax.make_jaxpr(circuit)()
 
 
 class TestWiresSequence:
@@ -574,6 +590,18 @@ class TestWiresSetOperations:
         wires1 = [4, 0, 1]
         wires2 = Wires([1, 2])
         assert sum([wires1, wires2], Wires([])) == Wires([4, 0, 1, 2])
+
+    @pytest.mark.jax
+    def test_concatenate_empty_wires_with_jax_array(self):
+        """An empty Wires operand keeps a concatenated JAX wire array integral."""
+        for array_wires in ([], [0, 1]):
+            jax_wires = jnp.array(array_wires, dtype=int)
+            for result in (
+                concatenate_wires(Wires([]), jax_wires),
+                concatenate_wires(jax_wires, Wires([])),
+            ):
+                assert jnp.issubdtype(result.dtype, jnp.integer)
+                assert Wires(result) == Wires(array_wires)
 
     def test_set_of_wires(self):
         """Tests that a set() of wires is formed correctly."""

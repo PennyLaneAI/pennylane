@@ -33,6 +33,8 @@ setattr(jax.interpreters.partial_eval.DynamicJaxprTracer, "__hash__", lambda x: 
 
 
 def _handle_array(wires):
+    if wires.shape == (0,):
+        return tuple()
     if not "int" in wires.dtype.name:
         raise WireError(f"Wires must be non-negative integers. Got dtype {wires.dtype}")
     if wires.ndim == 0:
@@ -101,6 +103,8 @@ def _process(wires):
     try:
         wires = tuple(_to_valid_label(w) for w in wires)
     except TypeError as e:
+        if math.is_tracer(wires) and isinstance(wires.aval, AbstractQubit):
+            return (wires,)
         raise WireError(
             "Only non-negative integers or Sequences of integers are now permitted to be "
             f"used as wire labels. Requested wires {wires}."
@@ -343,8 +347,8 @@ class Wires(Sequence):
                              new labels as their values
         **Example**
 
-        >>> wires = Wires(['a', 'b', 'c'])
-        >>> wire_map = {'a': 4, 'b':2, 'c': 3}
+        >>> wires = Wires([0, 1, 2])
+        >>> wire_map = {0: 4, 1: 2, 2: 3}
         >>> wires.map(wire_map)
         Wires([4, 2, 3])
         """
@@ -856,9 +860,9 @@ def concatenate_wires(wires1, wires2):
         return wires1 + wires2
 
     if _is_not_array(wires1):
-        wires1 = math.array(wires1, like=wires2)
+        wires1 = math.array(wires1, like=wires2, dtype=int)
     elif _is_not_array(wires2):
-        wires2 = math.array(wires2, like=wires1)
+        wires2 = math.array(wires2, like=wires1, dtype=int)
 
     return math.concatenate([wires1, wires2])
 

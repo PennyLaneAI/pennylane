@@ -422,7 +422,7 @@ def _update_set(j, bin_range, n):
     else:
         indices = np.append(indices, _update_set(j - midpoint, midpoint, n) + midpoint)
 
-    indices = np.array([u for u in indices if u < n])
+    indices = np.array([u for u in indices if u < n], dtype=int)
     return indices
 
 

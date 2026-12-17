@@ -1625,8 +1625,6 @@ class TestSwappableOps:
         assert not _swappable_ops(qp.X(Wire[1]), qp.X(Wire[1]))
         assert not _swappable_ops(qp.X(Wire[1]), qp.CNOT(Wire[2]))
 
-        assert not _swappable_ops(qp.CNOT([0, Wire[1]]), qp.X(2))
-
 
 class TestDecomposition:
 

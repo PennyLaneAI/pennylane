@@ -353,7 +353,7 @@ class TestSupportedGatesAndObservables:
         """Tests that support only exists for `qp.expval` and `qp.var` so far."""
 
         op = [qp.Identity(0)]
-        measurements = [qp.probs(qp.PauliZ(0))]
+        measurements = [qp.probs(op=qp.PauliZ(0))]
         tape = qp.tape.QuantumScript(op, measurements)
 
         dev = qp.device("default.tensor", wires=tape.wires, method=method)
