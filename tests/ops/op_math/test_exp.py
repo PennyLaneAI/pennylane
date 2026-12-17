@@ -365,16 +365,16 @@ class TestEigvals:
     @pytest.mark.parametrize(
         "interface",
         (
-            "autograd",
+            "numpy",
             pytest.param("jax", marks=pytest.mark.jax),
             pytest.param("torch", marks=pytest.mark.torch),
         ),
     )
     def test_promoted_dtype_interfaces(self, interface):
         """Integer and real coefficients promote correctly on each interface."""
-        if interface == "autograd":
-            integer = qp.numpy.array(2)
-            real = qp.numpy.array(0.5)
+        if interface == "numpy":
+            integer = np.array(2)
+            real = np.array(0.5)
         elif interface == "jax":
             import jax.numpy as jnp
 
