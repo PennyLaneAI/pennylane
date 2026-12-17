@@ -75,6 +75,20 @@ def test_error_if_not_legacy_device():
         LegacyDeviceFacade(target)
 
 
+@pytest.mark.parametrize("requires_grad", [True, False])
+def test_legacy_parameters_still_reject_automatic_interface(requires_grad):
+    """The capability probe does not restore automatic Autograd execution."""
+    dev = LegacyDeviceFacade(DefaultQubitLegacy(wires=1))
+
+    @qp.qnode(dev)
+    def circuit(angle):
+        qp.RX(angle, 0)
+        return qp.expval(qp.Z(0))
+
+    with pytest.raises(ValueError, match="'autograd' is not a valid Interface"):
+        circuit(qp.numpy.array(0.4, requires_grad=requires_grad))
+
+
 def test_copy():
     """Test that copy works correctly"""
     dev = LegacyDeviceFacade(DefaultQubitLegacy(wires=1))

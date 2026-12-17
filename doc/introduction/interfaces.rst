@@ -233,7 +233,10 @@ raises a :class:`~pennylane2.exceptions.TransformError`.
 
 .. code-block:: python
 
-    import pennylane2.numpy as np
+    import jax
+    import jax.numpy as jnp
+
+    jax.config.update("jax_enable_x64", True)
 
     dev = qp.device("default.qubit", wires=2)
 
@@ -245,12 +248,12 @@ raises a :class:`~pennylane2.exceptions.TransformError`.
         qp.RX(weights[2], wires=1)
         return qp.probs(wires=1)
 
->>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
+>>> weights = jnp.array([0.1, 0.2, 0.3])
 >>> circuit(weights)
-array([0.9658079, 0.0341921])
+Array([0.9658079, 0.0341921], dtype=float64)
 >>> qp.jacobian(circuit)(weights)
-array([[-0.04673668, -0.09442394, -0.14409127],
-       [ 0.04673668,  0.09442394,  0.14409127]])
+Array([[-0.04673668, -0.09442394, -0.14409127],
+       [ 0.04673668,  0.09442394,  0.14409127]], dtype=float64)
 
 For training, set the QNode's ``diff_method`` and differentiate the full cost function with
 your framework. This includes any classical processing outside the QNode.
@@ -277,15 +280,15 @@ gradients to be computed:
         qp.RX(weights[2], wires=1)
         return qp.expval(qp.PauliZ(1))
 
->>> weights = np.array([0.1, 0.2, 0.3], requires_grad=True)
+>>> weights = jnp.array([0.1, 0.2, 0.3])
 >>> circuit(weights)
-array(0.9316158)
+Array(0.9316158, dtype=float64)
 >>> qp.jacobian(circuit)(weights)  # gradient
-array([-0.09347337, -0.18884787, -0.28818254])
+Array([-0.09347337, -0.18884787, -0.28818254], dtype=float64)
 >>> qp.jacobian(qp.jacobian(circuit))(weights)  # hessian
-array([[-0.9316158 ,  0.01894799,  0.0289147 ],
+Array([[-0.9316158 ,  0.01894799,  0.0289147 ],
        [ 0.01894799, -0.9316158 ,  0.05841749],
-       [ 0.0289147 ,  0.05841749, -0.9316158 ]])
+       [ 0.0289147 ,  0.05841749, -0.9316158 ]], dtype=float64)
 
 Note that the ``max_diff`` argument only applies to gradient transforms and that its default value is ``1``; failing to
 set its value correctly may yield incorrect results for higher-order derivatives. Also, passing

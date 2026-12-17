@@ -15,6 +15,8 @@
 Tests for the gradients.finite_difference module using shot vectors.
 """
 
+import jax
+import jax.numpy as jnp
 import numpy
 import pytest
 from default_qubit_legacy import DefaultQubitLegacy
@@ -150,8 +152,6 @@ class TestFiniteDiff:
     def test_all_zero_diff_methods(self):
         """Test that the transform works correctly when the diff method for every parameter is
         identified to be 0."""
-        import jax
-
         dev = qp.device("default.qubit", wires=4)
 
         @qp.set_shots(default_shot_vector)
@@ -176,8 +176,6 @@ class TestFiniteDiff:
     def test_all_zero_diff_methods_multiple_returns(self):
         """Test that the transform works correctly when the diff method for every parameter is
         identified to be 0."""
-
-        import jax
 
         dev = qp.device("default.qubit", wires=4)
 
@@ -272,8 +270,6 @@ class TestFiniteDiff:
     @pytest.mark.jax
     def test_output_shape_matches_qnode(self):
         """Test that the transform output shape matches that of the QNode."""
-        import jax
-
         dev = qp.device("default.qubit", wires=4)
 
         def cost1(x):
@@ -316,8 +312,6 @@ class TestFiniteDiff:
     @pytest.mark.jax
     def test_output_shape_matches_qnode_two_args(self):
         """Test that the transform output shape matches that of a QNode with multiple args."""
-        import jax
-
         dev = qp.device("default.qubit", wires=4)
 
         def cost1(x, y, z):
@@ -401,19 +395,30 @@ class TestFiniteDiff:
 
         dev = DeviceSupportingSpecialObservable(wires=1, shots=None)
 
-        @qp.qnode(dev, diff_method="finite-diff")
+        @qp.qnode(dev, interface="numpy", diff_method=None)
         def qnode(x):
             qp.RY(x, wires=0)
             return qp.expval(SpecialObservable(wires=0))
 
-        @qp.qnode(dev, diff_method="finite-diff")
+        @qp.qnode(dev, interface="numpy", diff_method=None)
         def reference_qnode(x):
             qp.RY(x, wires=0)
             return qp.expval(qp.PauliZ(wires=0))
 
-        par = np.array(0.2, requires_grad=True)
-        assert np.isclose(qnode(par).item().val, reference_qnode(par))
-        assert np.isclose(qp.jacobian(qnode)(par).item().val, qp.jacobian(reference_qnode)(par))
+        par = 0.2
+        assert np.isclose(qnode(par).item().val, qp.math.toarray(reference_qnode(par)).item())
+
+        tape = qp.workflow.construct_tape(qnode)(par)
+        reference_tape = qp.workflow.construct_tape(reference_qnode)(par)
+        tape.trainable_params = [0]
+        reference_tape.trainable_params = [0]
+        tapes, postprocessing = qp.gradients.finite_diff(tape)
+        reference_tapes, reference_postprocessing = qp.gradients.finite_diff(reference_tape)
+        result = postprocessing(qp.execute(tapes, dev, interface=None, diff_method=None))
+        expected = reference_postprocessing(
+            qp.execute(reference_tapes, dev, interface=None, diff_method=None)
+        )
+        assert np.isclose(result.item().val, expected.item())
 
 
 @pytest.mark.parametrize("approx_order", [2, 4])
@@ -797,84 +802,6 @@ class TestFiniteDiffIntegration:
 class TestFiniteDiffGradients:
     """Test that the transform is differentiable"""
 
-    @pytest.mark.autograd
-    def test_autograd(self, approx_order, strategy, seed):
-        """Tests that the output of the finite-difference transform
-        can be differentiated using autograd, yielding second derivatives."""
-        dev = qp.device("default.qubit", wires=2, seed=seed)
-        params = np.array([0.543, -0.654], requires_grad=True)
-
-        def cost_fn(x):
-            with qp.queuing.AnnotatedQueue() as q:
-                qp.RX(x[0], wires=[0])
-                qp.RY(x[1], wires=[1])
-                qp.CNOT(wires=[0, 1])
-                qp.expval(qp.PauliZ(0) @ qp.PauliX(1))
-
-            tape = qp.tape.QuantumScript.from_queue(q, shots=many_shots_shot_vector)
-            tape.trainable_params = {0, 1}
-            tapes, fn = finite_diff(
-                tape,
-                n=1,
-                approx_order=approx_order,
-                strategy=strategy,
-                h=h_val,
-            )
-            return np.array(fn(dev.execute(tapes)))
-
-        all_res = qp.jacobian(cost_fn)(params)
-
-        assert isinstance(all_res, tuple)
-        assert len(all_res) == len(many_shots_shot_vector)
-
-        for res in all_res:
-            x, y = params
-            expected = np.array(
-                [
-                    [-np.cos(x) * np.sin(y), -np.cos(y) * np.sin(x)],
-                    [-np.cos(y) * np.sin(x), -np.cos(x) * np.sin(y)],
-                ]
-            )
-
-            assert np.allclose(res, expected, atol=0.3, rtol=0)
-
-    @pytest.mark.autograd
-    def test_autograd_ragged(self, approx_order, strategy, seed):
-        """Tests that the output of the finite-difference transform
-        of a ragged tape can be differentiated using autograd, yielding second derivatives."""
-        dev = qp.device("default.qubit", wires=2, seed=seed)
-        params = np.array([0.543, -0.654], requires_grad=True)
-
-        def cost_fn(x):
-            with qp.queuing.AnnotatedQueue() as q:
-                qp.RX(x[0], wires=[0])
-                qp.RY(x[1], wires=[1])
-                qp.CNOT(wires=[0, 1])
-                qp.expval(qp.PauliZ(0))
-                qp.probs(wires=[1])
-
-            tape = qp.tape.QuantumScript.from_queue(q, shots=many_shots_shot_vector)
-            tape.trainable_params = {0, 1}
-            tapes, fn = finite_diff(
-                tape,
-                n=1,
-                approx_order=approx_order,
-                strategy=strategy,
-                h=h_val,
-            )
-            jac = fn(dev.execute(tapes))
-            return jac[1][0]
-
-        x, y = params
-        all_res = qp.jacobian(cost_fn)(params)[0]
-
-        assert isinstance(all_res, tuple)
-        assert len(all_res) == len(many_shots_shot_vector)
-
-        for res in all_res:
-            expected = np.array([-np.cos(x) * np.cos(y) / 2, np.sin(x) * np.sin(y) / 2])
-            assert np.allclose(res, expected, atol=0.3, rtol=0)
-
     @pytest.mark.torch
     def test_torch(self, approx_order, strategy, seed):
         """Tests that the output of the finite-difference transform
@@ -919,8 +846,6 @@ class TestFiniteDiffGradients:
     def test_jax(self, approx_order, strategy, seed):
         """Tests that the output of the finite-difference transform
         can be differentiated using JAX, yielding second derivatives."""
-        import jax
-        from jax import numpy as jnp
 
         dev = qp.device("default.qubit", wires=2, seed=seed)
         params = jnp.array([0.543, -0.654])

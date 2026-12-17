@@ -1682,7 +1682,6 @@ def test_projector_dynamic_type(max_workers, n_wires):
     "interface",
     [
         "numpy",
-        pytest.param("autograd", marks=pytest.mark.autograd),
         pytest.param("torch", marks=pytest.mark.torch),
         pytest.param("jax", marks=pytest.mark.jax),
     ],

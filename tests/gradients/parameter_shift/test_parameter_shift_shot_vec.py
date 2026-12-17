@@ -1890,6 +1890,7 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
         """Test that the transform output shape matches that of the QNode."""
 
         shot_vec = many_shots_shot_vector
+        exp_type = jax.Array if exp_type is np.ndarray else exp_type
         dev = qp.device("default.qubit", wires=4)
 
         x = jax.numpy.array(np.random.rand(3))
@@ -1919,6 +1920,7 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
     def test_output_shape_matches_qnode_probs(self, cost, expected_shape, exp_type, broadcast):
         """Test that the transform output shape matches that of the QNode."""
         shot_vec = many_shots_shot_vector
+        exp_type = jax.Array if exp_type is np.ndarray else exp_type
         dev = qp.device("default.qubit", wires=4)
 
         x = jax.numpy.array(np.random.rand(3))
@@ -1937,8 +1939,6 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
             assert isinstance(res, exp_type)
             assert qp.math.shape(res) == expected_shape
 
-    # TODO: revisit the following test when the Autograd interface supports
-    # parameter-shift with the new return type system
     def test_special_observable_qnode_differentiation(self, broadcast):
         """Test differentiation of a QNode on a device supporting a
         special observable that returns an object rather than a number."""
@@ -1995,19 +1995,30 @@ class TestParameterShiftRule:  # pylint: disable=too-many-public-methods
 
         dev = DeviceSupporingSpecialObservable(wires=1, shots=None)
 
-        @qp.qnode(dev, diff_method="parameter-shift", gradient_kwargs={"broadcast": broadcast})
+        @qp.qnode(dev, interface="numpy", diff_method=None)
         def qnode(x):
             qp.RY(x, wires=0)
             return qp.expval(SpecialObservable(wires=0))
 
-        @qp.qnode(dev, diff_method="parameter-shift", gradient_kwargs={"broadcast": broadcast})
+        @qp.qnode(dev, interface="numpy", diff_method=None)
         def reference_qnode(x):
             qp.RY(x, wires=0)
             return qp.expval(qp.PauliZ(wires=0))
 
-        par = np.array(0.2, requires_grad=True)
-        assert np.isclose(qnode(par).item().val, reference_qnode(par))
-        assert np.isclose(qp.jacobian(qnode)(par).item().val, qp.jacobian(reference_qnode)(par))
+        par = 0.2
+        assert np.isclose(qnode(par).item().val, qp.math.toarray(reference_qnode(par)).item())
+
+        tape = qp.workflow.construct_tape(qnode)(par)
+        reference_tape = qp.workflow.construct_tape(reference_qnode)(par)
+        tape.trainable_params = [0]
+        reference_tape.trainable_params = [0]
+        tapes, postprocessing = qp.gradients.param_shift(tape)
+        reference_tapes, reference_postprocessing = qp.gradients.param_shift(reference_tape)
+        result = postprocessing(qp.execute(tapes, dev, interface=None, diff_method=None))
+        expected = reference_postprocessing(
+            qp.execute(reference_tapes, dev, interface=None, diff_method=None)
+        )
+        assert np.isclose(result.item().val, expected.item())
 
     def test_multi_measure_no_warning(self, broadcast):
         """Test computing the gradient of a tape that contains multiple
