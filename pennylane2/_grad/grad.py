@@ -226,7 +226,10 @@ class grad:  # pylint: disable=too-few-public-methods
 
     .. code-block:: python
 
+        import jax
         import jax.numpy as jnp
+
+        jax.config.update("jax_enable_x64", True)
 
         def cost(first, second):
             return first**2 + first * second
@@ -234,17 +237,17 @@ class grad:  # pylint: disable=too-few-public-methods
         first, second = jnp.array(2.0), jnp.array(3.0)
 
     >>> qp.grad(cost)(first, second)
-    Array(7., dtype=float32, weak_type=True)
+    Array(7., dtype=float64, weak_type=True)
 
     Select another argument by its index:
 
     >>> qp.grad(cost, argnums=1)(first, second)
-    Array(2., dtype=float32, weak_type=True)
+    Array(2., dtype=float64, weak_type=True)
 
     A sequence of indices returns a tuple of gradients:
 
     >>> qp.grad(cost, argnums=(0, 1))(first, second)
-    (Array(7., dtype=float32, weak_type=True), Array(2., dtype=float32, weak_type=True))
+    (Array(7., dtype=float64, weak_type=True), Array(2., dtype=float64, weak_type=True))
 
     Differentiate a QNode with a scalar expectation value:
 
@@ -256,7 +259,7 @@ class grad:  # pylint: disable=too-few-public-methods
             return qp.expval(qp.Z(0))
 
     >>> qp.grad(circuit)(jnp.array(0.5))
-    Array(-0.47942555, dtype=float32)
+    Array(-0.47942554, dtype=float64)
 
     .. details::
         :title: Usage Details

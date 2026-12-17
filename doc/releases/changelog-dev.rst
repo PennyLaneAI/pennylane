@@ -1052,6 +1052,13 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* The new :func:`~.decomposition_rules.make_aqft_to_phase_gradient_decomp` creates a decomposition
+  rule for :class:`~.AQFT` that exploits the static angles of its controlled phases. Following
+  `Nam, Su and Maslov <https://arxiv.org/abs/1803.04933>`__, it realizes them with Clifford+T
+  gates, :class:`~.TemporaryAND` elbows and one addition onto a phase gradient register per layer,
+  instead of three full rotations per :class:`~.ControlledPhaseShift`.
+  `(#10807) <https://github.com/PennyLaneAI/pennylane/pull/10807>`__
+
 * :func:`~pennylane2.draw` and :func:`~pennylane2.draw_mpl` now show the adjoint of a controlled
   gate with a dot on each control wire and a dagger (†) on the target gate.
   `(#10711) <https://github.com/PennyLaneAI/pennylane/pull/10711>`__
@@ -2390,6 +2397,11 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
+* The documentation tests now install their dependencies with ``uv``, run the ``pennylane2``
+  examples in parallel with ``pytest-xdist``, keeping each file on one worker, and report the
+  slowest examples.
+  `(#10774) <https://github.com/PennyLaneAI/pennylane/pull/10774>`__
+
 * Removed the runtime Catalyst minimum-version check. The minimum version is now enforced
   by the dependency constraint in ``pyproject.toml``.
   `(#10790) <https://github.com/PennyLaneAI/pennylane/pull/10790>`__
@@ -3010,6 +3022,10 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* The ZX transforms no longer change NumPy's print options when they import ``pyzx``, which
+  calls ``np.set_printoptions(suppress=True)`` on import.
+  `(#10774) <https://github.com/PennyLaneAI/pennylane/pull/10774>`__
+
 * Fixed ``num-iters`` hint handling for :func:`~.for_loop` and :func:`~.while_loop`.
   Stacked hints consistently use outer-hint precedence across spelling variants, empty or
   unrelated hints preserve existing estimates, and nonfinite values raise a clear ``ValueError``.
