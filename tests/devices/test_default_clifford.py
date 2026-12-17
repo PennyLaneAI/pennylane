@@ -210,7 +210,15 @@ def test_meas_expval(shots, ops, seed):
     qnode_clfrd = qp.set_shots(qp.QNode(circuit_fn, dev_c), shots=shots)
     qnode_qubit = qp.QNode(circuit_fn, dev_q)
 
-    assert np.allclose(qnode_clfrd(), qnode_qubit(), atol=1e-2 if shots else 1e-8)
+    atol = 1e-8
+    if shots:
+        # Each Pauli outcome has standard deviation at most 1. The terms share
+        # a sampler seed, so sum their error bounds without assuming independence.
+        terms = qp.pauli_decompose(ops.matrix(), pauli=True)
+        coeff_norm = sum(abs(coeff) for coeff in terms.values())
+        std_error_bound = coeff_norm / np.sqrt(shots)
+        atol = 3 * std_error_bound
+    assert np.allclose(qnode_clfrd(), qnode_qubit(), atol=atol, rtol=0)
 
 
 @pytest.mark.parametrize("shots", [None, 200_000])

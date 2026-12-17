@@ -74,18 +74,6 @@ def test_NotImplementedError():
 
 
 class TestTraceInnerProductInterfaces:
-    @pytest.mark.autograd
-    def test_autograd_input(self):
-        """Test autograd inputs are handled correctly"""
-
-        import pennylane2.numpy as pnp
-
-        A = pnp.array([qp.matrix(X(0)), qp.matrix(X(0))])
-        B = pnp.array([qp.matrix(Y(0)), qp.matrix(Y(0))])
-
-        assert qp.math.allclose(trace_inner_product(A, B), 0)
-        assert qp.math.allclose(trace_inner_product(A, A), 1)
-
     @pytest.mark.jax
     def test_jax_jit_input(self):
         """Test jax inputs are handled correctly with JITing"""

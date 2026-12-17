@@ -14,7 +14,6 @@ dependencies = [
     "networkx",
     "jax==0.7.1",
     "rustworkx>=0.14.0",
-    "autograd<1.9",
     "appdirs",
     "autoray>=0.8.4,<=0.8.10",
     "cachetools",
@@ -141,6 +140,7 @@ doctest = [
     # Tools needed for documentation testing
     "sybil",
     "pytest>=8.4.1",
+    "pytest-xdist>=2.5.0",
 
     # Used in docstrings of tested modules
     "matplotlib",

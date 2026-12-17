@@ -15,10 +15,10 @@
 Unittests for is_commuting
 """
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-import pennylane2.numpy as np
 from pennylane2.exceptions import QuantumFunctionError
 from pennylane2.ops.functions.is_commuting import _check_mat_commutation, _get_target_name
 

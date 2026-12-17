@@ -73,10 +73,13 @@ class TestMeasurementDispatch:
         state = np.zeros(2)
         assert get_measurement_function(qp.expval(H), state) is csr_dot_products
 
+    @pytest.mark.torch
     def test_hamiltonian_sum_of_terms_when_backprop(self):
         """Check that the sum of terms method is used when the state is trainable."""
+        import torch
+
         H = qp.Hamiltonian([2], [qp.PauliX(0)])
-        state = qp.numpy.zeros(2)
+        state = torch.zeros(2)
         assert get_measurement_function(qp.expval(H), state) is sum_of_terms_method
 
     def test_sum_sparse_method_when_large_and_nonoverlapping(self):
@@ -86,10 +89,13 @@ class TestMeasurementDispatch:
         state = np.zeros(2)
         assert get_measurement_function(qp.expval(S), state) is csr_dot_products
 
+    @pytest.mark.torch
     def test_sum_sum_of_terms_when_backprop(self):
         """Check that the sum of terms method is used when"""
+        import torch
+
         S = qp.prod(*(qp.PauliX(i) for i in range(8))) + qp.prod(*(qp.PauliY(i) for i in range(8)))
-        state = qp.numpy.zeros(2)
+        state = torch.zeros(2)
         assert get_measurement_function(qp.expval(S), state) is sum_of_terms_method
 
     def test_no_sparse_matrix(self):
@@ -312,7 +318,7 @@ class TestNaNMeasurements:
             ),
         ],
     )
-    @pytest.mark.parametrize("interface", ["numpy", "autograd", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "torch"])
     def test_nan_float_result(self, mp, interface):
         """Test that the result of circuits with 0 probability postselections is NaN with the
         expected shape."""
@@ -370,7 +376,7 @@ class TestNaNMeasurements:
     @pytest.mark.parametrize(
         "mp", [qp.probs(wires=0), qp.probs(op=qp.PauliZ(0)), qp.probs(wires=[0, 1])]
     )
-    @pytest.mark.parametrize("interface", ["numpy", "autograd", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "torch"])
     def test_nan_probs(self, mp, interface):
         """Test that the result of circuits with 0 probability postselections is NaN with the
         expected shape."""
@@ -428,26 +434,6 @@ class TestSumOfTermsDifferentiability:
         cosines = qp.math.cos(phase)
         sines = qp.math.sin(phase)
         return coeffs[0] * qp.math.prod(cosines) + coeffs[1] * qp.math.prod(sines)
-
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("convert_to_hamiltonian", (True, False))
-    @pytest.mark.parametrize(
-        "coeffs",
-        [
-            (qp.numpy.array(2.5), qp.numpy.array(6.2)),
-            (qp.numpy.array(2.5, requires_grad=False), qp.numpy.array(6.2, requires_grad=False)),
-        ],
-    )
-    def test_autograd_backprop(self, convert_to_hamiltonian, coeffs):
-        """Test that backpropagation derivatives work in autograd with hamiltonians and large sums."""
-        x = qp.numpy.array(0.52)
-        out = self.f(x, coeffs, convert_to_hamiltonian=convert_to_hamiltonian)
-        expected_out = self.expected(x, coeffs)
-        assert qp.math.allclose(out, expected_out)
-
-        g = qp.grad(self.f)(x, coeffs, convert_to_hamiltonian=convert_to_hamiltonian)
-        expected_g = qp.grad(self.expected)(x, coeffs)
-        assert qp.math.allclose(g, expected_g)
 
     @pytest.mark.jax
     @pytest.mark.parametrize("use_jit", (True, False))

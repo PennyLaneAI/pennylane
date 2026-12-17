@@ -13,11 +13,10 @@
 # limitations under the License.
 """Unit tests for the basic functions in qp.math"""
 
-import numpy as onp
+import numpy as np
 import pytest
 
 from pennylane2 import math as fn
-from pennylane2 import numpy as np
 
 pytestmark = pytest.mark.all_interfaces
 
@@ -79,7 +78,7 @@ class TestFloorLog2:
 
 
 @pytest.mark.parametrize(
-    "n, expected", [(0.5, -1), (0.25, -2), (0.3, -2), (onp.nextafter(0.5, 0), -2)]
+    "n, expected", [(0.5, -1), (0.25, -2), (0.3, -2), (np.nextafter(0.5, 0), -2)]
 )
 def test_floor_log2_positive_fraction(n, expected):
     """Test negative exponents, including rounding just below a power of two."""
@@ -129,27 +128,15 @@ class TestFrobeniusInnerProduct:
     @pytest.mark.parametrize(
         "A,B,normalize,expected",
         [
-            (onp.eye(2), onp.eye(2), False, 2.0),
-            (onp.eye(2), onp.zeros((2, 2)), False, 0.0),
-            (
-                onp.array([[1.0, 2.3], [-1.3, 2.4]]),
-                onp.array([[0.7, -7.3], [-1.0, -2.9]]),
-                False,
-                -21.75,
-            ),
-            (onp.eye(2), onp.eye(2), True, 1.0),
-            (
-                onp.array([[1.0, 2.3], [-1.3, 2.4]]),
-                onp.array([[0.7, -7.3], [-1.0, -2.9]]),
-                True,
-                -0.7381450594,
-            ),
+            (np.eye(2), np.eye(2), False, 2.0),
+            (np.eye(2), np.zeros((2, 2)), False, 0.0),
             (
                 np.array([[1.0, 2.3], [-1.3, 2.4]]),
                 np.array([[0.7, -7.3], [-1.0, -2.9]]),
                 False,
                 -21.75,
             ),
+            (np.eye(2), np.eye(2), True, 1.0),
             (
                 np.array([[1.0, 2.3], [-1.3, 2.4]]),
                 np.array([[0.7, -7.3], [-1.0, -2.9]]),
@@ -188,7 +175,7 @@ class TestFrobeniusInnerProduct:
 
     def test_frobenius_inner_product_gradient(self):
         """Test that the calculated gradient is correct."""
-        A = onp.array([[1.0, 2.3], [-1.3, 2.4]])
+        A = np.array([[1.0, 2.3], [-1.3, 2.4]])
         B = torch.autograd.Variable(torch.randn(2, 2).type(torch.float), requires_grad=True)
         result = fn.frobenius_inner_product(A, B)
         result.backward()

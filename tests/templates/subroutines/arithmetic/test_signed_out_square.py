@@ -17,10 +17,10 @@ Tests for the SignedeutSquare template.
 
 from itertools import product
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition_rules.templates.subroutines.arithmetic.signed_out_square import (
     _signed_out_square_from_unsigned_resources,

@@ -18,10 +18,10 @@ Tests for the SemiAdder template.
 from collections import Counter
 from functools import partial
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition_rules.templates.subroutines.arithmetic.semi_adder import (
     _controlled_semi_adder_ppm_condition,

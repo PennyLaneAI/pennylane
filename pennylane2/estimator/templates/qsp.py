@@ -15,9 +15,9 @@
 Contains templates for Quantum Signal Processing (QSP) based subroutines.
 """
 
+import numpy as np
 import scipy.special as sps
 
-import pennylane2.numpy as qnp
 from pennylane2.estimator.ops.op_math.symbolic import Adjoint, Controlled
 from pennylane2.estimator.ops.qubit.parametric_ops_multi_qubit import PCPhase
 from pennylane2.estimator.ops.qubit.parametric_ops_single_qubit import RX, RZ, Rot
@@ -475,13 +475,13 @@ class GQSPTimeEvolution(ResourceOperator):
         Returns:
             int: the minimum degree of the polynomial approximation
         """
-        N_0 = int(qnp.ceil(qnp.abs(time * one_norm)))  # initial guess for the degree
-        error = qnp.abs(sps.jv(N_0 + 1, time * one_norm))  # initial error
+        N_0 = int(np.ceil(np.abs(time * one_norm)))  # initial guess for the degree
+        error = np.abs(sps.jv(N_0 + 1, time * one_norm))  # initial error
 
         N = N_0
         while error > (epsilon / 2):
             N += 1
-            error = qnp.abs(sps.jv(N + 1, time * one_norm))
+            error = np.abs(sps.jv(N + 1, time * one_norm))
 
         return N
 

@@ -168,9 +168,8 @@ def snapshots(tape: QuantumScript) -> tuple[QuantumScriptBatch, PostprocessingFn
      'results': -0.16}
 
     >>> out
-    {0: {'00': tensor(52, requires_grad=True),
-      '10': tensor(48, requires_grad=True)},
-     'execution_results': tensor(-0.1, requires_grad=True)}
+    {0: {'00': np.int64(52), '10': np.int64(48)},
+     'execution_results': np.float64(-0.1)}
 
     **Integration with Mid-Circuit Measurements:**
 
