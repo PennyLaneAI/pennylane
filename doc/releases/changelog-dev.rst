@@ -3044,6 +3044,11 @@ Bug fixes 🐛
   full output-register size, including products with zero and products that overflow the signed range.
   `(#10696) <https://github.com/PennyLaneAI/pennylane/pull/10696>`__
 
+* Fixed :func:`~.to_openqasm` to map terminal measurements with ``measure_all=False`` using the
+  custom ``wires`` ordering rather than ``tape.wires``, and to properly accept ``WiresLike``
+  inputs such as ``wires=0`` or NumPy arrays.
+  `(#10699) <https://github.com/PennyLaneAI/pennylane/pull/10699>`__
+
 * With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
   when transforms are applied to the QNode, so compile-time operator arguments can be passed
   through them, for example with ``qp.qjit(static_argnums=...)`` and :func:`~.transforms.decompose`.
@@ -3480,6 +3485,7 @@ Anton Naim Ibrahim,
 Mudit Pandey,
 Andrija Paurevic,
 Francesco Pernice Botta,
+Qingyun Qian,
 David D.W. Ren,
 Jay Soni,
 Jaume Villasante,
