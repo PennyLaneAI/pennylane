@@ -1,3 +1,5 @@
+:orphan:
+
 .. _jax_interf:
 
 JAX interface

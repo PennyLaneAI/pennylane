@@ -23,11 +23,10 @@ from unittest import mock
 
 import hint_helpers
 import jax
-import numpy
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition import DecompositionGraph
 from pennylane2.decomposition_rules.templates.subroutines import qrom_load
@@ -199,7 +198,7 @@ class TestQROMLoad:
         """Test the correctness of the QROMLoad template output."""
         dev = qp.device("default.qubit")
 
-        if not isinstance(bitstrings, numpy.ndarray):
+        if not isinstance(bitstrings, np.ndarray):
             bitstrings, control_wires, target_wires, work_wires = (
                 qp.math.array(bitstrings, like="jax"),
                 qp.math.array(control_wires, like="jax"),
@@ -539,7 +538,7 @@ def test_select_swap_t_count(sizes, seed):
     """Test that the Select-SWAP decomposition, if applicable, uses fewer T gates than a plain
     QROM."""
     num_bitstrings, n_ctrl, n_target, n_work = sizes
-    bitstrings = numpy.random.default_rng(seed).integers(0, 2, size=(num_bitstrings, n_target))
+    bitstrings = np.random.default_rng(seed).integers(0, 2, size=(num_bitstrings, n_target))
     wires = qp.registers({"control_wires": n_ctrl, "target_wires": n_target, "work_wires": n_work})
     op = qp.QROMLoad(bitstrings, **wires)
     assert qrom_load_select_swap.is_applicable(**op.arguments)
@@ -560,7 +559,7 @@ def test_select_swap_t_count(sizes, seed):
 
 
 def _adjoint_qrom_load_setup(L, n_target, n_extra, n_work):
-    rng = numpy.random.default_rng(7 * L + n_target + 13 * n_extra)
+    rng = np.random.default_rng(7 * L + n_target + 13 * n_extra)
     n_control = max(1, math.ceil(math.log2(L))) + n_extra
     wires = qp.registers({"control": n_control, "target": n_target, "work": n_work})
     bitstrings = rng.integers(0, 2, size=(L, n_target))
@@ -691,7 +690,7 @@ class TestAdjointQROMLoadMeasurement:
         control_wires = list(op.control_wires)
         all_wires = control_wires + list(op.target_wires) + list(op.work_wires)
         state = rng.random(2 ** len(control_wires)) + 1j * rng.random(2 ** len(control_wires))
-        state /= numpy.linalg.norm(state)
+        state /= np.linalg.norm(state)
 
         @qp.qnode(qp.device("default.qubit"), mcm_method="deferred")
         def circuit():
@@ -766,7 +765,7 @@ class TestAdjointQROMLoadMeasurement:
 
 
 def _measure_garbage_setup(num_bitstrings, num_targets, num_work_wires, num_extra_controls):
-    rng = numpy.random.default_rng(7 * num_bitstrings + 3 * num_targets + num_work_wires)
+    rng = np.random.default_rng(7 * num_bitstrings + 3 * num_targets + num_work_wires)
     num_control_wires = max(1, qp.math.ceil_log2(num_bitstrings)) + num_extra_controls
     wires = qp.registers(
         {

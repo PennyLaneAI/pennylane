@@ -22,7 +22,6 @@ import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2.decomposition_rules.templates.subroutines.select_pauli_rot import (
     _SelectPauliRotYBasis,
     _UniformRZ,

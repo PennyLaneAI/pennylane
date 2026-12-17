@@ -16,11 +16,11 @@
 # pylint: disable=too-many-arguments,too-few-public-methods
 
 
+import numpy as np
 import pytest
 from param_shift_dev import ParamShiftDerivativesDevice
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2 import qnode
 from pennylane2.devices import DefaultQubit
 from pennylane2.exceptions import DeviceError
@@ -262,7 +262,7 @@ class TestQNode:
         if diff_method != "finite-diff":
             pytest.skip("Test only applies to finite diff.")
 
-        a = np.array([0.1, 0.2], requires_grad=True)
+        a = np.array([0.1, 0.2])
 
         gradient_kwargs = {"h": 1e-8, "approx_order": 2}
 
@@ -306,8 +306,8 @@ class TestVectorValuedQNode:
         if dev_name == "lightning.qubit":
             pytest.xfail("lightning does not support device vjps with jax jacobians.")
 
-        a = np.array(0.1, requires_grad=True)
-        b = np.array(0.2, requires_grad=True)
+        a = np.array(0.1)
+        b = np.array(0.2)
 
         @qnode(
             get_device(dev_name, wires=2, seed=seed),
@@ -2558,8 +2558,8 @@ class TestReturn:
             qp.RX(b, wires=0)
             return qp.expval(qp.PauliZ(0)), qp.expval(qp.PauliX(0))
 
-        a = np.array(0.1, requires_grad=True)
-        b = np.array(0.2, requires_grad=True)
+        a = np.array(0.1)
+        b = np.array(0.2)
 
         jac = jax.jit(jacobian(circuit, argnums=[0, 1]))(a, b)
 

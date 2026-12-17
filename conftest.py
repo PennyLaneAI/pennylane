@@ -38,7 +38,6 @@ namespace = {
     "qp": qp,
     "np": base_numpy,
     "sp": base_scipy,
-    "pnp": qp.numpy,
     "jax": jax,
     "torch": torch,
     "jnp": getattr(jax, "numpy", None),

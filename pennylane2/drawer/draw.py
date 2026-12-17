@@ -191,7 +191,7 @@ def draw(  # pylint: disable=too-many-arguments
 
         .. code-block:: python
 
-            from pennylane2 import numpy as np
+            import numpy as np
 
             @qp.transforms.broadcast_expand
             @qp.qnode(qp.device('default.qubit', wires=1))
@@ -234,7 +234,7 @@ def draw(  # pylint: disable=too-many-arguments
                 return qp.expval(qp.PauliX(0))
 
             order = [2, 1, 0]
-            weights = qp.numpy.array([[1.0, 20]])
+            weights = np.array([[1.0, 20]])
 
         One can print the circuit without any transforms applied by passing ``level="top"`` or ``level=0``:
 
