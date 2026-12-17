@@ -1792,6 +1792,12 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
+* Removed the ``final_transform`` argument from ``qp.transform``, the ``is_final_transform``
+  property from ``Transform`` and ``BoundTransform``, and ``CompilePipeline.has_final_transform``.
+  Unpacking a ``BoundTransform`` now yields four values
+  ``(tape_transform, args, kwargs, is_informative)``.
+  `(#10812) <https://github.com/PennyLaneAI/pennylane/pull/10812>`__
+
 * The ``pennylane2.numpy`` module (``qp.numpy``) has been removed, including the ``autograd`` package dependency; its Autograd-backed
   ``tensor`` class with the ``requires_grad`` attribute and its ``fft``, ``linalg`` and ``random``
   wrappers have been removed. Use standard NumPy for non-differentiable data, and :func:`~.grad` or :func:`~.jacobian` for differentiable data. Additionally, ``qp.math.unwrap`` no longer accepts ``max_depth`` and ``qp.exceptions.NonDifferentiableError`` has been removed.
