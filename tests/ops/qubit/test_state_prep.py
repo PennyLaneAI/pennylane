@@ -190,7 +190,7 @@ class TestStandardValidityBasisState:
 
 
 @pytest.mark.all_interfaces
-@pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+@pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
 def test_ml_interface(interface):
     """Tests all the ml interfaces."""
 
@@ -456,7 +456,7 @@ class TestStateVector:
         assert np.array_equal(ket, expected)
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["jax", "torch"])
     def test_StatePrep_state_vector_preserves_parameter_type(self, interface):
         """Tests that given an array of some type, the resulting state vector is also that type."""
         qsv_op = qp.StatePrep(qp.math.array([0, 0, 0, 1], like=interface), wires=[1, 2])
@@ -464,7 +464,7 @@ class TestStateVector:
         assert qp.math.get_interface(qsv_op.state_vector(wire_order=[0, 1, 2])) == interface
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["jax", "torch"])
     def test_StatePrep_state_vector_preserves_parameter_type_broadcasted(self, interface):
         """Tests that given an array of some type, the resulting state vector is also that type."""
         qsv_op = qp.StatePrep(
@@ -510,19 +510,6 @@ class TestStateVector:
         result = torch.stack([circuit(row, weights) for row in features])
         assert qp.math.get_interface(result) == "torch"
         assert qp.math.shape(result) == (2,)
-
-    def test_StatePrep_backprop_autograd(self):
-        """Test backprop with autograd"""
-
-        @qp.qnode(qp.device("default.qubit"), diff_method="backprop")
-        def circuit(state):
-            qp.StatePrep(state, wires=(0,))
-            qp.S(1)
-            return qp.expval(qp.PauliZ(0))
-
-        state = qp.numpy.array([1.0, 0.0])
-        grad = qp.jacobian(circuit)(state)
-        assert np.array_equal(grad, [2.0, 0.0])
 
     @pytest.mark.torch
     def test_StatePrep_backprop_torch(self):
@@ -606,7 +593,7 @@ class TestStateVector:
         assert not np.any(basis_state)
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["jax", "torch"])
     @pytest.mark.parametrize("dtype_like", [0, 0.0])
     def test_BasisState_state_vector_preserves_parameter_type(self, interface, dtype_like):
         """Tests that given an array of some type, the resulting state_vector is also that type."""

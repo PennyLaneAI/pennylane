@@ -25,6 +25,7 @@ import warnings
 from collections.abc import Callable, Iterable, Sequence
 from typing import TYPE_CHECKING, Literal, get_args
 
+import numpy as np
 from cachetools import Cache
 
 import pennylane2 as qp
@@ -33,10 +34,9 @@ from pennylane2.core.qscript import QuantumScript
 from pennylane2.core.queuing import AnnotatedQueue
 from pennylane2.core.shots import Shots, ShotsLike
 from pennylane2.core.transforms import BoundTransform, CompilePipeline, Transform
-from pennylane2.exceptions import QuantumFunctionError
+from pennylane2.exceptions import QuantumFunctionError, TransformError
 from pennylane2.logging import debug_logger
 from pennylane2.math import Interface
-from pennylane2.typing import TensorLike
 
 from .execution import execute
 from .resolution import SupportedDiffMethods
@@ -53,6 +53,23 @@ if TYPE_CHECKING:
     from pennylane2.workflow.resolution import SupportedDiffMethods
 
     SupportedDeviceAPIs: TypeAlias = LegacyDevice | Device
+
+
+def _check_gradient_transforms(compile_pipeline, post_device_pipeline):
+    """Gradient transforms belong in diff_method, including after pipeline mutations."""
+
+    if not compile_pipeline and not post_device_pipeline:
+        return
+
+    for gradient, method in (
+        (qp.gradients.param_shift, "parameter-shift"),
+        (qp.gradients.finite_diff, "finite-diff"),
+    ):
+        if gradient in compile_pipeline or gradient in post_device_pipeline:
+            raise TransformError(
+                f'{gradient.__name__} cannot be applied on a QNode. Set diff_method="{method}" '
+                "on the QNode and differentiate it using your autodifferentiation framework."
+            )
 
 
 def _convert_to_interface(result: Result, interface: Interface) -> Result:
@@ -107,9 +124,9 @@ def _to_qfunc_output_type(results: Result, qfunc_output, has_partitioned_shots: 
     # counts results are treated as a leaf
     results_leaves = pytrees.flatten(results, is_leaf=lambda obj: isinstance(obj, dict))[0]
 
-    # patch for transforms that change the number of results like metric_tensor
+    # A final transform can combine multiple measurements into a single result.
     if len(results_leaves) != len(qfunc_output_leaves):
-        if isinstance(qfunc_output, (Sequence, qp.measurements.MeasurementProcess)):
+        if isinstance(qfunc_output, (Sequence, np.ndarray, qp.measurements.MeasurementProcess)):
             return results
         return type(qfunc_output)(results)
 
@@ -138,15 +155,9 @@ def _validate_qfunc_output(qfunc_output, measurements) -> None:
     if len(measurement_processes) == 0:
         measurement_processes = None
     else:
-        # patch for tensor measurement objects, e.g., qp.math.hstack <-> [tensor([tensor(...), tensor(...)])]
-        if isinstance(measurement_processes[0], Iterable) and any(
-            isinstance(m, TensorLike) for m in measurement_processes[0]
-        ):
-            measurement_processes = [
-                m.base.item()
-                for m in measurement_processes[0]
-                if isinstance(m.base.item(), qp.measurements.MeasurementProcess)
-            ]
+        # patch for object arrays of measurements, e.g. from qp.math.hstack or qp.math.stack
+        if isinstance(measurement_processes[0], np.ndarray):
+            measurement_processes = list(measurement_processes[0].flat)
 
     if not measurement_processes or not all(
         isinstance(m, qp.measurements.MeasurementProcess) for m in measurement_processes
@@ -198,14 +209,9 @@ class QNode:  # pylint: disable=too-many-instance-attributes
     Args:
         func (Callable): a quantum function
         device (~.Device): a PennyLane-compatible device
-        interface (str): The interface that will be used for classical backpropagation.
+        interface (str): The interface used for execution and classical backpropagation.
             This affects the types of objects that can be passed to/returned from the QNode. See
-            ``qp.math.SUPPORTED_INTERFACE_USER_INPUT`` for a list of all accepted strings.
-
-            * ``"autograd"``: Allows autograd to backpropagate
-              through the QNode. The QNode accepts default Python types
-              (floats, ints, lists, tuples, dicts) as well as NumPy array arguments,
-              and returns NumPy arrays.
+            ``qp.math.SUPPORTED_INTERFACE_NAMES`` for the supported interfaces.
 
             * ``"torch"``: Allows PyTorch to backpropagate
               through the QNode. The QNode accepts and returns Torch tensors.
@@ -214,7 +220,7 @@ class QNode:  # pylint: disable=too-many-instance-attributes
               through the QNode. The QNode accepts and returns
               JAX ``Array`` objects.
 
-            * ``None``: The QNode accepts default Python types
+            * ``"numpy"`` or ``None``: The QNode accepts default Python types
               (floats, ints, lists, tuples, dicts) as well as NumPy array arguments,
               and returns NumPy arrays. It does not connect to any
               machine learning library automatically for backpropagation.
@@ -249,16 +255,8 @@ class QNode:  # pylint: disable=too-many-instance-attributes
               rule for all supported quantum operation arguments, with finite-difference
               as a fallback.
 
-            * ``"hadamard"``: Use the standard analytic hadamard gradient test rule for
-              all supported quantum operation arguments. More info is in the documentation
-              for :func:`qp.gradients.hadamard_grad <.gradients.hadamard_grad>`. Reversed,
-              direct, and reversed-direct modes can be selected via a ``"mode"`` in ``gradient_kwargs``.
-
             * ``"finite-diff"``: Uses numerical finite-differences for all quantum operation
               arguments.
-
-            * ``"spsa"``: Uses a simultaneous perturbation of all operation arguments to approximate
-              the derivative.
 
             * ``None``: QNode cannot be differentiated. Works the same as ``interface=None``.
 
@@ -283,14 +281,12 @@ class QNode:  # pylint: disable=too-many-instance-attributes
         postselect_mode (str | None): Configuration for handling shots with mid-circuit measurement postselection. If
             ``"hw-like"``, invalid shots will be discarded and only results for valid shots will be returned.
             If ``"fill-shots"``, results corresponding to the original number of shots will be returned. The
-            default is ``None``, in which case the device will automatically choose the best configuration. For
-            usage details, please refer to the :doc:`dynamic quantum circuits page </introduction/dynamic_quantum_circuits>`.
+            default is ``None``, in which case the device will automatically choose the best configuration.
         mcm_method (str | None): The strategy for applying mid-circuit measurements.
             Available methods include ``"deferred"`` (to use the deferred
             measurement principle) and ``"one-shot"`` (to execute the circuit
             for each shot separately when using finite shots).
             If not provided, the device will select the method automatically.
-            For usage details, refer to the :doc:`dynamic quantum circuits page </introduction/dynamic_quantum_circuits>`.
         gradient_kwargs (dict): A dictionary of keyword arguments that are passed to the differentiation
             method. Please refer to the :mod:`qp.gradients <.gradients>` module for details
             on supported options for your chosen gradient transform.
@@ -778,6 +774,8 @@ class QNode:  # pylint: disable=too-many-instance-attributes
         if post_device_pipeline is None:
             post_device_pipeline = CompilePipeline()
 
+        _check_gradient_transforms(compile_pipeline, post_device_pipeline)
+
         # Create a copy of the current QNode
         updated_qn = copy.copy(self)
 
@@ -825,9 +823,6 @@ class QNode:  # pylint: disable=too-many-instance-attributes
         # construct the tape
         tape = self.construct(args, kwargs)
 
-        # Calculate the classical jacobians if necessary
-        self._compile_pipeline.set_classical_component(self, args, kwargs)
-
         res = execute(
             (tape,),
             device=self.device,
@@ -851,6 +846,8 @@ class QNode:  # pylint: disable=too-many-instance-attributes
         return _to_qfunc_output_type(res, self._qfunc_output, tape.shots.has_partitioned_shots)
 
     def __call__(self, *args, **kwargs) -> Result:
+        # Users can mutate the pipelines directly after updating the QNode.
+        _check_gradient_transforms(self._compile_pipeline, self._post_device_pipeline)
         if qp.capture.enabled():
             from ._capture_qnode import capture_qnode  # pylint: disable=import-outside-toplevel
 

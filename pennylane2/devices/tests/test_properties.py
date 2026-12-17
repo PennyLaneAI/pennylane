@@ -13,22 +13,13 @@
 # limitations under the License.
 """Tests that a device has the right attributes, arguments and methods."""
 
-import jax
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-import pennylane2.numpy as pnp
 from pennylane2.exceptions import QuantumFunctionError
 
 from .conftest import get_legacy_capabilities
-
-try:
-    import torch
-
-    TORCH_SUPPORT = True
-
-except ImportError:
-    TORCH_SUPPORT = False
 
 
 class TestDeviceProperties:
@@ -87,48 +78,6 @@ class TestCapabilities:
 
         # assert that device can measure observable from its model
         circuit()
-
-    def test_passthru_interface_is_correct(self, device_kwargs, shots):
-        """Test that the capabilities dictionary defines a valid passthru interface, if not None."""
-        device_kwargs["wires"] = 1
-        dev = qp.device(**device_kwargs)
-        if isinstance(dev, qp.devices.Device):
-            pytest.skip("test is old interface specific.")
-        cap = get_legacy_capabilities(dev)
-
-        if "passthru_interface" not in cap:
-            pytest.skip("No passthru_interface capability specified by device.")
-
-        interface = cap["passthru_interface"]
-        assert interface in ["autograd", "jax", "torch"]  # for new interface, add test case
-
-        def qfunc(x):
-            qp.RX(x, wires=0)
-            return qp.expval(qp.Identity(wires=0))
-
-        qnode = qp.QNode(qfunc, dev, shots=shots, interface=interface)
-
-        # assert that we can do a simple gradient computation in the passthru interface
-        # without raising an error
-
-        if interface == "autograd":
-            x = pnp.array(0.1, requires_grad=True)
-            g = qp.grad(qnode)
-            g(x)
-
-        if interface == "jax":
-            x = jax.numpy.array(0.1)
-            g = jax.grad(lambda a: qnode(a).reshape(()))
-            g(x)
-
-        if interface == "torch":
-            if TORCH_SUPPORT:
-                x = torch.tensor(0.1, requires_grad=True)
-                res = qnode(x)
-                res.backward()
-                assert hasattr(x, "grad")
-            else:
-                pytest.skip("Cannot import torch")
 
     def test_supports_tensor_observables(self, device_kwargs, shots):
         """Tests that the device reports correctly whether it supports tensor observables."""
@@ -232,20 +181,20 @@ class TestCapabilities:
         spy = mocker.spy(qp.transforms, "broadcast_expand")
         circuit(0.5)
         if cap.get("returns_state"):
-            orig_shape = pnp.array(dev.access_state()).shape
+            orig_shape = np.array(dev.access_state()).shape
         spy.assert_not_called()
-        x = pnp.array([0.5, 2.1, -0.6], requires_grad=True)
+        x = np.array([0.5, 2.1, -0.6])
 
         if cap["supports_broadcasting"]:
             res = circuit(x)
             spy.assert_not_called()
             if cap.get("returns_state"):
-                assert pnp.array(dev.access_state()).shape != orig_shape
+                assert np.array(dev.access_state()).shape != orig_shape
         else:
             res = circuit(x)
             spy.assert_called()
             if cap.get("returns_state"):
-                assert pnp.array(dev.access_state()).shape == orig_shape
+                assert np.array(dev.access_state()).shape == orig_shape
 
-        assert pnp.ndim(res) == 2
+        assert np.ndim(res) == 2
         assert res.shape[0] == 3

@@ -628,6 +628,7 @@ class PartialUnaryStatePreparation(Operator2):
 
         dev = qp.device("lightning.qubit", wires=9)
 
+        @qp.qjit
         @qp.qnode(dev)
         def circuit():
             qp.PartialUnaryStatePreparation(coefficients, wires, indices, work_wires)

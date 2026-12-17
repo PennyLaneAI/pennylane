@@ -27,7 +27,6 @@ from pennylane2 import _compatibility
 _compatibility.check_classic_import()
 
 from pennylane2 import exceptions
-from pennylane2 import numpy
 from pennylane2.core import queuing
 from pennylane2.core.apply import apply
 from pennylane2.core.queuing import QueuingManager
@@ -181,7 +180,6 @@ from pennylane2.debugging import (
     debug_tape,
 )
 from pennylane2.shadows import ClassicalShadow
-from pennylane2.gradients import metric_tensor, adjoint_metric_tensor
 from pennylane2 import gradients
 from pennylane2.drawer import draw, draw_mpl
 from pennylane2 import decomposition_rules

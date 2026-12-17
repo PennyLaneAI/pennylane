@@ -15,7 +15,7 @@
 
 from pennylane2.exceptions import CompileError
 
-from .compiler import AvailableCompilers, _check_compiler_version, available
+from .compiler import AvailableCompilers, available
 
 
 # pylint: disable-next=keyword-arg-before-vararg
@@ -136,8 +136,8 @@ def qjit(fn=None, *args, compiler="catalyst", **kwargs):
     For more details on using the :func:`~.qjit` decorator and Catalyst
     with PennyLane, please refer to the Catalyst
     :doc:`quickstart guide <catalyst:dev/quick_start>`,
-    as well as the :doc:`sharp bits and debugging tips <catalyst:dev/sharp_bits>`
-    page for an overview of the differences between Catalyst and PennyLane, and
+    as well as the :doc:`sharp bits </introduction/sharp_bits>`
+    page for an overview of the restrictions on compiled PennyLane2 programs, and
     how to best structure your workflows to improve performance when
     using Catalyst.
 
@@ -289,9 +289,6 @@ def qjit(fn=None, *args, compiler="catalyst", **kwargs):
 
     if not available(compiler):
         raise CompileError(f"The {compiler} package is not installed.")  # pragma: no cover
-
-    # Check the minimum version of 'compiler' if installed
-    _check_compiler_version(compiler)
 
     compilers = AvailableCompilers.names_entrypoints
     qjit_loader = compilers[compiler]["qjit"].load()

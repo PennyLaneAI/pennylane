@@ -19,9 +19,6 @@ from collections.abc import Callable, Sequence
 
 import jax
 
-from pennylane2._grad import grad as _autograd_grad
-from pennylane2._grad import jacobian as _autograd_jacobian
-
 from .interface_utils import get_interface
 
 
@@ -43,8 +40,6 @@ def grad(f: Callable, argnums: Sequence[int] | int = 0) -> Callable:
     >>> import jax, torch
     >>> def f(x, y):
     ...     return  x * y
-    >>> qp.math.grad(f)(qp.numpy.array(2.0), qp.numpy.array(3.0))
-    tensor(3., requires_grad=True)
     >>> qp.math.grad(f)(jax.numpy.array(2.0), jax.numpy.array(3.0))
     Array(3., dtype=float32, weak_type=True)
     >>> qp.math.grad(f)(torch.tensor(2.0, requires_grad=True), torch.tensor(3.0, requires_grad=True))
@@ -69,10 +64,6 @@ def grad(f: Callable, argnums: Sequence[int] | int = 0) -> Callable:
 
     def compute_grad(*args, **kwargs):
         interface = get_interface(*args)
-
-        if interface == "autograd":
-            g = _autograd_grad(f, argnums=argnums)(*args, **kwargs)
-            return g[0] if argnums_integer else g
 
         if interface == "jax":
 
@@ -134,9 +125,6 @@ def jacobian(f: Callable, argnums: Sequence[int] | int = 0) -> Callable:
     >>> import jax, torch
     >>> def f(x, y):
     ...     return  x * y
-    >>> qp.math.jacobian(f)(qp.numpy.array([2.0, 3.0]), qp.numpy.array(3.0))
-    array([[3., 0.],
-              [0., 3.]])
     >>> qp.math.jacobian(f)(jax.numpy.array([2.0, 3.0]), jax.numpy.array(3.0))
     Array([[3., 0.],
                [0., 3.]], dtype=float32)
@@ -171,19 +159,10 @@ def jacobian(f: Callable, argnums: Sequence[int] | int = 0) -> Callable:
     TypeError: The outputs of the user-provided function given to jacobian must be
     either a Tensor or a tuple of Tensors but the given outputs of the user-provided
     function has type <class 'dict'>.
-
-    Autograd can only handle array-valued outputs:
-
-    >>> qp.math.jacobian(tuple_f)(qp.numpy.array(2.0))
-    ValueError: autograd can only differentiate with respect to arrays, not <class 'tuple'>
-
     """
 
     def compute_jacobian(*args, **kwargs):
         interface = get_interface(*args)
-
-        if interface == "autograd":
-            return _autograd_jacobian(f, argnums=argnums)(*args, **kwargs)
 
         if interface == "jax":
 

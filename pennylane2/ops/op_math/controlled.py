@@ -81,8 +81,8 @@ def ctrl(op, control: Any, control_values=None, work_wires=None, work_wire_type=
         See :func:`catalyst.ctrl` for more details.
 
         Please see the Catalyst :doc:`quickstart guide <catalyst:dev/quick_start>`,
-        as well as the :doc:`sharp bits and debugging tips <catalyst:dev/sharp_bits>`
-        page for an overview of the differences between Catalyst and PennyLane.
+        as well as the :doc:`sharp bits </introduction/sharp_bits>`
+        page for an overview of the restrictions on compiled PennyLane2 programs.
 
     Args:
         op (function or :class:`~.operation.Operator`): A single operator or a function that applies pennylane2 operators.
@@ -116,11 +116,12 @@ def ctrl(op, control: Any, control_values=None, work_wires=None, work_wire_type=
     1: ────├○────────┤
     2: ──X─├●────────┤
     3: ────╰○────────┤
-    >>> x = qp.numpy.array(1.2, requires_grad=True)
-    >>> circuit(x)
-    tensor(0.362..., requires_grad=True)
-    >>> qp.grad(circuit)(x)
-    tensor(-0.932..., requires_grad=True)
+    >>> import jax.numpy as jnp
+    >>> x = jnp.array(1.2)
+    >>> print(circuit(x))
+    0.362...
+    >>> print(qp.grad(circuit)(x))
+    -0.932...
 
     :func:`~.ctrl` works on both callables like ``qp.RX`` or a quantum function
     and individual :class:`~.operation.Operator`'s.

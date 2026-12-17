@@ -58,6 +58,7 @@ Decompose rotations into Clifford+T-friendly arithmetic via a
     make_crz_to_phase_gradient_decomp
     make_rzlayer_to_phase_gradient_decomp
     make_selectpaulirot_to_phase_gradient_decomp
+    make_aqft_to_phase_gradient_decomp
     make_phase_gradient_distillation_decomp
     phase_gradient_precision_stats
 """
@@ -72,6 +73,7 @@ from .op_math.controlled_qubit_unitary import ctrl_decomp_bisect, ctrl_decomp_zy
 from . import identity, meta, op_math, qubit, templates
 from . import phase_gradient
 from .phase_gradient import (
+    make_aqft_to_phase_gradient_decomp,
     make_crz_to_phase_gradient_decomp,
     make_phase_gradient_distillation_decomp,
     make_rz_to_phase_gradient_decomp,
@@ -91,6 +93,7 @@ __all__ = [
     "qubit",
     "templates",
     "phase_gradient",
+    "make_aqft_to_phase_gradient_decomp",
     "make_crz_to_phase_gradient_decomp",
     "make_phase_gradient_distillation_decomp",
     "make_rz_to_phase_gradient_decomp",

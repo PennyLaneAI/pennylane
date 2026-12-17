@@ -19,7 +19,6 @@ import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as pnp
 from pennylane2.testing import assert_decomposable
 
 FEATURES = [
@@ -344,22 +343,6 @@ class TestInterfaces:
         res2 = circuit2(tuple(features), pad_with)
         assert qp.math.allclose(res, res2, atol=tol, rtol=0)
 
-    @pytest.mark.autograd
-    def test_autograd(self, tol, features, pad_with, normalize):
-        """Tests autograd tensors."""
-
-        features = pnp.array(features, requires_grad=True)
-
-        dev = qp.device("default.qubit")
-
-        circuit = qp.QNode(circuit_template, dev, interface="autograd")
-        circuit2 = qp.QNode(circuit_decomposed, dev)
-
-        res = circuit(features, pad_with, normalize)
-        res2 = circuit2(features, pad_with)
-
-        assert qp.math.allclose(res, res2, atol=tol, rtol=0)
-
     @pytest.mark.jax
     def test_jax(self, tol, features, pad_with, normalize):
         """Tests jax tensors."""
@@ -429,23 +412,6 @@ int_features = [
 class TestInterfaceDtypes:
     """Unit tests to verify that AmplitudeEmbedding works correctly for features with all dtypes"""
 
-    @pytest.mark.autograd
-    def test_autograd(self, tol, features, pad_with, dtype):
-        """Tests autograd tensors."""
-
-        dtype = getattr(pnp, dtype)
-        features = pnp.array(features, dtype=dtype)
-
-        dev = qp.device("default.qubit")
-
-        circuit = qp.QNode(circuit_template, dev, interface="autograd")
-        circuit2 = qp.QNode(circuit_decomposed, dev)
-
-        res = circuit(features, pad_with, normalize=True)
-        res2 = circuit2(features, pad_with, normalize=True)
-
-        assert qp.math.allclose(res, res2, atol=tol, rtol=0)
-
     @pytest.mark.jax
     def test_jax(self, tol, features, pad_with, dtype):
         """Tests jax tensors."""
@@ -503,13 +469,14 @@ class TestInterfaceDtypes:
 
 
 @pytest.mark.jax
-@pytest.mark.parametrize("shots, atol", [(10000, 0.05), (None, 1e-8)])
-def test_jacobian_with_and_without_jit_has_same_output(shots, atol, seed):
+@pytest.mark.parametrize("shots", [10000, None])
+def test_jacobian_with_and_without_jit_has_same_output(shots, seed):
     """Test that the jacobian of AmplitudeEmbedding is the same with and without jit."""
 
     import jax
 
-    dev = qp.device("default.qubit", seed=seed)
+    # Use the same random draws with and without JIT.
+    dev = qp.device("default.qubit", seed=jax.random.PRNGKey(seed))
 
     @qp.set_shots(shots)
     @qp.qnode(dev, diff_method="parameter-shift")
@@ -525,4 +492,4 @@ def test_jacobian_with_and_without_jit_has_same_output(shots, atol, seed):
 
     jac_jit = jac_jit_fn(params)
 
-    assert qp.math.allclose(jac, jac_jit, atol=atol)
+    assert qp.math.allclose(jac, jac_jit, atol=1e-8)

@@ -29,7 +29,7 @@ class AQFT(Operator2):
     The `AQFT <https://arxiv.org/abs/1803.04933>`_ method helps to reduce the number of ``ControlledPhaseShift`` operations required
     for QFT by only using a maximum of ``order`` number of ``ControlledPhaseShift`` gates per qubit.
 
-    .. seealso:: :class:`~.QFT`
+    .. seealso:: :class:`~.QFT`, :func:`~.decomposition_rules.make_aqft_to_phase_gradient_decomp`
 
     Args:
         order (int): the order of approximation
@@ -43,8 +43,9 @@ class AQFT(Operator2):
     .. code-block:: python
 
         wires = 3
-        dev = qp.device('default.qubit', wires=wires)
+        dev = qp.device('lightning.qubit', wires=wires)
 
+        @qp.qjit
         @qp.qnode(dev)
         def circuit_aqft():
             qp.X(0)
@@ -54,8 +55,8 @@ class AQFT(Operator2):
 
 
     >>> np.round(circuit_aqft(), 8)
-    array([ 0.5 +0.j  , -0.25-0.25j,  0.  +0.j  , -0.25+0.25j,  0.5 +0.j  ,
-        -0.25-0.25j,  0.  +0.j  , -0.25+0.25j])
+    Array([ 0.5 +0.j  , -0.25-0.25j,  0.  +0.j  , -0.25+0.25j,  0.5 +0.j  ,
+           -0.25-0.25j,  0.  +0.j  , -0.25+0.25j], dtype=complex128)
 
     .. details::
         :title: Available decompositions
@@ -89,7 +90,8 @@ class AQFT(Operator2):
 
             .. code-block:: python
 
-                @qp.qnode(qp.device('default.qubit'))
+                @qp.qjit
+                @qp.qnode(qp.device('lightning.qubit', wires=4))
                 def circ():
                     qp.AQFT(order=2, wires=range(4))
                     return qp.probs()

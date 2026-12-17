@@ -20,11 +20,10 @@ from collections import Counter
 
 import hint_helpers
 import jax
-import numpy
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2.capture.primitives import for_loop_prim
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition_rules.templates.subroutines.qrom import (
@@ -159,7 +158,9 @@ class TestQROM:
         """Test the correctness of the QROM template output."""
         dev = qp.device("default.qubit")
 
-        if not isinstance(bitstrings, numpy.ndarray):
+        if isinstance(bitstrings, np.ndarray):
+            bitstrings = np.asarray(bitstrings)
+        else:
             bitstrings, control_wires, target_wires, work_wires = (
                 qp.math.array(bitstrings, like="jax"),
                 qp.math.array(control_wires, like="jax"),

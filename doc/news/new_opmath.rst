@@ -1,3 +1,5 @@
+:orphan:
+
 .. _new_opmath:
 
 Updated Operators

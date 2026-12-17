@@ -29,7 +29,6 @@ from types import EllipsisType
 from typing import TYPE_CHECKING, Any, Optional, TypeVar, Union
 
 import numpy as np
-from autograd.numpy.numpy_boxes import ArrayBox
 from jax import Array
 from jax.core import Tracer, UnshapedArray
 from jax.numpy import ndarray
@@ -47,7 +46,6 @@ _TENSORLIKE_PYTHON_TYPES = (
     tuple,
     np.ndarray,
     np.generic,
-    ArrayBox,
 )
 
 
@@ -86,7 +84,6 @@ if TYPE_CHECKING:
         tuple,
         np.ndarray,
         np.generic,
-        ArrayBox,
         Array,
         Tracer,
         TorchTensor,
@@ -98,7 +95,7 @@ else:
         """A type for all tensor-like data.
 
         TensorLike includes any scalar or sequence that can be interpreted as a pennylane2 tensor,
-        including lists and tuples. Any argument accepted by ``qp.numpy.array`` is tensor-like.
+        including lists and tuples. Any argument accepted by ``numpy.array`` is tensor-like.
 
         JAX tracers are tensor-like only when array-valued; operator, measurement and qubit
         tracers created under program capture are not.

@@ -1,3 +1,5 @@
+:orphan:
+
 .. _jax_interf:
 
 JAX interface
@@ -45,7 +47,7 @@ PennyLane in combination with JAX, we have to generate JAX-compatible quantum no
 Construction via the decorator
 ------------------------------
 
-The :ref:`QNode decorator <intro_vcirc_decorator>` is the recommended way for creating
+The QNode decorator is the recommended way for creating
 a JAX-capable QNode in PennyLane. Simply specify the ``interface='jax'`` keyword argument:
 
 .. code-block:: python
@@ -148,7 +150,7 @@ the ``@jax.jit`` decorator can be directly applied to the QNode.
 
 Randomness: Shots and Samples
 -----------------------------
-In JAX, there is no such thing as statefull randomness, meaning all random number generators must be
+In JAX, there is no such thing as stateful randomness, meaning all random number generators must be
 explicitly seeded. (See the `JAX random package documentation
 <https://jax.readthedocs.io/en/latest/jax.random.html?highlight=random#module-jax.random>`_ for more
 details).

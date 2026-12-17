@@ -393,7 +393,11 @@ class MeasurementProcess(ABC, metaclass=ABCCaptureMeta):
 
     @property
     def hash(self):
-        """int: returns an integer hash uniquely representing the measurement process"""
+        """int: Integer hash of the measurement process.
+
+        .. deprecated:: 2.0.0b1
+            Use ``hash(mp)`` instead.
+        """
         warnings.warn(
             "The MeasurementProcess.hash property has been deprecated, please use hash(mp) instead.",
             PennyLaneDeprecationWarning,
