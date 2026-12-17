@@ -3022,6 +3022,9 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * Fixed ``Prod2.simplify`` dropping or mis-merging later factors after same-axis rotations were
   merged, because the merged rotation was stored with the hash of the pre-merge factor.
   `(#10776) <https://github.com/PennyLaneAI/pennylane/pull/10776>`__
