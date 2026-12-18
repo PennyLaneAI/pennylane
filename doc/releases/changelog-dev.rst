@@ -3058,6 +3058,10 @@ Bug fixes 🐛
   instead of attempting to extract rotation angles from operations without matrices.
   `(#10746) <https://github.com/PennyLaneAI/pennylane/pull/10746>`__
 
+* Fixed :func:`~pennylane2.transforms.commute_controlled` mutating the input tape's operation
+  list in place instead of copying it first.
+  `(#10673) <https://github.com/PennyLaneAI/pennylane/pull/10673>`__
+
 * Fixed :class:`~.SignedOutMultiplier` with zeroed output to compute the product modulo the
   full output-register size, including products with zero and products that overflow the signed range.
   `(#10696) <https://github.com/PennyLaneAI/pennylane/pull/10696>`__
@@ -3477,6 +3481,7 @@ Joseph Bowles,
 Astral Cai,
 Daniel Casota,
 Miguel Cárdenas,
+Pengfei Chen,
 Yushao Chen,
 Diksha Dhawan,
 Marcus Edwards,
