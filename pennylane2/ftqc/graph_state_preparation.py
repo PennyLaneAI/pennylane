@@ -63,9 +63,8 @@ class GraphStatePrep(Operation):
             :class:`~.pennylane2.Hadamard`.
         two_qubit_ops (Operation): Operator to entangle nearest qubits. Defaults to
             :class:`~.pennylane2.CZ`.
-        wires (Optional[Wires]): Wires the operator applies on. Wires are be mapped 1:1 to the graph
-            nodes sorted in ascending order. Optional only `graph` is a QubitGraph. If no wires are
-            provided, the ``children`` of the provided ``QubitGraph`` will be used as wires.
+        wires (Wires): Required non-negative integer wire labels, mapped 1:1 to the graph
+            nodes sorted in ascending order.
 
     .. todo::
 
@@ -84,8 +83,8 @@ class GraphStatePrep(Operation):
             dev = qp.device('default.qubit')
 
             @qp.qnode(dev)
-            def circuit(q, one_qubit_ops, two_qubit_ops, wires = None):
-                GraphStatePrep(graph=q, one_qubit_ops=one_qubit_ops, two_qubit_ops=two_qubit_ops, wires = wires)
+            def circuit(q, one_qubit_ops, two_qubit_ops, wires):
+                GraphStatePrep(graph=q, one_qubit_ops=one_qubit_ops, two_qubit_ops=two_qubit_ops, wires=wires)
                 return qp.probs()
 
             lattice = generate_lattice([2, 2], "square")
@@ -94,23 +93,22 @@ class GraphStatePrep(Operation):
             one_qubit_ops = qp.Y
             two_qubit_ops = qp.CNOT
 
-        If the wires argument is not explicitly passed to the circuit, the child nodes of the
-        ``QubitGraph`` are used as the wires. The resulting circuit after applying the
+        Pass one wire label for each graph node. The resulting circuit after applying the
         ``GraphStatePrep`` template is:
 
-        >>> print(qp.draw(circuit, level="device")(q, one_qubit_ops, two_qubit_ops))
-        QubitGraph<id=(0, 0), loc=[square]>: ──Y─╭●─╭●───────┤ ╭Probs
-        QubitGraph<id=(0, 1), loc=[square]>: ──Y─│──╰X─╭●────┤ ├Probs
-        QubitGraph<id=(1, 0), loc=[square]>: ──Y─╰X────│──╭●─┤ ├Probs
-        QubitGraph<id=(1, 1), loc=[square]>: ──Y───────╰X─╰X─┤ ╰Probs
-
-        The circuit wires can also be customized by passing a wires argument to the circuit as follows:
-
-        >>> print(qp.draw(circuit, level="device")(q, one_qubit_ops, two_qubit_ops, wires=[0, 1, 2, 3]))
+        >>> print(qp.draw(circuit, level="device")(q, one_qubit_ops, two_qubit_ops, wires=range(4)))
         0: ──Y─╭●─╭●───────┤ ╭Probs
         1: ──Y─│──╰X─╭●────┤ ├Probs
         2: ──Y─╰X────│──╭●─┤ ├Probs
         3: ──Y───────╰X─╰X─┤ ╰Probs
+
+        The wire labels can be chosen independently of the graph node labels:
+
+        >>> print(qp.draw(circuit, level="device")(q, one_qubit_ops, two_qubit_ops, wires=[4, 5, 6, 7]))
+        4: ──Y─╭●─╭●───────┤ ╭Probs
+        5: ──Y─│──╰X─╭●────┤ ├Probs
+        6: ──Y─╰X────│──╭●─┤ ├Probs
+        7: ──Y───────╰X─╰X─┤ ╰Probs
 
     .. details::
         :title: A Note on Node Ordering
