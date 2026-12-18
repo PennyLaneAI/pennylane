@@ -107,18 +107,19 @@ def make_adjoint_decomp(base_rule: DecompositionRule):
 
     base_source = base_rule._source
 
-    @register_condition(_condition_fn)
-    @register_resources(
-        _resource_fn,
-        work_wires=_wrap_work_wire_spec(base_rule),
-        exact=base_rule.exact_resources,
-        name=f"adjoint({base_rule.name})",
-    )
     def _impl(base):
         non_traced_args, traced_args = get_traced_and_non_traced_args(base)
         impl = partial(base_rule._impl, **non_traced_args)  # pylint: disable=protected-access
         ops.adjoint(impl)(**traced_args)
 
+    _impl = DecompositionRule(
+        None if base_rule.resource_only else _impl,
+        resources=_resource_fn,
+        work_wires=_wrap_work_wire_spec(base_rule),
+        conditions=_condition_fn,
+        exact_resources=base_rule.exact_resources,
+        name=f"adjoint({base_rule.name})",
+    )
     _impl._source = (
         dedent(_impl._source).strip()
         + "\n\nwhere base_decomposition is defined as:\n\n"

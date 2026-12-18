@@ -361,47 +361,99 @@ def register_resources(
     return _decorator(qfunc) if qfunc else _decorator
 
 
-class DecompositionRule:  # pylint: disable=too-many-instance-attributes
-    """Represents a decomposition rule for an operator."""
+def _determine_name(name, func, resources):
+    if name:
+        return name
+    if func:
+        return func.__name__.lstrip("_")
+    if resources and callable(resources):
+        return resources.__name__.lstrip("_")
+    return "no-name"
+
+
+class DecompositionRule:  # pylint: disable=too-many-instance-attributes, too-many-arguments
+    """Represents a decomposition rule, optionally containing only a resource declaration.
+
+    Args:
+        func (Callable | None): the implementation of the decomposition rule
+        resources (Callable | dict | None): the resources used by the decomposition rule.
+            Either a dictionary mapping operator types to their counts, or a function
+            that produces said dictionary.
+        work_wires (Callable | dict | None ): the number of work wires needed by
+            the decomposition, if any.
+        conditions (Callable, Sequence[Callable], None): Any functions returning
+            booleans determining whether or not the rule is applicable based on the
+            abstract arguments
+        exact_resources (bool): whether or not the resources exactly match those
+            produced by the implementation. Used for validation and testing.
+        name (str | None): A label for the rule.
+
+    """
 
     def __init__(
         self,
-        func: Callable,
+        func: Callable | None = None,
         resources: Callable | dict | None = None,
         work_wires: Callable | dict | None = None,
+        conditions: Callable | Sequence[Callable] | None = None,
         exact_resources: bool = True,
         name: str | None = None,
     ):
 
-        update_wrapper(self, func)
+        if func:
+            update_wrapper(self, func)
+        elif resources and callable(resources):
+            update_wrapper(self, resources)
         self._impl = func
 
-        try:
-            self._source = inspect.getsource(func)
-        except OSError:  # pragma: no cover
-            # OSError is raised if the source code cannot be retrieved
-            self._source = "Unable to retrieve source code."  # pragma: no cover
-
-        self.name = func.__name__.lstrip("_") if name is None else name
-
-        if isinstance(resources, dict):
-
-            def resource_fn(*_, **__):
-                return resources
-
-            self._compute_resources = resource_fn
+        source_func = func if func is not None else resources
+        if callable(source_func):
+            try:
+                self._source = inspect.getsource(source_func)
+            except OSError:  # pragma: no cover
+                # OSError is raised if the source code cannot be retrieved
+                self._source = "Unable to retrieve source code."  # pragma: no cover
         else:
-            self._compute_resources = resources
+            self._source = repr(resources)
 
-        self._conditions = []
+        self.name = _determine_name(name, func, resources)
+
+        self._compute_resources: dict | Callable | None = resources
+
+        if isinstance(conditions, Callable):
+            self._conditions = [conditions]
+        elif isinstance(conditions, Sequence):
+            self._conditions = list(conditions)
+        elif conditions is None:
+            self._conditions = []
+        else:
+            raise ValueError(
+                f"Accepted inputs types for conditions are Callable, Sequence[Callable], or None. Got {conditions}"
+            )
         self._work_wire_spec = work_wires or {}
         self.exact_resources = exact_resources
 
+    @property
+    def resource_only(self) -> bool:
+        """Whether the rule has no decomposition implementation."""
+        return self._impl is None
+
     def __call__(self, *args, **kwargs):
+        if self._impl is None:
+            raise NotImplementedError(f"Decomposition rule {self.name} has no implementation.")
         return self._impl(*args, **kwargs)
 
     def __str__(self):
-        return dedent(self._source).strip()
+        if self._impl:
+            return dedent(self._source).strip()
+        if callable(self._compute_resources):
+            try:
+                return dedent(inspect.getsource(self._compute_resources)).strip()
+            except OSError:
+                return "Unable to retrieve source code."
+        if self._compute_resources is not None:
+            return repr(self._compute_resources)
+        return repr(self)
 
     def __repr__(self):
         return f"DecompositionRule(name={self.name})"
@@ -422,7 +474,11 @@ class DecompositionRule:  # pylint: disable=too-many-instance-attributes
         """Computes the resources required to implement this decomposition rule."""
         if self._compute_resources is None:
             raise NotImplementedError("No resource estimation found for this decomposition rule.")
-        raw_gate_counts = self._compute_resources(*args, **kwargs)
+
+        if isinstance(self._compute_resources, dict):
+            raw_gate_counts = self._compute_resources
+        else:
+            raw_gate_counts = self._compute_resources(*args, **kwargs)
         assert isinstance(raw_gate_counts, dict), "Resource function must return a dictionary."
         gate_counter = Counter()
         for op, count in raw_gate_counts.items():
@@ -443,7 +499,7 @@ class DecompositionRule:  # pylint: disable=too-many-instance-attributes
         return Resources(dict(gate_counter))
 
     def is_applicable(self, *args, **kwargs) -> bool:
-        """Checks whether this decomposition rule is applicable."""
+        """Check the rule's conditions, independently of implementation availability."""
         return all(condition(*args, **kwargs) for condition in self._conditions)
 
     def get_work_wire_spec(self, *args, **kwargs) -> WorkWireSpec:
@@ -458,20 +514,17 @@ class DecompositionRule:  # pylint: disable=too-many-instance-attributes
 
     def set_resources(self, resources: Callable | dict, exact_resources: bool = True) -> None:
         """Sets the resources for this decomposition rule."""
-
-        if isinstance(resources, dict):
-
-            def resource_fn(*_, **__):
-                return resources
-
-            self._compute_resources = resource_fn
-        else:
-            self._compute_resources = resources
+        self._compute_resources = resources
         self.exact_resources = exact_resources
 
     def set_work_wire_spec(self, work_wires: Callable | dict) -> None:
         """Sets the work wire usage of this decomposition rule."""
         self._work_wire_spec = work_wires
+
+    def set_implementation(self, func: Callable) -> None:
+        """Set an implementation for a DecompositionRule."""
+        update_wrapper(self, func)
+        self._impl = func
 
 
 class DecompCollection:

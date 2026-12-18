@@ -49,6 +49,8 @@ class _DecompInfo:  # pylint: disable=too-few-public-methods
             req = self._work_wire_spec.total
             avail = self._num_work_wires
             return f"Insufficient work wires: requires {req} but only {avail} available."
+        if self._rule.resource_only:
+            return self._gate_counts_and_allocations
         return self._circuit_drawing + "\n" + self._gate_counts_and_allocations
 
     def _repr_markdown_(self) -> str:
@@ -59,6 +61,8 @@ class _DecompInfo:  # pylint: disable=too-few-public-methods
             req = self._work_wire_spec.total
             avail = self._num_work_wires
             return f"_Insufficient work wires: requires {req} but only {avail} available._"
+        if self._rule.resource_only:
+            return self._gate_counts_and_allocations_md
         circuit_drawing = "```\n" + self._circuit_drawing + "\n```"
         gate_counts_title = "Gate Counts and Wire Allocations"
         return (
@@ -82,9 +86,11 @@ class _DecompInfo:  # pylint: disable=too-few-public-methods
 
     @property
     def _gate_counts_and_allocations(self) -> str:
-        """The actual and estimated gate counts of this rule."""
+        """Declared counts, with actual counts and allocations when implemented."""
         assert self._conditions_met and self._enough_work_wires
         estimated_count = self._rule.compute_resources(**self._decomp_args[0]).gate_counts
+        if self._rule.resource_only:
+            return f"Estimated Gate Count: {_gate_count_dict_to_str(estimated_count)}"
         actual_count, allocations = _count_gates(self._op, self._rule)
         gate_count_str = self._get_gate_count_str(estimated_count, actual_count)
         if allocations:
@@ -93,9 +99,11 @@ class _DecompInfo:  # pylint: disable=too-few-public-methods
 
     @property
     def _gate_counts_and_allocations_md(self) -> str:
-        """The actual and estimated gate counts of this rule in the Markdown format."""
+        """Declared counts and any implementation counts and allocations in Markdown."""
         assert self._conditions_met and self._enough_work_wires
         estimated_count = self._rule.compute_resources(**self._decomp_args[0]).gate_counts
+        if self._rule.resource_only:
+            return self._make_table(list(estimated_count.items()), ("Gate", "Estimated"))
         actual_count, allocations = _count_gates(self._op, self._rule)
         gate_count_str = self._get_gate_count_markdown(estimated_count, actual_count)
         if allocations:
@@ -136,7 +144,7 @@ class _DecompInfo:  # pylint: disable=too-few-public-methods
     @property
     def _is_applicable(self) -> bool:
         """Whether the decomposition rule is applicable."""
-        return self._conditions_met and self._enough_work_wires
+        return not self._rule.resource_only and self._conditions_met and self._enough_work_wires
 
 
 class _DecompInfoCollection:
@@ -202,6 +210,8 @@ def inspect_decomps(
         show_not_applicable (bool): if True (the default), all decomposition rules, including
             those that are not applicable to the specific operator instance (e.g., due to constraints
             on the number of wires), are displayed.
+            Resource-only rules display their declared gate counts without a circuit and are
+            excluded when this is False because they have no executable decomposition.
         num_work_wires (int or None): the maximum number of available work wires for dynamic allocation.
             Decomposition rules that allocate more wires than are available will be marked as
             "Not applicable" (and excluded if ``show_not_applicable=False``). Defaults to ``None``,
