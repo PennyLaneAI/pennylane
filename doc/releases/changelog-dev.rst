@@ -3034,7 +3034,7 @@ Bug fixes 🐛
 
 * :func:`~.simplify` now keeps ``all_outcomes`` of :func:`~.counts` and ``dtype`` of
   :func:`~.sample` when the measurement has an observable.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10816) <https://github.com/PennyLaneAI/pennylane/pull/10816>`__
 
 * The device test suite's custom-measurement tests no longer fail when skipping IonQ or Braket
   devices that implement the new :class:`~.devices.Device` API, which has no ``short_name``.
