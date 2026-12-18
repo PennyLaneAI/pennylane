@@ -3059,7 +3059,7 @@ Bug fixes 🐛
 
 * :class:`~.MPS`, :class:`~.TTN` and :class:`~.MERA` now decompose onto the mapped wires after
   calling ``map_wires``, instead of onto their original wire labels.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10815) <https://github.com/PennyLaneAI/pennylane/pull/10815>`__
 
 * With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
   when transforms are applied to the QNode, so compile-time operator arguments can be passed
