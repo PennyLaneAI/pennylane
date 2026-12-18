@@ -1797,6 +1797,12 @@ Breaking changes 💔
   or any custom hashable class.
   `(#10794) <https://github.com/PennyLaneAI/pennylane/pull/10794>`__
   
+* Removed the ``final_transform`` argument from ``qp.transform``, the ``is_final_transform``
+  property from ``Transform`` and ``BoundTransform``, and ``CompilePipeline.has_final_transform``.
+  Unpacking a ``BoundTransform`` now yields four values
+  ``(tape_transform, args, kwargs, is_informative)``.
+  `(#10812) <https://github.com/PennyLaneAI/pennylane/pull/10812>`__
+
 * The ``pennylane2.numpy`` module (``qp.numpy``) has been removed, including the ``autograd`` package dependency; its Autograd-backed
   ``tensor`` class with the ``requires_grad`` attribute and its ``fft``, ``linalg`` and ``random``
   wrappers have been removed. Use standard NumPy for non-differentiable data, and :func:`~.grad` or :func:`~.jacobian` for differentiable data. Additionally, ``qp.math.unwrap`` no longer accepts ``max_depth`` and ``qp.exceptions.NonDifferentiableError`` has been removed.
@@ -3027,6 +3033,13 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
+  `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
+
+* Fixed ``Prod2.simplify`` dropping or mis-merging later factors after same-axis rotations were
+  merged, because the merged rotation was stored with the hash of the pre-merge factor.
+  `(#10776) <https://github.com/PennyLaneAI/pennylane/pull/10776>`__
+
 * The ZX transforms no longer change NumPy's print options when they import ``pyzx``, which
   calls ``np.set_printoptions(suppress=True)`` on import.
   `(#10774) <https://github.com/PennyLaneAI/pennylane/pull/10774>`__
@@ -3458,6 +3471,7 @@ Usman Ahmed,
 Guillermo Alonso,
 Abdullah Al Omar Galib,
 Ali Asadi,
+Vaibhav Ashoka,
 Gabriel Bottrill,
 Joseph Bowles,
 Astral Cai,

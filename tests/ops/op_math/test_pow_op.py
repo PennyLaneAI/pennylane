@@ -966,3 +966,17 @@ def test_pow_eigvals_is_jittable():
     expected = np.array([np.cos(x) + np.sin(x) * 1j, np.cos(x) - np.sin(x) * 1j])
 
     assert np.allclose(f(x), expected)
+
+
+@pytest.mark.parametrize("power", [qp.pow, Pow])
+@pytest.mark.parametrize(
+    "z, expected",
+    [
+        ([0.5, 1.5], [[1, 1j], [1, -1j]]),
+        ([0.5, 1.5, -0.5], [[1, 1j], [1, -1j], [1, -1j]]),
+    ],
+)
+def test_eigvals_batched_exponents(power, z, expected):
+    """Each exponent produces a complete spectrum, even when the batch size matches its length."""
+    eigvals = power(qp.Z(0), z=np.array(z)).eigvals()
+    np.testing.assert_allclose(eigvals, expected)

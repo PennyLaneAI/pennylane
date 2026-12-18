@@ -247,13 +247,13 @@ class TestConstructBatch:
 
         assert fn((1.0, 2.0)) == ((1.0, 2.0),)
 
-    def test_final_transform(self):
-        """Test that the final transform is included when level="device"."""
+    def test_user_transform_at_device_level(self):
+        """Test that a user transform is included when level="device"."""
 
         def duplicate(tape):
             return [tape, tape], sum
 
-        @qp.transform(duplicate, final_transform=True)
+        @qp.transform(duplicate)
         @qp.transforms.merge_rotations
         @qp.qnode(qp.device("default.qubit"))
         def circuit(x):
