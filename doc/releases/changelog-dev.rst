@@ -688,7 +688,7 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
   `(#10296) <https://github.com/PennyLaneAI/pennylane/pull/10296>`__
   `(#10572) <https://github.com/PennyLaneAI/pennylane/pull/10572>`__
   `(#10738) <https://github.com/PennyLaneAI/pennylane/pull/10738>`__
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10820 ) <https://github.com/PennyLaneAI/pennylane/pull/10820>`__
 
 
   Consider the following circuit.
