@@ -3054,6 +3054,11 @@ Bug fixes 🐛
   devices that implement the new :class:`~.devices.Device` API, which has no ``short_name``.
   `(#10769) <https://github.com/PennyLaneAI/pennylane/pull/10769>`__
 
+* Fixed :meth:`~.Exp.eigvals` to compute eigenvalues in a promoted dtype, so an
+  integer coefficient no longer truncates the spectrum and a real coefficient no
+  longer drops the imaginary part of complex eigenvalues.
+  `(#10764) <https://github.com/PennyLaneAI/pennylane/pull/10764>`__
+
 * Fixed :func:`~.single_qubit_fusion` to preserve single-wire state preparations and channels
   instead of attempting to extract rotation angles from operations without matrices.
   `(#10746) <https://github.com/PennyLaneAI/pennylane/pull/10746>`__
@@ -3478,6 +3483,7 @@ Astral Cai,
 Daniel Casota,
 Miguel Cárdenas,
 Yushao Chen,
+Jia En Chua,
 Diksha Dhawan,
 Marcus Edwards,
 Sümeyye Nur Esin,
