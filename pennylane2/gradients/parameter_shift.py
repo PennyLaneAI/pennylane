@@ -831,11 +831,7 @@ def _expand_transform_param_shift(  # pylint: disable=too-many-arguments,unused-
     return batch, postprocessing
 
 
-@partial(
-    transform,
-    expand_transform=_expand_transform_param_shift,
-    final_transform=True,
-)
+@partial(transform, expand_transform=_expand_transform_param_shift)
 def param_shift(  # pylint: disable=too-many-arguments
     tape: QuantumScript,
     argnum=None,

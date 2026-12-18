@@ -216,19 +216,17 @@ class TestBoundTransform:
             qp.transform(first_valid_transform), args=[0], kwargs={}
         )
 
-        q_transform, args, kwargs, is_informative, final_transform = container
+        q_transform, args, kwargs, is_informative = container
 
         assert q_transform is first_valid_transform
         assert args == (0,)
         assert kwargs == {}
         assert not is_informative
-        assert not final_transform
 
         assert container.tape_transform is first_valid_transform
         assert container.args == (0,)
         assert not container.kwargs
         assert not container.is_informative
-        assert not container.is_final_transform
 
     def test_dispatch_container(self):
         """Test that transform containers can be called on objects with their various stored args and kwargs."""
@@ -859,11 +857,8 @@ class TestTransform:  # pylint: disable=too-many-public-methods
             dispatched_transform = qp.transform(valid_transform, is_informative=True)
             dispatched_transform(dev, index=0)
 
-        with pytest.raises(
-            TransformError, match="Device transform does not support final transforms."
-        ):
-            dispatched_transform = qp.transform(valid_transform, final_transform=True)
-            dispatched_transform(dev, index=0)
+        with pytest.raises(TransformError, match="shadow_state cannot be applied to a device"):
+            qp.shadows.shadow_state(dev, wires=[0])
 
         with pytest.raises(
             TransformError, match="Device transform does not support expand transforms."
@@ -882,11 +877,8 @@ class TestTransform:  # pylint: disable=too-many-public-methods
             dispatched_transform = qp.transform(valid_transform, is_informative=True)
             dispatched_transform(device, index=0)
 
-        with pytest.raises(
-            TransformError, match="Device transform does not support final transforms."
-        ):
-            dispatched_transform = qp.transform(valid_transform, final_transform=True)
-            dispatched_transform(device, index=0)
+        with pytest.raises(TransformError, match="shadow_state cannot be applied to a device"):
+            qp.shadows.shadow_state(device, wires=[0])
 
         with pytest.raises(
             TransformError, match="Device transform does not support expand transforms."

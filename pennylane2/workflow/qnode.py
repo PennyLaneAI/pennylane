@@ -124,7 +124,7 @@ def _to_qfunc_output_type(results: Result, qfunc_output, has_partitioned_shots: 
     # counts results are treated as a leaf
     results_leaves = pytrees.flatten(results, is_leaf=lambda obj: isinstance(obj, dict))[0]
 
-    # A final transform can combine multiple measurements into a single result.
+    # A transform can combine multiple measurements into a single result.
     if len(results_leaves) != len(qfunc_output_leaves):
         if isinstance(qfunc_output, (Sequence, np.ndarray, qp.measurements.MeasurementProcess)):
             return results

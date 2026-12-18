@@ -27,6 +27,7 @@ from pennylane2.core.shots import Shots
 from pennylane2.core.transforms import CompilePipeline, Transform
 from pennylane2.exceptions import PennyLaneDeprecationWarning, TransformError
 from pennylane2.ops import H, X, Y, Z
+from pennylane2.shadows import shadow_state
 from pennylane2.transforms import (
     broadcast_expand,
     defer_measurements,
@@ -1018,8 +1019,8 @@ def apply_to_device(obj: Device, transform, *targs, **tkwargs):
         raise TransformError("Device transform does not support expand transforms.")
     if transform.is_informative:
         raise TransformError("Device transform does not support informative transforms.")
-    if transform.is_final_transform:
-        raise TransformError("Device transform does not support final transforms.")
+    if transform is shadow_state:
+        raise TransformError("shadow_state cannot be applied to a device.")
     targs, tkwargs = transform.setup_inputs(*targs, **tkwargs)
 
     if type(obj).preprocess != Device.preprocess:

@@ -482,10 +482,10 @@ class TestValidation:
         assert len(record) == 0
 
 
-def test_final_transform_combines_measurements():
-    """A final transform can reduce multiple measurement results to a scalar."""
+def test_transform_combines_measurements():
+    """A transform can reduce multiple measurement results to a scalar."""
 
-    @partial(qp.transform, final_transform=True)
+    @qp.transform
     def total(tape):
         return [tape], lambda results: sum(results[0])
 

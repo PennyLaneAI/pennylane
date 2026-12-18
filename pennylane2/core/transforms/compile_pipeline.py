@@ -498,8 +498,8 @@ class CompilePipeline:
             for name, pos in other._markers.items():
                 new_markers[name] = pos + offset
 
-            if self.has_final_transform and other.has_final_transform:
-                raise TransformError("The compile pipeline already has a terminal transform.")
+            if self.is_informative and other.is_informative:
+                raise TransformError("The compile pipeline already has an informative transform.")
 
             transforms = self._compile_pipeline[:]
             transforms.extend(other._compile_pipeline)
@@ -525,8 +525,8 @@ class CompilePipeline:
         if not isinstance(other, BoundTransform):
             return NotImplemented
 
-        if self.has_final_transform and other.is_final_transform:
-            raise TransformError("The compile pipeline already has a terminal transform.")
+        if self.is_informative and other.is_informative:
+            raise TransformError("The compile pipeline already has an informative transform.")
 
         transforms = [other]
         if expand_transform := other.expand_transform:
@@ -558,8 +558,8 @@ class CompilePipeline:
             for name, pos in other._markers.items():
                 self._markers[name] = pos + offset
 
-            if self.has_final_transform and other.has_final_transform:
-                raise TransformError("The compile pipeline already has a terminal transform.")
+            if self.is_informative and other.is_informative:
+                raise TransformError("The compile pipeline already has an informative transform.")
 
             self._compile_pipeline.extend(other._compile_pipeline)
 
@@ -581,9 +581,9 @@ class CompilePipeline:
         if n < 0:
             raise ValueError("Cannot multiply compile pipeline by negative integer")
 
-        if self.has_final_transform:
+        if self.is_informative:
             raise TransformError(
-                "Cannot multiply a compile pipeline that has a terminal transform."
+                "Cannot multiply a compile pipeline that has an informative transform."
             )
 
         transforms = self._compile_pipeline * n
@@ -719,9 +719,8 @@ class CompilePipeline:
         if not isinstance(transform, BoundTransform):
             transform = BoundTransform(transform)
 
-        # Program can only contain one informative transform and at the end of the program
-        if self.has_final_transform and transform.is_final_transform:
-            raise TransformError("The compile pipeline already has a terminal transform.")
+        if self.is_informative and transform.is_informative:
+            raise TransformError("The compile pipeline already has an informative transform.")
 
         if expand_transform := transform.expand_transform:
             self._compile_pipeline.append(expand_transform)
@@ -844,9 +843,10 @@ class CompilePipeline:
         if not isinstance(transform, BoundTransform):
             transform = BoundTransform(transform)
 
-        # Program can only contain one informative transform and at the end of the program
-        if self and transform.is_final_transform:
-            raise TransformError("Terminal transform can only be added to the end of the pipeline.")
+        if self and transform.is_informative:
+            raise TransformError(
+                "Informative transform can only be added to the end of the pipeline."
+            )
 
         self._compile_pipeline.insert(index, transform)
         if expand_transform := transform.expand_transform:
@@ -886,11 +886,6 @@ class CompilePipeline:
         """
         return any(t.is_informative for t in self)
 
-    @property
-    def has_final_transform(self) -> bool:
-        """``True`` if the compile pipeline has a terminal transform."""
-        return any(t.is_final_transform for t in self)
-
     def __call_tapes(
         self, tapes: QuantumScript | QuantumScriptBatch
     ) -> tuple[QuantumScriptBatch, BatchPostprocessingFn]:
@@ -903,7 +898,7 @@ class CompilePipeline:
         processing_fns_stack = []
 
         for bound_transform in self:
-            transform, targs, tkwargs, _, _ = bound_transform
+            transform, targs, tkwargs, _ = bound_transform
             execution_tapes, fns, slices = [], [], []
 
             start = 0
