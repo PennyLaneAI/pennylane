@@ -583,6 +583,8 @@ class Subroutine:  # pylint: disable=too-many-instance-attributes
         bound_args.apply_defaults()
 
         for wire_argname in self.wire_argnames:
+            if isinstance(bound_args.arguments[wire_argname], AbstractWires):
+                continue
             register = _setup_wires(bound_args.arguments[wire_argname])
             if capture.enabled():
                 if len(register) > 0 and math.get_interface(register) != "jax":

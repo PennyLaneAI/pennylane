@@ -49,7 +49,7 @@ class TestDifferentiation:
             qp.RX(0.5, 0),
             qp.Rot(0.1, 0.2, 0.3, 0),
             qp.MultiRZ(0.4, [0, 1]),
-            qp.RX(np.array(0.5), "alpha"),
+            qp.RX(np.array(0.5), 3),
         ],
     )
     def test_jax_floating_parameters(self, op):

@@ -520,7 +520,7 @@ class TestExecutingBatches:
         ops = [
             qp.PauliX(8),
             qp.PauliX(9),
-            qp.ctrl(qp.RX(phi, 11), (8, 9, -3), control_values=[1, 1, 0]),
+            qp.ctrl(qp.RX(phi, 11), (8, 9, 3), control_values=[1, 1, 0]),
         ]
 
         qs1 = qp.tape.QuantumScript(
@@ -542,7 +542,7 @@ class TestExecutingBatches:
         ops = [
             qp.PauliX(8),
             qp.PauliX(9),
-            qp.ctrl(qp.RX(phi, 11), (8, 9, -3), control_values=[1, 1, 0]),
+            qp.ctrl(qp.RX(phi, 11), (8, 9, 3), control_values=[1, 1, 0]),
         ]
 
         qs1 = qp.tape.QuantumScript(

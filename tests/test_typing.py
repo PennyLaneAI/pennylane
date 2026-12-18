@@ -827,8 +827,8 @@ class TestAbstractWires:
             assert isinstance(w, Wire[i])
             assert not isinstance(w, Wire[6])
 
-        # str wire labels
-        l = ["a", "b", "c"]
+        # nonconsecutive integer wire labels
+        l = [3, 5, 7]
 
         for i in range(len(l)):
             w = Wires(l[:i])
@@ -898,7 +898,7 @@ class TestAbstractWires:
     def test_is_compatible_with_sequences(self):
         """Test compatibility checks against sequences and arrays of wire labels."""
         assert AbstractWires(2).is_compatible_with([0, 1])
-        assert AbstractWires(2).is_compatible_with(Wires([("q", 0), ("q", 1)]))
+        assert AbstractWires(2).is_compatible_with(Wires([7, 8]))
         assert AbstractWires(2).is_compatible_with((3, 4))
         assert AbstractWires(2).is_compatible_with(np.array([0, 1]))
 

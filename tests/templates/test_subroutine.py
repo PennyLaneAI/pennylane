@@ -226,6 +226,17 @@ def test_fallback_creating_resources_AbstractArray():
     assert resources == expected
 
 
+def test_explicit_resources_accept_abstract_wires():
+    """Resource functions receive an abstract wire register without expanding it."""
+
+    @partial(Subroutine, compute_resources=lambda wires: {qp.RX: len(wires)})
+    def layer(wires):
+        for wire in wires:
+            qp.RX(0.2, wire)
+
+    assert layer.compute_resources(Wire[3]) == {qp.RX: 3}
+
+
 def test_fallback_resources_error():
     """Test that if an error occurs when using the resources fallback, we get a more informative error."""
 
@@ -655,7 +666,7 @@ class TestGraphDecomposition:
 
         x = {"a": AbstractArray((3,), float)}
         rr = change_op_basis_subroutine_resource_rep(
-            partial(f, "X", AbstractArray((), dtype=int), x=x, reg2=AbstractArray((2,), dtype=int)),
+            partial(f, "X", Wire[1], x=x, reg2=Wire[2]),
             abstractify(qp.PauliX),
         )
         assert isinstance(rr, qp.decomposition.CompressedResourceOp)
@@ -672,9 +683,9 @@ class TestGraphDecomposition:
             "signature_key": _make_signature_key(
                 f,
                 "X",
-                AbstractArray((), dtype=int),
+                Wire[1],
                 x=x,
-                reg2=AbstractArray((2,), dtype=int),
+                reg2=Wire[2],
             ),
         }
 
@@ -688,9 +699,9 @@ class TestGraphDecomposition:
                 "signature_key": _make_signature_key(
                     f,
                     "X",
-                    AbstractArray((), dtype=int),
+                    Wire[1],
                     x=x,
-                    reg2=AbstractArray((2,), dtype=int),
+                    reg2=Wire[2],
                 ),
             },
         }
@@ -1019,12 +1030,8 @@ class TestGraphDecomposition:
             def resource_params(self):
                 return {}
 
-        rx_rr = subroutine_resource_rep(
-            RXLayer, AbstractArray((3,), float), AbstractArray((3,), dtype=int)
-        )
-        ry_rr = subroutine_resource_rep(
-            RYLayer, AbstractArray((3,), float), AbstractArray((3,), dtype=int)
-        )
+        rx_rr = subroutine_resource_rep(RXLayer, AbstractArray((3,), float), Wire[3])
+        ry_rr = subroutine_resource_rep(RYLayer, AbstractArray((3,), float), Wire[3])
 
         @qp.decomposition.register_resources({rx_rr: 1}, name="rx_decomp")
         def rx_decomp(wires):

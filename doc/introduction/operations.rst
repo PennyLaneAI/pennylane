@@ -213,8 +213,8 @@ For example,
 0.5 * X(0) + 0.3 * (Z(0) @ Z(1))
 >>> qp.simplify(qp.X(0) @ qp.X(0) @ qp.Z(1))
 Z(1)
->>> qp.map_wires(qp.CNOT([0, 1]), {0: "a", 1: "b"})
-CNOT(wires=['a', 'b'])
+>>> qp.map_wires(qp.CNOT([0, 1]), {0: 2, 1: 3})
+CNOT(wires=[2, 3])
 >>> qp.matrix(qp.Hadamard(0))
 array([[ 0.70710678,  0.70710678],
        [ 0.70710678, -0.70710678]])

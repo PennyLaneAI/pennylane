@@ -373,8 +373,8 @@ class TestDecomposition:
         qp.assert_equal(pr, qp.PauliRot(3.21, base_string, wires))
 
     @pytest.mark.parametrize("op_name", all_qubit_operators)
-    @pytest.mark.parametrize("str_wires", (True, False))
-    def test_generator_decomposition(self, op_name, str_wires):
+    @pytest.mark.parametrize("wire_offset", (0, 4))
+    def test_generator_decomposition(self, op_name, wire_offset):
         """Check that Exp decomposes into a specific operator if ``base`` corresponds to the
         generator of that operator."""
 
@@ -402,9 +402,7 @@ class TestDecomposition:
             wires = [0, 1, 2] if op_class.num_wires is None else list(range(op_class.num_wires))
         except TypeError:
             wires = [0, 1, 2]
-        if str_wires:
-            alphabet = ("a", "b", "c", "d", "e", "f", "g")
-            wires = [alphabet[w] for w in wires]
+        wires = [w + wire_offset for w in wires]
 
         # PauliRot and PCPhase each have an extra required arg
         if op_class is qp.PauliRot:

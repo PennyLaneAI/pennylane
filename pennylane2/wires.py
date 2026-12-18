@@ -32,90 +32,93 @@ from pennylane2.typing import AbstractWires, Wire, _AbstractWireTypeFactory
 setattr(jax.interpreters.partial_eval.DynamicJaxprTracer, "__hash__", lambda x: id(x))
 
 
+def _handle_array(wires):
+    if wires.shape == (0,):
+        return tuple()
+    if not "int" in wires.dtype.name:
+        raise WireError(f"Wires must be non-negative integers. Got dtype {wires.dtype}")
+    if wires.ndim == 0:
+        return (_to_valid_label(wires),)
+    if wires.ndim == 1:
+        if math.is_tracer(wires):
+            # cant use .tolist(), as that converts to python values
+            return tuple(wires)
+        # for numpy, wires.tolist() converts contents to python ints, not numpy ints
+        # for jax, wires.tolist() handles hashability issues
+        labels = wires.tolist()
+        if min(labels, default=0) < 0:
+            raise WireError(f"Wire labels must now be non-negative. Got {wires}")
+        return tuple(labels)
+    raise WireError(
+        f"Wires must be a single scalar or a 1D vector of non-negative integers. Got shape {wires.shape}"
+    )
+
+
+def _to_valid_label(w):
+    # check cases order of frequency of relative occurance
+    if isinstance(w, int):
+        if w < 0:
+            raise WireError(f"Wires can now only be non-negative integers. Got {w}")
+        return w
+
+    if hasattr(w, "shape"):
+        if w.shape != () or "int" not in w.dtype.name:
+            raise WireError(f"Wires can now only be non-negative integers. Got {w}")
+        if math.is_tracer(w):
+            return w
+        w = w.item()
+        if w < 0:
+            raise WireError(f"Wires can now only be non-negative integers. Got {w}")
+        return w
+
+    if math.is_tracer(w) and isinstance(w.aval, AbstractQubit):
+        return w
+
+    if isinstance(w, DynamicWire):
+        return w
+
+    if isinstance(w, Wires):
+        if not len(w) == 1:
+            raise WireError(
+                f"Only Wires of length 1 can be places inside of another Wires object. Got {w}"
+            )
+        return w[0]
+    raise WireError(f"Wires can now only be non-negative integers. Got {w}")
+
+
 def _process(wires):
-    """Converts the input to a tuple of wire labels.
+    """Converts the input to a tuple of wire labels."""
+    if hasattr(wires, "shape"):  # array-like
+        # for some reason get_interface([]) gives numpy instead of builtin
+        return _handle_array(wires)
 
-    If `wires` can be iterated over, its elements are interpreted as wire labels
-    and turned into a tuple. Otherwise, `wires` is interpreted as a single wire label.
+    if isinstance(wires, DynamicWire):
+        return (wires,)
 
-    The only exception to this are strings, which are always interpreted as a single
-    wire label, so users can address wires with labels such as `"auxiliary"`.
-
-    Any type can be a wire label, as long as it is hashable. We need this to establish
-    the uniqueness of two labels. For example, `0` and `0.` are interpreted as
-    the same wire label because `hash(0.) == hash(0)` evaluates to true.
-    """
-
-    if isinstance(wires, str):
-        # Interpret string as a non-iterable object.
-        # This is the only exception to the logic
-        # of considering the elements of iterables as wire labels.
-        wires = [wires]
-
-    if math.get_interface(wires) == "jax" and not math.is_tracer(wires):
-        wires = tuple(wires.tolist() if wires.ndim > 0 else (wires.item(),))
-
-    if math.get_interface(wires) == "numpy" and getattr(wires, "ndim", None) == 0:
-        wires = wires.tolist()
-
-    try:
-        # Use tuple conversion as a check for whether `wires` can be iterated over.
-        # Note, this is not the same as `isinstance(wires, Iterable)` which would
-        # pass for 0-dim numpy arrays that cannot be iterated over.
-        tuple_of_wires = tuple(wires)
-
-    except TypeError:
-        # if not iterable, interpret as single wire label
-        try:
-            hash(wires)
-        except TypeError as e:  # pragma: no cover
-            # if object is not hashable, cannot identify unique wires
-            # Check for unhashable type error - format changed in Python 3.14
-            # since this branch corresponds to a non-iterable and non-hashable object,
-            # and the only thing in Python that fits that description is an numpy array
-            # of a scalar, which we do have special handling for. This branch cannot be
-            # reasonably tested without making a convoluted example, which is probably
-            # not worth it, adding a pragma: no cover here
-            # pragma: no cover
-            if "unhashable" in str(e):
-                raise WireError(f"Wires must be hashable; got object of type {type(wires)}.") from e
+    if isinstance(wires, int):
+        if wires < 0:
+            raise WireError(f"wires must now be non-negative integers. Got wire {wires}")
         return (wires,)
 
     try:
-        # We need the set for the uniqueness check,
-        # so we can use it for hashability check of iterables.
-        set_of_wires = set(wires)
+        wires = tuple(_to_valid_label(w) for w in wires)
     except TypeError as e:
-        # Check for unhashable type error - format changed in Python 3.14
-        # Python 3.13: "unhashable type: 'list'"
-        # Python 3.14: "cannot use 'list' as a set element (unhashable type: 'list')"
-        if "unhashable" in str(e):
-            raise WireError(f"Wires must be hashable; got {wires}.") from e
-
-    if len(set_of_wires) != len(tuple_of_wires):
-        raise WireError(f"Wires must be unique; got {wires}.")
-
-    return tuple_of_wires
+        if math.is_tracer(wires) and isinstance(wires.aval, AbstractQubit):
+            return (wires,)
+        raise WireError(
+            "Only non-negative integers or Sequences of integers are now permitted to be "
+            f"used as wire labels. Requested wires {wires}."
+        ) from e
+    return wires
 
 
 class Wires(Sequence):
     r"""
-    A bookkeeping class for wires, which are ordered collections of unique objects.
+    A bookkeeping class for wires, which are ordered collections of non-negative integers.
 
-    If the input ``wires`` can be iterated over, it is interpreted as a sequence of wire labels that have to be
-    unique and hashable. Else it is interpreted as a single wire label that has to be hashable. The
-    only exception are strings which are interpreted as wire labels.
-
-    The hash function of a wire label is considered the source of truth when deciding whether
-    two wire labels are the same or not.
-
-    Indexing an instance of this class will return a wire label.
-
-    .. warning::
-
-        In order to support wire labels of any hashable type, integers and 0-d tensors are considered different.
-        For example, running ``qp.RX(1.1, torch.tensor(0))`` on a device initialized with ``wires=[0]``
-        will fail because ``torch.tensor(0)`` does not exist in the device's wire map.
+    If the input ``wires`` can be iterated over, it is interpreted as a sequence wire labels,
+    else is must be a single wire label. Wire labels *must* now be non-negative integers, either
+    python, numpy, or jax.
 
     Args:
          wires (Any): the wire label(s)
@@ -156,6 +159,9 @@ class Wires(Sequence):
         if wires is None:
             raise TypeError("Must specify a set of wires. None is not a valid wire label.")
         self._labels = wires if _override else _process(wires)
+
+        if not _override and len(set(self._labels)) != len(self._labels):
+            raise WireError(f"Wires must be unique; got {self._labels}.")
         self._hash = None
 
     def __getitem__(self, idx):
@@ -341,8 +347,8 @@ class Wires(Sequence):
                              new labels as their values
         **Example**
 
-        >>> wires = Wires(['a', 'b', 'c'])
-        >>> wire_map = {'a': 4, 'b':2, 'c': 3}
+        >>> wires = Wires([0, 1, 2])
+        >>> wire_map = {0: 4, 1: 2, 2: 3}
         >>> wires.map(wire_map)
         Wires([4, 2, 3])
         """
@@ -854,9 +860,9 @@ def concatenate_wires(wires1, wires2):
         return wires1 + wires2
 
     if _is_not_array(wires1):
-        wires1 = math.array(wires1, like=wires2)
+        wires1 = math.array(wires1, like=wires2, dtype=int)
     elif _is_not_array(wires2):
-        wires2 = math.array(wires2, like=wires1)
+        wires2 = math.array(wires2, like=wires1, dtype=int)
 
     return math.concatenate([wires1, wires2])
 
