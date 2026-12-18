@@ -39,12 +39,6 @@ on:
       pytorch-version:
         description: The version of PyTorch to use
         value: ${{ jobs.default-dependency-versions.outputs.pytorch-version }}
-      catalyst-nightly:
-        description: The nightly version of Catalyst to use
-        value: ${{ jobs.default-dependency-versions.outputs.catalyst-nightly }}
-      pennylane-lightning-latest:
-        description: The latest version of PennyLane-Lightning to use
-        value: ${{ jobs.default-dependency-versions.outputs.pennylane-lightning-latest }}
   
 jobs:
   default-dependency-versions:
@@ -62,14 +56,8 @@ jobs:
       - name: Default PyTorch Version
         id: pytorch
         run: echo "version=${{ inputs.torch_version }}" >> $GITHUB_OUTPUT
-      
-      - name: Ecosystem Dev Versions (Catalyst and Lightning)
-        id: ci-ecosystem
-        run: echo "args=--index-strategy unsafe-best-match --prerelease=allow --upgrade-package pennylane-catalyst --upgrade-package pennylane-lightning --extra-index-url https://test.pypi.org/simple/ --group ci-ecosystem" >> $GITHUB_OUTPUT
     
     outputs:
       catalyst-jax-version: jax==${{ steps.catalyst-jax.outputs.version }} jaxlib==${{ steps.catalyst-jax.outputs.version }}
       jax-version: jax==${{ steps.jax.outputs.version }} jaxlib==${{ steps.jax.outputs.version }}
       pytorch-version: --index-url https://download.pytorch.org/whl/cpu torch~=${{ steps.pytorch.outputs.version }}
-      catalyst-nightly: ${{ steps.ci-ecosystem.outputs.args }}
-      pennylane-lightning-latest: ${{ steps.ci-ecosystem.outputs.args }}

@@ -2431,9 +2431,8 @@ Internal changes ⚙️
   isolates its PennyLane mock.
   `(#10547) <https://github.com/PennyLaneAI/pennylane/pull/10547>`__
 
-* CI now resolves the Catalyst and Lightning development wheels together with the PennyLane branch
-  under test, instead of installing them before and again after PennyLane. A released ``pennylane2``
-  release candidate and its dependencies are no longer pulled into the environment.
+* CI now resolves Catalyst and Lightning dependencies against the PennyLane branch under test.
+  This prevents CI from installing a ``pennylane2`` release candidate from TestPyPI and its dependencies.
   `(#10793) <https://github.com/PennyLaneAI/pennylane/pull/10793>`__
 
 * Removed ``tomli`` from the ``docs`` dependency group. It was only needed for Python 3.10, and

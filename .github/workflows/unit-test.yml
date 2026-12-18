@@ -74,11 +74,6 @@ on:
         required: false
         type: string
         default: ''
-      additional_pip_packages_post:
-        description: Additional packages to install after pennylane2. Values will be passed to pip install {value}
-        required: false
-        type: string
-        default: ''
       additional_os_packages:
         description: Additional packages to install. Values will be passed to apt-get install {value}
         required: false
@@ -163,23 +158,7 @@ jobs:
         shell: bash
         run: |
           uv build --wheel
-          uv pip install --extra-index-url https://test.pypi.org/simple/ --index-strategy unsafe-best-match --prerelease=if-necessary-or-explicit --reinstall-package pennylane2 dist/pennylane2*.whl --group ci-ecosystem
-
-      - name: Install additional PIP packages (Post PennyLane Install)
-        shell: bash
-        if: inputs.additional_pip_packages_post != ''
-        env:
-          ADDITIONAL_PIP_PACKAGES: ${{ inputs.additional_pip_packages_post }}
-        run: |
-          while IFS= read -r line; do
-            if [ ! -z "$line" ]; then
-                echo ''
-                echo "Now installing -> uv pip install $line"
-                echo ''
-
-                uv pip install $line
-            fi
-          done <<< "$ADDITIONAL_PIP_PACKAGES"
+          uv pip install --prerelease=if-necessary-or-explicit --reinstall-package pennylane2 dist/pennylane2*.whl --group ci-ecosystem
 
       - name: Report package versions
         run: python -m pip show pennylane2 pennylane-catalyst pennylane-lightning
