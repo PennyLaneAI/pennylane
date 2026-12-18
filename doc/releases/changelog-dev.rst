@@ -2937,6 +2937,10 @@ Internal changes ⚙️
   `(#10336) <https://github.com/PennyLaneAI/pennylane/pull/10336>`__
   `(#10285) <https://github.com/PennyLaneAI/pennylane/pull/10285>`__
 
+* ``TestPauliRep.test_lazy_implementation`` now checks a new operator instead of the shared one,
+  so it no longer fails after another test has computed ``pauli_rep``.
+  `(#10819) <https://github.com/PennyLaneAI/pennylane/pull/10819>`__
+
 Documentation 📝
 ~~~~~~~~~~~~~~~~
 
@@ -3500,6 +3504,7 @@ Mudit Pandey,
 Andrija Paurevic,
 Francesco Pernice Botta,
 David D.W. Ren,
+Kazi Shadman Sakib,
 Jay Soni,
 Jaume Villasante,
 Paul Haochen Wang,
