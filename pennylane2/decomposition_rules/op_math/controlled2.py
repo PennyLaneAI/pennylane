@@ -110,13 +110,6 @@ def make_controlled_decomp(base_rule: DecompositionRule):
 
         return _wrapper
 
-    @register_condition(_condition_fn)
-    @register_resources(
-        _resource_fn,
-        work_wires=_wrap_work_wire_spec(base_rule),
-        exact=False,  # TODO: no reliable way to tell whether control values has 0s.,
-        name=f"controlled({base_rule.name})",
-    )
     def _impl(base, control_wires, control_values, work_wires, work_wire_type):
 
         _cvals = control_values
@@ -140,6 +133,14 @@ def make_controlled_decomp(base_rule: DecompositionRule):
         )(**traced_args)
         _x_flips()  # pylint: disable=no-value-for-parameter
 
+    _impl = DecompositionRule(
+        None if base_rule.resource_only else _impl,
+        resources=_resource_fn,
+        work_wires=_wrap_work_wire_spec(base_rule),
+        conditions=_condition_fn,
+        exact_resources=False,  # TODO: no reliable way to tell whether control values has 0s.,
+        name=f"controlled({base_rule.name})",
+    )
     _impl._source = (
         dedent(_impl._source).strip()
         + "\n\nwhere base_decomposition is defined as:\n\n"
@@ -230,13 +231,6 @@ def flip_zero_control(rule: DecompositionRule, name: str = "") -> DecompositionR
         gate_counts[ops.X] = base_x_count + len(control_values)
         return gate_counts
 
-    @register_condition(_condition_fn)
-    @register_resources(
-        _resource_fn,
-        work_wires=rule._work_wire_spec,  # pylint: disable=protected-access
-        exact=False,
-        name=name or f"flip_zero_ctrl_values({rule.name})",
-    )
     def _impl(base, control_wires, control_values, work_wires, work_wire_type):
 
         _cwires = control_wires
@@ -263,6 +257,14 @@ def flip_zero_control(rule: DecompositionRule, name: str = "") -> DecompositionR
         )
         _x_flips()  # pylint: disable=no-value-for-parameter
 
+    _impl = DecompositionRule(
+        None if rule.resource_only else _impl,
+        resources=_resource_fn,
+        work_wires=rule._work_wire_spec,  # pylint: disable=protected-access
+        conditions=_condition_fn,
+        exact_resources=False,
+        name=name or f"flip_zero_ctrl_values({rule.name})",
+    )
     base_source = rule._source
     _impl._source = (
         dedent(_impl._source).strip()

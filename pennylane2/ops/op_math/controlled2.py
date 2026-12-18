@@ -534,7 +534,10 @@ class ControlledOp2(Controlled2):
 
     @property
     def has_decomposition(self):  # pylint: disable=arguments-differ,invalid-overridden-method
-        return any(rule.is_applicable(**self.arguments) for rule in list_decomps(self))
+        return any(
+            not rule.resource_only and rule.is_applicable(**self.arguments)
+            for rule in list_decomps(self)
+        )
 
     @override
     def _bind_primitive(self):

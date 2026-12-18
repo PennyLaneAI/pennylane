@@ -1056,7 +1056,7 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
             # creating dummy op means this works for adjoint and ctrl too.
             op = cls(*args, **kwargs)
         for decomp in qp.list_decomps(op):
-            if decomp.is_applicable(**op.arguments):
+            if not decomp.resource_only and decomp.is_applicable(**op.arguments):
                 decomp_kwargs = dict(op.arguments)
                 decomp_args = tuple(
                     decomp_kwargs.pop(p.name)
@@ -1078,8 +1078,8 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
 
         This is a class-level check (no per-instance dispatch): ``True`` if
         ``compute_decomposition`` or ``decomposition`` is overridden, or if graph decomposition
-        rules are registered for the operator type. Per-instance rule applicability is resolved
-        in :meth:`~.Operator2.decomposition`, not here.
+        rules with implementations are registered for the operator type. Per-instance rule
+        applicability is resolved in :meth:`~.Operator2.decomposition`, not here.
         """
 
         # cant do cls.compute_decompsition != Operator2.compute_decomposition
@@ -1105,7 +1105,7 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
         return (
             defines_compute_decomposition(cls)
             or cls.decomposition != Operator2.decomposition
-            or qp.decomposition.has_decomp(cls)
+            or any(not rule.resource_only for rule in qp.list_decomps(cls))
         )
 
     def decomposition(self) -> list["Operator2"]:

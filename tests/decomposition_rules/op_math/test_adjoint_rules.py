@@ -76,13 +76,6 @@ class TestAdjointDecompositionRules:
         rule = make_adjoint_decomp(_custom_decomp)
 
         assert str(rule) == dedent("""
-            @register_condition(_condition_fn)
-            @register_resources(
-                _resource_fn,
-                work_wires=base_decomposition._work_wire_spec,  # pylint: disable=protected-access
-                exact=base_decomposition.exact_resources,
-                name=f"adjoint({base_decomposition.name})",
-            )
             def _impl(*params, wires, base):
                 # pylint: disable-next=protected-access
                 ops.adjoint(base_decomposition._impl)(*params, wires=wires, **base.hyperparameters)

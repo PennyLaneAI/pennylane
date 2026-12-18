@@ -190,14 +190,6 @@ class TestControlledDecomposition:
         rule = make_controlled_decomp_legacy(custom_decomp)
 
         assert str(rule) == dedent("""
-            @register_condition(_condition_fn)
-            @register_resources(
-                _resource_fn,
-                work_wires=base_decomposition._work_wire_spec,  # pylint: disable=protected-access
-                exact=base_decomposition.exact_resources,
-                name=f"controlled({base_decomposition.name})",
-            )
-            # pylint: disable-next=too-many-arguments
             def _impl(*params, wires, control_wires, control_values, work_wires, work_wire_type, base, **_):
                 zero_control_wires = [
                     w for w, val in zip(control_wires, control_values, strict=True) if not val
@@ -506,13 +498,6 @@ class TestControlledDecomposition:
         assert rule.name == "flip_zero_ctrl_values(custom_controlled_rule)"
 
         assert str(rule) == dedent("""
-            @register_condition(_condition_fn)
-            @register_resources(
-                _resource_fn,
-                work_wires=inner_decomp._work_wire_spec,  # pylint: disable=protected-access
-                exact=inner_decomp.exact_resources,
-                name=name or f"flip_zero_ctrl_values({inner_decomp.name})",
-            )
             def _impl(*params, wires, control_wires, control_values, **kwargs):
                 zero_control_wires = [
                     w for w, val in zip(control_wires, control_values, strict=True) if not val

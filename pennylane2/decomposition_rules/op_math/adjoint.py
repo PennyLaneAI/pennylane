@@ -20,7 +20,6 @@ from pennylane2 import ops
 from pennylane2.core.apply import apply
 from pennylane2.decomposition.decomposition_rule import (
     DecompositionRule,
-    register_condition,
     register_resources,
 )
 from pennylane2.decomposition.resources import resource_rep
@@ -45,17 +44,18 @@ def make_adjoint_decomp(base_decomposition: DecompositionRule):
 
     base_source = base_decomposition._source
 
-    @register_condition(_condition_fn)
-    @register_resources(
-        _resource_fn,
-        work_wires=base_decomposition._work_wire_spec,  # pylint: disable=protected-access
-        exact=base_decomposition.exact_resources,
-        name=f"adjoint({base_decomposition.name})",
-    )
     def _impl(*params, wires, base):
         # pylint: disable-next=protected-access
         ops.adjoint(base_decomposition._impl)(*params, wires=wires, **base.hyperparameters)
 
+    _impl = DecompositionRule(
+        None if base_decomposition.resource_only else _impl,
+        resources=_resource_fn,
+        work_wires=base_decomposition._work_wire_spec,  # pylint: disable=protected-access
+        conditions=_condition_fn,
+        exact_resources=base_decomposition.exact_resources,
+        name=f"adjoint({base_decomposition.name})",
+    )
     _impl._source = (
         dedent(_impl._source).strip()
         + "\n\nwhere base_decomposition is defined as:\n\n"
