@@ -55,6 +55,9 @@ def test_flatten_unflatten_methods():
     qp.assert_equal(new_op, op)
     assert new_op._name == "TTN"  # make sure acutally initialized
     assert new_op is not op
+    assert qp.math.shape(new_op.data[0]) == qp.math.shape(op.data[0])
+    for new_gate, gate in zip(new_op.decomposition(), op.decomposition(), strict=True):
+        qp.assert_equal(new_gate, gate)
 
 
 def circuit0_block(wires):

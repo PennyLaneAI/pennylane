@@ -193,7 +193,7 @@ class MERA(Operation):
     def _unflatten(cls, data, metadata):
         new_op = cls.__new__(cls)
         new_op._hyperparameters = dict(metadata[1])
-        Operation.__init__(new_op, data, wires=metadata[0])
+        Operation.__init__(new_op, *data, wires=metadata[0])
         return new_op
 
     def __init__(
