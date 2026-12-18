@@ -3032,6 +3032,10 @@ Bug fixes 🐛
   Updated examples and clarified accepted values, fractional rounding, and dependent inner loops.
   `(#10770) <https://github.com/PennyLaneAI/pennylane/pull/10770>`__
 
+* :func:`~.simplify` now keeps ``all_outcomes`` of :func:`~.counts` and ``dtype`` of
+  :func:`~.sample` when the measurement has an observable.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * The device test suite's custom-measurement tests no longer fail when skipping IonQ or Braket
   devices that implement the new :class:`~.devices.Device` API, which has no ``short_name``.
   `(#10769) <https://github.com/PennyLaneAI/pennylane/pull/10769>`__
