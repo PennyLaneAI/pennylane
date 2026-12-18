@@ -2937,6 +2937,10 @@ Internal changes ⚙️
   `(#10336) <https://github.com/PennyLaneAI/pennylane/pull/10336>`__
   `(#10285) <https://github.com/PennyLaneAI/pennylane/pull/10285>`__
 
+* ``test_inclusion_after_addition`` no longer changes the ``Attribute`` that the other tests in
+  ``TestAttribute`` share, so these tests now pass in any order.
+  `(#10817) <https://github.com/PennyLaneAI/pennylane/pull/10817>`__
+
 Documentation 📝
 ~~~~~~~~~~~~~~~~
 
@@ -3500,6 +3504,7 @@ Mudit Pandey,
 Andrija Paurevic,
 Francesco Pernice Botta,
 David D.W. Ren,
+Kazi Shadman Sakib,
 Jay Soni,
 Jaume Villasante,
 Paul Haochen Wang,
