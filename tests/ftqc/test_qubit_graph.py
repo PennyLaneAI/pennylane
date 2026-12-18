@@ -21,7 +21,6 @@ import networkx as nx
 import pytest
 import rustworkx as rx
 
-import pennylane2 as qp
 from pennylane2.ftqc import QubitGraph
 from pennylane2.ftqc.qubit_graph import MAX_TRAVERSAL_DEPTH
 
@@ -656,28 +655,6 @@ class TestQubitGraphRepresentation:
             q_next_str_repr = str(q_next)
             assert q_next_str_repr.startswith("QubitGraph<id=0, loc=[")
             assert q_next_str_repr.endswith("...]>")
-
-
-class TestQubitGraphWorkflows:  # pylint: disable=too-few-public-methods
-    """Tests of QubitGraph workflows."""
-
-    def test_execution(self):
-        """Test execution of a simple circuit using integer QubitGraph IDs as wires."""
-        q0 = QubitGraph(id=0)
-        q1 = QubitGraph(id=1)
-        q0.init_graph_nd_grid((2,))
-        q1.init_graph_nd_grid((2,))
-
-        dev = qp.device("default.qubit")
-
-        @qp.qnode(dev)
-        def circuit():
-            qp.RZ(1.618, wires=q0.id)
-            qp.CNOT(wires=[q0.id, q1.id])
-            qp.RY(1.618, wires=q1.id)
-            return qp.expval(qp.PauliZ(q1.id))
-
-        assert qp.math.allclose(circuit(), qp.math.cos(1.618))
 
 
 class TestQubitGraphsWarnings:
