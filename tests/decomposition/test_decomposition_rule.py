@@ -406,7 +406,7 @@ class TestDecompositionRule:  # pylint: disable=too-many-public-methods
             (str, "Decomposition 0 (name: estimate)\nEstimated Gate Count: {}"),
             (
                 methodcaller("_repr_markdown_"),
-                "#### Decomposition 0 (name: estimate)\n\n" "| Gate | Estimated |\n| :--- | :--- |",
+                "#### Decomposition 0 (name: estimate)\n\n| Gate | Estimated |\n| :--- | :--- |",
             ),
         ],
         ids=["text", "markdown"],
