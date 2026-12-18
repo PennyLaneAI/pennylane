@@ -23,7 +23,7 @@ from pennylane2 import capture, math
 from pennylane2.capture import hint
 from pennylane2.control_flow import for_loop
 from pennylane2.decomposition import add_decomps, register_resources
-from pennylane2.ops import FermionicSWAP, PauliZ, pow
+from pennylane2.ops import FermionicSWAP, PauliZ, SingleExcitation, pow
 from pennylane2.ops.op_math.pow2 import _pow_abstract
 from pennylane2.templates.subroutines.ffft import FFFT, TwoWireFFT
 from pennylane2.wires import WiresLike
@@ -132,3 +132,13 @@ def _permute_and_apply_parallel(wires, operator):
 
 
 add_decomps(FFFT, fast_fermionic_fourier_transform_standard)
+
+
+@register_resources({PauliZ: 1, SingleExcitation: 1}, name="to_single_excitation")
+def two_wire_fft_to_single_excitation(wires: WiresLike, **__):
+    """Decompose ``TwoWireFFT`` using the ``to_single_excitation`` strategy."""
+    PauliZ(wires[0])
+    SingleExcitation(np.pi / 2, wires=wires)
+
+
+add_decomps(TwoWireFFT, two_wire_fft_to_single_excitation)
