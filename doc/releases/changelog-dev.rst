@@ -3032,7 +3032,13 @@ Documentation 📝
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
-  
+
+* Fixed wire-label type leakage in :func:`~pennylane2.pauli.to_operator` and
+  :func:`~.clifford_t_decomposition` by enabling ``typed=True`` on their ``lru_cache`` wrappers,
+  so wire labels that compare equal but have different types (such as ``bool`` or ``IntEnum``
+  versus ``int``) no longer collide in the cache.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
 
