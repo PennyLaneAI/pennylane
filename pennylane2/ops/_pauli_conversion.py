@@ -26,7 +26,7 @@ def _make_factor(op, wire):
     return {"I": ops.Identity, "X": ops.PauliX, "Y": ops.PauliY, "Z": ops.PauliZ}[op](wire)
 
 
-_cached_factor = lru_cache(_make_factor)
+_cached_factor = lru_cache(typed=True)(_make_factor)
 
 
 @QueuingManager.stop_recording()
