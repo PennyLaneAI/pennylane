@@ -3032,6 +3032,10 @@ Documentation 📝
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
+* Fixed a bug in :func:`~.transforms.pattern_matching_optimization` where
+  replacement operations could be mapped to incorrect physical wires for certain
+  wire-label orderings.
+  `(#10667) <https://github.com/PennyLaneAI/pennylane/pull/10667>`__
   
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
@@ -3508,4 +3512,5 @@ David Wierichs,
 Ziqi Xu,
 Jake Zaia,
 Hongsheng Zheng,
-Zinan Zhou.
+Zinan Zhou,
+Shivesh Raja. 
