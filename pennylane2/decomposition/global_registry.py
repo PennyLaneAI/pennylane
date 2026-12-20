@@ -25,10 +25,11 @@ from functools import singledispatch
 from pennylane2.core.operator import Operator, Operator2
 
 from .decomposition_rule import DecompCollection, DecompositionRule
+from .ruleset import DecompRuleSet
 from .utils import to_name
 
-_decompositions_private = defaultdict(DecompCollection)
-"""dict[str, DecompCollection]: A dictionary mapping operator names to decomposition rules."""
+_decompositions_private = DecompRuleSet(name="global")
+"""DecompRuleSet: The global collection of decomposition rules."""
 
 _decompositions_var = ContextVar("_decompositions", default=_decompositions_private)
 
