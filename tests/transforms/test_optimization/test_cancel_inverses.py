@@ -86,6 +86,36 @@ class TestCancelInverses:
         wires_expected = [Wires(0)] * 3
         compare_operation_lists(ops, names_expected, wires_expected)
 
+    def test_cancel_cnot_across_commuting_cnot(self):
+        """Test that CNOTs cancel across a commuting CNOT."""
+
+        def qfunc():
+            qp.CNOT(wires=[0, 1])
+            qp.CNOT(wires=[2, 1])
+            qp.CNOT(wires=[0, 1])
+
+        transformed_qfunc = cancel_inverses(qfunc)
+        ops = qp.tape.make_qscript(transformed_qfunc)().operations
+
+        names_expected = ["CNOT"]
+        wires_expected = [Wires([2, 1])]
+        compare_operation_lists(ops, names_expected, wires_expected)
+
+    def test_do_not_cancel_cnot_across_non_commuting_cnot(self):
+        """Test that CNOTs do not cancel across a non-commuting CNOT."""
+
+        def qfunc():
+            qp.CNOT(wires=[0, 1])
+            qp.CNOT(wires=[1, 0])
+            qp.CNOT(wires=[0, 1])
+
+        transformed_qfunc = cancel_inverses(qfunc)
+        ops = qp.tape.make_qscript(transformed_qfunc)().operations
+
+        names_expected = ["CNOT"] * 3
+        wires_expected = [Wires([0, 1]), Wires([1, 0]), Wires([0, 1])]
+        compare_operation_lists(ops, names_expected, wires_expected)
+
     def test_two_qubits_no_inverse(self):
         """Test that a two-qubit circuit self-inverse on each qubit does not cancel."""
 
