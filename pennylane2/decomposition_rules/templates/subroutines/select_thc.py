@@ -21,7 +21,6 @@ from math import pi
 import numpy as np
 
 from pennylane2 import capture, math
-from pennylane2.core import Operator2
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition import add_decomps, register_resources
 from pennylane2.ops import (
@@ -137,7 +136,25 @@ def _build_qrom_givens_data(chi, t_eigenvectors, beth, one_body_table, batches):
     ]
 
 
-class _LoadedGivens(Operator2):
+def _loaded_givens_resources(angle_wires, gradient_wires, work_wires, **_):
+    beth = len(angle_wires)
+    return {
+        PPR_4(1, "XX", wires=Wire[2]): 1,
+        PPR_4(-1, "XX", wires=Wire[2]): 1,
+        ctrl(MultiX([1] * beth, Wire[beth]), control=Wire[1]): 4,
+        SemiAdder(Wire[beth], gradient_wires, work_wires): 1,
+        adjoint(SemiAdder(Wire[beth], gradient_wires, work_wires)): 1,
+    }
+
+
+@subcircuit(
+    wire_argnames=("wires", "angle_wires", "gradient_wires", "work_wires"),
+    arg_specs={"wires": Wire[2]},
+)
+@register_resources(_loaded_givens_resources)
+def _LoadedGivens(
+    wires: WiresLike, angle_wires: WiresLike, gradient_wires: WiresLike, work_wires: WiresLike
+):
     r"""The Givens rotation of ``wires`` by the angle held in ``angle_wires``.
 
     This is the phase-gradient compilation of Section III.C of `Lee et al. (2021)
@@ -145,7 +162,16 @@ class _LoadedGivens(Operator2):
     rotations by the same angle up to sign, in a Clifford frame. Each rotation is one addition
     of the loaded value onto the phase gradient register in ``gradient_wires``, so there is no
     arbitrary-angle rotation anywhere. The control is moved onto the loaded bits by a ``CNOT``
-    layer, so no controlled adder is needed.
+    layer, so no controlled adder is needed. Here, the frame is
+
+    .. math::
+
+        \mathrm{SE}(\theta) = e^{i\pi X_0 X_1/4}
+        \left[R_z(\theta/2)_0 \otimes R_z(-\theta/2)_1\right]
+        e^{-i\pi X_0 X_1/4} ,
+
+    so the only Cliffords are the two ``PPR_4`` rotations, and one rotation adds the loaded
+    value while the other subtracts it. ``basis_change_ry`` is the alternative frame.
 
     Loading the value :math:`k` into the ``beth`` wires of ``angle_wires`` realises
     ``SingleExcitation`` at :math:`\theta = 2\pi - 2\pi (2k + 1) / 2^{\mathrm{beth}}`, up to a
@@ -153,23 +179,14 @@ class _LoadedGivens(Operator2):
     :math:`Z` correction on each wire, and ``_build_qrom_givens_data`` stores the angles with
     it undone. ``work_wires`` are the ``beth`` zeroed wires of the :class:`~.SemiAdder`.
     """
-
-    wire_argnames = ("wires", "angle_wires", "gradient_wires", "work_wires")
-    arg_specs = {
-        "wires": Wire[2],
-        "angle_wires": Wire[-1],
-        "gradient_wires": Wire[-1],
-        "work_wires": Wire[-1],
-    }
-
-    def __init__(
-        self,
-        wires: WiresLike,
-        angle_wires: WiresLike,
-        gradient_wires: WiresLike,
-        work_wires: WiresLike,
-    ):
-        super().__init__(wires, angle_wires, gradient_wires, work_wires)
+    PPR_4(1, "XX", wires=wires)
+    ctrl(MultiX([1] * len(angle_wires), wires=angle_wires), control=wires[0])
+    SemiAdder(angle_wires, gradient_wires, work_wires)
+    ctrl(MultiX([1] * len(angle_wires), wires=angle_wires), control=wires[0])
+    ctrl(MultiX([1] * len(angle_wires), wires=angle_wires), control=wires[1])
+    adjoint(SemiAdder(angle_wires, gradient_wires, work_wires))
+    ctrl(MultiX([1] * len(angle_wires), wires=angle_wires), control=wires[1])
+    PPR_4(-1, "XX", wires=wires)
 
 
 def _loaded_givens_ry_resources(angle_wires, gradient_wires, work_wires, **_):
@@ -211,41 +228,7 @@ def loaded_givens_basis_change_ry(wires, angle_wires, gradient_wires, work_wires
     Hadamard(wires[0])
 
 
-def _loaded_givens_ppr_resources(angle_wires, gradient_wires, work_wires, **_):
-    beth = len(angle_wires)
-    return {
-        PPR_4(1, "XX", wires=Wire[2]): 1,
-        PPR_4(-1, "XX", wires=Wire[2]): 1,
-        ctrl(MultiX([1] * beth, Wire[beth]), control=Wire[1]): 4,
-        SemiAdder(Wire[beth], gradient_wires, work_wires): 1,
-        adjoint(SemiAdder(Wire[beth], gradient_wires, work_wires)): 1,
-    }
-
-
-@register_resources(_loaded_givens_ppr_resources, name="to_ppr_rz")
-def loaded_givens_to_ppr_rz(wires, angle_wires, gradient_wires, work_wires, **_):
-    r"""Decompose ``_LoadedGivens`` using the ``to_ppr_rz`` strategy.
-
-    .. math::
-
-        \mathrm{SE}(\theta) = e^{i\pi X_0 X_1/4}
-        \left[R_z(\theta/2)_0 \otimes R_z(-\theta/2)_1\right]
-        e^{-i\pi X_0 X_1/4} ,
-
-    so the only Cliffords are the two ``PPR_4`` rotations, and one rotation adds the loaded
-    value while the other subtracts it.
-    """
-    PPR_4(1, "XX", wires=wires)
-    ctrl(MultiX([1] * len(angle_wires), wires=angle_wires), control=wires[0])
-    SemiAdder(angle_wires, gradient_wires, work_wires)
-    ctrl(MultiX([1] * len(angle_wires), wires=angle_wires), control=wires[0])
-    ctrl(MultiX([1] * len(angle_wires), wires=angle_wires), control=wires[1])
-    adjoint(SemiAdder(angle_wires, gradient_wires, work_wires))
-    ctrl(MultiX([1] * len(angle_wires), wires=angle_wires), control=wires[1])
-    PPR_4(-1, "XX", wires=wires)
-
-
-add_decomps(_LoadedGivens, loaded_givens_basis_change_ry, loaded_givens_to_ppr_rz)
+add_decomps(_LoadedGivens, loaded_givens_basis_change_ry)
 
 
 # pylint: disable-next=too-many-arguments

@@ -690,12 +690,12 @@ class TestPhaseGradientRotation:
         The half-step offset comes from the bit flip that negates the loaded value. The
         2 pi shift is left over without a Z correction on each wire, which
         ``_build_qrom_givens_data`` undoes. With opposite signs on the two additions, as in
-        ``to_ppr_rz``, their k-dependent phases cancel. In ``basis_change_ry`` both subtract,
-        and only the k-dependent parts cancel.
+        the PPR frame, their phases cancel. In ``basis_change_ry`` both subtract, and only the
+        k-dependent parts cancel.
         """
         sign = -1.0 if adjoint else 1.0
         beth = 3
-        phase = 1.0 if rule.name == "to_ppr_rz" else -np.exp(sign * 1j * np.pi / (1 << beth))
+        phase = -np.exp(sign * 1j * np.pi / (1 << beth)) if rule.name == "basis_change_ry" else 1.0
         for k in range(1 << beth):
             theta = sign * (2.0 * np.pi - 2.0 * np.pi * (2 * k + 1) / (1 << beth))
             expected = phase * qp.matrix(qp.SingleExcitation(theta, wires=[0, 1]))
