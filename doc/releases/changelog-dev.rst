@@ -1057,7 +1057,7 @@ Improvements 🛠
   :class:`~.SingleExcitation`, instead of six :class:`~.Hadamard`, two :class:`~.CNOT`, two
   :class:`~.S`, two adjoint :class:`~.S` and two :class:`~.Z` gates. The number of additions
   onto the phase gradient register is unchanged.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10826) <https://github.com/PennyLaneAI/pennylane/pull/10826>`__
 
 * The new :func:`~.decomposition_rules.make_aqft_to_phase_gradient_decomp` creates a decomposition
   rule for :class:`~.AQFT` that exploits the static angles of its controlled phases. Following
