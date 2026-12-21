@@ -940,6 +940,7 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
   `(#10184) <https://github.com/PennyLaneAI/pennylane/pull/10184>`__
   `(#10588) <https://github.com/PennyLaneAI/pennylane/pull/10588>`__
   `(#10726) <https://github.com/PennyLaneAI/pennylane/pull/10726>`__
+  `(#10826) <https://github.com/PennyLaneAI/pennylane/pull/10826>`__
 
 * Added :class:`~.OneBodyBlockEncoding`, a block-encoding of a real symmetric one-body operator
   :math:`\hat O`, normalized as :math:`\hat O / \lambda` with :math:`\lambda = \sum_p |\mu_p|`,
@@ -1051,15 +1052,6 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 
 Improvements 🛠
 ~~~~~~~~~~~~~~
-
-* The decomposition of :class:`~.SelectTHC` can now apply each Givens rotation in the frame of
-  two :class:`~.PPR_4` rotations on :math:`XX`, as in the ``"to_ppr_rz"`` decomposition of
-  :class:`~.SingleExcitation`. The previous frame of six :class:`~.Hadamard`, two
-  :class:`~.CNOT`, two :class:`~.S` and two adjoint :class:`~.S` gates remains available, and
-  the graph-based decomposition picks the cheaper one for the target gate set. Both no longer
-  need a :class:`~.Z` gate on each wire. The number of additions onto the phase gradient
-  register is unchanged.
-  `(#10826) <https://github.com/PennyLaneAI/pennylane/pull/10826>`__
 
 * The new :func:`~.decomposition_rules.make_aqft_to_phase_gradient_decomp` creates a decomposition
   rule for :class:`~.AQFT` that exploits the static angles of its controlled phases. Following

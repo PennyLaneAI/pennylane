@@ -117,9 +117,9 @@ def _build_qrom_givens_data(chi, t_eigenvectors, beth, one_body_table, batches):
     levels = 1 << beth
     thetas = math.stack([_cascade_angles(leaf) for leaf in leaves])
     grid = math.floor(-math.mod(2.0 * thetas, 4.0 * pi) / (4.0 * pi) * levels)
-    # ``_apply_loaded_rotation`` realises each angle shifted by 2 pi, half the grid.
-    half = levels >> 1
-    grid = [[(int(value) % levels) ^ half for value in row] for row in grid]
+    # ``_LoadedGivens`` realises each angle shifted by 2 pi, which is half the grid.
+    grid = math.mod(grid + levels // 2, levels)
+    grid = [[int(value) for value in row] for row in grid]
 
     # Only the last batch can be short, so the first sets the width of the angle register
     # and the rest fill a prefix.
@@ -160,9 +160,8 @@ def _LoadedGivens(
     This is the phase-gradient compilation of Section III.C of `Lee et al. (2021)
     <https://arxiv.org/abs/2011.03494>`_. Each rule realises the Givens rotation as two
     rotations by the same angle up to sign, in a Clifford frame. Each rotation is one addition
-    of the loaded value onto the phase gradient register in ``gradient_wires``, so there is no
-    arbitrary-angle rotation anywhere. The control is moved onto the loaded bits by a ``CNOT``
-    layer, so no controlled adder is needed. Here, the frame is
+    of the loaded value onto the phase gradient register in ``gradient_wires``.
+    The control is moved onto the loaded bits by a ``CNOT`` layer. Here, the frame is
 
     .. math::
 
@@ -174,10 +173,10 @@ def _LoadedGivens(
     value while the other subtracts it. ``basis_change_ry`` is the alternative frame.
 
     Loading the value :math:`k` into the ``beth`` wires of ``angle_wires`` realises
-    ``SingleExcitation`` at :math:`\theta = 2\pi - 2\pi (2k + 1) / 2^{\mathrm{beth}}`, up to a
-    global phase that does not depend on :math:`k`. The :math:`2\pi` comes from leaving out a
-    :math:`Z` correction on each wire, and ``_build_qrom_givens_data`` stores the angles with
-    it undone. ``work_wires`` are the ``beth`` zeroed wires of the :class:`~.SemiAdder`.
+    ``SingleExcitation`` at :math:`\theta = 2\pi - 2\pi (2k + 1) / 2^{\mathrm{beth}}`. The
+    :math:`2\pi` comes from leaving out a :math:`Z` correction on each wire, and
+    ``_build_qrom_givens_data`` stores the angles with it undone. ``work_wires`` are the
+    ``beth`` zeroed wires of the :class:`~.SemiAdder`.
     """
     PPR_4(1, "XX", wires=wires)
     ctrl(MultiX([1] * len(angle_wires), wires=angle_wires), control=wires[0])
@@ -197,7 +196,8 @@ def _loaded_givens_ry_resources(angle_wires, gradient_wires, work_wires, **_):
         adjoint(S(Wire[1])): 2,
         S: 2,
         ctrl(MultiX([1] * beth, Wire[beth]), control=Wire[1]): 4,
-        adjoint(SemiAdder(Wire[beth], gradient_wires, work_wires)): 2,
+        SemiAdder(Wire[beth], gradient_wires, work_wires): 1,
+        adjoint(SemiAdder(Wire[beth], gradient_wires, work_wires)): 1,
     }
 
 
@@ -210,22 +210,30 @@ def loaded_givens_basis_change_ry(wires, angle_wires, gradient_wires, work_wires
         \mathrm{SE}(\theta) = \left(H_0\,\mathrm{CNOT}_{01}\right)^\dagger
         \left[R_y(-\theta/2)_0 \otimes R_y(-\theta/2)_1\right]
         \left(H_0\,\mathrm{CNOT}_{01}\right) ,
-        \qquad R_y(\alpha) = S H R_z(\alpha) H S^\dagger ,
+        \qquad R_y(\alpha) = S H R_z(\alpha) H S^\dagger = S^\dagger H R_z(-\alpha) H S ,
 
-    so both rotations subtract the loaded value.
+    using the first form of :math:`R_y` on wire 0 and the second on wire 1, so that one
+    rotation subtracts the loaded value while the other adds it.
     """
-    Hadamard(wires[0])
+    lower, upper = wires
+    Hadamard(lower)
     CNOT(wires=wires)
-    for wire in wires:
-        adjoint(S(wire))
-        Hadamard(wire)
-        ctrl(MultiX([1] * len(angle_wires), wires=angle_wires), control=wire)
-        adjoint(SemiAdder(angle_wires, gradient_wires, work_wires))
-        ctrl(MultiX([1] * len(angle_wires), wires=angle_wires), control=wire)
-        Hadamard(wire)
-        S(wire)
+    adjoint(S(lower))
+    Hadamard(lower)
+    ctrl(MultiX([1] * len(angle_wires), wires=angle_wires), control=lower)
+    adjoint(SemiAdder(angle_wires, gradient_wires, work_wires))
+    ctrl(MultiX([1] * len(angle_wires), wires=angle_wires), control=lower)
+    Hadamard(lower)
+    S(lower)
+    S(upper)
+    Hadamard(upper)
+    ctrl(MultiX([1] * len(angle_wires), wires=angle_wires), control=upper)
+    SemiAdder(angle_wires, gradient_wires, work_wires)
+    ctrl(MultiX([1] * len(angle_wires), wires=angle_wires), control=upper)
+    Hadamard(upper)
+    adjoint(S(upper))
     CNOT(wires=wires)
-    Hadamard(wires[0])
+    Hadamard(lower)
 
 
 add_decomps(_LoadedGivens, loaded_givens_basis_change_ry)

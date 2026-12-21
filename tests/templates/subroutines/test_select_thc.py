@@ -685,20 +685,18 @@ class TestPhaseGradientRotation:
     @pytest.mark.parametrize("rule", qp.list_decomps(_LoadedGivens), ids=lambda rule: rule.name)
     def test_equals_single_excitation(self, adjoint, rule):
         """Test that both rules for a loaded value k reproduce SingleExcitation at
-        theta = 2 pi - 2 pi (2 k + 1) / 2**beth, up to a phase that does not depend on k.
+        theta = 2 pi - 2 pi (2 k + 1) / 2**beth exactly, without a global phase.
 
         The half-step offset comes from the bit flip that negates the loaded value. The
         2 pi shift is left over without a Z correction on each wire, which
-        ``_build_qrom_givens_data`` undoes. With opposite signs on the two additions, as in
-        the PPR frame, their phases cancel. In ``basis_change_ry`` both subtract, and only the
-        k-dependent parts cancel.
+        ``_build_qrom_givens_data`` undoes. The phases of the two additions cancel because
+        one adds the loaded value and the other subtracts it.
         """
         sign = -1.0 if adjoint else 1.0
         beth = 3
-        phase = -np.exp(sign * 1j * np.pi / (1 << beth)) if rule.name == "basis_change_ry" else 1.0
         for k in range(1 << beth):
             theta = sign * (2.0 * np.pi - 2.0 * np.pi * (2 * k + 1) / (1 << beth))
-            expected = phase * qp.matrix(qp.SingleExcitation(theta, wires=[0, 1]))
+            expected = qp.matrix(qp.SingleExcitation(theta, wires=[0, 1]))
             assert np.allclose(self._block(beth, k, adjoint, rule), expected, atol=1e-8)
 
     @pytest.mark.parametrize(
