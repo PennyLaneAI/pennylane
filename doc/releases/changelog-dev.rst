@@ -1052,6 +1052,13 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* The decomposition of :class:`~.SelectTHC` now applies each Givens rotation in the frame of
+  two :class:`~.PPR_4` rotations on :math:`XX`, as in the ``"to_ppr_rz"`` decomposition of
+  :class:`~.SingleExcitation`, instead of six :class:`~.Hadamard`, two :class:`~.CNOT`, two
+  :class:`~.S`, two adjoint :class:`~.S` and two :class:`~.Z` gates. The number of additions
+  onto the phase gradient register is unchanged.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * The new :func:`~.decomposition_rules.make_aqft_to_phase_gradient_decomp` creates a decomposition
   rule for :class:`~.AQFT` that exploits the static angles of its controlled phases. Following
   `Nam, Su and Maslov <https://arxiv.org/abs/1803.04933>`__, it realizes them with Clifford+T

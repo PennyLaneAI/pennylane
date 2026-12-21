@@ -23,7 +23,7 @@ import numpy as np
 from pennylane2 import capture, math
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition import add_decomps, register_resources
-from pennylane2.ops import CNOT, SWAP, Hadamard, S, X, Z, adjoint, change_op_basis, ctrl
+from pennylane2.ops import PPR_4, SWAP, X, Z, adjoint, change_op_basis, ctrl
 from pennylane2.ops.subcircuit import subcircuit
 from pennylane2.templates.subroutines.arithmetic.semi_adder import SemiAdder
 from pennylane2.templates.subroutines.multix import MultiX
@@ -106,7 +106,9 @@ def _build_qrom_givens_data(chi, t_eigenvectors, beth, one_body_table, batches):
     levels = 1 << beth
     thetas = math.stack([_cascade_angles(leaf) for leaf in leaves])
     grid = math.floor(-math.mod(2.0 * thetas, 4.0 * pi) / (4.0 * pi) * levels)
-    grid = [[int(value) % levels for value in row] for row in grid]
+    # ``_apply_loaded_rotation`` realises each angle shifted by 2 pi, half the grid.
+    half = levels >> 1
+    grid = [[(int(value) % levels) ^ half for value in row] for row in grid]
 
     # Only the last batch can be short, so the first sets the width of the angle register
     # and the rest fill a prefix.
@@ -132,15 +134,17 @@ def _apply_loaded_rotation(psi_down, angle_wires, beth, pairs, gradient_wires, w
 
     .. math::
 
-        \mathrm{SE}(\theta) = \left(H_0\,\mathrm{CNOT}_{01}\right)^\dagger
-        \left[R_y(-\theta/2)_0 \otimes R_y(-\theta/2)_1\right]
-        \left(H_0\,\mathrm{CNOT}_{01}\right) ,
-        \qquad R_y(\alpha) = S H R_z(\alpha) H S^\dagger ,
+        \mathrm{SE}(\theta) = e^{i\pi X_0 X_1/4}
+        \left[R_z(\theta/2)_0 \otimes R_z(-\theta/2)_1\right]
+        e^{-i\pi X_0 X_1/4} ,
 
-    both :math:`R_y` carry the same angle, so each becomes one addition of the
-    same loaded value under a fixed Clifford: two additions per Givens pair, and no
-    arbitrary-angle rotation anywhere. The control is moved onto the loaded bits by a ``CNOT`` layer,
-    so no controlled adder is needed.
+    so the only Cliffords are the two ``PPR_4`` rotations. Both :math:`R_z` carry the same
+    angle up to sign, so they become one addition and one subtraction of the same loaded
+    value: two additions per Givens pair, and no arbitrary-angle rotation anywhere. The
+    control is moved onto the loaded bits by a ``CNOT`` layer, so no controlled adder is
+    needed. Without a :math:`Z` correction on either wire, each addition realises its
+    :math:`R_z` times :math:`Z`, which shifts :math:`\theta` by :math:`2\pi`. The loaded
+    angles are stored with this shift undone, see ``_build_qrom_givens_data``.
 
     Args:
         psi_down (Sequence[int]): the ``N/2`` spatial orbitals :math:`U` acts on
@@ -158,19 +162,14 @@ def _apply_loaded_rotation(psi_down, angle_wires, beth, pairs, gradient_wires, w
         bits = angle_wires[slot * beth : (slot + 1) * beth]
 
         lower, upper = psi_down[p], psi_down[p + 1]
-        Hadamard(lower)
-        CNOT(wires=[lower, upper])
-        for wire in (lower, upper):
-            adjoint(S(wire))
-            Hadamard(wire)
-            ctrl(MultiX([1] * len(bits), wires=bits), control=wire)
-            adjoint(SemiAdder(bits, gradient_wires, adder_work))
-            ctrl(MultiX([1] * len(bits), wires=bits), control=wire)
-            Z(wire)
-            Hadamard(wire)
-            S(wire)
-        CNOT(wires=[lower, upper])
-        Hadamard(lower)
+        PPR_4(1, "XX", wires=[lower, upper])
+        ctrl(MultiX([1] * len(bits), wires=bits), control=lower)
+        SemiAdder(bits, gradient_wires, adder_work)
+        ctrl(MultiX([1] * len(bits), wires=bits), control=lower)
+        ctrl(MultiX([1] * len(bits), wires=bits), control=upper)
+        adjoint(SemiAdder(bits, gradient_wires, adder_work))
+        ctrl(MultiX([1] * len(bits), wires=bits), control=upper)
+        PPR_4(-1, "XX", wires=[lower, upper])
 
 
 def _select_basis_resources(  # pylint: disable=too-many-arguments
@@ -216,13 +215,11 @@ def _select_basis_resources(  # pylint: disable=too-many-arguments
     if num_pairs:
         resources.update(
             {
-                Hadamard: 6 * num_pairs,
-                CNOT: 2 * num_pairs,
-                adjoint(S(Wire[1])): 2 * num_pairs,
-                S: 2 * num_pairs,
-                Z: 2 * num_pairs,
+                PPR_4(1, "XX", wires=Wire[2]): num_pairs,
+                PPR_4(-1, "XX", wires=Wire[2]): num_pairs,
                 ctrl(MultiX([1] * beth, Wire[beth]), control=Wire[1]): 4 * num_pairs,
-                adjoint(SemiAdder(Wire[beth], gradient_wires, Wire[beth])): 2 * num_pairs,
+                SemiAdder(Wire[beth], gradient_wires, Wire[beth]): num_pairs,
+                adjoint(SemiAdder(Wire[beth], gradient_wires, Wire[beth])): num_pairs,
             }
         )
     return resources

@@ -133,16 +133,17 @@ class TestQROMTable:
         """Test that a leaf with cascade angle ``theta = 2 pi m / 2**beth`` packs to exactly ``m``.
 
         The table stores ``2 * theta`` quantized over ``[0, 4 pi)``, the period of the
-        Givens rotation. This also covers that wrap: for ``m >= 2**(beth - 1)`` the
-        cascade angle comes back negative out of ``arctan2`` and must still encode to
-        ``m``, which it would not if the encoding used ``[0, 2 pi)``.
+        Givens rotation, shifted by half the grid. This also covers that wrap: for
+        ``m >= 2**(beth - 1)`` the cascade angle comes back negative out of ``arctan2`` and
+        must still encode to ``m``, which it would not if the encoding used ``[0, 2 pi)``.
         """
         levels = 1 << beth
         theta = np.pi * (2.0 * np.arange(levels) + 1.0) / levels
         leaves = np.stack([np.cos(theta), np.sin(theta)], axis=1)
         rows = _build_qrom_givens_data(leaves, np.eye(2), beth, False, [[0]])[0]
         for m in range(1 << beth):
-            assert rows[m] == list(qp.math.int_to_binary(levels - 1 - m, beth))
+            expected = (levels - 1 - m) ^ (levels >> 1)
+            assert rows[m] == list(qp.math.int_to_binary(expected, beth))
 
     @pytest.mark.parametrize("M, n_half", [(5, 2), (2, 3)])
     def test_one_body_block_placement(self, M, n_half):
@@ -678,21 +679,19 @@ class TestPhaseGradientRotation:  # pylint: disable=too-few-public-methods
 
     @pytest.mark.parametrize("adjoint", [False, True])
     def test_equals_single_excitation(self, adjoint):
-        """Test that the two sandwiched additions of the loaded value k reproduce
-        SingleExcitation at theta = -2 pi (2 k + 1) / 2**beth.
+        """Test that the addition and subtraction of the loaded value k reproduce
+        SingleExcitation at theta = 2 pi - 2 pi (2 k + 1) / 2**beth, without a global phase.
 
-        The half-step offset and the reflection are the signature of the CNOT sandwich: it
-        phases *both* branches, so the realised angle is their difference. The leftover
-        common-mode phase is the same for every k, exp(i pi / 2**beth), because the two
-        additions sit in opposite Clifford frames and their k-dependent parts cancel.
+        The half-step offset comes from the bit flip that negates the loaded value. The
+        2 pi shift is the Z Z left over without a Z correction on each wire, which
+        ``_build_qrom_givens_data`` undoes. The k-dependent phases of the two additions
+        cancel because they have opposite signs.
         """
         sign = -1.0 if adjoint else 1.0
         beth = 3
-        for k in (0, 3, (1 << beth) - 1):
-            theta = -sign * 2.0 * np.pi * (2 * k + 1) / (1 << beth)
-            expected = np.exp(sign * 1j * np.pi / (1 << beth)) * qp.matrix(
-                qp.SingleExcitation(theta, wires=[0, 1])
-            )
+        for k in range(1 << beth):
+            theta = sign * (2.0 * np.pi - 2.0 * np.pi * (2 * k + 1) / (1 << beth))
+            expected = qp.matrix(qp.SingleExcitation(theta, wires=[0, 1]))
             assert np.allclose(self._block(beth, k, adjoint), expected, atol=1e-8)
 
 
