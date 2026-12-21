@@ -27,6 +27,7 @@ import pennylane2 as qp
 from pennylane2.capture.primitives import for_loop_prim
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition_rules.templates.subroutines.qrom import (
+    _measure_masked_x,
     _measurement_qrom_inner,
     _qrom_measurement_condition,
     _qrom_measurement_resources,
@@ -37,6 +38,25 @@ from pennylane2.ops.mid_measure.pauli_measure import PauliMeasure
 from pennylane2.templates.subroutines.arithmetic import TemporaryAND
 from pennylane2.testing import assert_decomposable, extract_all_primitives
 from pennylane2.typing import Bool, Wire
+
+
+@pytest.mark.catalyst
+def test_qrom_ppm_width_hint_counts():
+    """Unknown three-bit QROM masks use binomial estimates totaling eight PPMs."""
+    pytest.importorskip("catalyst")
+
+    @qp.qjit
+    @qp.qnode(qp.device("null.qubit", wires=4))
+    def circuit(mask):
+        @qp.for_loop(8)
+        def loop(_):
+            _measure_masked_x(0, [1, 2, 3], mask)
+
+        loop()
+        return qp.state()
+
+    resources = qp.analyze(circuit, level=0)(np.zeros(3, dtype=int)).resources
+    assert [resources.quantum_operations[f"PPM-w{w}"] for w in range(1, 5)] == [1, 3, 3, 1]
 
 
 @pytest.mark.usefixtures("enable_and_disable_capture")
