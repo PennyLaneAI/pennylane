@@ -1052,11 +1052,13 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
-* The decomposition of :class:`~.SelectTHC` now applies each Givens rotation in the frame of
+* The decomposition of :class:`~.SelectTHC` can now apply each Givens rotation in the frame of
   two :class:`~.PPR_4` rotations on :math:`XX`, as in the ``"to_ppr_rz"`` decomposition of
-  :class:`~.SingleExcitation`, instead of six :class:`~.Hadamard`, two :class:`~.CNOT`, two
-  :class:`~.S`, two adjoint :class:`~.S` and two :class:`~.Z` gates. The number of additions
-  onto the phase gradient register is unchanged.
+  :class:`~.SingleExcitation`. The previous frame of six :class:`~.Hadamard`, two
+  :class:`~.CNOT`, two :class:`~.S` and two adjoint :class:`~.S` gates remains available, and
+  the graph-based decomposition picks the cheaper one for the target gate set. Both no longer
+  need a :class:`~.Z` gate on each wire. The number of additions onto the phase gradient
+  register is unchanged.
   `(#10826) <https://github.com/PennyLaneAI/pennylane/pull/10826>`__
 
 * The new :func:`~.decomposition_rules.make_aqft_to_phase_gradient_decomp` creates a decomposition

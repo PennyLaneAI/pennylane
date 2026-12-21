@@ -265,6 +265,11 @@ class SelectTHC(Operator2):
     .. details::
         :title: Available decompositions
 
+        The table applies each Givens rotation in the frame of two :class:`~.PPR_4` rotations.
+        Where that is more expensive for the target gate set, the frame of six
+        :class:`~.Hadamard`, two :class:`~.CNOT`, two :class:`~.S` and two adjoint :class:`~.S`
+        gates is used instead, with the same number of additions.
+
         .. decomposition-table:: qp.SelectTHC
             :stacked:
             :symbols: :math:`N` spin orbitals, :math:`M` is the THC rank, :math:`h = N/2` spatial orbitals, :math:`P = h - 1` Givens pairs loaded in
