@@ -940,6 +940,7 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
   `(#10184) <https://github.com/PennyLaneAI/pennylane/pull/10184>`__
   `(#10588) <https://github.com/PennyLaneAI/pennylane/pull/10588>`__
   `(#10726) <https://github.com/PennyLaneAI/pennylane/pull/10726>`__
+  `(#10827) <https://github.com/PennyLaneAI/pennylane/pull/10827>`__
 
 * Added :class:`~.OneBodyBlockEncoding`, a block-encoding of a real symmetric one-body operator
   :math:`\hat O`, normalized as :math:`\hat O / \lambda` with :math:`\lambda = \sum_p |\mu_p|`,
@@ -1051,12 +1052,6 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 
 Improvements 🛠
 ~~~~~~~~~~~~~~
-
-* The :class:`~.SemiAdder` operations in the decompositions of :class:`~.AliasSamplingTHC` and
-  :class:`~.SelectTHC` now get one more work wire than their output register, where available,
-  so that they can use the ``"semi_adder_ppm"`` decomposition, which needs far fewer Clifford
-  operations than the ``"carry_ladder"`` decomposition after lowering to Pauli product rotations.
-  `(#10827) <https://github.com/PennyLaneAI/pennylane/pull/10827>`__
 
 * The new :func:`~.decomposition_rules.make_aqft_to_phase_gradient_decomp` creates a decomposition
   rule for :class:`~.AQFT` that exploits the static angles of its controlled phases. Following
