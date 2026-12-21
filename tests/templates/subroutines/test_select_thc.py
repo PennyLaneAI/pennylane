@@ -642,7 +642,7 @@ class TestSelectTHCOperator:
         assert np.abs(result - exact).max() <= 2 * np.pi / 2**self.beth
 
 
-class TestPhaseGradientRotation:  # pylint: disable=too-few-public-methods
+class TestPhaseGradientRotation:
     """Checks the phase-gradient compilation of a single Givens rotation."""
 
     @staticmethod
@@ -694,6 +694,21 @@ class TestPhaseGradientRotation:  # pylint: disable=too-few-public-methods
                 qp.SingleExcitation(theta, wires=[0, 1])
             )
             assert np.allclose(self._block(beth, k, adjoint), expected, atol=1e-8)
+
+    @pytest.mark.parametrize("num_work, num_adder_work", [(3, 3), (5, 5), (7, 5)])
+    def test_adder_work_wires(self, num_work, num_adder_work):
+        """Test that the additions take up to ``beth + 2`` work wires, as the ``semi_adder_ppm``
+        rule of ``SemiAdder`` needs."""
+        beth = 3
+        with qp.queuing.AnnotatedQueue() as q:
+            _apply_loaded_rotation(
+                [0, 1], [2, 3, 4], beth, [0], [5, 6, 7, 8], list(range(9, 9 + num_work))
+            )
+
+        adders = [op.base for op in q.queue if isinstance(getattr(op, "base", None), qp.SemiAdder)]
+        assert len(adders) == 2
+        for adder in adders:
+            assert adder.work_wires == qp.wires.Wires(range(9, 9 + num_adder_work))
 
 
 class TestSelectTHCInvariants:

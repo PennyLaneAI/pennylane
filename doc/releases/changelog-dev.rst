@@ -1052,6 +1052,12 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* The :class:`~.SemiAdder` operations in the decompositions of :class:`~.AliasSamplingTHC` and
+  :class:`~.SelectTHC` now get one more work wire than their output register, where available,
+  so that they can use the ``"semi_adder_ppm"`` decomposition, which needs far fewer Clifford
+  operations than the ``"carry_ladder"`` decomposition after lowering to Pauli product rotations.
+  `(#XXXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXXX>`__
+
 * The new :func:`~.decomposition_rules.make_aqft_to_phase_gradient_decomp` creates a decomposition
   rule for :class:`~.AQFT` that exploits the static angles of its controlled phases. Following
   `Nam, Su and Maslov <https://arxiv.org/abs/1803.04933>`__, it realizes them with Clifford+T
