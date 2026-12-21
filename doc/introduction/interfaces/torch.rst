@@ -1,3 +1,5 @@
+:orphan:
+
 .. _torch_interf:
 
 PyTorch interface

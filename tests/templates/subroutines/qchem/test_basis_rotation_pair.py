@@ -93,12 +93,12 @@ class TestInitialization:
     def test_arguments(self):
         """Test that the wire arguments are stored and that the work wires are part of
         ``op.wires``."""
-        op = qp.BasisRotationPair(np.eye(2), ["u0", "u1"], ["d0", "d1"], ["w"])
+        op = qp.BasisRotationPair(np.eye(2), [0, 1], [2, 3], [4])
 
-        assert op.wires_up == Wires(["u0", "u1"])
-        assert op.wires_down == Wires(["d0", "d1"])
-        assert op.work_wires == Wires(["w"])
-        assert op.wires == Wires(["u0", "u1", "d0", "d1", "w"])
+        assert op.wires_up == Wires([0, 1])
+        assert op.wires_down == Wires([2, 3])
+        assert op.work_wires == Wires([4])
+        assert op.wires == Wires([0, 1, 2, 3, 4])
 
     @pytest.mark.parametrize(
         "unitary_matrix, wires_up, wires_down, work_wires, match",

@@ -27,6 +27,7 @@ from pennylane2.core.shots import Shots
 from pennylane2.core.transforms import CompilePipeline, Transform
 from pennylane2.exceptions import PennyLaneDeprecationWarning, TransformError
 from pennylane2.ops import H, X, Y, Z
+from pennylane2.shadows import shadow_state
 from pennylane2.transforms import (
     broadcast_expand,
     defer_measurements,
@@ -108,23 +109,21 @@ class Device(abc.ABC):
         validation or provide clearer error messages.
 
         >>> import pennylane2 as qp
-        >>> op = qp.Permute([4, 3, 1, 2, 0], wires=[3, 2, 1, 0, 4])
-        >>> circuit = qp.tape.QuantumScript([op], [qp.state()])
+        >>> op = qp.Permute([1, 0], wires=[0, 1])
+        >>> circuit = qp.tape.QuantumScript([qp.X(0), op], [qp.state()])
         >>> from pennylane2.devices import DefaultQubit
         >>> dev = DefaultQubit()
         >>> dev.execute(circuit)
         Traceback (most recent call last):
         ...
         pennylane2.exceptions.MatrixUndefinedError
-        >>> angles = qp.numpy.array([1.2, 2.3, 3.4])
-        >>> circuit = qp.tape.QuantumScript([qp.Rot(*angles, 0)], [qp.expval(qp.Z(0))])
-        >>> config = ExecutionConfig(gradient_method="adjoint")
-        >>> dev.compute_derivatives(circuit, config)  # the result will be incorrect
-        (array(0.), array(0.), array(0.))
-        >>> program, new_config = dev.preprocess(config)
-        >>> new_circuit, postprocessing = program([circuit])
-        >>> dev.compute_derivatives(new_circuit, new_config)
-        ((array(-1.6682...e-18), array(-0.7457...), array(-2.6785...e-18)),)
+
+        Preprocessing decomposes the permutation into supported gates so the circuit can execute:
+
+        >>> program, config = dev.preprocess()
+        >>> (new_circuit,), postprocessing = program([circuit])
+        >>> dev.execute(new_circuit, execution_config=config)
+        array([0.+0.j, 1.+0.j, 0.+0.j, 0.+0.j])
 
         Any validation checks or error messages should occur in :meth:`~.preprocess` to avoid failures after expending
         computation resources.
@@ -1020,8 +1019,8 @@ def apply_to_device(obj: Device, transform, *targs, **tkwargs):
         raise TransformError("Device transform does not support expand transforms.")
     if transform.is_informative:
         raise TransformError("Device transform does not support informative transforms.")
-    if transform.is_final_transform:
-        raise TransformError("Device transform does not support final transforms.")
+    if transform is shadow_state:
+        raise TransformError("shadow_state cannot be applied to a device.")
     targs, tkwargs = transform.setup_inputs(*targs, **tkwargs)
 
     if type(obj).preprocess != Device.preprocess:

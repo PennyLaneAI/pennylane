@@ -477,11 +477,8 @@ class _ProductFactorsGrouping:
         op_hash = hash(factor)
         old_hash, old_exponent, old_op = self._non_pauli_factors.get(wires, [None, None, None])
         if isinstance(old_op, (qp.RX, qp.RY, qp.RZ)) and factor.name == old_op.name:
-            self._non_pauli_factors[wires] = [
-                op_hash,
-                old_exponent,
-                factor.__class__(factor.data[0] + old_op.data[0], wires).simplify(),
-            ]
+            merged = factor.__class__(factor.data[0] + old_op.data[0], wires).simplify()
+            self._non_pauli_factors[wires] = [hash(merged), old_exponent, merged]
         elif op_hash == old_hash:
             self._non_pauli_factors[wires][1] += exponent
         else:

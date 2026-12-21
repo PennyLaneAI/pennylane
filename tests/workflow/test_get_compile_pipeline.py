@@ -191,10 +191,16 @@ class TestUserLevel:
 
         assert get_compile_pipeline(circuit, level="user") == pipeline
 
-    def test_user_level_with_final_transform(self):
-        """Tests that a final transform is part of the user level."""
+    def test_user_level_with_expand_transform(self):
+        """Tests that the expansion and its transform are part of the user level."""
 
-        @qp.gradients.param_shift
+        def expand(tape):
+            return [tape], lambda results: results[0]
+
+        def identity(tape):
+            return [tape], lambda results: results[0]
+
+        @qp.transform(identity, expand_transform=expand)
         @qp.transforms.merge_rotations(atol=1e-5)
         @qp.transforms.cancel_inverses
         @qp.qnode(qp.device("null.qubit"))
@@ -208,8 +214,8 @@ class TestUserLevel:
         assert len(cp) == 4
         assert cp[0].tape_transform == qp.transforms.cancel_inverses.tape_transform
         assert cp[1].tape_transform == qp.transforms.merge_rotations.tape_transform
-        assert cp[2].tape_transform == qp.gradients.param_shift.expand_transform
-        assert cp[3].tape_transform == qp.gradients.param_shift.tape_transform
+        assert cp[2].tape_transform == expand
+        assert cp[3].tape_transform == identity
 
     def test_no_user_levels(self):
         """Ensures an empty compile pipeline if no user transforms."""

@@ -1054,7 +1054,7 @@ def test_select_only_quantum(  # pylint: disable=too-many-arguments
             jnp.array(bitstrings),
             jnp.array(control_wires),
             jnp.array(target_wires),
-            jnp.array(select_wires),
+            jnp.array(select_wires, dtype=int),
         )
 
     real_probs = select_only_quantum(

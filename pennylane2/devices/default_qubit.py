@@ -365,6 +365,7 @@ class DefaultQubit(Device):
 
     .. code-block:: python
 
+        import numpy as np
         import pennylane2 as qp
 
         n_layers = 5
@@ -372,7 +373,7 @@ class DefaultQubit(Device):
         num_qscripts = 5
 
         shape = qp.StronglyEntanglingLayers.shape(n_layers=n_layers, n_wires=n_wires)
-        rng = qp.numpy.random.default_rng(seed=42)
+        rng = np.random.default_rng(seed=42)
 
         qscripts = []
         for i in range(num_qscripts):
@@ -386,11 +387,11 @@ class DefaultQubit(Device):
     >>> new_batch, post_processing_fn = program(qscripts)
     >>> results = dev.execute(new_batch, execution_config=execution_config)
     >>> post_processing_fn(results)
-    (tensor(-0.0006889, requires_grad=True),
-    tensor(0.02557631, requires_grad=True),
-    tensor(-0.00385673, requires_grad=True),
-    tensor(0.13397051, requires_grad=True),
-    tensor(-0.0378067, requires_grad=True))
+    (np.float64(-0.000688...),
+    np.float64(0.025576...),
+    np.float64(-0.003856...),
+    np.float64(0.133970...),
+    np.float64(-0.037806...))
 
     This device currently supports backpropagation derivatives:
 

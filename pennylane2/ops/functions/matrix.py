@@ -133,22 +133,24 @@ def matrix(  # pylint: disable=too-many-branches
 
         .. code-block:: python
 
+            import jax.numpy as jnp
+
             def circuit(theta):
                 qp.RY(theta, wires=0)
 
             def cost(theta):
                 matrix = qp.matrix(circuit, wire_order=[0])(theta)
-                return pnp.real(pnp.trace(matrix))
+                return jnp.real(jnp.trace(matrix))
 
         Since this cost function returns a real scalar as a function of ``theta``, we can differentiate it:
 
-        >>> theta = pnp.array(0.3, requires_grad=True)
+        >>> theta = jnp.array(0.3)
         >>> # Expected value is 2 * cos(0.3 / 2)
         >>> cost(theta)
-        np.float64(1.97...)
+        Array(1.97754...)
         >>> # The gradient is -sin(0.3 / 2)
-        >>> qp.grad(cost, argnums=0)(theta)
-        tensor(-0.14943813, requires_grad=True)
+        >>> qp.grad(cost)(theta)
+        Array(-0.14943...)
 
     """
     if catalyst_qjit(op):

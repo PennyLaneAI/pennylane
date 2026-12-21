@@ -111,7 +111,7 @@ def _default_setup_inputs(*targs, **tkwargs):
     return targs, tkwargs
 
 
-class Transform:  # pylint: disable=too-many-instance-attributes
+class Transform:
     r"""Generalizes a function that transforms tapes to work with additional circuit-like
     objects such as a :class:`~.QNode`.
 
@@ -138,15 +138,8 @@ class Transform:  # pylint: disable=too-many-instance-attributes
         expand_transform=None (Optional[Callable]): An optional transform that is applied directly
             before the input transform. It must be a function that satisfies the same requirements as
             ``tape_transform``.
-        classical_cotransform=None (Optional[Callable]): A classical co-transform is a function to
-            post-process the classical jacobian and the quantum jacobian and has the signature:
-            ``my_cotransform(qjac, cjac, tape) -> tensor_like``
-        is_informative=False (bool): Whether or not a transform is informative. If true, the transform
-            is queued at the end of the compile pipeline and the tapes or qnode aren't executed.
-        final_transform=False (bool): Whether or not the transform is terminal. If true, the transform
-            is queued at the end of the compile pipeline. ``is_informative`` supersedes ``final_transform``.
-        use_argnum_in_expand=False (bool): Whether to use ``argnum`` of the tape to determine trainable
-            parameters during the expansion transform process.
+        is_informative=False (bool): Whether the transform returns information about the
+            transformed tapes without executing them.
 
     **Example**
 
@@ -411,17 +404,14 @@ class Transform:  # pylint: disable=too-many-instance-attributes
         ValueError: <cancel-inverses()> without a tape definition occurs before tape transform <defer_measurements()>.
     """
 
-    def __new__(  # pylint: disable=too-many-arguments
+    def __new__(
         cls,
         tape_transform: Callable | None = None,
         pass_name: None | str = None,
         *,
         setup_inputs: Callable | None = None,
         expand_transform: Callable | None = None,
-        classical_cotransform: Callable | None = None,
         is_informative: bool = False,
-        final_transform: bool = False,
-        use_argnum_in_expand: bool = False,
     ) -> Transform:
         if os.environ.get("SPHINX_BUILD") == "1":
             # If called during a Sphinx documentation build,
@@ -460,17 +450,14 @@ class Transform:  # pylint: disable=too-many-instance-attributes
 
         return super().__new__(cls)
 
-    def __init__(  # pylint: disable=too-many-arguments
+    def __init__(
         self,
         tape_transform: Callable | None = None,
         pass_name: None | str = None,
         *,
         setup_inputs: None | Callable = None,
         expand_transform: Callable | None = None,
-        classical_cotransform: Callable | None = None,
         is_informative: bool = False,
-        final_transform: bool = False,
-        use_argnum_in_expand: bool = False,
     ):
         if tape_transform is not None and not callable(tape_transform):
             raise TransformError(
@@ -481,21 +468,14 @@ class Transform:  # pylint: disable=too-many-instance-attributes
         if expand_transform is not None and not callable(expand_transform):
             raise TransformError("The expand function must be a valid Python function.")
 
-        if classical_cotransform is not None and not callable(classical_cotransform):
-            raise TransformError("The classical co-transform must be a valid Python function.")
-
         if tape_transform is None and pass_name is None:
             raise ValueError("Transforms must define either a tape transform or a pass_name")
 
         self._tape_transform = tape_transform
         self._expand_transform = expand_transform
-        self._classical_cotransform = classical_cotransform
         self._is_informative = is_informative
-        # is_informative supersedes is_final_transform
-        self._is_final_transform = is_informative or final_transform
         self._custom_qnode_transform = None
         self._pass_name = pass_name
-        self._use_argnum_in_expand = use_argnum_in_expand
 
         self._setup_inputs = setup_inputs or _default_setup_inputs
         if tape_transform:
@@ -618,9 +598,9 @@ class Transform:  # pylint: disable=too-many-instance-attributes
 
         # Technically this is checked in the CompilePipeline dunders but we still
         # do it here to raise a more informative error message.
-        if self.is_final_transform and other.is_final_transform:
+        if self.is_informative and other.is_informative:
             raise TransformError(
-                f"Both {self} and {other} are final transforms and cannot be combined."
+                f"Both {self} and {other} are informative transforms and cannot be combined."
             )
 
         if self.expand_transform:
@@ -663,19 +643,9 @@ class Transform:  # pylint: disable=too-many-instance-attributes
         return self._expand_transform
 
     @property
-    def classical_cotransform(self):
-        """The classical co-transform."""
-        return self._classical_cotransform
-
-    @property
     def is_informative(self):
         """``True`` if the transform is informative."""
         return self._is_informative
-
-    @property
-    def is_final_transform(self):
-        """``True`` if the transformed tapes must be executed."""
-        return self._is_final_transform
 
     def custom_qnode_transform(self, fn):
         """Register a custom QNode execution wrapper function for the batch transform.
@@ -732,8 +702,6 @@ class BoundTransform:
         kwargs (Dict | None): The keyword arguments for use with the transform.
 
     Keyword Args:
-        use_argnum (bool): An advanced option used in conjunction with calculating
-            classical cotransforms of jax workflows.
 
     .. seealso:: :func:`~.pennylane2.transform`
 
@@ -802,8 +770,6 @@ class BoundTransform:
         transform: Transform,
         args: tuple | list = (),
         kwargs: None | dict = None,
-        *,
-        use_argnum: bool = False,
         **transform_config,
     ):
         if not isinstance(transform, Transform):
@@ -815,7 +781,6 @@ class BoundTransform:
         self._transform = transform
         self._args = tuple(args)
         self._kwargs = kwargs or {}
-        self._use_argnum = use_argnum
 
     def __repr__(self):
         name = self.tape_transform.__name__ if self.tape_transform else self.pass_name
@@ -842,9 +807,7 @@ class BoundTransform:
                 self._transform.tape_transform,
                 self._args,
                 self._kwargs,
-                self._transform.classical_cotransform,
                 self._transform.is_informative,
-                self._transform.is_final_transform,
             )
         )
 
@@ -856,9 +819,7 @@ class BoundTransform:
             and self.tape_transform == other.tape_transform
             and self.pass_name == other.pass_name
             and self.kwargs == other.kwargs
-            and self.classical_cotransform == other.classical_cotransform
             and self.is_informative == other.is_informative
-            and self.is_final_transform == other.is_final_transform
         )
 
     @property
@@ -875,7 +836,6 @@ class BoundTransform:
             self._transform.expand_transform,
             args=self.args,
             kwargs=self.kwargs,
-            use_argnum=self._transform._use_argnum_in_expand,  # pylint: disable=protected-access
         )
 
     @property
@@ -894,27 +854,12 @@ class BoundTransform:
         return self._kwargs
 
     @property
-    def classical_cotransform(self) -> None | Callable:
-        """The stored quantum transform's classical co-transform."""
-        return self._transform.classical_cotransform
-
-    @property
     def is_informative(self) -> bool:
-        """Whether or not a transform is informative. If true the transform is queued at the end
-        of the transform program and the tapes or qnode aren't executed.
+        """Whether the transform returns information about the transformed tapes without execution.
 
         This property is rare, but used by such transforms as ``qp.transforms.commutation_dag``.
         """
         return self._transform.is_informative
-
-    @property
-    def is_final_transform(self) -> bool:
-        """Whether or not the transform must be the last one to be executed
-        in a ``CompilePipeline``.
-
-        This property is ``True`` for most gradient transforms.
-        """
-        return self._transform.is_final_transform
 
     def __add__(self, other):
         """Add two transforms to create a CompilePipeline."""
@@ -925,9 +870,9 @@ class BoundTransform:
         # Import here to avoid circular import
         from .compile_pipeline import CompilePipeline  # pylint: disable=import-outside-toplevel
 
-        if self.is_final_transform and other.is_final_transform:
+        if self.is_informative and other.is_informative:
             raise TransformError(
-                f"Both {self} and {other} are final transforms and cannot be combined."
+                f"Both {self} and {other} are informative transforms and cannot be combined."
             )
 
         return CompilePipeline(self, other)
@@ -944,9 +889,9 @@ class BoundTransform:
         if n < 0:
             raise ValueError("Cannot multiply transform container by negative integer")
 
-        if self.is_final_transform and n > 1:
+        if self.is_informative and n > 1:
             raise TransformError(
-                f"{self} is a final transform and cannot be applied more than once."
+                f"{self} is an informative transform and cannot be applied more than once."
             )
 
         return CompilePipeline(self) * n

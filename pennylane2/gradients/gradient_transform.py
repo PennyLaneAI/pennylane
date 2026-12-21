@@ -17,11 +17,9 @@ including a decorator for specifying gradient expansions."""
 import warnings
 
 from pennylane2 import math
-from pennylane2.core.qscript import QuantumScript
 from pennylane2.measurements import MutualInfoMP, ProbabilityMP, StateMP, VnEntropyMP
 from pennylane2.ops.mid_measure import MidMeasure, PauliMeasure
 from pennylane2.ops.op_math import Conditional
-from pennylane2.pytrees import flatten, unflatten
 
 SUPPORTED_GRADIENT_KWARGS = {
     "approx_order",
@@ -352,94 +350,3 @@ def reorder_grads(grads, tape_specs):
     if not shots.has_partitioned_shots:
         return _swap_first_two_axes(grads, num_params, num_measurements)
     return _move_first_axis_to_third_pos(grads, num_params, shots.num_copies, num_measurements)
-
-
-def contract_qjac_with_cjac(qjac, cjac, tape: QuantumScript):
-    """Contract a quantum Jacobian with a classical preprocessing Jacobian.
-    Essentially, this function computes the generalized version of
-    ``tensordot(qjac, cjac)`` over the tape parameter axis, adapted to the new
-    return type system. This function takes the measurement shapes and different
-    QNode arguments into account.
-
-    Args:
-        qjac: The Jacobian of the purely quantum component.
-        cjac: The Jacobian of the purely classical component.
-        tape (QuantumScript): the corresponding tape. Used to determine the number of measurements, the number of
-            trainable parameters, and the existence of partitioned shots.
-
-
-    Returns:
-        The complete Jacobian.
-
-
-    This function can be used as the ``classical_cotransform`` component of a :func:`~pennylane2.transform` for
-    a first-order derivative.
-
-    The ``qjac`` corresponds to the output of the standard postprocessing of a gradient transform. The ``cjac``
-    is the derivative of the tape parameters with respect to the qnode arguments.
-
-    Each ``qjac`` "leaf" should (after stacking) should correspond to ``(trainable_param_idx, *measurement_process shape)``
-    and each ``cjac`` "leaf" should be ``(trainable_param_idx, *qnode_argument_shape)``.
-
-    >>> @qp.qnode(qp.device('default.qubit'))
-    ... def c(x):
-    ...     qp.RX(x[0]**2, 0)
-    ...     qp.RY(x[1], 0)
-    ...     return qp.expval(qp.Z(0)), qp.expval(qp.Y(0))
-
-    >>> x = qp.numpy.array([2.0, 3.0])
-    >>> tape = qp.workflow.construct_tape(c)(x)
-    >>> cjac = qp.gradients.classical_jacobian(c)(x)
-    >>> cjac
-    array([[4., 0.],
-        [0., 1.]])
-    >>> qjac = qp.gradients.param_shift(c, hybrid=False)(x)
-    >>> qjac
-    ((tensor(-0.74922879, requires_grad=True),
-    tensor(0.09224219, requires_grad=True)),
-    (tensor(0.65364362, requires_grad=True),
-    tensor(2.70003469e-17, requires_grad=True)))
-    >>> qp.gradients.gradient_transform.contract_qjac_with_cjac(qjac, cjac, tape)
-    (tensor([-2.99691517,  0.09224219], requires_grad=True),
-    tensor([2.61457448e+00, 2.70003469e-17], requires_grad=True))
-    >>> qp.gradients.param_shift(c)(x)
-    (tensor([-2.99691517,  0.09224219], requires_grad=True),
-    tensor([2.61457448e+00, 2.70003469e-17], requires_grad=True))
-
-    """
-    if (
-        isinstance(cjac, (list, tuple))
-        and len(cjac) == 1
-        and math.get_interface(cjac[0]) == "torch"
-    ):
-        # need to squeeze any torch input of length 1
-        cjac = cjac[0]
-
-    if tape.shots.has_partitioned_shots:
-        return tuple(_single_shots_contraction(qjac_s, cjac, tape) for qjac_s in qjac)
-
-    return _single_shots_contraction(qjac, cjac, tape)
-
-
-def _single_shots_contraction(qjac, cjac, tape):
-    single_trainable_param = len(tape.trainable_params) == 1
-    if len(tape.measurements) == 1:
-        return _single_meas_contraction(qjac, cjac, single_trainable_param)
-
-    return tuple(_single_meas_contraction(qj, cjac, single_trainable_param) for qj in qjac)
-
-
-def _single_meas_contraction(qjac, cjac, single_trainable_param):
-    if single_trainable_param:
-        # return spec squeezed out singleton dimension, so we need to add it back in
-        qjac = math.expand_dims(qjac, axis=0)
-    qjac = math.stack(qjac)
-
-    # pytrees are easiest way to handle different argnum conventions: argnum=None, argnum=0, argnum=[0], etc.
-    cjac_leaves, struct = flatten(cjac)
-
-    contracted = [
-        math.tensordot(qjac, cjac_for_arg, axes=[[0], [0]]) for cjac_for_arg in cjac_leaves
-    ]
-
-    return unflatten(contracted, struct)
