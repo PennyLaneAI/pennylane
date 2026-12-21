@@ -385,9 +385,12 @@ class TestSelectTHCOperator:
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize("n_half, num_batches", [(1, 1), (2, 1), (4, 2)])
-    def test_basis_and_swap_resources(self, n_half, num_batches):
-        """Test that each captured sandwich preserves its basis, target and declared resources."""
+    @pytest.mark.parametrize("extra_work", [0, 2, 4])
+    def test_basis_and_swap_resources(self, n_half, num_batches, extra_work):
+        """Test that each captured sandwich preserves its basis, target and declared resources,
+        also with more work wires than required, which the additions partially use."""
         sizes = select_thc_wires(3, 2 * n_half, 2, num_batches)
+        sizes["work_wires"] += extra_work
         wires = qp.registers(sizes)
         op = qp.SelectTHC(
             _static_matrix(np.ones((3, n_half))),
