@@ -803,10 +803,16 @@ class QNode:  # pylint: disable=too-many-instance-attributes
         # Before constructing the tape, we pass the device to the
         # debugger to ensure they are compatible if there are any
         # breakpoints in the circuit
+        # Publish the device for transforms applied to callables (e.g. transpile)
+        # that need device wires during tape construction. Capture mode already
+        # sets this in _capture_qnode; non-capture construct needs it too.
+        # pylint: disable-next=import-outside-toplevel
+        from pennylane2.capture import tracing_device
+
         # pylint: disable-next=import-outside-toplevel
         from pennylane2.debugging import pldb_device_manager
 
-        with pldb_device_manager(self.device):
+        with tracing_device(self.device), pldb_device_manager(self.device):
             with AnnotatedQueue() as q:
                 self._qfunc_output = self.func(*args, **kwargs)
 

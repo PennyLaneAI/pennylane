@@ -2,17 +2,56 @@
 Contains the transpiler transform.
 """
 
+from __future__ import annotations
+
 from functools import partial
 
 import pennylane2 as qp
+from pennylane2.capture import get_tracing_device
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import QueuingManager
 from pennylane2.decomposition import gate_sets
+from pennylane2.measurements import StateMP
 from pennylane2.ops import LinearCombination
 from pennylane2.ops import __all__ as all_ops
 from pennylane2.ops.qubit import SWAP
 from pennylane2.transforms import transform
 from pennylane2.typing import PostprocessingFn
+from pennylane2.wires import Wires
+
+
+class _WireReorderedStateMP(StateMP):
+    """State measurement that restores the original device wire order after transpile SWAPs.
+
+    The generic callable transform path re-queues measurements and drops the transform
+    ``processing_fn``. When a device is available through ``get_tracing_device`` during
+    QNode construction, transpile embeds the transposition in this measurement instead,
+    so the callable path stays correct without changing the tape / QNode-transform path.
+    """
+
+    def __init__(self, new_wire_order, original_wire_order):
+        super().__init__(wires=None)
+        self._new_wire_order = list(new_wire_order)
+        self._original_wire_order = Wires(original_wire_order)
+
+    def process_state(self, state, wire_order):
+        res = super().process_state(state, wire_order)
+        return StateMP(wires=self._original_wire_order).process_state(
+            res, wire_order=Wires(self._new_wire_order)
+        )
+
+    def _flatten(self):
+        metadata = (
+            ("wires", self.raw_wires),
+            ("new_wire_order", tuple(self._new_wire_order)),
+            ("original_wire_order", self._original_wire_order),
+        )
+        return (None, None), metadata
+
+    @classmethod
+    def _unflatten(cls, data, metadata):
+        meta = dict(metadata)
+        return cls(meta["new_wire_order"], meta["original_wire_order"])
 
 
 def state_transposition(results, mps, new_wire_order, original_wire_order):
@@ -120,6 +159,8 @@ def transpile(
     A swap gate has been applied to wires 2 and 3, and the remaining gates have been adapted accordingly
 
     """
+    if device is None:
+        device = get_tracing_device()
     if device:
         device_wires = device.wires
     else:
@@ -217,17 +258,33 @@ def transpile(
             measurements = [m.map_wires(wire_map) for m in measurements]
     new_tape = tape.copy(operations=gates, measurements=measurements)
 
-    # note: no need for transposition with density matrix, so type must be `StateMP` but not `DensityMatrixMP`
+    # note: no need for transposition with density matrix, so type must be StateMP but not DensityMatrixMP
     # pylint: disable-next=unidiomatic-typecheck
     any_state_mp = any(type(m) is qp.measurements.StateMP for m in measurements)
+
+    def null_postprocessing(results):
+        """A postprocessing function returned by a transform that only converts the batch of results
+        into a result for a single ``QuantumScript``.
+        """
+        return results[0]
+
     if not any_state_mp or device_wires is None:
+        return (new_tape,), null_postprocessing
 
-        def null_postprocessing(results):
-            """A postprocessing function returned by a transform that only converts the batch of results
-            into a result for a single ``QuantumScript``.
-            """
-            return results[0]
-
+    # While a QNode is constructing its tape, get_tracing_device() is set. The generic
+    # callable path drops processing_fn, so embed the transposition into the measurement.
+    # The QNode-transform / tape path runs after construct exits and keeps state_transposition.
+    if get_tracing_device() is not None:
+        measurements = [
+            (
+                _WireReorderedStateMP(wire_order, device_wires)
+                # pylint: disable-next=unidiomatic-typecheck
+                if type(m) is StateMP
+                else m
+            )
+            for m in measurements
+        ]
+        new_tape = tape.copy(operations=gates, measurements=measurements)
         return (new_tape,), null_postprocessing
 
     return (new_tape,), partial(

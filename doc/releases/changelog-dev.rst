@@ -3033,6 +3033,13 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed :func:`~.transforms.transpile` dropping wire-order post-processing when applied
+  to a callable, so ``qml.state()`` and wire-less ``qml.probs()`` / ``qml.sample()`` /
+  ``qml.counts()`` match the QNode application path under a permuting coupling map.
+  The device is now available during QNode construction via ``tracing_device``, and
+  state transposition is embedded into the measurement on the callable path.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
 
