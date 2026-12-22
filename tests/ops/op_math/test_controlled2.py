@@ -654,3 +654,46 @@ class TestControlledOp2:
         op = qp.ctrl(NonParametricOp(0), control=1)
         assert op.has_decomposition
         assert op.decomposition() == [ControlledOp2(qp.RX(np.pi / 2, wires=0), [1])]
+
+    @pytest.mark.parametrize(
+        "op, expected",
+        [
+            (qp.ctrl(qp.Rot(0.1, 0.2, 0.3, wires=0), control=1), None),
+            (qp.ctrl(qp.U3(0.1, 0.2, 0.3, wires=0), control=1), None),
+            (qp.ctrl(qp.U2(0.1, 0.2, wires=0), control=1), None),
+            (qp.ctrl(qp.CRot(0.1, 0.2, 0.3, wires=[0, 1]), control=2), None),
+            (qp.ctrl(qp.RX(0.1, wires=0), control=1), "A"),
+            (qp.ctrl(qp.RY(0.1, wires=0), control=1), "A"),
+            (qp.ctrl(qp.RZ(0.1, wires=0), control=1), "A"),
+            (qp.ctrl(qp.PhaseShift(0.1, wires=0), control=1), "A"),
+            (qp.CRot(0.1, 0.2, 0.3, wires=[0, 1]), "A"),
+            (qp.CRX(0.1, wires=[0, 1]), "A"),
+            (qp.CRY(0.1, wires=[0, 1]), "A"),
+            (qp.CRZ(0.1, wires=[0, 1]), "A"),
+            (qp.ControlledPhaseShift(0.1, wires=[0, 1]), "A"),
+            (qp.ctrl(qp.X(0), control=1), None),
+            (qp.ctrl(qp.QubitUnitary(np.eye(2), wires=0), control=1), None),
+        ],
+    )
+    def test_grad_method(self, op, expected):
+        """Tests Controlled2.grad_method for controlled operations."""
+        assert op.grad_method == expected
+
+    @pytest.mark.parametrize("base_gm", ("A", "F"))
+    def test_grad_method_undecomposable_base(self, base_gm):
+        """Tests Controlled2.grad_method falls back to 'F' for undecomposable bases."""
+
+        class UndecomposableOp(Operator2):
+            """Custom Operator2 subclass with no generator or decomposition."""
+
+            dynamic_argnames = ("theta",)
+            wire_argnames = ("wires",)
+            arg_specs = {"theta": Float, "wires": Wire[1]}
+            grad_method = base_gm
+
+            def __init__(self, theta, wires):
+                super().__init__(theta, wires)
+
+        op = qp.ctrl(UndecomposableOp(0.5, wires=0), control=1)
+        assert not op.has_decomposition
+        assert op.grad_method == "F"

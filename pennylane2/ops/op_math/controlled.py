@@ -1124,6 +1124,15 @@ class ControlledOp(Controlled, Operation):
 
     @property
     def grad_method(self):
+        if self.base.grad_method == "A":
+            if (
+                self.grad_recipe != [None] * self.num_params
+                or isinstance(self.base, qp.GlobalPhase)
+                or (self.base.num_params == 1 and self.base.has_generator)
+            ):
+                return "A"
+            if self.num_params > 0:
+                return None if self.has_decomposition else "F"
         return self.base.grad_method
 
     @property
