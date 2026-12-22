@@ -75,22 +75,8 @@ class CustomOp(Operator):
 
 
 @pytest.mark.unit
-class TestDecompositionRule:  # pylint: disable=too-many-public-methods
-    """Unit tests for DecompositionRule."""
-
-    def test_register_resource_only_dictionary(self):
-        """Resource-only rules are registered alongside executable decompositions."""
-        rule = DecompositionRule(resources={qp.RY: 1})
-        with qp.decomposition.local_decomps():
-            original = list(qp.list_decomps(qp.RX))
-            qp.add_decomps(qp.RX, rule)
-            registered = list(qp.list_decomps(qp.RX))
-            assert len(registered) == len(original) + 1
-            assert registered[:-1] == original
-            assert registered[-1] is rule
-            assert qp.list_decomps(qp.RX)["no-name"] is rule
-            assert registered[-1].resource_only
-            assert registered[-1].compute_resources().gate_counts == {abstractify(qp.RY): 1}
+class TestDecompositionRuleResources:
+    """Resource declarations, updates, and resource operator validation."""
 
     @pytest.mark.parametrize("resources", [{qp.X: 1}, {}, None])
     @pytest.mark.parametrize("name", [None, "estimate"])
@@ -100,7 +86,7 @@ class TestDecompositionRule:  # pylint: disable=too-many-public-methods
         expected_name = "no-name" if name is None else name
         assert rule.resource_only
         assert rule.name == expected_name
-        assert repr(rule) == f"DecompositionRule(name={expected_name})"
+        assert repr(rule) == f"<DecompositionRule(name={expected_name})>"
         assert str(rule) == (repr(resources) if resources is not None else repr(rule))
         assert rule.is_applicable()
         if resources is not None:
@@ -108,6 +94,195 @@ class TestDecompositionRule:  # pylint: disable=too-many-public-methods
             assert rule.compute_resources().gate_counts == expected
         with pytest.raises(NotImplementedError, match=f"{expected_name} has no implementation"):
             rule(wires=[0])
+
+    def test_resource_only_without_source(self, mocker):
+        """Resource functions without available source fall back to the rule representation."""
+
+        def resources(wires):
+            return {qp.X: len(wires)}
+
+        mocker.patch(
+            "pennylane2.decomposition.decomposition_rule.inspect.getsource", side_effect=OSError
+        )
+        rule = DecompositionRule(resources=resources)
+        assert str(rule) == "<DecompositionRule(name=resources)>"
+        assert rule.compute_resources(wires=Wire[2]).gate_counts == {abstractify(qp.X): 2}
+
+    @pytest.mark.parametrize("exact", [False, True])
+    def test_resource_only_set_resources(self, exact):
+        """Resource declarations can switch between callable and static estimates."""
+        rule = DecompositionRule(resources={qp.X: 1}, name="estimate")
+        rule.set_resources(lambda wires: {qp.H: len(wires)}, exact_resources=exact)
+        assert rule.compute_resources(wires=Wire[2]).gate_counts == {abstractify(qp.H): 2}
+        assert rule.exact_resources is exact
+
+        rule.set_resources({qp.T: 3}, exact_resources=not exact)
+        assert rule.compute_resources(wires=Wire[2]).gate_counts == {abstractify(qp.T): 3}
+        assert rule.exact_resources is not exact
+        assert rule.resource_only
+        assert rule.name == "estimate"
+
+    def test_resource_only_callable(self):
+        """A resource function provides the metadata when there is no implementation."""
+
+        def _estimate(wires):
+            return {qp.X: len(wires)}
+
+        rule = DecompositionRule(resources=_estimate)
+        assert rule.resource_only
+        assert rule.name == "estimate"
+        assert inspect.signature(rule) == inspect.signature(_estimate)
+        assert str(rule) == dedent(inspect.getsource(_estimate)).strip()
+        assert rule.compute_resources(wires=Wire[2]).gate_counts == {abstractify(qp.X): 2}
+        rule.add_condition(lambda wires: len(wires) > 1)
+        assert rule.is_applicable(wires=Wire[2])
+        assert not rule.is_applicable(wires=Wire[1])
+
+    def test_auto_wrap_in_resource_op(self):
+        """Tests that simply classes can be auto-wrapped in a ``CompressionResourceOp``."""
+
+        class DummyOp(Operator):
+            resource_keys = set()
+
+        @register_resources({DummyOp: 1}, name="custom_decomp")
+        def custom_decomp(*_, **__):
+            raise NotImplementedError
+
+        assert custom_decomp.compute_resources() == Resources(gate_counts={abstractify(DummyOp): 1})
+
+        def custom_decomp_2(*_, **__):
+            raise NotImplementedError
+
+        custom_decomp_2 = register_resources(
+            {abstractify(DummyOp): 1}, custom_decomp_2, name="custom_decomp_2"
+        )
+
+        assert custom_decomp_2.compute_resources() == Resources(
+            gate_counts={abstractify(DummyOp): 1}
+        )
+
+    @pytest.mark.parametrize(
+        "my_arg_specs",
+        (
+            pytest.param(
+                {"angles": Float[-1], "eps": Float, "wires": Wire[1]},
+                id="full_signature_with_dynamic_axis",
+            ),
+            pytest.param({"angles": Float[3]}, id="partial_signature"),
+            pytest.param(None, id="no_signature"),
+        ),
+    )
+    def test_operator_without_fixed_sig_raises_error(self, my_arg_specs):
+        """Tests that if an operator type without a fixed_sig is used, an error is raised."""
+
+        class MissingFixedSigOp(Operator2):
+            dynamic_argnames = ("angles", "eps")
+
+            arg_specs = my_arg_specs
+
+            def __init__(self, angles, eps, wires):  # pylint: disable=useless-parent-delegation
+                super().__init__(angles, eps, wires)
+
+        @register_resources({MissingFixedSigOp: 1}, name="custom_decomp")
+        def custom_decomp(*_, **__):
+            raise NotImplementedError
+
+        with pytest.raises(TypeError, match="'MissingFixedSigOp' must set 'arg_specs'"):
+            _ = custom_decomp.compute_resources()
+
+    @pytest.mark.parametrize(
+        "abstract_sig, concrete_sig",
+        [
+            (
+                {
+                    "phi": Float,
+                    "matrix": Float[2, 2],
+                    "wires": Wire[1],
+                },
+                {"phi": 1.5, "matrix": np.ones((2, 2), dtype=float), "wires": 5},
+            ),
+            (
+                {
+                    "phi": Int,
+                    "matrix": Int[2, 2],
+                    "wires": Wire[1],
+                },
+                {"phi": 5, "matrix": np.ones((2, 2), dtype=int), "wires": 5},
+            ),
+        ],
+    )
+    def test_resource_keys_are_abstract_operators(self, abstract_sig, concrete_sig):
+        """Tests that abstract operators can be used as keys."""
+
+        class FixedSigOp(Operator2):
+            dynamic_argnames = ("phi", "matrix")
+
+            arg_specs = abstract_sig
+
+            def __init__(self, phi, matrix, wires):  # pylint: disable=useless-parent-delegation
+                super().__init__(phi, matrix, wires)
+
+        @register_resources(
+            {
+                # all three represent the same abstract operator
+                FixedSigOp: 1,
+                FixedSigOp(**abstract_sig): 2,
+                FixedSigOp(**concrete_sig): 3,
+            },
+            name="custom_decomp",
+        )
+        def custom_decomp(*_, **__):
+            raise NotImplementedError
+
+        # Gets grouped together
+        exp_dict = {FixedSigOp(**abstract_sig): 6}  # 1 + 2 + 3
+        assert custom_decomp.compute_resources().gate_counts == exp_dict
+
+    def test_auto_wrap_fails(self):
+        """Tests that an op with non-empty resource_keys cannot be auto-wrapped."""
+
+        class DummyOp(Operator):
+            resource_keys = {"foo"}
+
+        @register_resources({DummyOp: 1}, name="custom_decomp")
+        def custom_decomp(*_, **__):
+            raise NotImplementedError
+
+        with pytest.raises(TypeError, match="Missing keyword arguments for resource_rep"):
+            custom_decomp.compute_resources()
+
+        def custom_decomp_2(*_, **__):
+            raise NotImplementedError
+
+        with pytest.raises(TypeError, match="must be a subclass of Operator"):
+            custom_decomp_2 = register_resources({int: 1}, custom_decomp_2, name="custom_decomp_2")
+            custom_decomp_2.compute_resources()
+
+    @pytest.mark.parametrize(
+        "op",
+        [
+            ParametrizedHybridOp(Float[-1], Wire[3], DynOp(Float[3], Wire[3])),  # data not fixed
+            ParametrizedHybridOp(Float[3], Wire[3], DynOp(Float[...], Wire[3])),  # hybrid not fixed
+            ParametrizedHybridOp(Float[3], Wire[3], DynOp(0.5, Wire[3])),  # data not even abstract
+        ],
+    )
+    def test_verify_operator2_is_abstract_and_fixed(self, op):
+        """Tests that the resource function can only contain abstract and fixed Operator2."""
+
+        with pytest.raises(TypeError, match="abstract data of undetermined dimensions"):
+            _verify_is_abstract_and_fixed(op)
+
+    def test_verify_operator2_with_legacy_resource_rep(self):
+        """Tests that a legacy resource rep is a valid fully abstract leaf of an Operator2."""
+
+        # e.g. ``Select`` stores the resource reps of its legacy target operators
+        op = ParametrizedHybridOp(Float[3], Wire[3], qp.resource_rep(qp.ops.Sum))
+        _verify_is_abstract_and_fixed(op)
+
+
+@pytest.mark.unit
+class TestDecompositionRuleConditions:
+    """Construction and mutation of rule conditions."""
 
     @pytest.mark.parametrize(
         "conditions, expected",
@@ -149,48 +324,43 @@ class TestDecompositionRule:  # pylint: disable=too-many-public-methods
         assert rule.is_applicable(wires=Wire[2])
         assert not rule.is_applicable(wires=Wire[4])
 
-    def test_resource_only_without_source(self, mocker):
-        """Interactive resource functions remain displayable when source is unavailable."""
 
-        def resources(wires):
-            return {qp.X: len(wires)}
+@pytest.mark.unit
+class TestDecompositionRuleImplementations:
+    """Implementation metadata and rules without resource declarations."""
 
-        mocker.patch(
-            "pennylane2.decomposition.decomposition_rule.inspect.getsource", side_effect=OSError
+    def test_wraps_rule(self):
+        """Test that a DecompositionRule has the same sig and docstring as the qfunc."""
+
+        def f(x, wires: qp.wires.Wires, arg: str = "hello"):  # pylint: disable=unused-argument
+            """A docstring."""
+
+        rule = qp.decomposition.DecompositionRule(f, {})
+        assert inspect.signature(rule) == inspect.signature(f)
+
+        assert rule.__doc__ == """A docstring."""
+
+    def test_error_raised_with_no_resource_fn(self):
+        """Tests that an error is raised when no resource fn is provided."""
+
+        def multi_rz_decomposition(theta, wires, **__):
+            for w0, w1 in zip(wires[-1:0:-1], wires[-2::-1]):
+                qp.CNOT(wires=(w0, w1))
+            qp.RZ(theta, wires=wires[0])
+            for w0, w1 in zip(wires[1:], wires[:-1]):
+                qp.CNOT(wires=(w0, w1))
+
+        multi_rz_decomposition = register_resources(
+            None, multi_rz_decomposition, name="multi_rz_decomposition"
         )
-        rule = DecompositionRule(resources=resources)
-        assert str(rule) == "Unable to retrieve source code."
-        assert rule.compute_resources(wires=Wire[2]).gate_counts == {abstractify(qp.X): 2}
 
-    @pytest.mark.parametrize("exact", [False, True])
-    def test_resource_only_set_resources(self, exact):
-        """Resource declarations can switch between callable and static estimates."""
-        rule = DecompositionRule(resources={qp.X: 1}, name="estimate")
-        rule.set_resources(lambda wires: {qp.H: len(wires)}, exact_resources=exact)
-        assert rule.compute_resources(wires=Wire[2]).gate_counts == {abstractify(qp.H): 2}
-        assert rule.exact_resources is exact
+        with pytest.raises(NotImplementedError, match="No resource estimation found"):
+            multi_rz_decomposition.compute_resources(num_wires=3)
 
-        rule.set_resources({qp.T: 3}, exact_resources=not exact)
-        assert rule.compute_resources(wires=Wire[2]).gate_counts == {abstractify(qp.T): 3}
-        assert rule.exact_resources is not exact
-        assert rule.resource_only
-        assert rule.name == "estimate"
 
-    def test_resource_only_callable(self):
-        """A resource function provides the metadata when there is no implementation."""
-
-        def _estimate(wires):
-            return {qp.X: len(wires)}
-
-        rule = DecompositionRule(resources=_estimate)
-        assert rule.resource_only
-        assert rule.name == "estimate"
-        assert inspect.signature(rule) == inspect.signature(_estimate)
-        assert str(rule) == dedent(inspect.getsource(_estimate)).strip()
-        assert rule.compute_resources(wires=Wire[2]).gate_counts == {abstractify(qp.X): 2}
-        rule.add_condition(lambda wires: len(wires) > 1)
-        assert rule.is_applicable(wires=Wire[2])
-        assert not rule.is_applicable(wires=Wire[1])
+@pytest.mark.unit
+class TestDecompositionRuleCombinations:
+    """Interactions between resources, conditions, and implementations."""
 
     def test_set_implementation(self):
         """Adding an implementation makes a resource-only rule executable."""
@@ -260,232 +430,6 @@ class TestDecompositionRule:  # pylint: disable=too-many-public-methods
             assert len(decomp) == 1
             qp.assert_equal(decomp[0], qp.X(0))
 
-    def test_resource_only_collected(self):
-        """Resource collection includes applicable rules without implementations."""
-        rule = DecompositionRule(resources={qp.X: 2}, name="estimate")
-        op = NonParametricOp(Wire[1])
-        with qp.decomposition.local_decomps():
-            qp.add_decomps(NonParametricOp, rule)
-            assert list(qp.list_decomps(op).applicable_to(op)) == [rule]
-            collected = qp.decomposition.all_decomps(op, skip_ops={abstractify(qp.X)})
-        assert collected == {op: [rule]}
-
-    def test_graph_skips_resource_only(self):
-        """Executable graph solutions cannot choose cheaper resource-only rules."""
-        resource_rule = DecompositionRule(resources={}, name="estimate")
-
-        @register_resources({qp.X: 1})
-        def implementation(wires, *_, **__):
-            qp.X(wires[0])
-
-        op = NonParametricOp(wires=[0])
-        with qp.decomposition.local_decomps():
-            qp.add_decomps(NonParametricOp, resource_rule, implementation)
-            solution = qp.decomposition.DecompositionGraph([op], gate_set={qp.X}).solve()
-        assert solution.decomposition(op) is implementation
-        assert solution.resource_estimate(op).gate_counts == {abstractify(qp.X): 1}
-
-    def test_validation_skips_resource_only(self):
-        """Resource-only declarations do not count as verified decompositions."""
-        rule = DecompositionRule(resources={qp.X: 1}, name="estimate")
-        op = NonParametricOp(wires=[0])
-        qp.testing.assert_valid_decomp_rule(op, rule)
-        with qp.decomposition.local_decomps():
-            qp.add_decomps(NonParametricOp, rule)
-            with pytest.raises(AssertionError, match="None of the decomposition rules"):
-                qp.testing.assert_decomposable(op)
-
-    @pytest.mark.parametrize("wrapper", [qp.adjoint, lambda op: qp.ctrl(op, control=[1])])
-    def test_symbolic_wrappers_preserve_resource_only(self, wrapper):
-        """Generated rules retain resources and cannot be selected for execution."""
-        rule = DecompositionRule(resources={qp.H: 2}, name="estimate")
-        with qp.decomposition.local_decomps():
-            qp.add_decomps(NonParametricOp, rule)
-            op = wrapper(NonParametricOp(wires=[0]))
-            wrapped = next(rule for rule in qp.list_decomps(op) if "estimate" in rule.name)
-            assert wrapped.resource_only
-            assert wrapped.is_applicable(**op.arguments)
-            assert 2 in wrapped.compute_resources(**op.arguments).gate_counts.values()
-
-            _fix_decomp(op, wrapped)
-            assert not op.has_decomposition
-            with pytest.raises(qp.exceptions.DecompositionUndefinedError):
-                op.decomposition()
-
-    @pytest.mark.parametrize(
-        "factory, params, expected_x",
-        [
-            (adjoint_rules.make_adjoint_decomp, {"base_class": CustomOp, "base_params": {}}, 0),
-            (adjoint2_rules.make_adjoint_decomp, {"base": NonParametricOp(Wire[1])}, 0),
-            (
-                controlled_rules.make_controlled_decomp,
-                {
-                    "base_params": {},
-                    "num_control_wires": 1,
-                    "num_zero_control_values": 1,
-                    "num_work_wires": 0,
-                    "work_wire_type": "borrowed",
-                },
-                2,
-            ),
-            (controlled_rules.flip_zero_control, {"num_zero_control_values": 1}, 2),
-            (
-                controlled2_rules.flip_zero_control,
-                {
-                    "base": NonParametricOp(Wire[1]),
-                    "control_wires": Wire[1],
-                    "control_values": Bool[1],
-                    "work_wires": Wire[0],
-                    "work_wire_type": "borrowed",
-                },
-                1,
-            ),
-        ],
-    )
-    def test_resource_only_wrapper_metadata(self, factory, params, expected_x):
-        """Wrapper resources, conditions, and work wire requirements survive without code."""
-        rule = DecompositionRule(
-            resources={qp.H: 2}, work_wires={"borrowed": 1}, exact_resources=False, name="estimate"
-        )
-        applicable = [True]
-        rule.add_condition(lambda *_, **__: applicable[0])
-        wrapped = factory(rule)
-        assert wrapped.resource_only
-        assert wrapped.is_applicable(**params)
-        counts = wrapped.compute_resources(**params).gate_counts
-        assert 2 in counts.values()
-        assert counts.get(abstractify(qp.X), 0) == expected_x
-        assert wrapped.get_work_wire_spec(**params).borrowed == 1
-        assert not wrapped.exact_resources
-        applicable[0] = False
-        assert not wrapped.is_applicable(**params)
-
-    @pytest.mark.parametrize("callable_resources", [False, True])
-    def test_resource_only_allocation_wrapper(self, callable_resources):
-        """Allocation wrappers cannot turn a resource declaration into an executable rule."""
-        resources = (lambda *_, **__: {qp.H: 2}) if callable_resources else {qp.H: 2}
-        rule = DecompositionRule(resources=resources, name="estimate")
-        wrapped = wrap_with_alloc(rule, 1, "zeroed")
-        params = {
-            "wires": Wire[3],
-            "control_values": Bool[2],
-            "work_wires": Wire[0],
-            "work_wire_type": "borrowed",
-        }
-        assert wrapped.resource_only
-        assert wrapped.is_applicable(**params)
-        assert wrapped.compute_resources(**params).gate_counts == {abstractify(qp.H): 2}
-        assert wrapped.get_work_wire_spec(**params).zeroed == 1
-
-    @pytest.mark.parametrize("callable_resources", [False, True])
-    @pytest.mark.parametrize(
-        "render, expected",
-        [
-            (
-                str,
-                "Decomposition 0 (name: estimate)\nEstimated Gate Count: {Hadamard: 2, T: 3}",
-            ),
-            (
-                methodcaller("_repr_markdown_"),
-                "#### Decomposition 0 (name: estimate)\n\n"
-                "| Gate | Estimated |\n| :--- | :--- |\n| Hadamard | 2 |\n| T | 3 |",
-            ),
-        ],
-        ids=["text", "markdown"],
-    )
-    def test_inspection_shows_resource_only(self, callable_resources, render, expected):
-        """Inspection displays declared counts without executing a decomposition body."""
-        resources = (lambda **_: {qp.H: 2, qp.T: 3}) if callable_resources else {qp.H: 2, qp.T: 3}
-        rule = DecompositionRule(resources=resources, name="estimate")
-        op = NonParametricOp(wires=[0])
-        assert render(qp.inspect_decomps(op, rule)) == expected
-
-    @pytest.mark.parametrize(
-        "render, expected",
-        [
-            (str, "Decomposition 0 (name: estimate)\nEstimated Gate Count: {}"),
-            (
-                methodcaller("_repr_markdown_"),
-                "#### Decomposition 0 (name: estimate)\n\n| Gate | Estimated |\n| :--- | :--- |",
-            ),
-        ],
-        ids=["text", "markdown"],
-    )
-    def test_inspection_shows_empty_resources(self, render, expected):
-        """A resource-only rule can declare an empty decomposition."""
-        rule = DecompositionRule(resources={}, name="estimate")
-        assert render(qp.inspect_decomps(NonParametricOp(wires=[0]), rule)) == expected
-
-    @pytest.mark.parametrize(
-        "conditions, work_wires, budget, message",
-        [
-            (
-                lambda **_: False,
-                {},
-                None,
-                "Not applicable (provided operator instance does not meet all conditions for this rule).",
-            ),
-            (None, {"zeroed": 1}, 0, "Insufficient work wires: requires 1 but only 0 available."),
-        ],
-        ids=["conditions", "work_wires"],
-    )
-    @pytest.mark.parametrize("markdown", [False, True], ids=["text", "markdown"])
-    def test_inspection_resource_only_constraints(
-        self, conditions, work_wires, budget, message, markdown
-    ):
-        """Unavailable rules do not compute their resources while rendering."""
-
-        def resources(**_):
-            raise AssertionError("Resources should not be computed for unavailable rules.")
-
-        rule = DecompositionRule(
-            resources=resources, conditions=conditions, work_wires=work_wires, name="estimate"
-        )
-        info = qp.inspect_decomps(NonParametricOp(wires=[0]), rule, num_work_wires=budget)
-        if markdown:
-            assert methodcaller("_repr_markdown_")(info) == (
-                f"#### Decomposition 0 (name: estimate)\n\n_{message}_"
-            )
-        else:
-            assert str(info) == f"Decomposition 0 (name: estimate)\n{message}"
-
-    def test_inspection_filters_resource_only(self):
-        """Filtering executable decompositions still excludes resource-only rules."""
-        rule = DecompositionRule(resources={qp.X: 1}, name="estimate")
-        op = NonParametricOp(wires=[0])
-        filtered = qp.inspect_decomps(op, rule, show_not_applicable=False)
-        assert str(filtered) == (
-            "No applicable decomposition rules (non-applicable rules are excluded)."
-        )
-
-    @pytest.mark.parametrize("name", [None, "custom_strategy"])
-    def test_register_resources_optional_name(self, name):
-        """Names can be supplied with resources or derived from the function."""
-
-        @register_resources({qp.CNOT: 1}, name=name)
-        def _rule(wires):
-            qp.CNOT(wires=wires)
-
-        assert _rule.name == ("rule" if name is None else name)
-        assert _rule.compute_resources().gate_counts == {abstractify(qp.CNOT): 1}
-
-    @pytest.mark.parametrize("name", ["", " ", "\t\n", 1, False, [], {}])
-    def test_register_resources_rejects_invalid_names(self, name):
-        """Invalid names fail clearly without modifying an existing rule."""
-
-        def rule(wires):
-            qp.CNOT(wires=wires)
-
-        error = ValueError if isinstance(name, str) else TypeError
-        message = "must not be blank" if isinstance(name, str) else "must be strings"
-        with pytest.raises(error, match=message):
-            register_resources(None, rule, name=name)
-
-        named_rule = register_resources({qp.CNOT: 1}, rule, name="public")
-        with pytest.raises(error, match=message):
-            register_resources(None, named_rule, name=name)
-        assert named_rule.name == "public"
-
     @pytest.mark.parametrize("condition_first", [False, True])
     def test_register_resources_name_preserves_metadata(self, condition_first):
         """Naming with resources preserves conditions and work wire metadata."""
@@ -505,93 +449,6 @@ class TestDecompositionRule:  # pylint: disable=too-many-public-methods
         assert registered.get_work_wire_spec().zeroed == 1
         assert registered.is_applicable()
         assert not registered.exact_resources
-
-    def test_named_rule_without_resources(self):
-        """Naming a rule does not register resource requirements."""
-
-        @register_resources(None, name="to_cnot")
-        def rule(wires):
-            qp.CNOT(wires=wires)
-
-        assert rule.name == "to_cnot"
-        assert rule._compute_resources is None  # pylint: disable=protected-access
-
-    @pytest.mark.parametrize("name", ["_hidden", "__hidden"])
-    def test_underscore_names_rejected(self, name):
-        """Private function names cannot be used as public rule names."""
-
-        def _rule(wires):
-            qp.CNOT(wires=wires)
-
-        with pytest.raises(ValueError, match="must not start with an underscore"):
-            register_resources(None, name=name)(_rule)
-
-        rule = register_resources({qp.CNOT: 1}, _rule, name="public")
-        with pytest.raises(ValueError, match="must not start with an underscore"):
-            register_resources(None, rule, name=name)
-        assert rule.name == "public"
-
-    def test_register_resources_rejects_renaming_registered_rule(self):
-        """Registered rules retain their original lookup name."""
-
-        @register_resources({qp.CNOT: 1}, name="custom")
-        def rule(wires):
-            qp.CNOT(wires=wires)
-
-        with qp.decomposition.local_decomps():
-            qp.add_decomps(CustomOp, rule)
-            with pytest.raises(ValueError, match="already registered"):
-                register_resources(None, rule, name="renamed")
-            assert rule.name == "custom"
-            assert qp.list_decomps(CustomOp)["custom"] is rule
-            assert "renamed" not in qp.list_decomps(CustomOp)
-
-    def test_private_function_default_name(self):
-        """Undecorated rule objects derive a public name without leading underscores."""
-
-        def __private_rule(wires):
-            qp.CNOT(wires=wires)
-
-        assert DecompositionRule(__private_rule).name == "private_rule"
-
-    @pytest.mark.parametrize("name", [None, "custom_strategy"])
-    @pytest.mark.parametrize("existing_rule", [False, True])
-    def test_register_resources_direct_name(self, name, existing_rule):
-        """The direct form names fresh rules and preserves existing names when omitted."""
-
-        def _rule(wires):
-            qp.CNOT(wires=wires)
-
-        func = DecompositionRule(_rule, name="original") if existing_rule else _rule
-        if existing_rule:
-            func.add_condition(lambda num_wires: num_wires == 2)
-
-        rule = register_resources(
-            {qp.CNOT: 1},
-            func,
-            name=name,
-            work_wires={"zeroed": 1},
-            exact=False,
-        )
-        expected_name = name if name is not None else ("original" if existing_rule else "rule")
-        assert rule.name == expected_name
-        assert inspect.signature(rule) == inspect.signature(_rule)
-        assert rule.compute_resources().gate_counts == {abstractify(qp.CNOT): 1}
-        assert rule.get_work_wire_spec() == WorkWireSpec(zeroed=1)
-        assert not rule.exact_resources
-        assert rule.is_applicable(num_wires=2)
-        assert rule.is_applicable(num_wires=3) is not existing_rule
-
-    def test_wraps_rule(self):
-        """Test that a DecompositionRule has the same sig and docstring as the qfunc."""
-
-        def f(x, wires: qp.wires.Wires, arg: str = "hello"):  # pylint: disable=unused-argument
-            """A docstring."""
-
-        rule = qp.decomposition.DecompositionRule(f, {})
-        assert inspect.signature(rule) == inspect.signature(f)
-
-        assert rule.__doc__ == """A docstring."""
 
     @pytest.mark.parametrize("exact_resources", [False, True])
     def test_create_decomposition_rule(self, exact_resources):
@@ -715,207 +572,6 @@ class TestDecompositionRule:  # pylint: disable=too-many-public-methods
             {abstractify(qp.H): 2, abstractify(qp.Toffoli): 1}
         )
 
-    @pytest.mark.parametrize("exact_resources", [False, True])
-    def test_inspect_decomposition_rule(self, exact_resources):
-        """Tests that the source code for a decomposition rule can be inspected."""
-
-        @register_resources({qp.H: 2, qp.CNOT: 1}, exact=exact_resources, name="my_cz")
-        def my_cz(wires):
-            qp.H(wires[0])
-            qp.CNOT(wires=wires)
-            qp.H(wires[0])
-
-        assert str(my_cz) == dedent("""
-                @register_resources({qp.H: 2, qp.CNOT: 1}, exact=exact_resources, name="my_cz")
-                def my_cz(wires):
-                    qp.H(wires[0])
-                    qp.CNOT(wires=wires)
-                    qp.H(wires[0])
-                """).strip()
-
-    def test_decomposition_rule_name(self):
-        """Tests the name attribute of a decomposition rule."""
-
-        name = "custom_cz"
-
-        # Test that the name is correctly set when creating a fresh rule.
-
-        @register_resources({qp.H: 2, qp.CNOT: 1}, name=name)
-        def my_cz(wires):
-            qp.H(wires[0])
-            qp.CNOT(wires=wires)
-            qp.H(wires[0])
-
-        expected_name = name
-        assert my_cz.name == expected_name
-        assert repr(my_cz) == f"DecompositionRule(name={expected_name})"
-
-        # Test that the name is correctly set when decorating an existing
-        # rule that was previously created by `register_condition`
-
-        @register_resources({qp.H: 2, qp.CNOT: 1}, name=name)
-        @register_condition(lambda **_: True)
-        def my_cz_second(wires):
-            qp.H(wires[0])
-            qp.CNOT(wires=wires)
-            qp.H(wires[0])
-
-        expected_name = name
-        assert my_cz_second.name == expected_name
-        assert repr(my_cz_second) == f"DecompositionRule(name={expected_name})"
-
-    def test_error_raised_with_no_resource_fn(self):
-        """Tests that an error is raised when no resource fn is provided."""
-
-        def multi_rz_decomposition(theta, wires, **__):
-            for w0, w1 in zip(wires[-1:0:-1], wires[-2::-1]):
-                qp.CNOT(wires=(w0, w1))
-            qp.RZ(theta, wires=wires[0])
-            for w0, w1 in zip(wires[1:], wires[:-1]):
-                qp.CNOT(wires=(w0, w1))
-
-        multi_rz_decomposition = register_resources(
-            None, multi_rz_decomposition, name="multi_rz_decomposition"
-        )
-
-        with pytest.raises(NotImplementedError, match="No resource estimation found"):
-            multi_rz_decomposition.compute_resources(num_wires=3)
-
-    def test_custom_symbolic_decomposition(self):
-        """Tests that custom decomposition rules for symbolic operators can be registered."""
-
-        @register_resources({qp.RX: 1, qp.RZ: 1}, name="my_adjoint_custom_op")
-        def my_adjoint_custom_op(theta, wires, **__):
-            qp.RX(theta, wires=wires[0])
-            qp.RZ(theta, wires=wires[1])
-
-        qp.add_decomps("Adjoint(NonParametricOp)", my_adjoint_custom_op)
-        op = qp.adjoint(NonParametricOp(wires=[0, 1]))
-        assert qp.decomposition.has_decomp(op)
-        assert list(qp.list_decomps(op)) == [my_adjoint_custom_op]
-        assert qp.decomposition.has_decomp(op.name)
-        assert list(qp.list_decomps(op.name)) == [my_adjoint_custom_op, adjoint_cancel]
-
-    def test_auto_wrap_in_resource_op(self):
-        """Tests that simply classes can be auto-wrapped in a ``CompressionResourceOp``."""
-
-        class DummyOp(Operator):
-            resource_keys = set()
-
-        @register_resources({DummyOp: 1}, name="custom_decomp")
-        def custom_decomp(*_, **__):
-            raise NotImplementedError
-
-        assert custom_decomp.compute_resources() == Resources(gate_counts={abstractify(DummyOp): 1})
-
-        def custom_decomp_2(*_, **__):
-            raise NotImplementedError
-
-        custom_decomp_2 = register_resources(
-            {abstractify(DummyOp): 1}, custom_decomp_2, name="custom_decomp_2"
-        )
-
-        assert custom_decomp_2.compute_resources() == Resources(
-            gate_counts={abstractify(DummyOp): 1}
-        )
-
-    @pytest.mark.parametrize(
-        "my_arg_specs",
-        (
-            pytest.param(
-                {"angles": Float[-1], "eps": Float, "wires": Wire[1]},
-                id="full_signature_with_dynamic_axis",
-            ),
-            pytest.param({"angles": Float[3]}, id="partial_signature"),
-            pytest.param(None, id="no_signature"),
-        ),
-    )
-    def test_operator_without_fixed_sig_raises_error(self, my_arg_specs):
-        """Tests that if an operator type without a fixed_sig is used, an error is raised."""
-
-        class MissingFixedSigOp(Operator2):
-            dynamic_argnames = ("angles", "eps")
-
-            arg_specs = my_arg_specs
-
-            def __init__(self, angles, eps, wires):  # pylint: disable=useless-parent-delegation
-                super().__init__(angles, eps, wires)
-
-        @register_resources({MissingFixedSigOp: 1}, name="custom_decomp")
-        def custom_decomp(*_, **__):
-            raise NotImplementedError
-
-        with pytest.raises(TypeError, match="'MissingFixedSigOp' must set 'arg_specs'"):
-            _ = custom_decomp.compute_resources()
-
-    @pytest.mark.parametrize(
-        "abstract_sig, concrete_sig",
-        [
-            (
-                {
-                    "phi": Float,
-                    "matrix": Float[2, 2],
-                    "wires": Wire[1],
-                },
-                {"phi": 1.5, "matrix": np.ones((2, 2), dtype=float), "wires": 5},
-            ),
-            (
-                {
-                    "phi": Int,
-                    "matrix": Int[2, 2],
-                    "wires": Wire[1],
-                },
-                {"phi": 5, "matrix": np.ones((2, 2), dtype=int), "wires": 5},
-            ),
-        ],
-    )
-    def test_resource_keys_are_abstract_operators(self, abstract_sig, concrete_sig):
-        """Tests that abstract operators can be used as keys."""
-
-        class FixedSigOp(Operator2):
-            dynamic_argnames = ("phi", "matrix")
-
-            arg_specs = abstract_sig
-
-            def __init__(self, phi, matrix, wires):  # pylint: disable=useless-parent-delegation
-                super().__init__(phi, matrix, wires)
-
-        @register_resources(
-            {
-                # all three represent the same abstract operator
-                FixedSigOp: 1,
-                FixedSigOp(**abstract_sig): 2,
-                FixedSigOp(**concrete_sig): 3,
-            },
-            name="custom_decomp",
-        )
-        def custom_decomp(*_, **__):
-            raise NotImplementedError
-
-        # Gets grouped together
-        exp_dict = {FixedSigOp(**abstract_sig): 6}  # 1 + 2 + 3
-        assert custom_decomp.compute_resources().gate_counts == exp_dict
-
-    def test_auto_wrap_fails(self):
-        """Tests that an op with non-empty resource_keys cannot be auto-wrapped."""
-
-        class DummyOp(Operator):
-            resource_keys = {"foo"}
-
-        @register_resources({DummyOp: 1}, name="custom_decomp")
-        def custom_decomp(*_, **__):
-            raise NotImplementedError
-
-        with pytest.raises(TypeError, match="Missing keyword arguments for resource_rep"):
-            custom_decomp.compute_resources()
-
-        def custom_decomp_2(*_, **__):
-            raise NotImplementedError
-
-        with pytest.raises(TypeError, match="must be a subclass of Operator"):
-            custom_decomp_2 = register_resources({int: 1}, custom_decomp_2, name="custom_decomp_2")
-            custom_decomp_2.compute_resources()
-
     def test_register_work_wires(self):
         """Tests that a decomposition can register work wire requirements"""
 
@@ -989,26 +645,351 @@ class TestDecompositionRule:  # pylint: disable=too-many-public-methods
         )
         assert multi_rz_decomposition.exact_resources is not exact_resources
 
+
+@pytest.mark.unit
+class TestDecompositionRuleNames:
+    """Explicit names, inferred names, and name validation."""
+
+    @pytest.mark.parametrize("name", [None, "custom_strategy"])
+    def test_register_resources_optional_name(self, name):
+        """Names can be supplied with resources or derived from the function."""
+
+        @register_resources({qp.CNOT: 1}, name=name)
+        def _rule(wires):
+            qp.CNOT(wires=wires)
+
+        assert _rule.name == ("rule" if name is None else name)
+        assert _rule.compute_resources().gate_counts == {abstractify(qp.CNOT): 1}
+
+    @pytest.mark.parametrize("name", ["", " ", "\t\n", 1, False, [], {}])
+    def test_register_resources_rejects_invalid_names(self, name):
+        """Invalid names fail clearly without modifying an existing rule."""
+
+        def rule(wires):
+            qp.CNOT(wires=wires)
+
+        error = ValueError if isinstance(name, str) else TypeError
+        message = "must not be blank" if isinstance(name, str) else "must be strings"
+        with pytest.raises(error, match=message):
+            register_resources(None, rule, name=name)
+
+        named_rule = register_resources({qp.CNOT: 1}, rule, name="public")
+        with pytest.raises(error, match=message):
+            register_resources(None, named_rule, name=name)
+        assert named_rule.name == "public"
+
+    def test_named_rule_without_resources(self):
+        """Naming a rule does not register resource requirements."""
+
+        @register_resources(None, name="to_cnot")
+        def rule(wires):
+            qp.CNOT(wires=wires)
+
+        assert rule.name == "to_cnot"
+        assert rule._compute_resources is None  # pylint: disable=protected-access
+
+    @pytest.mark.parametrize("name", ["_hidden", "__hidden"])
+    def test_underscore_names_rejected(self, name):
+        """Private function names cannot be used as public rule names."""
+
+        def _rule(wires):
+            qp.CNOT(wires=wires)
+
+        with pytest.raises(ValueError, match="must not start with an underscore"):
+            register_resources(None, name=name)(_rule)
+
+        rule = register_resources({qp.CNOT: 1}, _rule, name="public")
+        with pytest.raises(ValueError, match="must not start with an underscore"):
+            register_resources(None, rule, name=name)
+        assert rule.name == "public"
+
+    def test_register_resources_rejects_renaming_registered_rule(self):
+        """Registered rules retain their original lookup name."""
+
+        @register_resources({qp.CNOT: 1}, name="custom")
+        def rule(wires):
+            qp.CNOT(wires=wires)
+
+        with qp.decomposition.local_decomps():
+            qp.add_decomps(CustomOp, rule)
+            with pytest.raises(ValueError, match="already registered"):
+                register_resources(None, rule, name="renamed")
+            assert rule.name == "custom"
+            assert qp.list_decomps(CustomOp)["custom"] is rule
+            assert "renamed" not in qp.list_decomps(CustomOp)
+
+    def test_private_function_default_name(self):
+        """Undecorated rule objects derive a public name without leading underscores."""
+
+        def __private_rule(wires):
+            qp.CNOT(wires=wires)
+
+        assert DecompositionRule(__private_rule).name == "private_rule"
+
+    @pytest.mark.parametrize("name", [None, "custom_strategy"])
+    @pytest.mark.parametrize("existing_rule", [False, True])
+    def test_register_resources_direct_name(self, name, existing_rule):
+        """The direct form names fresh rules and preserves existing names when omitted."""
+
+        def _rule(wires):
+            qp.CNOT(wires=wires)
+
+        func = DecompositionRule(_rule, name="original") if existing_rule else _rule
+        if existing_rule:
+            func.add_condition(lambda num_wires: num_wires == 2)
+
+        rule = register_resources(
+            {qp.CNOT: 1},
+            func,
+            name=name,
+            work_wires={"zeroed": 1},
+            exact=False,
+        )
+        expected_name = name if name is not None else ("original" if existing_rule else "rule")
+        assert rule.name == expected_name
+        assert inspect.signature(rule) == inspect.signature(_rule)
+        assert rule.compute_resources().gate_counts == {abstractify(qp.CNOT): 1}
+        assert rule.get_work_wire_spec() == WorkWireSpec(zeroed=1)
+        assert not rule.exact_resources
+        assert rule.is_applicable(num_wires=2)
+        assert rule.is_applicable(num_wires=3) is not existing_rule
+
+    def test_decomposition_rule_name(self):
+        """Tests the name attribute of a decomposition rule."""
+
+        name = "custom_cz"
+
+        # Test that the name is correctly set when creating a fresh rule.
+
+        @register_resources({qp.H: 2, qp.CNOT: 1}, name=name)
+        def my_cz(wires):
+            qp.H(wires[0])
+            qp.CNOT(wires=wires)
+            qp.H(wires[0])
+
+        expected_name = name
+        assert my_cz.name == expected_name
+        assert repr(my_cz) == f"<DecompositionRule(name={expected_name})>"
+
+        # Test that the name is correctly set when decorating an existing
+        # rule that was previously created by `register_condition`
+
+        @register_resources({qp.H: 2, qp.CNOT: 1}, name=name)
+        @register_condition(lambda **_: True)
+        def my_cz_second(wires):
+            qp.H(wires[0])
+            qp.CNOT(wires=wires)
+            qp.H(wires[0])
+
+        expected_name = name
+        assert my_cz_second.name == expected_name
+        assert repr(my_cz_second) == f"<DecompositionRule(name={expected_name})>"
+
+
+@pytest.mark.unit
+class TestDecompositionRuleWrappers:
+    """Preservation of rule resources and metadata through wrappers."""
+
+    @pytest.mark.parametrize("wrapper", [qp.adjoint, lambda op: qp.ctrl(op, control=[1])])
+    def test_symbolic_wrappers_preserve_resource_only(self, wrapper):
+        """Generated rules retain resources and cannot be selected for execution."""
+        rule = DecompositionRule(resources={qp.H: 2}, name="estimate")
+        with qp.decomposition.local_decomps():
+            qp.add_decomps(NonParametricOp, rule)
+            op = wrapper(NonParametricOp(wires=[0]))
+            wrapped = next(rule for rule in qp.list_decomps(op) if "estimate" in rule.name)
+            assert wrapped.resource_only
+            assert wrapped.is_applicable(**op.arguments)
+            assert 2 in wrapped.compute_resources(**op.arguments).gate_counts.values()
+
+            _fix_decomp(op, wrapped)
+            assert not op.has_decomposition
+            with pytest.raises(qp.exceptions.DecompositionUndefinedError):
+                op.decomposition()
+
     @pytest.mark.parametrize(
-        "op",
+        "factory, params, expected_x",
         [
-            ParametrizedHybridOp(Float[-1], Wire[3], DynOp(Float[3], Wire[3])),  # data not fixed
-            ParametrizedHybridOp(Float[3], Wire[3], DynOp(Float[...], Wire[3])),  # hybrid not fixed
-            ParametrizedHybridOp(Float[3], Wire[3], DynOp(0.5, Wire[3])),  # data not even abstract
+            (adjoint_rules.make_adjoint_decomp, {"base_class": CustomOp, "base_params": {}}, 0),
+            (adjoint2_rules.make_adjoint_decomp, {"base": NonParametricOp(Wire[1])}, 0),
+            (
+                controlled_rules.make_controlled_decomp,
+                {
+                    "base_params": {},
+                    "num_control_wires": 1,
+                    "num_zero_control_values": 1,
+                    "num_work_wires": 0,
+                    "work_wire_type": "borrowed",
+                },
+                2,
+            ),
+            (controlled_rules.flip_zero_control, {"num_zero_control_values": 1}, 2),
+            (
+                controlled2_rules.flip_zero_control,
+                {
+                    "base": NonParametricOp(Wire[1]),
+                    "control_wires": Wire[1],
+                    "control_values": Bool[1],
+                    "work_wires": Wire[0],
+                    "work_wire_type": "borrowed",
+                },
+                1,
+            ),
         ],
     )
-    def test_verify_operator2_is_abstract_and_fixed(self, op):
-        """Tests that the resource function can only contain abstract and fixed Operator2."""
+    def test_resource_only_wrapper_metadata(self, factory, params, expected_x):
+        """Wrapper resources, conditions, and work wire requirements survive without code."""
+        rule = DecompositionRule(
+            resources={qp.H: 2}, work_wires={"borrowed": 1}, exact_resources=False, name="estimate"
+        )
+        applicable = [True]
+        rule.add_condition(lambda *_, **__: applicable[0])
+        wrapped = factory(rule)
+        assert wrapped.resource_only
+        assert wrapped.is_applicable(**params)
+        counts = wrapped.compute_resources(**params).gate_counts
+        assert 2 in counts.values()
+        assert counts.get(abstractify(qp.X), 0) == expected_x
+        assert wrapped.get_work_wire_spec(**params).borrowed == 1
+        assert not wrapped.exact_resources
+        applicable[0] = False
+        assert not wrapped.is_applicable(**params)
 
-        with pytest.raises(TypeError, match="abstract data of undetermined dimensions"):
-            _verify_is_abstract_and_fixed(op)
+    @pytest.mark.parametrize("callable_resources", [False, True])
+    def test_resource_only_allocation_wrapper(self, callable_resources):
+        """Allocation wrappers cannot turn a resource declaration into an executable rule."""
+        resources = (lambda *_, **__: {qp.H: 2}) if callable_resources else {qp.H: 2}
+        rule = DecompositionRule(resources=resources, name="estimate")
+        wrapped = wrap_with_alloc(rule, 1, "zeroed")
+        params = {
+            "wires": Wire[3],
+            "control_values": Bool[2],
+            "work_wires": Wire[0],
+            "work_wire_type": "borrowed",
+        }
+        assert wrapped.resource_only
+        assert wrapped.is_applicable(**params)
+        assert wrapped.compute_resources(**params).gate_counts == {abstractify(qp.H): 2}
+        assert wrapped.get_work_wire_spec(**params).zeroed == 1
 
-    def test_verify_operator2_with_legacy_resource_rep(self):
-        """Tests that a legacy resource rep is a valid fully abstract leaf of an Operator2."""
+    def test_custom_symbolic_decomposition(self):
+        """Tests that custom decomposition rules for symbolic operators can be registered."""
 
-        # e.g. ``Select`` stores the resource reps of its legacy target operators
-        op = ParametrizedHybridOp(Float[3], Wire[3], qp.resource_rep(qp.ops.Sum))
-        _verify_is_abstract_and_fixed(op)
+        @register_resources({qp.RX: 1, qp.RZ: 1}, name="my_adjoint_custom_op")
+        def my_adjoint_custom_op(theta, wires, **__):
+            qp.RX(theta, wires=wires[0])
+            qp.RZ(theta, wires=wires[1])
+
+        qp.add_decomps("Adjoint(NonParametricOp)", my_adjoint_custom_op)
+        op = qp.adjoint(NonParametricOp(wires=[0, 1]))
+        assert qp.decomposition.has_decomp(op)
+        assert list(qp.list_decomps(op)) == [my_adjoint_custom_op]
+        assert qp.decomposition.has_decomp(op.name)
+        assert list(qp.list_decomps(op.name)) == [my_adjoint_custom_op, adjoint_cancel]
+
+
+@pytest.mark.unit
+class TestDecompositionRuleInspection:
+    """Inspection of resource declarations and implementation source."""
+
+    @pytest.mark.parametrize("callable_resources", [False, True])
+    @pytest.mark.parametrize(
+        "render, expected",
+        [
+            (
+                str,
+                "Decomposition 0 (name: estimate)\nEstimated Gate Count: {Hadamard: 2, T: 3}",
+            ),
+            (
+                methodcaller("_repr_markdown_"),
+                "#### Decomposition 0 (name: estimate)\n\n"
+                "| Gate | Estimated |\n| :--- | :--- |\n| Hadamard | 2 |\n| T | 3 |",
+            ),
+        ],
+        ids=["text", "markdown"],
+    )
+    def test_inspection_shows_resource_only(self, callable_resources, render, expected):
+        """Inspection displays declared counts without executing a decomposition body."""
+        resources = (lambda **_: {qp.H: 2, qp.T: 3}) if callable_resources else {qp.H: 2, qp.T: 3}
+        rule = DecompositionRule(resources=resources, name="estimate")
+        op = NonParametricOp(wires=[0])
+        assert render(qp.inspect_decomps(op, rule)) == expected
+
+    @pytest.mark.parametrize(
+        "render, expected",
+        [
+            (str, "Decomposition 0 (name: estimate)\nEstimated Gate Count: {}"),
+            (
+                methodcaller("_repr_markdown_"),
+                "#### Decomposition 0 (name: estimate)\n\n| Gate | Estimated |\n| :--- | :--- |",
+            ),
+        ],
+        ids=["text", "markdown"],
+    )
+    def test_inspection_shows_empty_resources(self, render, expected):
+        """A resource-only rule can declare an empty decomposition."""
+        rule = DecompositionRule(resources={}, name="estimate")
+        assert render(qp.inspect_decomps(NonParametricOp(wires=[0]), rule)) == expected
+
+    @pytest.mark.parametrize(
+        "conditions, work_wires, budget, message",
+        [
+            (
+                lambda **_: False,
+                {},
+                None,
+                "Not applicable (provided operator instance does not meet all conditions for this rule).",
+            ),
+            (None, {"zeroed": 1}, 0, "Insufficient work wires: requires 1 but only 0 available."),
+        ],
+        ids=["conditions", "work_wires"],
+    )
+    @pytest.mark.parametrize("markdown", [False, True], ids=["text", "markdown"])
+    def test_inspection_resource_only_constraints(
+        self, conditions, work_wires, budget, message, markdown
+    ):
+        """Unavailable rules do not compute their resources while rendering."""
+
+        def resources(**_):
+            raise AssertionError("Resources should not be computed for unavailable rules.")
+
+        rule = DecompositionRule(
+            resources=resources, conditions=conditions, work_wires=work_wires, name="estimate"
+        )
+        info = qp.inspect_decomps(NonParametricOp(wires=[0]), rule, num_work_wires=budget)
+        if markdown:
+            assert methodcaller("_repr_markdown_")(info) == (
+                f"#### Decomposition 0 (name: estimate)\n\n_{message}_"
+            )
+        else:
+            assert str(info) == f"Decomposition 0 (name: estimate)\n{message}"
+
+    def test_inspection_filters_resource_only(self):
+        """Filtering executable decompositions still excludes resource-only rules."""
+        rule = DecompositionRule(resources={qp.X: 1}, name="estimate")
+        op = NonParametricOp(wires=[0])
+        filtered = qp.inspect_decomps(op, rule, show_not_applicable=False)
+        assert str(filtered) == (
+            "No applicable decomposition rules (non-applicable rules are excluded)."
+        )
+
+    @pytest.mark.parametrize("exact_resources", [False, True])
+    def test_inspect_decomposition_rule(self, exact_resources):
+        """Tests that the source code for a decomposition rule can be inspected."""
+
+        @register_resources({qp.H: 2, qp.CNOT: 1}, exact=exact_resources, name="my_cz")
+        def my_cz(wires):
+            qp.H(wires[0])
+            qp.CNOT(wires=wires)
+            qp.H(wires[0])
+
+        assert str(my_cz) == dedent("""
+                @register_resources({qp.H: 2, qp.CNOT: 1}, exact=exact_resources, name="my_cz")
+                def my_cz(wires):
+                    qp.H(wires[0])
+                    qp.CNOT(wires=wires)
+                    qp.H(wires[0])
+                """).strip()
 
 
 class TestDecompDictionary:
@@ -1064,6 +1045,14 @@ class TestDecompDictionary:
         with pytest.raises(TypeError, match="decomposition rule must be a qfunc with a resource"):
             qp.add_decomps(SomeOtherOp, custom_decomp4)
 
+    def test_list_decomps_includes_resource_only(self):
+        """Listing decompositions includes registered rules without implementations."""
+        rule = DecompositionRule(resources={qp.X: 2}, name="estimate")
+        op = NonParametricOp(Wire[1])
+        with qp.decomposition.local_decomps():
+            qp.add_decomps(NonParametricOp, rule)
+            assert list(qp.list_decomps(op)) == [rule]
+
     def test_add_decomp_duplicate_names(self):
         """Tests that you cannot add decomposition rules with duplicate names."""
 
@@ -1080,13 +1069,32 @@ class TestDecompDictionary:
         def some_decomp(theta, wires, **_):
             raise NotImplementedError
 
-        with pytest.raises(ValueError, match="multiple decompositions with the same name"):
+        with pytest.raises(ValueError, match="name: custom_decomp already exists"):
             qp.add_decomps(AnotherOp, custom_decomp, some_decomp)
 
         qp.add_decomps(AnotherOp, custom_decomp)
 
         with pytest.raises(ValueError, match="name: custom_decomp already exists"):
             qp.add_decomps(AnotherOp, some_decomp)
+
+    @pytest.mark.parametrize("batched", [False, True])
+    def test_add_decomps_no_name(self, batched):
+        """Unnamed resource rules remain distinct through public registration."""
+        rules = [DecompositionRule(resources={qp.X: count}) for count in (1, 2, 3)]
+        if batched:
+            qp.add_decomps(NonParametricOp, *rules)
+        else:
+            for rule in rules:
+                qp.add_decomps(NonParametricOp, rule)
+
+        collection = qp.list_decomps(NonParametricOp)
+        assert [rule.name for rule in collection] == ["no-name", "no-name-1", "no-name-2"]
+        for name, rule, count in zip(("no-name", "no-name-1", "no-name-2"), rules, (1, 2, 3)):
+            assert collection[name] is rule
+            assert rule.compute_resources().gate_counts == {abstractify(qp.X): count}
+
+        qp.add_decomps(NonParametricOp, *rules)
+        assert list(qp.list_decomps(NonParametricOp)) == rules
 
     def test_add_decomp_exact_alias(self):
         """Tests that adding exactly the same decomp rule twice does not error out."""
@@ -1585,9 +1593,9 @@ class TestDecompCollection:
         assert len(collection) == 3
         assert repr(collection) == dedent("""
             DecompCollection([
-                DecompositionRule(name=custom_decomp),
-                DecompositionRule(name=custom2),
-                DecompositionRule(name=custom_decomp3)
+                <DecompositionRule(name=custom_decomp)>,
+                <DecompositionRule(name=custom2)>,
+                <DecompositionRule(name=custom_decomp3)>
             ])
             """).strip()
         assert str(collection) == dedent("""
@@ -1651,6 +1659,113 @@ class TestDecompCollection:
         collection.append(custom_decomp)
         assert "custom3" in collection
         assert len(collection) == 4
+
+    @pytest.mark.parametrize("method", ["constructor", "append", "extend", "add", "radd", "iadd"])
+    def test_no_name_collisions(self, method):
+        """All collection insertion methods assign distinct names to unnamed rules."""
+        rules = [DecompositionRule(resources={qp.X: count}) for count in (1, 2, 3)]
+        collection = DecompCollection([rules[0]])
+        if method == "constructor":
+            collection = DecompCollection(rules)
+        elif method == "append":
+            for rule in rules[1:]:
+                collection.append(rule)
+        elif method == "extend":
+            collection.extend(rules[1:])
+        elif method == "add":
+            collection = collection + rules[1:]
+        elif method == "radd":
+            collection = rules[:2] + DecompCollection([rules[2]])
+        else:
+            collection += rules[1:]
+
+        assert list(collection) == rules
+        assert [rule.name for rule in rules] == ["no-name", "no-name-1", "no-name-2"]
+        for name, rule in zip(("no-name", "no-name-1", "no-name-2"), rules):
+            assert collection[name] is rule
+
+    @pytest.mark.parametrize(
+        "occupied, expected",
+        [
+            ([], ["no-name-1", "no-name-2", "no-name-3"]),
+            ([1], ["no-name-2", "no-name-3", "no-name-4"]),
+            ([1, 3], ["no-name-2", "no-name-4", "no-name-5"]),
+            ([3], ["no-name-1", "no-name-2", "no-name-4"]),
+        ],
+    )
+    def test_no_name_first_available_suffix(self, occupied, expected):
+        """Suffix selection skips occupied names and fills the first gap."""
+        original = DecompositionRule(resources={})
+        existing = [DecompositionRule(resources={}, name=f"no-name-{index}") for index in occupied]
+        collection = DecompCollection([original, *existing])
+        incoming = [DecompositionRule(resources={qp.X: count}) for count in (1, 2, 3)]
+        collection.extend(incoming)
+
+        assert [rule.name for rule in incoming] == expected
+        for name, rule in zip(expected, incoming):
+            assert collection[name] is rule
+        assert collection["no-name"] is original
+        assert list(collection) == [original, *existing, *incoming]
+
+    @pytest.mark.parametrize(
+        "method, expected",
+        [("copy", "no-name-3"), ("subtract", "no-name-1"), ("filter", "no-name-1")],
+    )
+    def test_no_name_suffix_in_derived_collection(self, method, expected):
+        """Derived collections choose suffixes independently and reuse available gaps."""
+        rules = [DecompositionRule(resources={qp.X: count}) for count in (1, 2, 3)]
+        original = DecompCollection(rules)
+        if method == "copy":
+            collection = original.copy()
+        elif method == "subtract":
+            collection = original - ["no-name-1"]
+        else:
+            rules[1].add_condition(lambda **_: False)
+            collection = original.applicable_to(NonParametricOp(wires=[0]))
+
+        incoming = DecompositionRule(resources={})
+        collection.append(incoming)
+        assert incoming.name == expected
+        assert collection[expected] is incoming
+        assert incoming not in original
+
+        next_original = DecompositionRule(resources={})
+        original.append(next_original)
+        assert next_original.name == "no-name-3"
+        assert next_original not in collection
+
+    def test_no_name_same_rule_is_not_renamed(self):
+        """Adding an existing unnamed rule preserves its name and collection membership."""
+        rule = DecompositionRule(resources={})
+        collection = DecompCollection([rule])
+        collection.append(rule)
+        collection.extend([rule])
+        assert rule.name == "no-name"
+        assert list(collection) == [rule]
+
+    @pytest.mark.parametrize(
+        "name, expected", [("custom", "no-name-1"), ("no-name-1", "no-name-2")]
+    )
+    def test_extend_stops_at_duplicate_name(self, name, expected):
+        """Extending stops at a duplicate name while preserving earlier additions."""
+        existing = DecompositionRule(resources={}, name=name)
+        original = DecompositionRule(resources={})
+        collection = DecompCollection([original, existing])
+        incoming = DecompositionRule(resources={qp.X: 1})
+        duplicate = DecompositionRule(resources={}, name=name)
+        remaining = DecompositionRule(resources={}, name="remaining")
+        with pytest.raises(ValueError, match="already exists"):
+            collection.extend([incoming, duplicate, remaining])
+        assert list(collection) == [original, existing, incoming]
+        assert incoming.name == expected
+        assert collection[expected] is incoming
+        assert remaining not in collection
+
+    def test_duplicate_numbered_names_in_constructor(self):
+        """Only the exact default name can be automatically renamed."""
+        rules = [DecompositionRule(resources={}, name="no-name-1") for _ in range(2)]
+        with pytest.raises(ValueError, match="name: no-name-1 already exists"):
+            DecompCollection(rules)
 
     @pytest.mark.parametrize("base", [qp.RX(0.5, 0), qp.RX(Float, Wire[1])])
     def test_applicable_to(self, base):

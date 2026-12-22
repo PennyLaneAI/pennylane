@@ -444,19 +444,21 @@ class DecompositionRule:  # pylint: disable=too-many-instance-attributes, too-ma
         return self._impl(*args, **kwargs)
 
     def __str__(self):
+        # TODO: lets spend more time just on the str later.
+        # We should also be displaying the work wire spec and conditions
         if self._impl:
             return dedent(self._source).strip()
         if callable(self._compute_resources):
             try:
                 return dedent(inspect.getsource(self._compute_resources)).strip()
             except OSError:
-                return "Unable to retrieve source code."
+                return repr(self)
         if self._compute_resources is not None:
             return repr(self._compute_resources)
         return repr(self)
 
     def __repr__(self):
-        return f"DecompositionRule(name={self.name})"
+        return f"<DecompositionRule(name={self.name})>"
 
     @property
     def name(self) -> str:
@@ -538,7 +540,9 @@ class DecompCollection:
     Individual rules can be accessed by integer index or by string name. The collection supports
     :func:`len`, iteration, membership checks (by name or by :class:`~.DecompositionRule`
     instance), :meth:`copy`, :meth:`append`, :meth:`extend`, ``+``, and ``+=``.  Duplicate names
-    within a collection are rejected with a ``ValueError``.
+    within a collection are rejected with a ``ValueError``, except for ``"no-name"``. An incoming
+    rule with that name is renamed to ``"no-name-{i}"``, using the first available integer starting
+    at one.
 
     ``rules - names`` returns a copy of ``rules`` without the named rules. The remaining rules
     keep their order. Unknown names have no effect.
@@ -575,9 +579,9 @@ class DecompCollection:
     Access rules by index or by name:
 
     >>> decomps[0]
-    DecompositionRule(name=to_rx_cz)
+    <DecompositionRule(name=to_rx_cz)>
     >>> decomps["to_paulirot"]
-    DecompositionRule(name=to_paulirot)
+    <DecompositionRule(name=to_paulirot)>
 
     Check membership:
 
@@ -589,6 +593,14 @@ class DecompCollection:
     >>> [rule.name for rule in decomps]
     ['to_rx_cz', 'to_rz_ry', 'to_h_crz', 'to_paulirot']
 
+    Rules without explicit names receive distinct names when added to the same collection:
+
+    >>> first = DecompositionRule(resources={qp.X: 1})
+    >>> second = DecompositionRule(resources={qp.H: 1})
+    >>> estimates = DecompCollection([first, second])
+    >>> [rule.name for rule in estimates]
+    ['no-name', 'no-name-1']
+
     """
 
     _decomps: dict[str, DecompositionRule]
@@ -596,16 +608,13 @@ class DecompCollection:
     def __init__(
         self, decomps: dict[str, DecompositionRule] | Sequence[DecompositionRule] | None = None
     ) -> None:
-        decomps = decomps or {}
-        if not isinstance(decomps, dict):
-            names = [rule.name for rule in decomps]
-            if dup := next((r for i, r in enumerate(names) if r in names[i + 1 :]), None):
-                raise ValueError(
-                    "Decomposition rules in the same collection must have unique names. "
-                    f"Found multiple decompositions with the same name: '{dup}'."
-                )
-            decomps = {rule.name: rule for rule in decomps}
-        self._decomps = decomps.copy()
+        self._no_name_index = 1
+        if isinstance(decomps, dict):
+            self._decomps = decomps.copy()
+        else:
+            self._decomps = {}
+            if decomps is not None:
+                self.extend(decomps)
 
     def __getitem__(self, arg: int | str) -> DecompositionRule:
         if isinstance(arg, int):
@@ -662,16 +671,19 @@ class DecompCollection:
 
     def append(self, rule: DecompositionRule):
         """Add a decomposition rule to the collection."""
-        if rule.name in self._decomps and rule is not self._decomps[rule.name]:
-            raise ValueError(f"A decomposition of the name: {rule.name} already exists!")
+        if rule.name in self and rule is not self[rule.name]:
+            if rule.name != "no-name":
+                raise ValueError(f"A decomposition of the name: {rule.name} already exists!")
+            while f"no-name-{self._no_name_index}" in self:
+                self._no_name_index += 1
+            rule.name = f"no-name-{self._no_name_index}"
+            self._no_name_index += 1
         self._decomps[rule.name] = rule
 
     def extend(self, rules: DecompCollection | Sequence[DecompositionRule]):
         """Add a sequence of decomposition rules to the collection."""
-        if dup := next((r.name for r in rules if r.name in self and r is not self[r.name]), None):
-            raise ValueError(f"A decomposition of the name: {dup} already exists!")
-        decomps = rules if isinstance(rules, DecompCollection) else DecompCollection(rules)
-        self._decomps |= decomps._decomps  # pylint: disable=protected-access
+        for rule in rules:
+            self.append(rule)
 
     def __add__(self, other: DecompCollection | Sequence[DecompositionRule]) -> DecompCollection:
         return DecompCollection(list(self) + list(other))

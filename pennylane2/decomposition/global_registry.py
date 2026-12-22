@@ -164,10 +164,10 @@ def list_decomps(op: type[Operator] | Operator | str) -> DecompCollection:
     >>> import pennylane2 as qp
     >>> qp.list_decomps(qp.CRX)
     DecompCollection([
-        DecompositionRule(name=to_rx_cz),
-        DecompositionRule(name=to_rz_ry),
-        DecompositionRule(name=to_h_crz),
-        DecompositionRule(name=to_paulirot)
+        <DecompositionRule(name=to_rx_cz)>,
+        <DecompositionRule(name=to_rz_ry)>,
+        <DecompositionRule(name=to_h_crz)>,
+        <DecompositionRule(name=to_paulirot)>
     ])
     >>> print(qp.list_decomps(qp.CRX))
     Available Decomposition Rules:
@@ -179,7 +179,7 @@ def list_decomps(op: type[Operator] | Operator | str) -> DecompCollection:
     Each decomposition rule can be accessed by name or by index.
 
     >>> qp.list_decomps(qp.CRX)['to_paulirot']
-    DecompositionRule(name=to_paulirot)
+    <DecompositionRule(name=to_paulirot)>
     >>> print(qp.list_decomps(qp.CRX)[0])
     @register_resources({ops.RX: 2, CZ: 2}, name="to_rx_cz")
     def crx_to_rx_cz(phi: TensorLike, wires: WiresLike):

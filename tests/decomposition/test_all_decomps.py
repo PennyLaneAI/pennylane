@@ -16,8 +16,9 @@ Tests for qp.decompositions.all_decomps
 """
 
 import pennylane2 as qp
-from pennylane2.decomposition import all_decomps, list_decomps
+from pennylane2.decomposition import DecompositionRule, all_decomps, list_decomps
 from pennylane2.typing import Float, Wire
+from tests.core.operator.operator2_utils import NonParametricOp
 
 
 def test_skip_ops_root():
@@ -55,6 +56,16 @@ def test_leaf_operator_empty_rules():
 
     op = qp.GlobalPhase(Float)
     assert all_decomps(op) == {op: []}
+
+
+def test_resource_only_rules_collected():
+    """Resource collection includes applicable rules without implementations."""
+    rule = DecompositionRule(resources={qp.X: 2}, name="estimate")
+    op = NonParametricOp(Wire[1])
+    with qp.decomposition.local_decomps():
+        qp.add_decomps(NonParametricOp, rule)
+        collected = all_decomps(op, skip_ops={qp.X(Wire[1])})
+    assert collected == {op: [rule]}
 
 
 def test_non_applicable_rules_ignored():

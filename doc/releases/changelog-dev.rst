@@ -683,8 +683,8 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
   original circuit's operations and their possible decomposition pathways to the gates of the
   ``target`` are analyzed and the resulting operations are counted. Note that
   :func:`~pennylane2.estimate` requires a QNode compiled with ``qp.qjit`` and program capture enabled.
-  Resource estimates without implementations can now be provided in the same way as full decompositions.
-  :func:`~pennylane2.inspect_decomps` displays their declared gate counts without a circuit diagram.
+  Resource-only :class:`~pennylane2.decomposition.DecompositionRule` instances can be registered with
+  :func:`~pennylane2.add_decomps`.
   `(#10296) <https://github.com/PennyLaneAI/pennylane/pull/10296>`__
   `(#10572) <https://github.com/PennyLaneAI/pennylane/pull/10572>`__
   `(#10738) <https://github.com/PennyLaneAI/pennylane/pull/10738>`__
@@ -731,10 +731,10 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 
   .. code-block:: pycon
 
-      >>> RX_estimate = qp.decomposition.DecompositionRule(resources={qp.T: 100})
-      >>> qp.add_decomps(qp.RX, RX_estimate)
-      >>> CZ_estimate = qp.decomposition.DecompositionRule(resources={qp.T: 500})
-      >>> qp.add_decomps(qp.CZ, CZ_estimate)
+      >>> rx_estimate = qp.decomposition.DecompositionRule(resources={qp.T: 100})
+      >>> qp.add_decomps(qp.RX, rx_estimate)
+      >>> cz_estimate = qp.decomposition.DecompositionRule(resources={qp.T: 500}, name="t-count")
+      >>> qp.add_decomps(qp.CZ, cz_estimate)
       >>> print(qp.estimate(circuit, target={qp.T})(0.5).resources)
       Quantum operations:
       - Total: 600
