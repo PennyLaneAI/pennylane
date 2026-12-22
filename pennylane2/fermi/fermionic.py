@@ -303,7 +303,7 @@ class FermiWord(dict):
                [0.+0.j, 1.+0.j, 0.+0.j, 0.+0.j],
                [0.+0.j, 0.+0.j, 0.+0.j, 0.+0.j]])
         """
-        largest_orb_id = max(key[1] for key in self.keys()) + 1
+        largest_orb_id = max((key[1] for key in self.keys()), default=-1) + 1
         if n_orbitals and n_orbitals < largest_orb_id:
             raise ValueError(
                 f"n_orbitals cannot be smaller than {largest_orb_id}, got: {n_orbitals}."
@@ -664,7 +664,9 @@ class FermiSentence(dict):
                [0. +0.j, 1.2+0.j, 3.1+0.j, 0. +0.j],
                [0. +0.j, 0. +0.j, 0. +0.j, 3.1+0.j]])
         """
-        largest_orb_id = max(key[1] for fermi_word in self.keys() for key in fermi_word.keys()) + 1
+        largest_orb_id = (
+            max((key[1] for fermi_word in self.keys() for key in fermi_word.keys()), default=-1) + 1
+        )
         if n_orbitals and n_orbitals < largest_orb_id:
             raise ValueError(
                 f"n_orbitals cannot be smaller than {largest_orb_id}, got: {n_orbitals}."
