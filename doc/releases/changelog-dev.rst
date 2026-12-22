@@ -1053,7 +1053,8 @@ Improvements 🛠
 ~~~~~~~~~~~~~~
 
 * Added graph decomposition rules for :class:`~.QDrift` and :class:`~.QROMStatePreparation`.
-  Both rules use approximate resource counts.
+  Both rules use approximate resource counts. The graph also supports :class:`~.SProd`
+  when the scalar has a known magnitude of one.
   `(#10831) <https://github.com/PennyLaneAI/pennylane/pull/10831>`__
 
 * The new :func:`~.decomposition_rules.make_aqft_to_phase_gradient_decomp` creates a decomposition
