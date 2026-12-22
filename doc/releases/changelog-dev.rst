@@ -1052,6 +1052,10 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* The :func:`~.transforms.cancel_inverses` transform now cancels inverse CNOT gates
+  across an intervening CNOT when the two CNOT gates commute.
+  `#10824 <https://github.com/PennyLaneAI/pennylane/pull/10824>`_
+
 * The new :func:`~.decomposition_rules.make_aqft_to_phase_gradient_decomp` creates a decomposition
   rule for :class:`~.AQFT` that exploits the static angles of its controlled phases. Following
   `Nam, Su and Maslov <https://arxiv.org/abs/1803.04933>`__, it realizes them with Clifford+T
