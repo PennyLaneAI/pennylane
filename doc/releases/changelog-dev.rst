@@ -1792,7 +1792,8 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
-* Removed the fallback to ``op.decomposition()`` for :class:`~.Operator2` instances.
+* Removed ``decomposition()``, ``compute_decomposition()``, and ``has_decomposition`` from
+  :class:`~.Operator2`.
   `(#10831) <https://github.com/PennyLaneAI/pennylane/pull/10831>`__
 
 * Wire labels now *must* be non-negative integers. This brings the package in agreement with the restrictions
