@@ -32,7 +32,7 @@ def _sprod_resources(base, coeff):
 
 
 @register_condition(_has_unit_magnitude)
-@register_resources(_sprod_resources, name="global_phase")
+@register_resources(_sprod_resources, name="extract_global_phase")
 def sprod_standard(scalar, *_, base, **__):
     """Apply a unit-magnitude scalar as a global phase followed by the base operator."""
     ops.GlobalPhase(-math.angle(scalar))

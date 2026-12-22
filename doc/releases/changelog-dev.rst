@@ -1052,9 +1052,10 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
-* Added graph decomposition rules for :class:`~.QDrift` and :class:`~.QROMStatePreparation`.
-  Both rules use approximate resource counts. The graph also supports :class:`~.SProd`
-  when the scalar has a known magnitude of one.
+* Decomposition rules compatible with the graph-based decomposition system have been added for
+  :class:`~.QDrift`, :class:`~.QROMStatePreparation`, and :class:`~.ops.op_math.SProd`.
+  The first two rules use approximate resource counts, and the :class:`~.ops.op_math.SProd` rule
+  applies only when the scalar is known to have unit magnitude.
   `(#10831) <https://github.com/PennyLaneAI/pennylane/pull/10831>`__
 
 * The new :func:`~.decomposition_rules.make_aqft_to_phase_gradient_decomp` creates a decomposition
@@ -1798,7 +1799,8 @@ Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
 * Removed ``decomposition()``, ``compute_decomposition()``, and ``has_decomposition`` from
-  :class:`~.Operator2`.
+  :class:`~.Operator2`. When the graph cannot find a decomposition for these operators,
+  PennyLane no longer falls back to calling ``op.decomposition()``.
   `(#10831) <https://github.com/PennyLaneAI/pennylane/pull/10831>`__
 
 * Wire labels now *must* be non-negative integers. This brings the package in agreement with the restrictions
