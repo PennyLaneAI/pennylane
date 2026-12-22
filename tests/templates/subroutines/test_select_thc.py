@@ -535,7 +535,8 @@ class TestSelectTHCOperator:
 
     def test_symmetrized_block_on_a_prepare_state(self):
         """Test that when post-selected on PREPARE's symmetrized output the block is the Hermitian
-        (V_mu V_nu + V_nu V_mu)/2, which is what the walk operator block-encodes.
+        (V_mu V_nu + V_nu V_mu)/2, which is what the walk operator block-encodes. The device
+        picks ``basis_change_ry`` for the Givens rotations elsewhere, so this test excludes it.
         """
         M, N, beth, chi = self.M, self.N, self.beth, self.chi
         system, index, flags, gradient, work, ntot = _layout(M, N, beth)
@@ -572,7 +573,8 @@ class TestSelectTHCOperator:
                 qp.Hadamard(w)
             return qp.state()
 
-        state = np.asarray(circuit()).reshape([2] * ntot)
+        with qp.exclude_decomps(_LoadedGivens, "basis_change_ry"):
+            state = np.asarray(circuit()).reshape([2] * ntot)
         sel = [slice(None)] * ntot
         sel[flags[0]], sel[flags[1]], sel[flags[3]], sel[flags[4]] = 1, 0, 0, 0
         for w in gradient + work:
@@ -907,8 +909,10 @@ class TestControlledSelectTHC:
         assert len(loads) == 10
         assert all(control not in op.wires for op in loads)
 
-        # pylint: disable-next=protected-access
-        tape = qp.transforms._tape_decompose(tape, gate_set=gate_set, max_expansion=1)[0][0]
+        # frame, loaded rotations, and the bit flips around each adder
+        for _ in range(4):
+            # pylint: disable-next=protected-access
+            tape = qp.transforms._tape_decompose(tape, gate_set=gate_set, max_expansion=1)[0][0]
         adders = [op for op in tape.operations if "SemiAdder" in op.name]
         assert len(adders) == 8
         assert all(control not in op.wires for op in adders)

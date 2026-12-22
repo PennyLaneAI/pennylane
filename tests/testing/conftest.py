@@ -74,6 +74,8 @@ from pennylane2.decomposition_rules.templates.subroutines.select_pauli_rot impor
 )
 from pennylane2.decomposition_rules.templates.subroutines.select_thc import (
     _LoadedGivens,
+    _LoadedGivensRYFrame,
+    _LoadedRZRotations,
     _SelectTHCBasis,
     _THCIndexSwaps,
 )
@@ -143,6 +145,8 @@ def _subcircuit_instances():
         (_SelectTHCBasis((1, (), ()), [0, 1], [2, 3], [4, 5], []), {}),
         (_THCIndexSwaps([0], [1], [2, 3, 4], []), {}),
         (_LoadedGivens([0, 1], [2, 3], [4, 5, 6], [7, 8]), {}),
+        (_LoadedRZRotations([0, 1], [2, 3], [4, 5, 6], [7, 8]), {}),
+        (_LoadedGivensRYFrame([0, 1]), {}),
         (_HammingWeight([0, 1, 2], [3]), {}),
         (_HWPPhaseShifts(0.37, [0, 1], [2]), {}),
         (_GivensPairFrame([0, 1, 2, 3]), {}),
