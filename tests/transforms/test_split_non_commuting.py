@@ -705,6 +705,27 @@ class TestQNodeIntegration:
         assert dev.tracker.totals == {}
         assert qp.math.allclose(res, expected_result)
 
+    @pytest.mark.parametrize("grouping_strategy", ["default", None, "qwc", "wires"])
+    def test_non_expval_of_identity(self, grouping_strategy):
+        """Tests that only expectation values of Identity are replaced by a constant."""
+
+        measurements = [
+            qp.var(qp.I(0)),
+            qp.sample(qp.I(0)),
+            qp.counts(qp.I(0)),
+            qp.expval(qp.I(0)),
+            qp.expval(qp.X(0)),
+        ]
+        tape = qp.tape.QuantumScript([qp.Hadamard(0)], measurements, shots=5)
+
+        tapes, fn = split_non_commuting(tape, grouping_strategy=grouping_strategy)
+        var, sample, counts, expval, _ = fn(qp.execute(tapes, qp.device("default.qubit")))
+
+        assert qp.math.allclose(var, 0)
+        assert qp.math.allclose(sample, np.ones(5))
+        assert counts == {1.0: 5}
+        assert qp.math.allclose(expval, 1)
+
 
 expected_grad_param_0 = [
     0.125,
