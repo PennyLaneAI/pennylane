@@ -16,12 +16,13 @@
 
 from __future__ import annotations
 
+import ast
 import inspect
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from functools import update_wrapper
-from textwrap import dedent
+from textwrap import dedent, indent
 from typing import overload
 
 from pennylane2.core import QueuingManager
@@ -35,7 +36,7 @@ from .resources import (
     CompressedResourceOp,
     Resources,
 )
-from .utils import _get_decomp_args
+from .utils import _get_decomp_args, to_name
 
 
 @dataclass(frozen=True)
@@ -371,7 +372,35 @@ def _determine_name(name, func, resources):
     return "no-name"
 
 
-class DecompositionRule:  # pylint: disable=too-many-instance-attributes, too-many-arguments
+def _get_callable_source(func: Callable) -> str | None:
+    """Retrieve callable source, omitting decorators and surrounding lambda assignments."""
+    try:
+        source = dedent(inspect.getsource(func)).strip()
+        parsed = ast.parse(source)
+    except (OSError, TypeError, SyntaxError):
+        return None
+    if getattr(func, "__name__", None) == "<lambda>":
+        lambdas = [node for node in ast.walk(parsed) if isinstance(node, ast.Lambda)]
+        return ast.get_source_segment(source, lambdas[0]) if len(lambdas) == 1 else None
+    if isinstance(parsed.body[0], (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+        return "\n".join(source.splitlines()[parsed.body[0].lineno - 1 :])
+    return source
+
+
+def _format_callable(func: Callable, label: str | None = None) -> str:
+    """Format source or a callable name and signature without calling the function."""
+    if (source := _get_callable_source(func)) is not None:
+        return f"{label}:\n{indent(source, '    ')}" if label is not None else source
+    name = getattr(func, "__name__", type(func).__name__)
+    try:
+        signature = str(inspect.signature(func))
+    except (TypeError, ValueError):
+        signature = "(...)"
+    description = f"{name}{signature} [source unavailable]"
+    return f"{label}: {description}" if label is not None else description
+
+
+class DecompositionRule:  # pylint: disable=too-many-arguments
     """Represents a decomposition rule, optionally containing only a resource declaration.
 
     Args:
@@ -406,16 +435,6 @@ class DecompositionRule:  # pylint: disable=too-many-instance-attributes, too-ma
             update_wrapper(self, resources)
         self._impl = func
 
-        source_func = func if func is not None else resources
-        if callable(source_func):
-            try:
-                self._source = inspect.getsource(source_func)
-            except OSError:  # pragma: no cover
-                # OSError is raised if the source code cannot be retrieved
-                self._source = "Unable to retrieve source code."  # pragma: no cover
-        else:
-            self._source = repr(resources)
-
         self.name = _determine_name(name, func, resources)
 
         self._compute_resources: dict | Callable | None = resources
@@ -443,19 +462,35 @@ class DecompositionRule:  # pylint: disable=too-many-instance-attributes, too-ma
             raise NotImplementedError(f"Decomposition rule {self.name} has no implementation.")
         return self._impl(*args, **kwargs)
 
-    def __str__(self):
-        # TODO: lets spend more time just on the str later.
-        # We should also be displaying the work wire spec and conditions
-        if self._impl:
-            return dedent(self._source).strip()
-        if callable(self._compute_resources):
-            try:
-                return dedent(inspect.getsource(self._compute_resources)).strip()
-            except OSError:
-                return repr(self)
-        if self._compute_resources is not None:
-            return repr(self._compute_resources)
-        return repr(self)
+    def __str__(self) -> str:
+        """Describe the current declarations and implementation without evaluating them."""
+        sections = [repr(self), self.format_resources()]
+        if self._conditions:
+            conditions = "\n\n".join(_format_callable(condition) for condition in self._conditions)
+            sections.append(f"Conditions:\n{indent(conditions, '    ')}")
+        if callable(self._work_wire_spec):
+            sections.append(_format_callable(self._work_wire_spec, "Work wires"))
+        elif self._work_wire_spec:
+            sections.append(f"Work wires: {self._work_wire_spec}")
+        if self._impl is None:
+            sections.append("Implementation: not provided")
+        else:
+            sections.append(_format_callable(self._impl, "Implementation"))
+        return "\n".join(sections)
+
+    def format_resources(self, label: str = "Resources") -> str:
+        """Describe the current resource declaration without evaluating it."""
+        if self._compute_resources is None:
+            return f"{label}: not declared"
+        accuracy = "exact" if self.exact_resources else "estimated"
+        label = f"{label} ({accuracy})"
+        if isinstance(self._compute_resources, dict):
+            counts = ", ".join(
+                f"{to_name(op) if isinstance(op, type) else repr(op)}: {count}"
+                for op, count in self._compute_resources.items()
+            )
+            return f"{label}: {{{counts}}}"
+        return _format_callable(self._compute_resources, label)
 
     def __repr__(self):
         return f"<DecompositionRule(name={self.name})>"
@@ -527,6 +562,21 @@ class DecompositionRule:  # pylint: disable=too-many-instance-attributes, too-ma
         """Set an implementation for a DecompositionRule."""
         update_wrapper(self, func)
         self._impl = func
+
+
+class _WrappedDecompositionRule(DecompositionRule):
+    """A generated rule that includes its current base rule and resource declarations."""
+
+    def __init__(self, base_rule: DecompositionRule, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._base_rule = base_rule
+
+    def __str__(self) -> str:
+        return f"{super().__str__()}\nBase rule:\n{indent(str(self._base_rule), '    ')}"
+
+    def format_resources(self, label: str = "Resources") -> str:
+        base_resources = indent(self._base_rule.format_resources("Base resources"), "    ")
+        return f"{super().format_resources(label)}\n{base_resources}"
 
 
 class DecompCollection:

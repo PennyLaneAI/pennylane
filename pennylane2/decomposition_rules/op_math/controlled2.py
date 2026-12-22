@@ -15,7 +15,6 @@
 """Decomposition rules for Operator2 controlled operators."""
 
 from functools import partial
-from textwrap import dedent
 
 from pennylane2 import allocation, capture, compiler, control_flow, math, ops, templates
 from pennylane2.core.operator import abstractify
@@ -27,6 +26,7 @@ from pennylane2.decomposition import (
     register_condition,
     register_resources,
 )
+from pennylane2.decomposition.decomposition_rule import _WrappedDecompositionRule
 from pennylane2.decomposition.global_registry import (
     _get_registered_decomps,
     _list_decomps,
@@ -133,18 +133,14 @@ def make_controlled_decomp(base_rule: DecompositionRule):
         )(**traced_args)
         _x_flips()  # pylint: disable=no-value-for-parameter
 
-    _impl = DecompositionRule(
+    _impl = _WrappedDecompositionRule(
+        base_rule,
         None if base_rule.resource_only else _impl,
         resources=_resource_fn,
         work_wires=_wrap_work_wire_spec(base_rule),
         conditions=_condition_fn,
         exact_resources=False,  # TODO: no reliable way to tell whether control values has 0s.,
         name=f"controlled({base_rule.name})",
-    )
-    _impl._source = (
-        dedent(_impl._source).strip()
-        + "\n\nwhere base_decomposition is defined as:\n\n"
-        + dedent(base_rule._source).strip()
     )
     return _impl
 
@@ -257,19 +253,14 @@ def flip_zero_control(rule: DecompositionRule, name: str = "") -> DecompositionR
         )
         _x_flips()  # pylint: disable=no-value-for-parameter
 
-    _impl = DecompositionRule(
+    _impl = _WrappedDecompositionRule(
+        rule,
         None if rule.resource_only else _impl,
         resources=_resource_fn,
         work_wires=rule._work_wire_spec,  # pylint: disable=protected-access
         conditions=_condition_fn,
         exact_resources=False,
         name=name or f"flip_zero_ctrl_values({rule.name})",
-    )
-    base_source = rule._source
-    _impl._source = (
-        dedent(_impl._source).strip()
-        + "\n\nwhere inner_decomp is defined as:\n\n"
-        + dedent(base_source).strip()
     )
     return _impl
 

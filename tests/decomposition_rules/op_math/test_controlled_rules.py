@@ -15,7 +15,7 @@
 
 # pylint: disable=too-few-public-methods
 
-from textwrap import dedent
+from textwrap import dedent, indent
 
 import pytest
 
@@ -189,7 +189,8 @@ class TestControlledDecomposition:
 
         rule = make_controlled_decomp_legacy(custom_decomp)
 
-        assert str(rule) == dedent("""
+        assert str(rule).split("\nImplementation:\n", 1)[1].split("\nBase rule:\n", 1)[0] == indent(
+            dedent("""
             def _impl(*params, wires, control_wires, control_values, work_wires, work_wire_type, base, **_):
                 zero_control_wires = [
                     w for w, val in zip(control_wires, control_values, strict=True) if not val
@@ -207,24 +208,9 @@ class TestControlledDecomposition:
                 )(*params, wires=wires[-len(base.wires) :], **base.hyperparameters)
                 for w in zero_control_wires:
                     ops.PauliX(w)
-
-            where base_decomposition is defined as:
-
-            @qp.register_resources(_custom_resource, name="custom_decomp")
-            def custom_decomp(*params, wires, **_):
-                qp.X(wires[0])
-                qp.CNOT(wires=wires[:2])
-                qp.Toffoli(wires=wires[:3])
-                qp.MultiControlledX(wires=wires[:4], control_values=[1, 0, 1], work_wires=[4])
-                qp.RX(params[0], wires=wires[0])
-                qp.Rot(params[0], params[1], params[2], wires=wires[0])
-                qp.CRZ(params[0], wires=wires[:2])
-                qp.MultiRZ(params[0], wires=wires)
-                qp.ctrl(qp.MultiRZ(params[0], wires=wires[1:]), control=wires[0])
-                qp.PauliRot(params[0], "XYX", wires=wires[:3])
-                qp.Z(wires[0])
-                qp.CZ(wires=wires[:2])
-            """).strip()
+            """).strip(),
+            "    ",
+        )
 
         assert rule.name == "controlled(custom_decomp)"
 
@@ -497,7 +483,8 @@ class TestControlledDecomposition:
         rule = flip_zero_control_legacy(_custom_controlled_rule)
         assert rule.name == "flip_zero_ctrl_values(custom_controlled_rule)"
 
-        assert str(rule) == dedent("""
+        assert str(rule).split("\nImplementation:\n", 1)[1].split("\nBase rule:\n", 1)[0] == indent(
+            dedent("""
             def _impl(*params, wires, control_wires, control_values, **kwargs):
                 zero_control_wires = [
                     w for w, val in zip(control_wires, control_values, strict=True) if not val
@@ -513,17 +500,9 @@ class TestControlledDecomposition:
                 )
                 for w in zero_control_wires:
                     ops.PauliX(w)
-
-            where inner_decomp is defined as:
-
-            @qp.register_resources({qp.CNOT: 3, qp.H: 2}, name="custom_controlled_rule")
-            def _custom_controlled_rule(wires, **_):
-                qp.CNOT(wires[0:2])
-                qp.H(wires[1])
-                qp.CNOT(wires[1:3])
-                qp.H(wires[1])
-                qp.CNOT(wires[0:2])
-            """).strip()
+            """).strip(),
+            "    ",
+        )
 
         with qp.queuing.AnnotatedQueue() as q:
             rule(wires=[2, 3, 4], control_wires=[2, 3], control_values=[True, False])

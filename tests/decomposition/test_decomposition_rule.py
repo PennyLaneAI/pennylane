@@ -18,7 +18,7 @@
 
 import inspect
 from operator import methodcaller
-from textwrap import dedent
+from textwrap import dedent, indent
 
 import numpy as np
 import pytest
@@ -87,7 +87,14 @@ class TestDecompositionRuleResources:
         assert rule.resource_only
         assert rule.name == expected_name
         assert repr(rule) == f"<DecompositionRule(name={expected_name})>"
-        assert str(rule) == (repr(resources) if resources is not None else repr(rule))
+        resource_text = (
+            "Resources: not declared"
+            if resources is None
+            else f"Resources (exact): {'{PauliX: 1}' if resources else '{}'}"
+        )
+        assert str(rule) == (
+            f"<DecompositionRule(name={expected_name})>\n{resource_text}\nImplementation: not provided"
+        )
         assert rule.is_applicable()
         if resources is not None:
             expected = {abstractify(qp.X): 1} if resources else {}
@@ -105,7 +112,11 @@ class TestDecompositionRuleResources:
             "pennylane2.decomposition.decomposition_rule.inspect.getsource", side_effect=OSError
         )
         rule = DecompositionRule(resources=resources)
-        assert str(rule) == "<DecompositionRule(name=resources)>"
+        assert str(rule) == (
+            "<DecompositionRule(name=resources)>\n"
+            "Resources (exact): resources(wires) [source unavailable]\n"
+            "Implementation: not provided"
+        )
         assert rule.compute_resources(wires=Wire[2]).gate_counts == {abstractify(qp.X): 2}
 
     @pytest.mark.parametrize("exact", [False, True])
@@ -132,7 +143,13 @@ class TestDecompositionRuleResources:
         assert rule.resource_only
         assert rule.name == "estimate"
         assert inspect.signature(rule) == inspect.signature(_estimate)
-        assert str(rule) == dedent(inspect.getsource(_estimate)).strip()
+        assert str(rule) == dedent("""
+            <DecompositionRule(name=estimate)>
+            Resources (exact):
+                def _estimate(wires):
+                    return {qp.X: len(wires)}
+            Implementation: not provided
+            """).strip()
         assert rule.compute_resources(wires=Wire[2]).gate_counts == {abstractify(qp.X): 2}
         rule.add_condition(lambda wires: len(wires) > 1)
         assert rule.is_applicable(wires=Wire[2])
@@ -356,6 +373,291 @@ class TestDecompositionRuleImplementations:
 
         with pytest.raises(NotImplementedError, match="No resource estimation found"):
             multi_rz_decomposition.compute_resources(num_wires=3)
+
+
+@pytest.mark.unit
+class TestDecompositionRuleString:
+    """String descriptions of current rule metadata and implementation availability."""
+
+    @pytest.mark.parametrize("implemented", [False, True])
+    @pytest.mark.parametrize("resource_kind", ["missing", "empty", "static", "callable"])
+    @pytest.mark.parametrize("exact", [False, True])
+    def test_available_data(self, implemented, resource_kind, exact):
+        """Implementations and resource declarations are displayed independently."""
+
+        def implementation(wires):
+            qp.H(wires[1])
+            qp.CNOT(wires)
+            qp.H(wires[1])
+
+        def resources(wires):
+            return {qp.H: 2, qp.CNOT: len(wires) - 1}
+
+        declarations = {
+            "missing": None,
+            "empty": {},
+            "static": {qp.H: 2, qp.CNOT: 1},
+            "callable": resources,
+        }
+        rule = DecompositionRule(
+            implementation if implemented else None,
+            resources=declarations[resource_kind],
+            exact_resources=exact,
+            name="rule",
+        )
+        accuracy = "exact" if exact else "estimated"
+        expected_resources = {
+            "missing": "Resources: not declared",
+            "empty": f"Resources ({accuracy}): {{}}",
+            "static": f"Resources ({accuracy}): {{Hadamard: 2, CNOT: 1}}",
+            "callable": (
+                f"Resources ({accuracy}):\n"
+                "    def resources(wires):\n"
+                "        return {qp.H: 2, qp.CNOT: len(wires) - 1}"
+            ),
+        }
+        expected_implementation = (
+            "Implementation:\n"
+            "    def implementation(wires):\n"
+            "        qp.H(wires[1])\n"
+            "        qp.CNOT(wires)\n"
+            "        qp.H(wires[1])"
+            if implemented
+            else "Implementation: not provided"
+        )
+        assert str(rule) == (
+            f"<DecompositionRule(name=rule)>\n{expected_resources[resource_kind]}\n"
+            f"{expected_implementation}"
+        )
+
+    @pytest.mark.parametrize("dynamic_work_wires", [False, True])
+    def test_conditions_and_work_wires(self, dynamic_work_wires):
+        """All conditions and static or callable work wire declarations are shown."""
+
+        def enough_wires(wires):
+            return len(wires) > 2
+
+        def not_too_many_wires(wires):
+            return len(wires) < 5
+
+        def work_wires(wires):
+            return {"zeroed": len(wires) // 2}
+
+        rule = DecompositionRule(
+            resources={},
+            conditions=[enough_wires, not_too_many_wires],
+            work_wires=work_wires if dynamic_work_wires else {"zeroed": 1},
+            name="rule",
+        )
+        expected_work_wires = (
+            'Work wires:\n    def work_wires(wires):\n        return {"zeroed": len(wires) // 2}'
+            if dynamic_work_wires
+            else "Work wires: {'zeroed': 1}"
+        )
+        assert str(rule) == (
+            "<DecompositionRule(name=rule)>\nResources (exact): {}\n"
+            "Conditions:\n"
+            "    def enough_wires(wires):\n        return len(wires) > 2\n\n"
+            "    def not_too_many_wires(wires):\n        return len(wires) < 5\n"
+            f"{expected_work_wires}\nImplementation: not provided"
+        )
+
+    def test_current_metadata(self):
+        """Setters are reflected without displaying stale decorators or implementations."""
+
+        @register_resources({qp.H: 1})
+        def original(wires):
+            qp.H(wires[0])
+
+        def implementation(wires):
+            qp.X(wires[0])
+
+        def condition(wires):
+            return len(wires) == 1
+
+        original.set_resources({qp.X: 1}, exact_resources=False)
+        original.add_condition(condition)
+        original.set_work_wire_spec({"borrowed": 1})
+        original.set_implementation(implementation)
+        assert str(original) == dedent("""
+            <DecompositionRule(name=original)>
+            Resources (estimated): {PauliX: 1}
+            Conditions:
+                def condition(wires):
+                    return len(wires) == 1
+            Work wires: {'borrowed': 1}
+            Implementation:
+                def implementation(wires):
+                    qp.X(wires[0])
+            """).strip()
+
+    def test_callables_are_not_evaluated(self):
+        """Displaying a rule does not execute any declaration or its implementation."""
+
+        def declaration(*_, **__):
+            raise AssertionError("Declarations must not be evaluated.")
+
+        rule = DecompositionRule(
+            declaration,
+            resources=declaration,
+            conditions=declaration,
+            work_wires=declaration,
+            name="rule",
+        )
+        body = (
+            "    def declaration(*_, **__):\n"
+            '        raise AssertionError("Declarations must not be evaluated.")'
+        )
+        assert str(rule) == (
+            f"<DecompositionRule(name=rule)>\nResources (exact):\n{body}\n"
+            f"Conditions:\n{body}\nWork wires:\n{body}\nImplementation:\n{body}"
+        )
+
+    @pytest.mark.parametrize("source_error", [OSError, TypeError])
+    def test_sources_unavailable(self, mocker, source_error):
+        """Unavailable source falls back to callable names and signatures in every field."""
+
+        def implementation(wires):
+            qp.X(wires[0])
+
+        def resources(wires):
+            return {qp.X: len(wires)}
+
+        def condition(wires):
+            return len(wires) > 1
+
+        def work_wires(wires):
+            return {"borrowed": len(wires)}
+
+        rule = DecompositionRule(
+            implementation,
+            resources=resources,
+            conditions=condition,
+            work_wires=work_wires,
+            name="rule",
+        )
+        mocker.patch(
+            "pennylane2.decomposition.decomposition_rule.inspect.getsource",
+            side_effect=source_error,
+        )
+        assert str(rule) == dedent("""
+            <DecompositionRule(name=rule)>
+            Resources (exact): resources(wires) [source unavailable]
+            Conditions:
+                condition(wires) [source unavailable]
+            Work wires: work_wires(wires) [source unavailable]
+            Implementation: implementation(wires) [source unavailable]
+            """).strip()
+
+    @pytest.mark.parametrize("resources, description", [(len, "len(obj, /)"), (iter, "iter(...)")])
+    def test_builtin_callables(self, resources, description):
+        """Builtins remain displayable when source or a signature is unavailable."""
+        rule = DecompositionRule(resources=resources, name="rule")
+        assert str(rule) == (
+            "<DecompositionRule(name=rule)>\n"
+            f"Resources (exact): {description} [source unavailable]\n"
+            "Implementation: not provided"
+        )
+
+    @pytest.mark.parametrize("signature_error", [TypeError, ValueError])
+    def test_signature_unavailable(self, mocker, signature_error):
+        """Callables without inspectable signatures retain a stable display name."""
+
+        def resources(wires):
+            return {qp.X: len(wires)}
+
+        rule = DecompositionRule(resources=resources, name="rule")
+        mocker.patch(
+            "pennylane2.decomposition.decomposition_rule.inspect.getsource", side_effect=OSError
+        )
+        mocker.patch(
+            "pennylane2.decomposition.decomposition_rule.inspect.signature",
+            side_effect=signature_error,
+        )
+        assert str(rule) == (
+            "<DecompositionRule(name=rule)>\n"
+            "Resources (exact): resources(...) [source unavailable]\n"
+            "Implementation: not provided"
+        )
+
+    def test_callable_object(self):
+        """Callable instances use their type name when function source is unavailable."""
+
+        class Estimator:
+            def __call__(self, wires):
+                return {qp.X: len(wires)}
+
+        rule = DecompositionRule(resources=Estimator(), name="rule")
+        assert str(rule) == (
+            "<DecompositionRule(name=rule)>\n"
+            "Resources (exact): Estimator(wires) [source unavailable]\n"
+            "Implementation: not provided"
+        )
+
+    def test_lambda_source(self):
+        """Lambda expressions are displayed without their surrounding assignments."""
+        rule = DecompositionRule(
+            resources=lambda wires: {qp.X: len(wires)},
+            conditions=lambda wires: len(wires) > 1,
+            work_wires=lambda wires: {"borrowed": len(wires)},
+            name="rule",
+        )
+        assert str(rule) == dedent("""
+            <DecompositionRule(name=rule)>
+            Resources (exact):
+                lambda wires: {qp.X: len(wires)}
+            Conditions:
+                lambda wires: len(wires) > 1
+            Work wires:
+                lambda wires: {"borrowed": len(wires)}
+            Implementation: not provided
+            """).strip()
+
+    @pytest.mark.parametrize("source", [")", "pair = (lambda wires: {}, lambda wires: {qp.X: 1})"])
+    def test_lambda_source_unavailable(self, mocker, source):
+        """Incomplete or ambiguous lambda source uses the signature fallback."""
+        rule = DecompositionRule(resources=lambda wires: {qp.X: len(wires)}, name="rule")
+        mocker.patch(
+            "pennylane2.decomposition.decomposition_rule.inspect.getsource", return_value=source
+        )
+        assert str(rule) == (
+            "<DecompositionRule(name=rule)>\n"
+            "Resources (exact): <lambda>(wires) [source unavailable]\n"
+            "Implementation: not provided"
+        )
+
+    def test_resource_parameters_preserved(self):
+        """Resource keys with distinct abstract arguments retain those arguments."""
+        rule = DecompositionRule(
+            resources={qp.RX(Float, Wire[1]): 1, qp.RX(Float[2], Wire[1]): 2}, name="rule"
+        )
+        assert str(rule) == (
+            "<DecompositionRule(name=rule)>\nResources (exact): {"
+            "RX(AbstractArray((), float64, weak_type=True), wires=AbstractWires(1)): 1, "
+            "RX(AbstractArray((2,), float64, weak_type=True), wires=AbstractWires(1)): 2}\n"
+            "Implementation: not provided"
+        )
+
+    @pytest.mark.parametrize("exact_resources", [False, True])
+    def test_inspect_decomposition_rule(self, exact_resources):
+        """Tests that the source code for a decomposition rule can be inspected."""
+
+        @register_resources({qp.H: 2, qp.CNOT: 1}, exact=exact_resources, name="my_cz")
+        def my_cz(wires):
+            qp.H(wires[0])
+            qp.CNOT(wires=wires)
+            qp.H(wires[0])
+
+        accuracy = "exact" if exact_resources else "estimated"
+        assert str(my_cz) == (
+            "<DecompositionRule(name=my_cz)>\n"
+            f"Resources ({accuracy}): {{Hadamard: 2, CNOT: 1}}\n"
+            "Implementation:\n"
+            "    def my_cz(wires):\n"
+            "        qp.H(wires[0])\n"
+            "        qp.CNOT(wires=wires)\n"
+            "        qp.H(wires[0])"
+        )
 
 
 @pytest.mark.unit
@@ -790,6 +1092,156 @@ class TestDecompositionRuleNames:
 class TestDecompositionRuleWrappers:
     """Preservation of rule resources and metadata through wrappers."""
 
+    @pytest.mark.parametrize(
+        "factory",
+        [
+            adjoint_rules.make_adjoint_decomp,
+            adjoint2_rules.make_adjoint_decomp,
+            controlled_rules.make_controlled_decomp,
+            controlled2_rules.make_controlled_decomp,
+            controlled_rules.flip_zero_control,
+            controlled2_rules.flip_zero_control,
+        ],
+    )
+    @pytest.mark.parametrize("implemented", [False, True])
+    def test_string_includes_current_base_rule(self, factory, implemented):
+        """Generated rules show the current base metadata and implementation when printed."""
+
+        def implementation(wires):
+            qp.X(wires[0])
+
+        def condition(wires):
+            return len(wires) > 1
+
+        def replacement(wires):
+            qp.H(wires[0])
+
+        base_rule = DecompositionRule(
+            implementation if implemented else None, resources={qp.X: 1}, name="base"
+        )
+        rule = factory(base_rule)
+        assert (
+            str(rule)
+            .partition("\nConditions:")[0]
+            .endswith("\n    Base resources (exact): {PauliX: 1}")
+        )
+        expected_implementation = (
+            "Implementation:\n    def implementation(wires):\n        qp.X(wires[0])"
+            if implemented
+            else "Implementation: not provided"
+        )
+        assert str(rule).partition("\nBase rule:\n")[2] == indent(
+            "<DecompositionRule(name=base)>\nResources (exact): {PauliX: 1}\n"
+            f"{expected_implementation}",
+            "    ",
+        )
+
+        base_rule.name = "updated"
+        base_rule.set_resources({qp.H: 2}, exact_resources=False)
+        base_rule.add_condition(condition)
+        base_rule.set_work_wire_spec({"borrowed": 1})
+        base_rule.set_implementation(replacement)
+        assert (
+            str(rule)
+            .partition("\nConditions:")[0]
+            .endswith("\n    Base resources (estimated): {Hadamard: 2}")
+        )
+        assert str(rule).partition("\nBase rule:\n")[2] == indent(
+            dedent("""
+                <DecompositionRule(name=updated)>
+                Resources (estimated): {Hadamard: 2}
+                Conditions:
+                    def condition(wires):
+                        return len(wires) > 1
+                Work wires: {'borrowed': 1}
+                Implementation:
+                    def replacement(wires):
+                        qp.H(wires[0])
+                """).strip(),
+            "    ",
+        )
+
+    @pytest.mark.parametrize(
+        "adjoint_factory, controlled_factory",
+        [
+            (adjoint_rules.make_adjoint_decomp, controlled_rules.make_controlled_decomp),
+            (adjoint2_rules.make_adjoint_decomp, controlled2_rules.make_controlled_decomp),
+        ],
+    )
+    def test_string_includes_nested_base_rules(self, adjoint_factory, controlled_factory):
+        """Nested generated rules retain each base rule with increasing indentation."""
+
+        def declaration(*_, **__):
+            raise AssertionError("Declarations must not be evaluated.")
+
+        base_rule = DecompositionRule(
+            resources=declaration, conditions=declaration, work_wires=declaration, name="base"
+        )
+        rule = controlled_factory(adjoint_factory(base_rule))
+        assert (
+            str(rule)
+            .partition("\nConditions:")[0]
+            .endswith(
+                "\n        Base resources (exact):\n"
+                "            def declaration(*_, **__):\n"
+                '                raise AssertionError("Declarations must not be evaluated.")'
+            )
+        )
+        outer_base = str(rule).partition("\nBase rule:\n")[2]
+        assert outer_base.startswith("    <DecompositionRule(name=adjoint(base))>\n")
+        assert outer_base.partition("\n    Base rule:\n")[2] == indent(
+            dedent("""
+                <DecompositionRule(name=base)>
+                Resources (exact):
+                    def declaration(*_, **__):
+                        raise AssertionError("Declarations must not be evaluated.")
+                Conditions:
+                    def declaration(*_, **__):
+                        raise AssertionError("Declarations must not be evaluated.")
+                Work wires:
+                    def declaration(*_, **__):
+                        raise AssertionError("Declarations must not be evaluated.")
+                Implementation: not provided
+                """).strip(),
+            "        ",
+        )
+
+    @pytest.mark.parametrize(
+        "resources, expected",
+        [(None, "Base resources: not declared"), ({}, "Base resources (exact): {}")],
+    )
+    @pytest.mark.parametrize(
+        "factory", [adjoint2_rules.make_adjoint_decomp, controlled2_rules.make_controlled_decomp]
+    )
+    def test_string_base_resources_missing_or_empty(self, factory, resources, expected):
+        """Base resource declarations distinguish missing resources from an empty dictionary."""
+        rule = factory(DecompositionRule(resources=resources, name="base"))
+        assert str(rule).partition("\nConditions:")[0].endswith(f"\n    {expected}")
+
+    @pytest.mark.parametrize("source_available", [False, True])
+    @pytest.mark.parametrize(
+        "factory", [adjoint2_rules.make_adjoint_decomp, controlled2_rules.make_controlled_decomp]
+    )
+    def test_string_base_resource_function(self, factory, source_available, mocker):
+        """Base resource functions display source or its fallback without being executed."""
+
+        def resources(wires):
+            raise AssertionError("Resource functions must not be evaluated.")
+
+        rule = factory(DecompositionRule(resources=resources, exact_resources=False, name="base"))
+        if source_available:
+            expected = (
+                "    Base resources (estimated):\n"
+                "        def resources(wires):\n"
+                '            raise AssertionError("Resource functions must not be evaluated.")'
+            )
+        else:
+            mocker.patch(
+                "pennylane2.decomposition.decomposition_rule.inspect.getsource", side_effect=OSError
+            )
+            expected = "    Base resources (estimated): resources(wires) [source unavailable]"
+        assert str(rule).partition("\nConditions:")[0].endswith(f"\n{expected}")
+
     @pytest.mark.parametrize("wrapper", [qp.adjoint, lambda op: qp.ctrl(op, control=[1])])
     def test_symbolic_wrappers_preserve_resource_only(self, wrapper):
         """Generated rules retain resources and cannot be selected for execution."""
@@ -890,7 +1342,7 @@ class TestDecompositionRuleWrappers:
 
 @pytest.mark.unit
 class TestDecompositionRuleInspection:
-    """Inspection of resource declarations and implementation source."""
+    """Inspection of resource-only decomposition rules."""
 
     @pytest.mark.parametrize("callable_resources", [False, True])
     @pytest.mark.parametrize(
@@ -972,24 +1424,6 @@ class TestDecompositionRuleInspection:
         assert str(filtered) == (
             "No applicable decomposition rules (non-applicable rules are excluded)."
         )
-
-    @pytest.mark.parametrize("exact_resources", [False, True])
-    def test_inspect_decomposition_rule(self, exact_resources):
-        """Tests that the source code for a decomposition rule can be inspected."""
-
-        @register_resources({qp.H: 2, qp.CNOT: 1}, exact=exact_resources, name="my_cz")
-        def my_cz(wires):
-            qp.H(wires[0])
-            qp.CNOT(wires=wires)
-            qp.H(wires[0])
-
-        assert str(my_cz) == dedent("""
-                @register_resources({qp.H: 2, qp.CNOT: 1}, exact=exact_resources, name="my_cz")
-                def my_cz(wires):
-                    qp.H(wires[0])
-                    qp.CNOT(wires=wires)
-                    qp.H(wires[0])
-                """).strip()
 
 
 class TestDecompDictionary:

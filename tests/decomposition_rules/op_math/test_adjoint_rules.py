@@ -15,7 +15,7 @@
 
 # pylint: disable=too-few-public-methods
 
-from textwrap import dedent
+from textwrap import dedent, indent
 
 import pytest
 
@@ -75,21 +75,14 @@ class TestAdjointDecompositionRules:
         op = qp.adjoint(CustomOp(0.5, wires=[0, 1, 2]))
         rule = make_adjoint_decomp(_custom_decomp)
 
-        assert str(rule) == dedent("""
+        assert str(rule).split("\nImplementation:\n", 1)[1].split("\nBase rule:\n", 1)[0] == indent(
+            dedent("""
             def _impl(*params, wires, base):
                 # pylint: disable-next=protected-access
                 ops.adjoint(base_decomposition._impl)(*params, wires=wires, **base.hyperparameters)
-
-            where base_decomposition is defined as:
-
-            @qp.register_resources({qp.H: 1, qp.CNOT: 2, qp.RX: 1, qp.T: 1}, name="custom_decomp")
-            def _custom_decomp(phi, wires, **_):
-                qp.H(wires[0])
-                qp.CNOT(wires=wires[:2])
-                qp.RX(phi, wires=wires[1])
-                qp.CNOT(wires=wires[1:3])
-                qp.T(wires[2])
-            """).strip()
+            """).strip(),
+            "    ",
+        )
 
         assert rule.name == "adjoint(custom_decomp)"
 

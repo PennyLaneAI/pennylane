@@ -14,12 +14,11 @@
 
 """Decomposition rules for legacy controlled operators."""
 
-from textwrap import dedent
-
 from pennylane2 import allocation, ops
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition.decomposition_rule import (
     DecompositionRule,
+    _WrappedDecompositionRule,
     register_condition,
     register_resources,
 )
@@ -74,18 +73,14 @@ def make_controlled_decomp(base_decomposition: DecompositionRule):
         for w in zero_control_wires:
             ops.PauliX(w)
 
-    _impl = DecompositionRule(
+    _impl = _WrappedDecompositionRule(
+        base_decomposition,
         None if base_decomposition.resource_only else _impl,
         resources=_resource_fn,
         work_wires=base_decomposition._work_wire_spec,  # pylint: disable=protected-access
         conditions=_condition_fn,
         exact_resources=base_decomposition.exact_resources,
         name=f"controlled({base_decomposition.name})",
-    )
-    _impl._source = (
-        dedent(_impl._source).strip()
-        + "\n\nwhere base_decomposition is defined as:\n\n"
-        + dedent(base_decomposition._source).strip()
     )
     return _impl
 
@@ -124,19 +119,14 @@ def flip_zero_control(inner_decomp: DecompositionRule, name: str = "") -> Decomp
         for w in zero_control_wires:
             ops.PauliX(w)
 
-    _impl = DecompositionRule(
+    _impl = _WrappedDecompositionRule(
+        inner_decomp,
         None if inner_decomp.resource_only else _impl,
         resources=_resource_fn,
         work_wires=inner_decomp._work_wire_spec,  # pylint: disable=protected-access
         conditions=_condition_fn,
         exact_resources=inner_decomp.exact_resources,
         name=name or f"flip_zero_ctrl_values({inner_decomp.name})",
-    )
-    base_source = inner_decomp._source
-    _impl._source = (
-        dedent(_impl._source).strip()
-        + "\n\nwhere inner_decomp is defined as:\n\n"
-        + dedent(base_source).strip()
     )
     return _impl
 

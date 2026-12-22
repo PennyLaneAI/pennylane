@@ -14,12 +14,11 @@
 
 """Decomposition rules for legacy adjoint operators."""
 
-from textwrap import dedent
-
 from pennylane2 import ops
 from pennylane2.core.apply import apply
 from pennylane2.decomposition.decomposition_rule import (
     DecompositionRule,
+    _WrappedDecompositionRule,
     register_resources,
 )
 from pennylane2.decomposition.resources import resource_rep
@@ -42,13 +41,12 @@ def make_adjoint_decomp(base_decomposition: DecompositionRule):
             for decomp_op, count in base_resources.gate_counts.items()
         }
 
-    base_source = base_decomposition._source
-
     def _impl(*params, wires, base):
         # pylint: disable-next=protected-access
         ops.adjoint(base_decomposition._impl)(*params, wires=wires, **base.hyperparameters)
 
-    _impl = DecompositionRule(
+    _impl = _WrappedDecompositionRule(
+        base_decomposition,
         None if base_decomposition.resource_only else _impl,
         resources=_resource_fn,
         work_wires=base_decomposition._work_wire_spec,  # pylint: disable=protected-access
@@ -56,12 +54,6 @@ def make_adjoint_decomp(base_decomposition: DecompositionRule):
         exact_resources=base_decomposition.exact_resources,
         name=f"adjoint({base_decomposition.name})",
     )
-    _impl._source = (
-        dedent(_impl._source).strip()
-        + "\n\nwhere base_decomposition is defined as:\n\n"
-        + dedent(base_source).strip()
-    )
-
     return _impl
 
 

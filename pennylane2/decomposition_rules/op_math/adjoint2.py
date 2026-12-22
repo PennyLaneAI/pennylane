@@ -15,7 +15,6 @@
 """Decomposition rules for Operator2 adjoint operators."""
 
 from functools import partial
-from textwrap import dedent
 
 from pennylane2 import ops
 from pennylane2.core.operator import Operator2, abstractify
@@ -27,6 +26,7 @@ from pennylane2.decomposition import (
     register_condition,
     register_resources,
 )
+from pennylane2.decomposition.decomposition_rule import _WrappedDecompositionRule
 from pennylane2.decomposition.global_registry import (
     _get_registered_decomps,
     _list_decomps,
@@ -105,14 +105,13 @@ def make_adjoint_decomp(base_rule: DecompositionRule):
 
         return _wrapper
 
-    base_source = base_rule._source
-
     def _impl(base):
         non_traced_args, traced_args = get_traced_and_non_traced_args(base)
         impl = partial(base_rule._impl, **non_traced_args)  # pylint: disable=protected-access
         ops.adjoint(impl)(**traced_args)
 
-    _impl = DecompositionRule(
+    _impl = _WrappedDecompositionRule(
+        base_rule,
         None if base_rule.resource_only else _impl,
         resources=_resource_fn,
         work_wires=_wrap_work_wire_spec(base_rule),
@@ -120,12 +119,6 @@ def make_adjoint_decomp(base_rule: DecompositionRule):
         exact_resources=base_rule.exact_resources,
         name=f"adjoint({base_rule.name})",
     )
-    _impl._source = (
-        dedent(_impl._source).strip()
-        + "\n\nwhere base_decomposition is defined as:\n\n"
-        + dedent(base_source).strip()
-    )
-
     return _impl
 
 
