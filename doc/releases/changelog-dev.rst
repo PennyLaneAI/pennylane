@@ -3036,7 +3036,7 @@ Bug fixes 🐛
 * Fixed :func:`~.transforms.split_non_commuting` and :func:`~.transforms.split_to_single_terms`
   returning ``1`` for ``var``, ``sample`` and ``counts`` of an :class:`~.Identity`. Only expectation
   values are now replaced by a constant.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10837) <https://github.com/PennyLaneAI/pennylane/pull/10837>`__
 
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
