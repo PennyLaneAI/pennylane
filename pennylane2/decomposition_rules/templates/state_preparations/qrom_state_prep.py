@@ -63,7 +63,7 @@ def qrom_state_prep_standard(state_vector, input_wires, precision_wires, work_wi
     if capture.enabled():
         precision_wires = math.array(precision_wires, like="jax")
 
-    for depth in range(len(input_wires)):
+    for depth, target in enumerate(input_wires):
         # Each depth needs a fixed table shape and a fixed number of controls.
         totals = math.sum(math.reshape(probabilities, (2**depth, -1)), axis=1)
         zeros = math.sum(math.reshape(probabilities, (2 ** (depth + 1), -1)), axis=1)[::2]
@@ -72,7 +72,8 @@ def qrom_state_prep_standard(state_vector, input_wires, precision_wires, work_wi
         controls = input_wires[:depth]
 
         @for_loop(precision)
-        def rotate(bit, target=input_wires[depth]):
+        def rotate(bit):
+            # pylint: disable-next=cell-var-from-loop
             ops.CRY(np.pi / 2 ** (bit + 1), wires=[precision_wires[bit], target])
 
         SelectSwap(bits, controls, precision_wires, work_wires)

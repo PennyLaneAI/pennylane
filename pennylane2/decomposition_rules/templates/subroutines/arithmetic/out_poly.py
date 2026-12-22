@@ -28,32 +28,21 @@ from pennylane2.wires import WiresLike
 
 
 def _out_poly_standard_resources(num_output_wires, num_work_wires, mod, coeffs_list) -> dict:
-    num_output_adder_mod = num_output_wires + 1 if num_work_wires else num_output_wires
 
-    resources = Counter({QFT(Wire[num_output_adder_mod]): 1})
+    adder_width = num_output_wires + 1 if num_work_wires else num_output_wires
+    resources = Counter({})
+    resources[QFT(Wire[adder_width])] += 1
 
     coeffs_dic = dict(coeffs_list)
-    phase_rep = PhaseAdder(
-        Int, Wire[num_output_adder_mod], mod, Wire[int(mod != 2**num_output_adder_mod)]
-    )
-
     for item in coeffs_dic:
-
         if 1 not in item:
-            resources[phase_rep] += 1
+            resources[PhaseAdder(Int, Wire[adder_width])] += 1
         else:
             num_controls = sum(1 for bit in item if bit == 1)
+            phase_adder = PhaseAdder(Int, Wire[adder_width], mod, Wire[int(mod != 2**adder_width)])
+            resources[ctrl(phase_adder, control=Wire[num_controls])] += 1
 
-            ctrl_phase_rep = ctrl(
-                phase_rep,
-                control=Wire[num_controls],
-                work_wires=Wire[int(num_work_wires > 0)],
-                work_wire_type="borrowed",
-            )
-            resources[ctrl_phase_rep] += 1
-
-    resources[_adjoint_abstract(QFT(Wire[num_output_adder_mod]))] = 1
-
+    resources[_adjoint_abstract(QFT(Wire[adder_width]))] += 1
     return dict(resources)
 
 

@@ -29,12 +29,12 @@ def _qubitization_standard_resources(num_control_wires, hamiltonian):
         resource_rep(
             Reflection,
             base_rep=I(Wire[num_control_wires]),
-            num_wires=1,
-            num_reflection_wires=1,
+            num_wires=num_control_wires,
+            num_reflection_wires=num_control_wires,
         ): 1,
         resource_rep(
             PrepSelPrep,
-            op_reps=(abstractify(hamiltonian),),
+            op_reps=tuple(abstractify(op) for op in hamiltonian.terms()[1]),
             num_control=num_control_wires,
         ): 1,
     }
