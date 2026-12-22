@@ -129,6 +129,7 @@ class SProd(ScalarSymbolicOp):
     resource_keys = {"base", "coeff"}
 
     @property
+    @handle_recursion_error
     def resource_params(self) -> dict:
         coeff = abstractify(self.scalar) if math.is_tracer(self.scalar) else self.scalar
         return {"base": abstractify(self.base), "coeff": coeff}
