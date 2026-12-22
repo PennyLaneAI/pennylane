@@ -600,6 +600,19 @@ class TestControlledOperationProperties:
     @pytest.mark.parametrize(
         "base, expected",
         [
+            (qp.PSWAP(0.5, wires=[0, 1]), None),
+            (qp.FermionicSingleExcitation(0.5, wires=[0, 1, 2]), None),
+            (qp.SingleExcitationPlus(0.5, wires=[0, 1]), "A"),
+        ],
+    )
+    def test_grad_method_analytic_base_without_generator(self, base, expected):
+        """Check ControlledOp.grad_method returns None for decomposable bases without generators."""
+        op = Controlled(base, 3)
+        assert op.grad_method == expected
+
+    @pytest.mark.parametrize(
+        "base, expected",
+        [
             (qp.RX(1.23, wires=0), [(0.5, 1.0)]),
             (qp.PhaseShift(-2.4, wires=0), [(1,)]),
             (qp.IsingZZ(-9.87, (0, 1)), [(0.5, 1.0)]),
