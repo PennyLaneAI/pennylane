@@ -1052,6 +1052,10 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* Added graph decomposition rules for :class:`~.QDrift` and :class:`~.QROMStatePreparation`.
+  Both rules use approximate resource counts.
+  `(#10831) <https://github.com/PennyLaneAI/pennylane/pull/10831>`__
+
 * The new :func:`~.decomposition_rules.make_aqft_to_phase_gradient_decomp` creates a decomposition
   rule for :class:`~.AQFT` that exploits the static angles of its controlled phases. Following
   `Nam, Su and Maslov <https://arxiv.org/abs/1803.04933>`__, it realizes them with Clifford+T

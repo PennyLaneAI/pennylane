@@ -855,10 +855,10 @@ class TestQubitIntegration:
     def test_chained_qnodes(self, dev_name, diff_method, grad_on_execution, device_vjp, seed):
         """Test that the gradient of chained QNodes works without error"""
 
-        # pylint: disable-next=too-few-public-methods
         class Template(qp.templates.StronglyEntanglingLayers):
-            def decomposition(self):
-                return [qp.templates.StronglyEntanglingLayers(*self.parameters, self.wires)]
+            """Custom template with the same decomposition as StronglyEntanglingLayers."""
+
+        qp.add_decomps(Template, *qp.list_decomps(qp.StronglyEntanglingLayers))
 
         @qnode(
             get_device(dev_name, wires=2, seed=seed),

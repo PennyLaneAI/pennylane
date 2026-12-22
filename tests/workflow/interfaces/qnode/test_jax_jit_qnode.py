@@ -1023,8 +1023,9 @@ class TestQubitIntegration:
             pytest.xfail("gradient transforms have a different vjp shape convention.")
 
         class Template(qp.templates.StronglyEntanglingLayers):
-            def decomposition(self):
-                return [qp.templates.StronglyEntanglingLayers(*self.parameters, self.wires)]
+            """Custom template with the same decomposition as StronglyEntanglingLayers."""
+
+        qp.add_decomps(Template, *qp.list_decomps(qp.StronglyEntanglingLayers))
 
         dev = get_device(dev_name, wires=2, seed=seed)
 
