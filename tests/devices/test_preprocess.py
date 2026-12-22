@@ -492,7 +492,10 @@ class TestDecomposeTransformations:
         tape = QuantumScript(ops=ops, measurements=measurements)
 
         expanded_tapes, _ = decompose(
-            tape, lambda obj: obj.has_matrix, skip_initial_state_prep=True
+            tape,
+            lambda obj: obj.has_matrix,
+            skip_initial_state_prep=True,
+            target_gates={"PauliX", "RY", "CNOT", "RZ", "Hadamard", "GlobalPhase"},
         )
         expanded_tape = expanded_tapes[0]
         expected = [
@@ -521,7 +524,12 @@ class TestDecomposeTransformations:
         """Test that initial state prep operations are decomposed if skip_initial_state_prep is False."""
 
         tape = qp.tape.QuantumScript([prep_op])
-        batch, _ = decompose(tape, lambda obj: obj.has_matrix, skip_initial_state_prep=False)
+        batch, _ = decompose(
+            tape,
+            lambda obj: obj.has_matrix,
+            skip_initial_state_prep=False,
+            target_gates={"PauliX", "RY", "CNOT", "RZ", "GlobalPhase"},
+        )
         new_tape = batch[0]
 
         assert new_tape[0] != prep_op
@@ -548,13 +556,9 @@ class TestDecomposeTransformations:
         assert len(new_tape.operations) > len(tape.operations)
         assert all(op.name in target_gates for op in new_tape.operations)
 
-        # Test without device_wires and target_gates (backward compatibility)
-        batch_legacy, _ = decompose(tape, lambda obj: obj.name in target_gates)
-        legacy_tape = batch_legacy[0]
-
-        # Should still work correctly
-        assert len(legacy_tape.operations) > len(tape.operations)
-        assert all(op.name in target_gates for op in legacy_tape.operations)
+        # An Operator2 has no method-based fallback without a graph solution.
+        with pytest.raises(DeviceError, match="QFT.*not supported"):
+            decompose(tape, lambda obj: obj.name in target_gates)
 
     @pytest.mark.parametrize(
         "num_work_wires, fixed_decomps, alt_decomps, exp_types",

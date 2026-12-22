@@ -1792,6 +1792,9 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
+* Removed the fallback to ``op.decomposition()`` for :class:`~.Operator2` instances.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * Wire labels now *must* be non-negative integers. This brings the package in agreement with the restrictions
   of catalyst. Examples of values that are no longer supported as wire labels are ``-1``, ``1.0``, ``"my_wire"``,
   or any custom hashable class.

@@ -25,6 +25,7 @@ import pennylane2 as qp
 from pennylane2.core.operator import Operation
 from pennylane2.decomposition.gate_set import GateSet
 from pennylane2.decomposition_rules import null_decomp
+from pennylane2.decomposition_rules.qubit.non_parametric_ops import paulix_to_rx
 from pennylane2.exceptions import DecompositionWarning
 from pennylane2.ops.mid_measure import MidMeasure
 from pennylane2.ops.mid_measure.pauli_measure import PauliMeasure
@@ -505,11 +506,20 @@ class TestDecomposeGraphEnabled:
         """Tests that a sensible warning is raised when the graph fails to find a solution
         due to GlobalPhase not being part of the gate set."""
 
-        tape = qp.tape.QuantumScript([qp.X(0)])
+        class LegacyX(CustomOp1):
+            """Legacy X gate with a method-based decomposition."""
 
+            def decomposition(self):
+                return [qp.RX(np.pi, wires=self.wires), qp.GlobalPhase(-np.pi / 2)]
+
+        qp.add_decomps(LegacyX, paulix_to_rx)
+        tape = qp.tape.QuantumScript([LegacyX(wires=0)])
+
+        # Only legacy operators fall back to op.decomposition() after graph solving fails.
+        # This exposes the unsupported GlobalPhase and triggers the second warning.
         with pytest.warns(UserWarning, match="GlobalPhase is not assumed"):
             with pytest.warns(DecompositionWarning, match="decomposition system is unable"):
-                [new_tape], _ = _tape_decompose([tape], gate_set={"RX"})
+                [new_tape], _ = _tape_decompose(tape, gate_set={"RX"})
 
         assert new_tape.operations == [qp.RX(np.pi, wires=0), qp.GlobalPhase(-np.pi / 2)]
 
@@ -524,7 +534,8 @@ class TestDecomposeGraphEnabled:
         # So this also tests logic involving custom controlled operators.
         ops = [qp.ctrl(qp.MultiRZ(0.5, wires=[0, 1]), control=[2])]
         tape = qp.tape.QuantumScript(ops)
-        [new_tape], _ = _tape_decompose(tape, gate_set={"RZ", "CNOT", "Toffoli"})
+        # The graph accounts for possible X gates on zero-valued controls.
+        [new_tape], _ = _tape_decompose(tape, gate_set={"RZ", "CNOT", "Toffoli", "PauliX"})
         assert new_tape.operations == [
             # The conjugating ladder stays control-free
             qp.CNOT(wires=[1, 0]),

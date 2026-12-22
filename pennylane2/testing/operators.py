@@ -702,7 +702,7 @@ def assert_valid(  # pylint: disable=too-many-arguments
         _check_wires(op, skip_wire_mapping=skip_wire_mapping)
     if not skip_pickle:
         _check_pickle(op)
-    if not capture.enabled():
+    if isinstance(op, Operator1) and not capture.enabled():
         _check_decomposition_legacy(op, skip_wire_mapping=skip_wire_mapping)
     if not skip_new_decomp:
         _check_decomposition_new(op, skip_decomp_matrix_check=skip_decomp_matrix_check)

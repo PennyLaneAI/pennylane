@@ -29,6 +29,7 @@ from pennylane2.transforms.decompose import (
     _operator_decomposition_gen,
 )
 from pennylane2.transforms.decompose import _tape_decompose as decompose
+from pennylane2.typing import Wire
 
 
 @pytest.fixture(autouse=True)
@@ -253,12 +254,11 @@ class TestDecompose:
             def resource_params(self) -> dict:
                 return {}
 
-            def decomposition(self):
-                ops = [qp.H(0)]
-                m = qp.measure(0)
-                ops += m.measurements
-                ops.append(qp.ops.Conditional(m0, qp.H(1)))
-                return ops
+        @qp.register_resources({qp.H: 2, MidMeasure(Wire[1]): 1}, name="measure_and_control")
+        def measure_and_control(wires):
+            qp.H(wires[0])
+            measurement = qp.measure(wires[0])
+            qp.cond(measurement, qp.H)(wires[1])
 
         m0 = qp.measure(0)
         tape = qp.tape.QuantumScript(
@@ -269,13 +269,10 @@ class TestDecompose:
                 qp.ops.Conditional(m0, qp.RX(0.5, wires=0)),
             ]
         )
-        with pytest.warns(
-            qp.exceptions.DecompositionWarning, match="unable to find a decomposition.*CustomOp"
-        ):
-            # pylint: disable-next=protected-access
-            [decomposed_tape], _ = qp.transforms._tape_decompose(
-                [tape], gate_set={qp.RX, qp.RZ, MidMeasure, qp.GlobalPhase}
-            )
+        qp.add_decomps(CustomOp, measure_and_control)
+        [decomposed_tape], _ = decompose(
+            [tape], gate_set={qp.RX, qp.RZ, MidMeasure, qp.GlobalPhase}
+        )
         assert len(decomposed_tape.operations) == 13
 
         with qp.queuing.AnnotatedQueue() as q:
