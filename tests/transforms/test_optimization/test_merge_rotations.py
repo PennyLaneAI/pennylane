@@ -58,6 +58,36 @@ class TestMergeRotations:
             assert op_obtained.name == op_expected.name
             assert np.allclose(op_obtained.parameters, op_expected.parameters)
 
+    @pytest.mark.parametrize(
+        ("theta_1", "theta_2", "expected"),
+        [
+            (1, 0.5, 1.5),
+            (0.5, 1, 1.5),
+            (1, -0.5, 0.5),
+            (np.int64(1), np.float64(0.5), 1.5),
+            (np.array([1, 2]), np.array([0.5, 0.25]), [1.5, 2.25]),
+        ],
+    )
+    @pytest.mark.parametrize("op", [qp.RX, qp.PhaseShift])
+    def test_mixed_integer_and_float_angles(self, op, theta_1, theta_2, expected):
+        """Test that float angles are not truncated when merged with integer angles."""
+        tape = qp.tape.QuantumScript([op(theta_1, 0), op(theta_2, 0)])
+
+        (new_tape,), _ = merge_rotations(tape)
+
+        assert len(new_tape.operations) == 1
+        assert np.allclose(new_tape.operations[0].parameters, expected)
+
+    def test_rot_mixed_integer_and_float_angles(self):
+        """Test that merging an integer-valued Rot with a float-valued Rot preserves the unitary."""
+        ops = [qp.Rot(1, 2, 3, 0), qp.Rot(0.5, 0.25, 0.75, 0)]
+
+        (new_tape,), _ = merge_rotations(qp.tape.QuantumScript(ops))
+
+        assert len(new_tape.operations) == 1
+        expected = qp.matrix(ops[1]) @ qp.matrix(ops[0])
+        assert np.allclose(qp.matrix(new_tape.operations[0]), expected)
+
     def test_rot_gate_cancel(self):
         """Test that two rotation gates get merged to the identity operator (cancel)."""
 
@@ -353,6 +383,21 @@ class TestMergeRotationsInterfaces:
         ops = tape.operations
         compare_operation_lists(ops, expected_op_list, expected_wires_list)
 
+    @pytest.mark.torch
+    def test_mixed_integer_and_float_angles_torch(self):
+        """Test that float angles are not truncated when merged with integer torch angles."""
+        import torch
+
+        x = torch.tensor(0.5, dtype=torch.float64, requires_grad=True)
+        (tape,), _ = merge_rotations(
+            qp.tape.QuantumScript([qp.RX(torch.tensor(1), 0), qp.RX(x, 0)])
+        )
+
+        angle = tape.operations[0].data[0]
+        assert qp.math.allclose(angle.detach(), 1.5)
+        angle.backward()
+        assert qp.math.allclose(x.grad, 1.0)
+
     @pytest.mark.jax
     def test_merge_rotations_jax(self):
         """Test QNode and gradient in JAX interface."""
@@ -374,6 +419,16 @@ class TestMergeRotationsInterfaces:
         tape = qp.workflow.construct_tape(transformed_qnode)(input)
         ops = tape.operations
         compare_operation_lists(ops, expected_op_list, expected_wires_list)
+
+    @pytest.mark.jax
+    def test_mixed_integer_and_float_angles_jax(self):
+        """Test that float angles are not truncated when merged with integer JAX angles."""
+        from jax import numpy as jnp
+
+        tape = qp.tape.QuantumScript([qp.RX(jnp.array(1), 0), qp.RX(jnp.array(0.5), 0)])
+        (new_tape,), _ = merge_rotations(tape)
+
+        assert qp.math.allclose(new_tape.operations[0].data[0], 1.5)
 
     @pytest.mark.jax
     def test_merge_rotations_jax_jit(self):
