@@ -312,9 +312,19 @@ class TestEvolution:  # pylint: disable=too-many-public-methods
 
         op = Evolution(qp.Z(0), -0.5)
 
-        pow_op = op.pow(2.5)
-        qp.assert_equal(pow_op, Evolution(qp.Z(0), -0.5 * 2.5))
-        assert type(pow_op) == Evolution  # pylint: disable=unidiomatic-typecheck
+        pow_ops = op.pow(2.5)
+        assert len(pow_ops) == 1
+        qp.assert_equal(pow_ops[0], Evolution(qp.Z(0), -0.5 * 2.5))
+        assert isinstance(pow_ops[0], Evolution)
+
+    def test_eager_pow(self):
+        """Test that the eager (lazy=False) power returns an Evolution."""
+        op = Evolution(qp.Z(0), -0.5)
+
+        pow_op = qp.pow(op, 2, lazy=False)
+
+        qp.assert_equal(pow_op, Evolution(qp.Z(0), -1.0))
+        assert isinstance(pow_op, Evolution)
 
 
 @pytest.mark.integration
