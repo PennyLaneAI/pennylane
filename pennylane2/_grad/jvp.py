@@ -22,7 +22,6 @@ from jax._src.api import _dtype
 from jax.tree_util import tree_leaves, tree_unflatten
 
 from pennylane2 import capture
-from pennylane2.compiler import compiler
 from pennylane2.exceptions import CompileError
 
 from .grad import _args_and_argnums, _setup_h, _setup_method
@@ -135,8 +134,7 @@ def jvp(f, params, tangents, method=None, h=None, argnums=None):
 
     .. note::
 
-        When used with :func:`~.qjit`, this function only supports the Catalyst compiler;
-        see :func:`catalyst.jvp` for more details.
+        When used with :func:`~.qjit`, this function only supports the Catalyst compiler.
 
         Please see the Catalyst :doc:`quickstart guide <catalyst:dev/quick_start>`,
         as well as the :doc:`sharp bits </introduction/sharp_bits>`
@@ -204,10 +202,5 @@ def jvp(f, params, tangents, method=None, h=None, argnums=None):
     """
     if capture.enabled():
         return _capture_jvp(f, params, tangents, method=method, h=h, argnums=argnums)
-
-    if active_jit := compiler.active_compiler():
-        available_eps = compiler.AvailableCompilers.names_entrypoints
-        ops_loader = available_eps[active_jit]["ops"].load()
-        return ops_loader.jvp(f, params, tangents, method=method, h=h, argnums=argnums)
 
     raise CompileError("PennyLane does not support the JVP function without QJIT.")
