@@ -246,6 +246,24 @@ class TestBroadcastExpand:
 
         assert qp.math.allclose(result, expected)
 
+    def test_op_without_parameter_rebinding(self, seed):
+        """Test expansion of an operator that ``bind_new_parameters`` cannot rebuild from its
+        hyperparameters, so that it falls back to copying the operator."""
+        theta = np.array([[0.4, -0.2, 0.7], [1.2, 0.3, -0.5]])
+        ops = [qp.SpecialUnitary(theta, wires=0)]
+        meas = [qp.expval(qp.PauliZ(0))]
+        tape = qp.tape.QuantumScript(ops, meas)
+
+        tapes, fn = qp.transforms.broadcast_expand(tape)
+        assert len(tapes) == 2
+        assert all(t.batch_size is None for t in tapes)
+
+        dev = get_device(wires=1, seed=seed)
+        result = fn(qp.execute(tapes, dev, None))
+        expected = qp.execute([tape], dev, None)[0]
+
+        assert qp.math.allclose(result, expected)
+
     def test_not_copied(self):
         """Test that unbroadcasted operators are not copied"""
         x = np.array([0.5, 0.7, 0.9])
