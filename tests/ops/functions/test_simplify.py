@@ -123,6 +123,39 @@ class TestSimplifyTapes:
         assert dev.execute(tape) == dev.execute(s_tape)
 
 
+class TestSimplifyMeasurements:
+    """Tests for the qp.simplify method used with measurement processes."""
+
+    @pytest.mark.parametrize("measure", [qp.expval, qp.var, qp.sample, qp.counts])
+    def test_simplifies_observable(self, measure):
+        """Test that only the observable changes, on a new measurement."""
+        obs = qp.sum(qp.Z(0))
+        mp = measure(obs)
+        qp.assert_equal(qp.simplify(mp), measure(qp.Z(0)))
+        qp.assert_equal(mp, measure(obs))
+
+    def test_keeps_counts_all_outcomes(self):
+        """Test that counts of zero are still returned after simplifying a circuit."""
+
+        @qp.qnode(qp.device("default.qubit"), shots=10)
+        def circuit():
+            qp.X(0)
+            return qp.counts(qp.sum(qp.Z(0)), all_outcomes=True)
+
+        assert circuit() == {1.0: 0, -1.0: 10}
+        assert qp.simplify(circuit)() == {1.0: 0, -1.0: 10}
+
+    def test_keeps_sample_dtype(self):
+        """Test that samples still have the requested dtype after simplifying a circuit."""
+
+        @qp.qnode(qp.device("default.qubit"), shots=10)
+        def circuit():
+            return qp.sample(qp.sum(qp.Z(0)), dtype="int8")
+
+        assert circuit().dtype == np.dtype("int8")
+        assert qp.simplify(circuit)().dtype == np.dtype("int8")
+
+
 class TestSimplifyQNodes:  # pylint: disable=too-few-public-methods
     """Tests for the qp.simplify method used with qnodes."""
 

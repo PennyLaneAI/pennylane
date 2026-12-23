@@ -82,6 +82,10 @@ class SampleMP(SampleMeasurement):
 
         super().__init__(obs=obs, wires=wires, eigvals=eigvals)
 
+    def _flatten(self):
+        data, metadata = super()._flatten()
+        return data, (*metadata, ("dtype", self._dtype))
+
     @classmethod
     def _abstract_eval(
         cls,
