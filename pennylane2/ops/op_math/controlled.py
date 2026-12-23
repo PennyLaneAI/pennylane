@@ -37,7 +37,6 @@ from pennylane2.allocation import Allocate, Deallocate
 from pennylane2.capture.autograph import wraps
 from pennylane2.capture.custom_primitives import QpPrimitive
 from pennylane2.capture.op_eqns import pop_op_eqns
-from pennylane2.compiler import compiler
 from pennylane2.core import Operator2, queuing
 from pennylane2.core.operator import Operation, Operator
 from pennylane2.decomposition.resources import resolve_work_wire_type
@@ -77,8 +76,8 @@ def ctrl(op, control: Any, control_values=None, work_wires=None, work_wire_type=
 
     .. note::
 
-        When used with :func:`~.qjit`, this function only supports the Catalyst compiler.
-        See :func:`catalyst.ctrl` for more details.
+        Use the default program capture frontend when compiling controlled quantum
+        functions with :func:`~.qjit`.
 
         Please see the Catalyst :doc:`quickstart guide <catalyst:dev/quick_start>`,
         as well as the :doc:`sharp bits </introduction/sharp_bits>`
@@ -172,16 +171,6 @@ def ctrl(op, control: Any, control_values=None, work_wires=None, work_wire_type=
         if callable(op) or math.is_tracer(op):
             return op
 
-    if (active_jit := compiler.active_compiler()) and not isinstance(op, Operator2):
-        available_eps = compiler.AvailableCompilers.names_entrypoints
-        ops_loader = available_eps[active_jit]["ops"].load()
-        return ops_loader.ctrl(
-            op,
-            control,
-            control_values=control_values,
-            work_wires=work_wires,
-            work_wire_type=work_wire_type,
-        )
     if isinstance(op, Operator2):
         return create_controlled_op2(
             op,
@@ -274,7 +263,7 @@ def _apply_if_recording(op):
 
 
 def create_controlled_op(op, control, control_values, work_wires, work_wire_type):
-    """Default ``qp.ctrl`` implementation, allowing other implementations to call it when needed."""
+    """Create a controlled operator or transform a quantum function."""
 
     if not isinstance(control, AbstractWires):
         control = Wires(control)

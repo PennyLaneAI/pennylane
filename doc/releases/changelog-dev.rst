@@ -1792,6 +1792,11 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
+* The modifier APIs ``qp.adjoint`` and ``qp.ctrl`` no longer dispatch to compiler
+  entry points. Compiled quantum functions use PennyLane's program capture
+  implementations for these modifiers.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * The differentiation APIs ``qp.grad``, ``qp.jacobian``, ``qp.value_and_grad``,
   ``qp.jvp`` and ``qp.vjp`` no longer dispatch to compiler entry points.
   Compiled differentiation uses PennyLane's program capture implementations.
