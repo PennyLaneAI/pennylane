@@ -26,7 +26,6 @@ from pennylane2 import pytrees
 from pennylane2.capture.autograph import wraps
 from pennylane2.capture.custom_primitives import QpPrimitive
 from pennylane2.capture.op_eqns import pop_op_eqns
-from pennylane2.compiler import compiler
 from pennylane2.core.operator import Operation, Operator, Operator2
 from pennylane2.core.pauli import PauliSentence
 from pennylane2.core.queuing import QueuingManager
@@ -60,8 +59,8 @@ def adjoint(fn):
 
     .. note::
 
-        When used with :func:`~.qjit`, this function only supports the Catalyst compiler.
-        See :func:`catalyst.adjoint` for more details.
+        Use the default program capture frontend when compiling adjoint quantum
+        functions with :func:`~.qjit`.
 
         Please see the Catalyst :doc:`quickstart guide <catalyst:dev/quick_start>`,
         as well as the :doc:`sharp bits </introduction/sharp_bits>`
@@ -136,19 +135,10 @@ def adjoint(fn):
 
     .. warning::
 
-        The Catalyst adjoint function does not support performing the adjoint
+        The adjoint transform does not support performing the adjoint
         of quantum functions that contain mid-circuit measurements.
 
     """
-    if active_jit := compiler.active_compiler():
-        available_eps = compiler.AvailableCompilers.names_entrypoints
-        ops_loader = available_eps[active_jit]["ops"].load()
-        return ops_loader.adjoint(fn)
-    return create_adjoint_op(fn)
-
-
-def create_adjoint_op(fn):
-    """Main logic for qp.adjoint, but allows bypassing the compiler dispatch if needed."""
     if qp.math.is_tracer(fn) and isinstance(fn.aval, qp.capture.AbstractOperator):
         return _make_adjoint_op(fn)
     if isinstance(fn, Operator):
