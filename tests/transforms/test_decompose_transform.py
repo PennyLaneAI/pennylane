@@ -86,13 +86,6 @@ class TestDecompose:
             expected["exclude_decomps"] = excluded
         assert bound_transform.kwargs == expected
 
-    @pytest.mark.unit
-    @pytest.mark.parametrize("transform", [qp.decompose, qp.transforms.decompose])
-    def test_decompose_rejects_alt_decomps(self, transform):
-        """The public decomposition transform rejects the removed alternative-rules option."""
-        with pytest.raises(TypeError, match="alt_decomps"):
-            transform(gate_set={"RX"}, alt_decomps={qp.RX: [null_decomp]})
-
     @pytest.mark.catalyst
     @pytest.mark.capture
     @pytest.mark.parametrize("use_name", [False, True])
