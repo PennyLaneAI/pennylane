@@ -24,7 +24,6 @@ import jax
 from jax.tree_util import tree_flatten, tree_leaves, tree_unflatten, treedef_tuple
 
 from pennylane2 import capture
-from pennylane2.compiler import compiler
 
 jacobian_prim = capture.QpPrimitive("jacobian")
 jacobian_prim.multiple_results = True
@@ -309,13 +308,6 @@ class grad:  # pylint: disable=too-few-public-methods
         self.__name__ = f"<grad: {fn_name}>"
 
     def __call__(self, *args, **kwargs):
-        if active_jit := compiler.active_compiler():
-            available_eps = compiler.AvailableCompilers.names_entrypoints
-            ops_loader = available_eps[active_jit]["ops"].load()
-            return ops_loader.grad(
-                self._func, method=self._method, h=self._h, argnums=self._argnums
-            )(*args, **kwargs)
-
         if capture.enabled():
             return _capture_diff(
                 self._func, argnums=self._argnums, scalar_out=True, method=self._method, h=self._h
@@ -566,13 +558,6 @@ class jacobian:  # pylint: disable=too-few-public-methods
         self.__name__ = f"<jacobian: {fn_name}>"
 
     def __call__(self, *args, **kwargs):
-        if active_jit := compiler.active_compiler():
-            available_eps = compiler.AvailableCompilers.names_entrypoints
-            ops_loader = available_eps[active_jit]["ops"].load()
-            return ops_loader.jacobian(
-                self._func, method=self._method, h=self._h, argnums=self._argnums
-            )(*args, **kwargs)
-
         if capture.enabled():
             g = _capture_diff(
                 self._func, argnums=self._argnums, scalar_out=False, method=self._method, h=self._h
