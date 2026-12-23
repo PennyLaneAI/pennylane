@@ -139,11 +139,6 @@ def adjoint(fn):
         of quantum functions that contain mid-circuit measurements.
 
     """
-    return create_adjoint_op(fn)
-
-
-def create_adjoint_op(fn):
-    """Create an adjoint operator or transform a quantum function."""
     if qp.math.is_tracer(fn) and isinstance(fn.aval, qp.capture.AbstractOperator):
         return _make_adjoint_op(fn)
     if isinstance(fn, Operator):
