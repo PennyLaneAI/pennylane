@@ -23,6 +23,18 @@ from pennylane2.ops.identity import I
 from .lattice import Lattice, generate_lattice
 
 
+def _validate_coulomb(coulomb, n_sites):
+    """Return ``coulomb`` as a per-site array, raising ``ValueError`` for wrong shapes."""
+    if isinstance(coulomb, (int, float, complex)):
+        return math.ones(n_sites) * coulomb
+    coulomb = math.asarray(coulomb)
+    if coulomb.shape != (n_sites,):
+        raise ValueError(
+            f"The coulomb parameter should be a number or an array of shape ({n_sites},)"
+        )
+    return coulomb
+
+
 def transverse_ising(  # pylint: disable=too-many-arguments
     lattice, n_cells, coupling=1.0, h=1.0, boundary_condition=False, neighbour_order=1
 ):
@@ -294,8 +306,7 @@ def fermi_hubbard(  # pylint: disable=too-many-arguments
                 hopping_ham += hopping_term
 
     int_term = 0.0 * FermiWord({})
-    if isinstance(coulomb, (int, float, complex)):
-        coulomb = math.ones(lattice.n_sites) * coulomb
+    coulomb = _validate_coulomb(coulomb, lattice.n_sites)
 
     for i in range(lattice.n_sites):
         up_spin = i * spin
@@ -460,8 +471,7 @@ def emery(  # pylint: disable=too-many-arguments
             )
         )
 
-    if isinstance(coulomb, (int, float, complex)):
-        coulomb = math.ones(lattice.n_sites) * coulomb
+    coulomb = _validate_coulomb(coulomb, lattice.n_sites)
 
     coulomb_term = 0.0 * FermiWord({})
     for i in range(lattice.n_sites):
