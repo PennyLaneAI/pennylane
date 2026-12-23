@@ -108,24 +108,16 @@ class TestDecompose:
             qp.CRX(0.5, wires=[0, 1])
             return qp.probs()
 
-        excluded_circuit = qp.qjit(
-            qp.decompose(
-                circuit,
-                gate_set=gate_set,
-                exclude_decomps={qp.CRX: [rule.name if use_name else rule]},
-            ),
-            target="mlir",
-        )
-        assert qp.analyze(excluded_circuit, level="user")().resources.quantum_operations == {
-            "RX": 2,
-            "CZ": 2,
-        }
+        exclusions = {qp.CRX: [rule.name if use_name else rule]}
+        restricted = qp.decompose(circuit, gate_set=gate_set, exclude_decomps=exclusions)
+        compiled = qp.qjit(restricted, target="mlir")
+        resources = qp.analyze(compiled, level="user")().resources
+        assert resources.quantum_operations == {"RX": 2, "CZ": 2}
 
-        unrestricted_circuit = qp.qjit(qp.decompose(circuit, gate_set=gate_set), target="mlir")
-        assert qp.analyze(unrestricted_circuit, level="user")().resources.quantum_operations == {
-            "Hadamard": 2,
-            "CRZ": 1,
-        }
+        unrestricted = qp.decompose(circuit, gate_set=gate_set)
+        compiled = qp.qjit(unrestricted, target="mlir")
+        resources = qp.analyze(compiled, level="user")().resources
+        assert resources.quantum_operations == {"Hadamard": 2, "CRZ": 1}
 
         assert list(qp.list_decomps(qp.CRX)) == registered_rules
 
