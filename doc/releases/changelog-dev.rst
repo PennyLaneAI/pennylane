@@ -683,9 +683,12 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
   original circuit's operations and their possible decomposition pathways to the gates of the
   ``target`` are analyzed and the resulting operations are counted. Note that
   :func:`~pennylane2.estimate` requires a QNode compiled with ``qp.qjit`` and program capture enabled.
+  Resource-only :class:`~pennylane2.decomposition.DecompositionRule` instances can be registered with
+  :func:`~pennylane2.add_decomps`.
   `(#10296) <https://github.com/PennyLaneAI/pennylane/pull/10296>`__
   `(#10572) <https://github.com/PennyLaneAI/pennylane/pull/10572>`__
   `(#10738) <https://github.com/PennyLaneAI/pennylane/pull/10738>`__
+  `(#10820 ) <https://github.com/PennyLaneAI/pennylane/pull/10820>`__
 
 
   Consider the following circuit.
@@ -722,6 +725,20 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
       - Total: 2
         - CZ: 1
         - RX: 1
+      Measurement processes:
+      - probs(all wires): 1
+      Circuit Depth: Not computed
+
+  .. code-block:: pycon
+
+      >>> rx_estimate = qp.decomposition.DecompositionRule(resources={qp.T: 100})
+      >>> qp.add_decomps(qp.RX, rx_estimate)
+      >>> cz_estimate = qp.decomposition.DecompositionRule(resources={qp.T: 500}, name="t-count")
+      >>> qp.add_decomps(qp.CZ, cz_estimate)
+      >>> print(qp.estimate(circuit, target={qp.T})(0.5).resources)
+      Quantum operations:
+      - Total: 600
+        - T: 600
       Measurement processes:
       - probs(all wires): 1
       Circuit Depth: Not computed

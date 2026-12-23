@@ -138,6 +138,7 @@ def assert_valid_decomp_rule(
 ) -> None:
     """Check that a decomposition rule is consistent with the operator it decomposes.
 
+    Resource-only rules are skipped because they have no implementation to validate.
     Rules must accept positional arguments for compatibility with Catalyst. The remaining checks
     are skipped if the rule is not applicable to ``op``. The declared resource estimate is matched
     against the actual operators produced by the decomposition rule. The count must match exactly
@@ -180,6 +181,9 @@ def assert_valid_decomp_rule(
     Hadamard :      2  !=  1
 
     """
+
+    if rule.resource_only:
+        return
 
     accepts_positional_args = any(
         param.kind
@@ -289,7 +293,7 @@ def assert_decomposable(op: Operator, check_matrix: bool = True) -> None:
     rules = list_decomps(op)
     assert rules, f"No decomposition rules are registered for {op}."
 
-    applicable_rules = rules.applicable_to(op)
+    applicable_rules = [rule for rule in rules.applicable_to(op) if not rule.resource_only]
     assert applicable_rules, f"None of the decomposition rules registered for {op} are applicable."
 
     for rule in applicable_rules:
