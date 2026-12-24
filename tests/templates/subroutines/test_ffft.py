@@ -56,6 +56,26 @@ def test_ffft_decomposition_new(wires):
     assert_decomposable(op)
 
 
+@pytest.mark.usefixtures("enable_and_disable_capture")
+def test_two_wire_fft_decomposition():
+    """Test that TwoWireFFT has a decomposition matching its matrix."""
+    assert_decomposable(TwoWireFFT(wires=[0, 1]))
+
+
+def test_ffft_on_lightning():
+    """Test that FFFT runs on a device without native TwoWireFFT support."""
+
+    def circuit():
+        BasisEmbedding([0, 1, 1, 0], wires=range(4))
+        FFFT(wires=range(4))
+        return state()
+
+    expected = qnode(device("default.qubit", wires=4))(circuit)()
+    result = qnode(device("lightning.qubit", wires=4))(circuit)()
+
+    assert np.allclose(result, expected)
+
+
 @pytest.mark.parametrize(
     "wires, error_type, error_msg",
     [
