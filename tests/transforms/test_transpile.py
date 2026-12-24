@@ -476,3 +476,34 @@ class TestTranspile:
             qp.transforms.transpile(
                 circuit, coupling_map=[(0, 1), (1, 3), (3, 2), (2, 0)], device=dev
             )
+
+    @pytest.mark.parametrize("n_wires", [3, 4, 5])
+    def test_transpile_state_multiple_swaps(self, n_wires):
+        """Test that transpile restores logical wire order when routing inserts non-self-inverse
+        SWAP permutations (#10849)."""
+        dev = qp.device("default.qubit", wires=n_wires)
+        edges = [(i, i + 1) for i in range(n_wires - 1)]
+
+        @qp.qnode(dev)
+        def circuit():
+            qp.X(0)
+            qp.CNOT(wires=[0, n_wires - 1])
+            return qp.state()
+
+        routed = transpile(circuit, coupling_map=edges)
+        assert np.allclose(routed(), circuit())
+
+    def test_transpile_state_multiple_swaps_noncontiguous_wires(self):
+        """Test that transpile restores logical wire order for non-contiguous integer wires (#10849)."""
+        wires = [2, 5, 7, 9]
+        dev = qp.device("default.qubit", wires=wires)
+        edges = [(2, 5), (5, 7), (7, 9)]
+
+        @qp.qnode(dev)
+        def circuit():
+            qp.X(2)
+            qp.CNOT(wires=[2, 9])
+            return qp.state()
+
+        routed = transpile(circuit, coupling_map=edges)
+        assert np.allclose(routed(), circuit())
