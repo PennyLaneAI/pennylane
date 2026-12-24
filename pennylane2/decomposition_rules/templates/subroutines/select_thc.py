@@ -120,8 +120,8 @@ def _build_qrom_givens_data(chi, t_eigenvectors, beth, one_body_table, batches):
     grid = math.floor(-math.mod(2.0 * thetas, 4.0 * pi) / (4.0 * pi) * levels)
     # ``_LoadedGivens`` realises each angle shifted by 2 pi, which is half the grid. Index
     # values without a row leave the register at zero, which then realises
-    # (Z x Z) SE(-2 pi / 2^beth) instead of SE(-2 pi / 2^beth). PREPARE gives those values no
-    # amplitude.
+    # (Z x Z) SE(-2 pi / 2^beth). PREPARE gives those values no amplitude, except nu = M in the
+    # second sandwich, where the reflection is off and the frame cancels.
     grid = math.mod(grid + levels // 2, levels)
     grid = [[int(value) for value in row] for row in grid]
 
