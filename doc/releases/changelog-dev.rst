@@ -3033,8 +3033,9 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
-* ``Pow`` no longer claims to have a sparse matrix for negative integer exponents, so
-  ``qp.matrix`` and other callers use the dense matrix instead of raising a ``ValueError``.
+* ``Pow`` no longer claims to have a sparse matrix for negative integer exponents. Asking for one
+  now raises a ``SparseMatrixUndefinedError`` instead of a ``ValueError`` from SciPy, and a
+  controlled ``Pow`` builds its sparse matrix from the dense matrix.
   `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
 
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
