@@ -14,6 +14,8 @@
 
 """Tests for ``decompose`` and ``_tape_decompose``"""
 
+# pylint: disable=too-few-public-methods
+
 import warnings
 from collections import defaultdict
 
