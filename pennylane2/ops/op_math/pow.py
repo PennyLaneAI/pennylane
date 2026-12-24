@@ -237,12 +237,13 @@ class Pow(ScalarSymbolicOp):
     @property
     # pylint: disable-next=arguments-renamed,invalid-overridden-method
     def has_sparse_matrix(self) -> bool:
-        return self.base.has_sparse_matrix and isinstance(self.z, int)
+        # scipy sparse matrices cannot be raised to a negative power
+        return self.base.has_sparse_matrix and isinstance(self.z, int) and self.z >= 0
 
     @staticmethod
     # pylint: disable-next=arguments-differ
     def compute_sparse_matrix(*params, base=None, z=0, format="csr"):
-        if isinstance(z, int):
+        if isinstance(z, int) and z >= 0:
             base_matrix = base.compute_sparse_matrix(*params, **base.hyperparameters)
             return (base_matrix**z).asformat(format)
         raise SparseMatrixUndefinedError
