@@ -257,6 +257,18 @@ class TestTapeDecompose:
             [qp.CNOT([0, 1]), qp.CNOT([1, 0]), qp.CNOT([0, 1])],
             None,
         ),
+        ([qp.Toffoli([0, 1, 2])], {qp.Toffoli}, [qp.Toffoli([0, 1, 2])], None),
+        (
+            [qp.Hadamard(0)],
+            {qp.RX: 1, qp.RZ: 2, qp.GlobalPhase: 1},
+            [
+                qp.RZ(np.pi / 2, 0),
+                qp.RX(np.pi / 2, 0),
+                qp.RZ(np.pi / 2, 0),
+                qp.GlobalPhase(-np.pi / 2),
+            ],
+            None,
+        ),
         (
             [qp.Toffoli([0, 1, 2]), qp.ops.MidMeasure(0)],
             {qp.Toffoli},
