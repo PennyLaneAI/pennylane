@@ -215,7 +215,10 @@ class SelectTHC(Operator2):
         gradient_wires (Sequence[int]): the ``beth + 1`` wires holding the phase gradient state.
             This is assumed to be prepared on entry and left unchanged, as it is reused between
             ``PREPARE`` and ``SELECT`` oracles.
-        work_wires (Sequence[int]): clean scratch, returned to :math:`\lvert 0 \rangle`
+        work_wires (Sequence[int]): clean scratch, returned to :math:`\lvert 0 \rangle`. With
+            two wires more than :func:`~.select_thc_wires` requires, the additions onto the phase
+            gradient register can use the ``"semi_adder_ppm"`` decomposition of
+            :class:`~.SemiAdder` without allocating wires.
         num_batches (int): the number of batches the Givens angles are loaded in. The
             default of ``1`` loads all of them at once; larger values shrink
             ``work_wires`` at the cost of more ``QROM`` loads.
