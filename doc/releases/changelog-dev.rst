@@ -2409,6 +2409,10 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
+* Consolidated the decomposition transform tests into one module with separate coverage for
+  the Catalyst frontend :func:`~.transforms.decompose` and the tape transform ``_tape_decompose``.
+  `(#10838) <https://github.com/PennyLaneAI/pennylane/pull/10838>`__
+
 * A ``qp.analyze`` test that uses ``autograph=True`` now forces program capture on with
   ``capture=True``, because Catalyst no longer supports AutoGraph without program capture.
   `(#10847) <https://github.com/PennyLaneAI/pennylane/pull/10847>`__
