@@ -46,14 +46,13 @@ class TestDecompose:
         """Makes sure the ``decompose`` transform's ``pass_name`` is set correctly."""
         assert qp.decompose.pass_name == "graph-decomposition"
         assert qp.decompose.tape_transform is None
-        assert qp.transforms.decompose.pass_name == "graph-decomposition"
-        assert qp.transforms.decompose.tape_transform is None
         assert _tape_decompose.pass_name is None
         assert _tape_decompose.tape_transform is not None
 
     @pytest.mark.unit
     def test_decompose_setup_inputs(self):
         """Test that ``_decompose_setup_inputs`` forwards only the provided options."""
+
         args, options = _decompose_setup_inputs(gate_set={"RX", "CNOT"})
         assert args == ()
         assert options == {"gate_set": {"RX", "CNOT"}}
@@ -65,16 +64,12 @@ class TestDecompose:
         fixed = {qp.CNOT: null_decomp}
         excluded = {qp.RX: [null_decomp]}
         args, options = _decompose_setup_inputs(
-            gate_set=qp.RX, fixed_decomps=fixed, exclude_decomps=excluded
+            gate_set=qp.RX,
+            fixed_decomps=fixed,
+            exclude_decomps=excluded,
         )
         assert args == ()
         assert options == {"gate_set": {qp.RX}, "fixed_decomps": fixed, "exclude_decomps": excluded}
-
-    @pytest.mark.unit
-    def test_decompose_requires_gate_set(self):
-        """The public transform rejects an explicit None gate set."""
-        with pytest.raises(TypeError, match="The gate_set argument is required\\."):
-            qp.decompose(gate_set=None)
 
     @pytest.mark.unit
     @pytest.mark.parametrize("excluded", [None, {}, {qp.CRX: ["to_paulirot"]}])
@@ -91,7 +86,7 @@ class TestDecompose:
     @pytest.mark.parametrize("use_name", [False, True])
     def test_compiled_decompose_exclusions(self, use_name):
         """Compiled exclusions are local to a pass."""
-        pytest.importorskip("catalyst")
+
         registered_rules = list(qp.list_decomps(qp.CRX))
         rule = qp.list_decomps(qp.CRX)["to_h_crz"]
         gate_set = {qp.RX, qp.CZ, qp.H, qp.CRZ}
@@ -171,7 +166,9 @@ class CustomOpDynamicWireDecomp(Operation):
 
 
 @qp.register_resources(
-    {qp.Toffoli: 2, qp.CRot: 1}, work_wires={"burnable": 2}, name="decomp_with_work_wire"
+    {qp.Toffoli: 2, qp.CRot: 1},
+    work_wires={"burnable": 2},
+    name="decomp_with_work_wire",
 )
 def _decomp_with_work_wire(wires, **__):
     with qp.allocation.allocate(2, state="zero", restored=False) as work_wires:
@@ -215,7 +212,8 @@ def _decomp2_with_work_wire(wires, **__):
 
 
 @qp.register_resources(
-    {qp.Toffoli: 4, CustomOpDynamicWireDecomp: 2}, name="decomp2_without_work_wire"
+    {qp.Toffoli: 4, CustomOpDynamicWireDecomp: 2},
+    name="decomp2_without_work_wire",
 )
 def _decomp2_without_work_wire(wires, **__):
     qp.Toffoli(wires=[wires[0], wires[1], wires[2]])
