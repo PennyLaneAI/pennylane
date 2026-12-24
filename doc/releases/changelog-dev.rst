@@ -167,7 +167,7 @@ New features since last release
   ``push-single-qubit-cliffords`` pass. After conversion to Pauli-based computation, it moves
   single-qubit Clifford and Pauli PPRs towards the end of the circuit, fuses them, and absorbs them
   into terminal measurements.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10845) <https://github.com/PennyLaneAI/pennylane/pull/10845>`__
 
 * Added a decomposition of ``Adjoint(TemporaryAND)`` to PPMs (:func:`~.pauli_measure`)
   and a :class:`~.CZ` gate, as an alternative to the existing decomposition using
