@@ -2408,6 +2408,10 @@ Deprecations 👋
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
 
+* Consolidated the decomposition transform tests into one module with separate coverage for
+  the Catalyst frontend :func:`~.transforms.decompose` and the tape transform ``_tape_decompose``.
+  `(#10838) <https://github.com/PennyLaneAI/pennylane/pull/10838>`__
+
 * The documentation tests now install their dependencies with ``uv``, run the ``pennylane2``
   examples in parallel with ``pytest-xdist``, keeping each file on one worker, and report the
   slowest examples.
