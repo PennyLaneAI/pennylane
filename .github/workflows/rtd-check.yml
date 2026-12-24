@@ -58,4 +58,4 @@ jobs:
     - name: Build Sphinx HTML
       run: |
         cd doc
-        python -m sphinx -T -b html -j 4 -d ./_build/doctrees -D language=en . ./html --keep-going
+        python -m sphinx -T -b html -j auto -d ./_build/doctrees -D language=en . ./html --keep-going
