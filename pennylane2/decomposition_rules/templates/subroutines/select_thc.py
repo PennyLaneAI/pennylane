@@ -23,7 +23,19 @@ import numpy as np
 from pennylane2 import capture, math
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition import add_decomps, register_resources
-from pennylane2.ops import CNOT, SWAP, Hadamard, S, X, Z, adjoint, change_op_basis, ctrl
+from pennylane2.ops import (
+    CNOT,
+    PPR_4,
+    SWAP,
+    Hadamard,
+    S,
+    X,
+    Z,
+    adjoint,
+    change_op_basis,
+    ctrl,
+)
+from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
 from pennylane2.ops.subcircuit import subcircuit
 from pennylane2.templates.subroutines.arithmetic.semi_adder import SemiAdder
 from pennylane2.templates.subroutines.multix import MultiX
@@ -106,7 +118,12 @@ def _build_qrom_givens_data(chi, t_eigenvectors, beth, one_body_table, batches):
     levels = 1 << beth
     thetas = math.stack([_cascade_angles(leaf) for leaf in leaves])
     grid = math.floor(-math.mod(2.0 * thetas, 4.0 * pi) / (4.0 * pi) * levels)
-    grid = [[int(value) % levels for value in row] for row in grid]
+    # ``_LoadedGivens`` realises each angle shifted by 2 pi, which is half the grid. Index
+    # values without a row leave the register at zero, which then realises
+    # (Z x Z) SE(-2 pi / 2^beth). PREPARE gives those values no amplitude, except nu = M in the
+    # second sandwich, where the reflection is off and the frame cancels.
+    grid = math.mod(grid + levels // 2, levels)
+    grid = [[int(value) for value in row] for row in grid]
 
     # Only the last batch can be short, so the first sets the width of the angle register
     # and the rest fill a prefix.
@@ -123,24 +140,126 @@ def _build_qrom_givens_data(chi, t_eigenvectors, beth, one_body_table, batches):
     ]
 
 
-# pylint: disable-next=too-many-arguments
-def _apply_loaded_rotation(psi_down, angle_wires, beth, pairs, gradient_wires, work_wires):
-    r"""Apply the rotations of one batch, whose angles are held in ``angle_wires``.
+def _loaded_rz_rotations_resources(angle_wires, gradient_wires, work_wires, **_):
+    flip = ctrl(MultiX([1] * len(angle_wires), Wire[len(angle_wires)]), control=Wire[1])
+    adder = SemiAdder(Wire[len(angle_wires)], gradient_wires, work_wires)
+    return {
+        _change_op_basis_abstract(flip, adder, flip): 1,
+        _change_op_basis_abstract(flip, adjoint(adder), flip): 1,
+    }
+
+
+@subcircuit(
+    wire_argnames=("wires", "angle_wires", "gradient_wires", "work_wires"),
+    arg_specs={"wires": Wire[2]},
+)
+@register_resources(_loaded_rz_rotations_resources)
+def _LoadedRZRotations(
+    wires: WiresLike, angle_wires: WiresLike, gradient_wires: WiresLike, work_wires: WiresLike
+):
+    r""":math:`R_z(\theta/2)_0 \otimes R_z(-\theta/2)_1`, with the angle held in ``angle_wires``.
+
+    Each rotation is one addition of the loaded value onto the phase gradient register, with
+    the control moved onto the loaded bits by a ``CNOT`` layer.
+    """
+    bits = [1] * len(angle_wires)
+    change_op_basis(
+        ctrl(MultiX(bits, wires=angle_wires), control=wires[0]),
+        SemiAdder(angle_wires, gradient_wires, work_wires),
+        ctrl(MultiX(bits, wires=angle_wires), control=wires[0]),
+    )
+    change_op_basis(
+        ctrl(MultiX(bits, wires=angle_wires), control=wires[1]),
+        adjoint(SemiAdder(angle_wires, gradient_wires, work_wires)),
+        ctrl(MultiX(bits, wires=angle_wires), control=wires[1]),
+    )
+
+
+def _loaded_givens_resources(angle_wires, gradient_wires, work_wires, **_):
+    rotations = _LoadedRZRotations(Wire[2], Wire[len(angle_wires)], gradient_wires, work_wires)
+    frame = (PPR_4(1, "XX", wires=Wire[2]), PPR_4(-1, "XX", wires=Wire[2]))
+    return {_change_op_basis_abstract(frame[0], rotations, frame[1]): 1}
+
+
+@subcircuit(
+    wire_argnames=("wires", "angle_wires", "gradient_wires", "work_wires"),
+    arg_specs={"wires": Wire[2]},
+)
+@register_resources(_loaded_givens_resources)
+def _LoadedGivens(
+    wires: WiresLike, angle_wires: WiresLike, gradient_wires: WiresLike, work_wires: WiresLike
+):
+    r"""The Givens rotation of ``wires`` by the angle held in ``angle_wires``.
 
     This is the phase-gradient compilation of Section III.C of `Lee et al. (2021)
-    <https://arxiv.org/abs/2011.03494>`_. Applying this to the Givens rotation, we write it as
+    <https://arxiv.org/abs/2011.03494>`_. Each rule realises the Givens rotation as
+    ``_LoadedRZRotations`` in a Clifford frame. Here, the frame is
 
     .. math::
 
-        \mathrm{SE}(\theta) = \left(H_0\,\mathrm{CNOT}_{01}\right)^\dagger
-        \left[R_y(-\theta/2)_0 \otimes R_y(-\theta/2)_1\right]
-        \left(H_0\,\mathrm{CNOT}_{01}\right) ,
-        \qquad R_y(\alpha) = S H R_z(\alpha) H S^\dagger ,
+        \mathrm{SE}(\theta) = e^{i\pi X_0 X_1/4}
+        \left[R_z(\theta/2)_0 \otimes R_z(-\theta/2)_1\right]
+        e^{-i\pi X_0 X_1/4} ,
 
-    both :math:`R_y` carry the same angle, so each becomes one addition of the
-    same loaded value under a fixed Clifford: two additions per Givens pair, and no
-    arbitrary-angle rotation anywhere. The control is moved onto the loaded bits by a ``CNOT`` layer,
-    so no controlled adder is needed.
+    so the only Cliffords are the two ``PPR_4`` rotations. ``basis_change_ry`` is the
+    alternative frame.
+
+    Loading the value :math:`k` into the ``beth`` wires of ``angle_wires`` realises
+    ``SingleExcitation`` at :math:`\theta = 2\pi - 2\pi (2k + 1) / 2^{\mathrm{beth}}`. The
+    :math:`2\pi` comes from leaving out a :math:`Z` correction on each wire, and
+    ``_build_qrom_givens_data`` stores the angles with it undone. ``work_wires`` are the
+    ``beth`` zeroed wires of the :class:`~.SemiAdder`.
+    """
+    change_op_basis(
+        PPR_4(1, "XX", wires=wires),
+        _LoadedRZRotations(wires, angle_wires, gradient_wires, work_wires),
+        PPR_4(-1, "XX", wires=wires),
+    )
+
+
+@subcircuit(arg_specs={"wires": Wire[2]})
+@register_resources({Hadamard: 3, CNOT: 1, S: 1, adjoint(S(Wire[1])): 1})
+def _LoadedGivensRYFrame(wires: WiresLike):
+    Hadamard(wires[0])
+    CNOT(wires=wires)
+    S(wires[0])
+    Hadamard(wires[0])
+    adjoint(S(wires[1]))
+    Hadamard(wires[1])
+
+
+def _loaded_givens_ry_resources(angle_wires, gradient_wires, work_wires, **_):
+    frame = _LoadedGivensRYFrame(Wire[2])
+    rotations = _LoadedRZRotations(Wire[2], Wire[len(angle_wires)], gradient_wires, work_wires)
+    return {_change_op_basis_abstract(frame, rotations, adjoint(frame)): 1}
+
+
+@register_resources(_loaded_givens_ry_resources, name="basis_change_ry")
+def loaded_givens_basis_change_ry(wires, angle_wires, gradient_wires, work_wires, **_):
+    r"""Decompose ``_LoadedGivens`` using the ``basis_change_ry`` strategy.
+
+    .. math::
+
+        \mathrm{SE}(\theta) = \left(\mathrm{CNOT}_{01} H_0\right)^\dagger
+        \left[R_y(-\theta/2)_0 \otimes R_y(-\theta/2)_1\right]
+        \left(\mathrm{CNOT}_{01} H_0\right) ,
+        \qquad R_y(\alpha) = S H R_z(\alpha) H S^\dagger = S^\dagger H R_z(-\alpha) H S ,
+
+    using the second form of :math:`R_y` on wire 0 and the first on wire 1, which leaves
+    ``_LoadedRZRotations`` in the frame of ``_LoadedGivensRYFrame``.
+    """
+    change_op_basis(
+        _LoadedGivensRYFrame(wires),
+        _LoadedRZRotations(wires, angle_wires, gradient_wires, work_wires),
+    )
+
+
+add_decomps(_LoadedGivens, loaded_givens_basis_change_ry)
+
+
+# pylint: disable-next=too-many-arguments
+def _apply_loaded_rotation(psi_down, angle_wires, beth, pairs, gradient_wires, work_wires):
+    """Apply the Givens rotations of one batch, whose angles are held in ``angle_wires``.
 
     Args:
         psi_down (Sequence[int]): the ``N/2`` spatial orbitals :math:`U` acts on
@@ -152,25 +271,13 @@ def _apply_loaded_rotation(psi_down, angle_wires, beth, pairs, gradient_wires, w
             scratch of :class:`~.SemiAdder`.
 
     """
-    adder_work = work_wires[:beth]
-
     for slot, p in enumerate(pairs):
-        bits = angle_wires[slot * beth : (slot + 1) * beth]
-
-        lower, upper = psi_down[p], psi_down[p + 1]
-        Hadamard(lower)
-        CNOT(wires=[lower, upper])
-        for wire in (lower, upper):
-            adjoint(S(wire))
-            Hadamard(wire)
-            ctrl(MultiX([1] * len(bits), wires=bits), control=wire)
-            adjoint(SemiAdder(bits, gradient_wires, adder_work))
-            ctrl(MultiX([1] * len(bits), wires=bits), control=wire)
-            Z(wire)
-            Hadamard(wire)
-            S(wire)
-        CNOT(wires=[lower, upper])
-        Hadamard(lower)
+        _LoadedGivens(
+            [psi_down[p], psi_down[p + 1]],
+            angle_wires[slot * beth : (slot + 1) * beth],
+            gradient_wires,
+            work_wires[:beth],
+        )
 
 
 def _select_basis_resources(  # pylint: disable=too-many-arguments
@@ -214,17 +321,7 @@ def _select_basis_resources(  # pylint: disable=too-many-arguments
             resources[X] += 2
     num_pairs = sum(len(batch) for batch in batches)
     if num_pairs:
-        resources.update(
-            {
-                Hadamard: 6 * num_pairs,
-                CNOT: 2 * num_pairs,
-                adjoint(S(Wire[1])): 2 * num_pairs,
-                S: 2 * num_pairs,
-                Z: 2 * num_pairs,
-                ctrl(MultiX([1] * beth, Wire[beth]), control=Wire[1]): 4 * num_pairs,
-                adjoint(SemiAdder(Wire[beth], gradient_wires, Wire[beth])): 2 * num_pairs,
-            }
-        )
+        resources[_LoadedGivens(Wire[2], Wire[beth], gradient_wires, Wire[beth])] += num_pairs
     return resources
 
 

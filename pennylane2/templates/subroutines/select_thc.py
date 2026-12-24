@@ -265,6 +265,11 @@ class SelectTHC(Operator2):
     .. details::
         :title: Available decompositions
 
+        The table applies each Givens rotation in the frame of two :class:`~.PPR_4` rotations.
+        Where that is more expensive for the target gate set, the frame of six
+        :class:`~.Hadamard`, two :class:`~.CNOT`, two :class:`~.S` and two adjoint :class:`~.S`
+        gates is used instead, with the same number of additions.
+
         .. decomposition-table:: qp.SelectTHC
             :stacked:
             :symbols: :math:`N` spin orbitals, :math:`M` is the THC rank, :math:`h = N/2` spatial orbitals, :math:`P = h - 1` Givens pairs loaded in
@@ -282,11 +287,8 @@ class SelectTHC(Operator2):
                 :class:`~.QROM` | :math:`2 \max(B - 1, 0) + B` | 1
                 :class:`Adjoint(QROM) <.QROM>` | :math:`2 \max(B - 1, 0) + B` | 1
                 :class:`~.CSWAP` | :math:`4h + n + 1` | 10
-                :class:`~.Hadamard` | :math:`24P` | 24
-                :class:`~.CNOT` | :math:`8P` | 8
-                :class:`~.S` | :math:`8P` | 8
-                :class:`Adjoint(S) <.S>` | :math:`8P` | 8
-                :class:`~.Z` | :math:`8P` | 8
+                :class:`PPR_4(1, "XX") <.PPR_4>` | :math:`4P` | 4
+                :class:`PPR_4(-1, "XX") <.PPR_4>` | :math:`4P` | 4
                 :class:`~.MultiX` with 1 control | :math:`16P` | 16
                 :class:`~.SemiAdder` | :math:`4P` | 4
                 :class:`Adjoint(SemiAdder) <.SemiAdder>` | :math:`4P` | 4

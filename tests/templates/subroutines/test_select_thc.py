@@ -19,9 +19,9 @@ import pytest
 import pennylane2 as qp
 from pennylane2.decomposition.gate_sets import ROTATIONS_PLUS_CNOT
 from pennylane2.decomposition_rules.templates.subroutines.select_thc import (
-    _apply_loaded_rotation,
     _build_qrom_givens_data,
     _cascade_angles,
+    _LoadedGivens,
     _select_half,
     _SelectTHCBasis,
     _THCIndexSwaps,
@@ -133,16 +133,17 @@ class TestQROMTable:
         """Test that a leaf with cascade angle ``theta = 2 pi m / 2**beth`` packs to exactly ``m``.
 
         The table stores ``2 * theta`` quantized over ``[0, 4 pi)``, the period of the
-        Givens rotation. This also covers that wrap: for ``m >= 2**(beth - 1)`` the
-        cascade angle comes back negative out of ``arctan2`` and must still encode to
-        ``m``, which it would not if the encoding used ``[0, 2 pi)``.
+        Givens rotation, shifted by half the grid. This also covers that wrap: for
+        ``m >= 2**(beth - 1)`` the cascade angle comes back negative out of ``arctan2`` and
+        must still encode to ``m``, which it would not if the encoding used ``[0, 2 pi)``.
         """
         levels = 1 << beth
         theta = np.pi * (2.0 * np.arange(levels) + 1.0) / levels
         leaves = np.stack([np.cos(theta), np.sin(theta)], axis=1)
         rows = _build_qrom_givens_data(leaves, np.eye(2), beth, False, [[0]])[0]
         for m in range(1 << beth):
-            assert rows[m] == list(qp.math.int_to_binary(levels - 1 - m, beth))
+            expected = (levels - 1 - m) ^ (levels >> 1)
+            assert rows[m] == list(qp.math.int_to_binary(expected, beth))
 
     @pytest.mark.parametrize("M, n_half", [(5, 2), (2, 3)])
     def test_one_body_block_placement(self, M, n_half):
@@ -534,7 +535,8 @@ class TestSelectTHCOperator:
 
     def test_symmetrized_block_on_a_prepare_state(self):
         """Test that when post-selected on PREPARE's symmetrized output the block is the Hermitian
-        (V_mu V_nu + V_nu V_mu)/2, which is what the walk operator block-encodes.
+        (V_mu V_nu + V_nu V_mu)/2, which is what the walk operator block-encodes. The device
+        picks ``basis_change_ry`` for the Givens rotations elsewhere, so this test excludes it.
         """
         M, N, beth, chi = self.M, self.N, self.beth, self.chi
         system, index, flags, gradient, work, ntot = _layout(M, N, beth)
@@ -571,7 +573,8 @@ class TestSelectTHCOperator:
                 qp.Hadamard(w)
             return qp.state()
 
-        state = np.asarray(circuit()).reshape([2] * ntot)
+        with qp.exclude_decomps(_LoadedGivens, "basis_change_ry"):
+            state = np.asarray(circuit()).reshape([2] * ntot)
         sel = [slice(None)] * ntot
         sel[flags[0]], sel[flags[1]], sel[flags[3]], sel[flags[4]] = 1, 0, 0, 0
         for w in gradient + work:
@@ -642,13 +645,13 @@ class TestSelectTHCOperator:
         assert np.abs(result - exact).max() <= 2 * np.pi / 2**self.beth
 
 
-class TestPhaseGradientRotation:  # pylint: disable=too-few-public-methods
+class TestPhaseGradientRotation:
     """Checks the phase-gradient compilation of a single Givens rotation."""
 
     @staticmethod
-    def _block(beth, k, adjoint):
-        """The 4x4 system block produced by one loaded rotation, with every ancilla
-        post-selected on |0>. Raises if any amplitude leaks out of that subspace."""
+    def _block(beth, k, adjoint, rule):
+        """The 4x4 system block produced by one loaded rotation decomposed with ``rule``, with
+        every ancilla post-selected on |0>. Raises if any amplitude leaks out of that subspace."""
         ntot = 3 * beth + 3
         system, angle = [0, 1], list(range(2, 2 + beth))
         gradient = list(range(2 + beth, 3 + 2 * beth))
@@ -660,8 +663,12 @@ class TestPhaseGradientRotation:  # pylint: disable=too-few-public-methods
             qp.BasisState(bits, wires=angle)
             qp.BasisState(qp.math.int_to_binary(column, 2), wires=system)
             qp.PhaseGradientStatePrep(gradient)
-            fn = qp.adjoint(_apply_loaded_rotation) if adjoint else _apply_loaded_rotation
-            fn(system, angle, beth, [0], gradient, adder_work)
+
+            def rotation():
+                rule(system, angle, gradient, adder_work)
+
+            fn = qp.adjoint(rotation) if adjoint else rotation
+            fn()
             qp.adjoint(qp.PhaseGradientStatePrep(gradient))
             for bit, wire in zip(bits, angle):  # undo the angle load
                 if bit:
@@ -677,23 +684,41 @@ class TestPhaseGradientRotation:  # pylint: disable=too-few-public-methods
         return np.stack(columns, axis=1)
 
     @pytest.mark.parametrize("adjoint", [False, True])
-    def test_equals_single_excitation(self, adjoint):
-        """Test that the two sandwiched additions of the loaded value k reproduce
-        SingleExcitation at theta = -2 pi (2 k + 1) / 2**beth.
+    @pytest.mark.parametrize("rule", qp.list_decomps(_LoadedGivens), ids=lambda rule: rule.name)
+    def test_equals_single_excitation(self, adjoint, rule):
+        """Test that both rules for a loaded value k reproduce SingleExcitation at
+        theta = 2 pi - 2 pi (2 k + 1) / 2**beth exactly, without a global phase.
 
-        The half-step offset and the reflection are the signature of the CNOT sandwich: it
-        phases *both* branches, so the realised angle is their difference. The leftover
-        common-mode phase is the same for every k, exp(i pi / 2**beth), because the two
-        additions sit in opposite Clifford frames and their k-dependent parts cancel.
+        The half-step offset comes from the bit flip that negates the loaded value. The
+        2 pi shift is left over without a Z correction on each wire, which
+        ``_build_qrom_givens_data`` undoes. The phases of the two additions cancel because
+        one adds the loaded value and the other subtracts it.
         """
         sign = -1.0 if adjoint else 1.0
         beth = 3
-        for k in (0, 3, (1 << beth) - 1):
-            theta = -sign * 2.0 * np.pi * (2 * k + 1) / (1 << beth)
-            expected = np.exp(sign * 1j * np.pi / (1 << beth)) * qp.matrix(
-                qp.SingleExcitation(theta, wires=[0, 1])
-            )
-            assert np.allclose(self._block(beth, k, adjoint), expected, atol=1e-8)
+        for k in range(1 << beth):
+            theta = sign * (2.0 * np.pi - 2.0 * np.pi * (2 * k + 1) / (1 << beth))
+            expected = qp.matrix(qp.SingleExcitation(theta, wires=[0, 1]))
+            assert np.allclose(self._block(beth, k, adjoint, rule), expected, atol=1e-8)
+
+    @pytest.mark.parametrize(
+        "frame_gates, expected",
+        [
+            ({"PPR_4"}, {"PPR_4": 2}),
+            ({"Hadamard", "CNOT", "S", "Adjoint(S)"}, {"Hadamard": 6, "CNOT": 2}),
+            ({"Hadamard", "CNOT", "S", "Adjoint(S)", "PPR_4"}, {"PPR_4": 2}),
+        ],
+    )
+    def test_graph_picks_frame_for_gate_set(self, frame_gates, expected):
+        """Test that the graph uses the PPR frame if it can and the Clifford frame otherwise."""
+        op = _LoadedGivens([0, 1], [2, 3], [4, 5, 6], [7, 8])
+        gate_set = {"C(MultiX)", "SemiAdder", "Adjoint(SemiAdder)"} | frame_gates
+        # pylint: disable-next=protected-access
+        (decomposed,), _ = qp.transforms._tape_decompose(
+            qp.tape.QuantumScript([op]), gate_set=gate_set
+        )
+        names = [gate.name for gate in decomposed.operations]
+        assert {name: names.count(name) for name in expected} == expected
 
 
 class TestSelectTHCInvariants:
@@ -880,9 +905,17 @@ class TestControlledSelectTHC:
         # pylint: disable-next=protected-access
         tape = qp.transforms._tape_decompose(tape, gate_set=gate_set, max_expansion=1)[0][0]
 
-        loads = [op for op in tape.operations if "QROM" in op.name or "SemiAdder" in op.name]
-        assert len(loads) == 14
+        loads = [op for op in tape.operations if "QROM" in op.name or "LoadedGivens" in op.name]
+        assert len(loads) == 10
         assert all(control not in op.wires for op in loads)
+
+        # frame, loaded rotations, and the bit flips around each adder
+        for _ in range(4):
+            # pylint: disable-next=protected-access
+            tape = qp.transforms._tape_decompose(tape, gate_set=gate_set, max_expansion=1)[0][0]
+        adders = [op for op in tape.operations if "SemiAdder" in op.name]
+        assert len(adders) == 8
+        assert all(control not in op.wires for op in adders)
 
     def test_controlled_select_acts_as_the_control(self):
         """The two branches are the identity and ``SELECT``."""
