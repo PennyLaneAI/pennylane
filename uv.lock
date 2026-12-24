@@ -247,18 +247,6 @@ wheels = [
 ]
 
 [[package]]
-name = "autograd"
-version = "1.8.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "numpy" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/67/1c/3c24ec03c8ba4decc742b1df5a10c52f98c84ca8797757f313e7bdcdf276/autograd-1.8.0.tar.gz", hash = "sha256:107374ded5b09fc8643ac925348c0369e7b0e73bbed9565ffd61b8fd04425683", size = 2562146, upload-time = "2025-05-05T12:49:02.502Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/84/ea/e16f0c423f7d83cf8b79cae9452040fb7b2e020c7439a167ee7c317de448/autograd-1.8.0-py3-none-any.whl", hash = "sha256:4ab9084294f814cf56c280adbe19612546a35574d67c574b04933c7d2ecb7d78", size = 51478, upload-time = "2025-05-05T12:49:00.585Z" },
-]
-
-[[package]]
 name = "autoray"
 version = "0.8.10"
 source = { registry = "https://pypi.org/simple" }
@@ -2174,7 +2162,7 @@ wheels = [
 
 [[package]]
 name = "pennylane-catalyst"
-version = "0.16.0rc7"
+version = "0.16.0.dev175"
 source = { registry = "https://test.pypi.org/simple/" }
 dependencies = [
     { name = "diastatic-malt" },
@@ -2186,33 +2174,28 @@ dependencies = [
     { name = "xdsl-jax" },
 ]
 wheels = [
-    { url = "https://test-files.pythonhosted.org/packages/6d/cb/35412cb4ba5adc15a8d028da1b7aff6f27afcb62c8ef7768b0fac515834c/pennylane_catalyst-0.16.0rc7-cp312-abi3-macosx_13_0_arm64.whl", hash = "sha256:d01b270689e2ed4109d0c32df7340a77ea3989929990551eb71d3abc25430810", size = 78237679, upload-time = "2026-12-12T17:43:09.23Z" },
-    { url = "https://test-files.pythonhosted.org/packages/70/90/cb7d4e6b6158c763a82a4ebbb980a8954fa85f186c5579effdf4054a5b53/pennylane_catalyst-0.16.0rc7-cp312-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:e92e3aece8e32ac84ac7d7d09565672f79980313e55e696d08d7b6272d4a4d3d", size = 89732322, upload-time = "2026-12-12T17:43:13.937Z" },
-    { url = "https://test-files.pythonhosted.org/packages/ec/96/90a6e43260f51ce9708d537a4a82a8f90dd6b0b1e97cd8537a9ba4813fe7/pennylane_catalyst-0.16.0rc7-cp312-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:34c8a8c1eebabe2a2352df555bbe42ae3dab16167a04825fdd5220454c844f7b", size = 89646907, upload-time = "2026-12-12T17:43:18.002Z" },
+    { url = "https://test-files.pythonhosted.org/packages/15/1a/99d962be31406664d7bb9a09556223b3e472a2a251527c29517cb072d8ad/pennylane_catalyst-0.16.0.dev175-cp312-abi3-macosx_13_0_arm64.whl", hash = "sha256:e17868c89373b8baa2d31ba55663c26d6a9e86c552c94a0c86bc6e2d0ab017ef", size = 78280603, upload-time = "2026-12-19T04:00:49.019Z" },
+    { url = "https://test-files.pythonhosted.org/packages/1d/84/1dfcc686fb2c80f458a2ac9bdd1d79c6b426da8cb0cbaaa4be7940489204/pennylane_catalyst-0.16.0.dev175-cp312-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:365a267d412c007283a6aadef87029e1203cbca8fdcd962087eef21a6ac41648", size = 89697143, upload-time = "2026-12-19T04:00:54.244Z" },
 ]
 
 [[package]]
 name = "pennylane-lightning"
-version = "0.46.0rc6"
+version = "0.46.0.dev69"
 source = { registry = "https://test.pypi.org/simple/" }
 dependencies = [
     { name = "pennylane2" },
     { name = "scipy-openblas32" },
 ]
 wheels = [
-    { url = "https://test-files.pythonhosted.org/packages/00/d1/d81e4539e9828d5d2143ff8c926d22c39ac0661559cde7a2a91376b0ccbc/pennylane_lightning-0.46.0rc6-cp312-cp312-macosx_15_0_arm64.whl", hash = "sha256:1797bdfcef7481155bf52f29d6da6bf074d743adfe5f931fa887f075c793c5f1", size = 1635736, upload-time = "2026-12-12T17:22:48.213Z" },
-    { url = "https://test-files.pythonhosted.org/packages/27/57/5d1211b5464145134d249da73a7a694721f41cde4bcc52bb5e362582fbbe/pennylane_lightning-0.46.0rc6-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:1a584b0e6a91dda7722d49cff5c4f37a71aa29cdf9bbb9644ee66134e8eaa6bc", size = 1941653, upload-time = "2026-12-12T17:22:50.328Z" },
-    { url = "https://test-files.pythonhosted.org/packages/d3/0f/2585f011402fdd873cbd98f25c1d23c994e4ce7785287937a054aafdfacf/pennylane_lightning-0.46.0rc6-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:d09562a61a76921d0dc29d7b59ca4eca8dec6858c91fd8222b5e18c3a3b46f46", size = 2494110, upload-time = "2026-12-12T17:22:51.486Z" },
-    { url = "https://test-files.pythonhosted.org/packages/cf/08/fa2de68411db0576719820d7362a57759bafbbd573cdd5d702011511abe7/pennylane_lightning-0.46.0rc6-cp312-cp312-win_amd64.whl", hash = "sha256:3a444599cd1d9f75f7d94123ac6e23e6a44955ae9d1fd64f385f5b1726a98998", size = 5441494, upload-time = "2026-12-12T17:22:53.107Z" },
-    { url = "https://test-files.pythonhosted.org/packages/84/00/349be0f2603827d279440ecb3fcd4d496262404148da2a62c7eb6249241a/pennylane_lightning-0.46.0rc6-cp313-cp313-macosx_15_0_arm64.whl", hash = "sha256:1060a40055ba99f600e93143c25e392eaa0f87b66d96f1038ce7b85ab5b4eb50", size = 1635617, upload-time = "2026-12-12T17:22:54.868Z" },
-    { url = "https://test-files.pythonhosted.org/packages/ae/ef/dc46e8797809dd64882723eead938f2e9bf657398bb435042a8d9412c9ac/pennylane_lightning-0.46.0rc6-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:5f2b1fe7566921c664ce46be7184c71e04404761a3052bd937a6e0fd3b700b85", size = 1941615, upload-time = "2026-12-12T17:22:56.036Z" },
-    { url = "https://test-files.pythonhosted.org/packages/33/a5/8e9beb891e30448a5a5f00c916c47c29a48af8be8cd76cac4514fcb2890a/pennylane_lightning-0.46.0rc6-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:978c4a8a0f9258c4f5084de88b75fc0356683009dd41c1df5c8dcc77bca0d357", size = 2494140, upload-time = "2026-12-12T17:22:58.053Z" },
-    { url = "https://test-files.pythonhosted.org/packages/f2/db/547eb5832f942ac965e451f63896509620039fd4344cdc2c6a2223b1a68d/pennylane_lightning-0.46.0rc6-cp313-cp313-win_amd64.whl", hash = "sha256:f52b756d37b4992839be0b5d951c174ddb0dc2d550c6a6e804bd7655bdc1e6af", size = 5441367, upload-time = "2026-12-12T17:22:59.321Z" },
-    { url = "https://test-files.pythonhosted.org/packages/f0/b4/f73f883096b968ef9f71f18a5dcb34b6167f45e64d5e02120bb410ccda1e/pennylane_lightning-0.46.0rc6-cp314-cp314-macosx_15_0_arm64.whl", hash = "sha256:e0da86cfc6de3d0551886a82e4ce628b048ed191204bacb85d4768264d3e7c17", size = 1635932, upload-time = "2026-12-12T17:23:00.642Z" },
-    { url = "https://test-files.pythonhosted.org/packages/e0/e4/f67341fdeac24bfcf02a1036417ab6ed8b7169c8fb81b1f5e892ae4071df/pennylane_lightning-0.46.0rc6-cp314-cp314-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:c8ace370be8bfa12768779bcc94bf12166c2b485aecf340147e8e1590d3ec6ff", size = 1941909, upload-time = "2026-12-12T17:23:01.711Z" },
-    { url = "https://test-files.pythonhosted.org/packages/19/57/c7565d4c00a2e14a1f3e7f9d191fa5b5dbd33b9f61c9a479913011d456fe/pennylane_lightning-0.46.0rc6-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:bc34423d710e2ef7f87eb332fa901db688560c1e5305186c53bdfb3a5ebe060e", size = 2494089, upload-time = "2026-12-12T17:23:03.392Z" },
-    { url = "https://test-files.pythonhosted.org/packages/ff/bc/d36fc195e1e2c8c53d6e572245094370012631df25ec0f41b146b585509e/pennylane_lightning-0.46.0rc6-cp314-cp314-win_amd64.whl", hash = "sha256:184ccea109d5d5bc737837365072fc112a73e9f8d8a1f2712131266ec73c3e77", size = 5470673, upload-time = "2026-12-12T17:23:04.662Z" },
-    { url = "https://test-files.pythonhosted.org/packages/47/e6/29c3290f700154091cc6c5c580a4e38bab82323f05d022696940c74d0bb4/pennylane_lightning-0.46.0rc6-py3-none-any.whl", hash = "sha256:f3ab004c86e75b0a95177a2d659d80e91bd0079c6c9b6cd8ad71c4ecd3519ce7", size = 960146, upload-time = "2026-12-12T17:23:05.853Z" },
+    { url = "https://test-files.pythonhosted.org/packages/4d/20/8cc963d25a3ddec4b1e05257cb94d586a6034ee5295a500dc0bbf0db0fd0/pennylane_lightning-0.46.0.dev69-cp312-cp312-macosx_15_0_arm64.whl", hash = "sha256:6a626dc21c5a216f925c9344c8ce6bd84ef6955f6f0bdeedede01cafc98f7c2d", size = 1708769, upload-time = "2026-12-18T18:41:42.876Z" },
+    { url = "https://test-files.pythonhosted.org/packages/da/f3/9ec995b6570e69b03241557799dbb3d495b12b7124d2127aa7f5a85be8e9/pennylane_lightning-0.46.0.dev69-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:577133a7370b9ec8eda63867941cc51cf5ec3496c1c3c0c3835cc275daca3159", size = 2014459, upload-time = "2026-12-18T18:43:25.871Z" },
+    { url = "https://test-files.pythonhosted.org/packages/ce/6c/ef5ff73dd6792012c12e19e5198854e15add626cc7289c4c018f8602542c/pennylane_lightning-0.46.0.dev69-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:f0cc8548ba80fb1936ecf02e3df7b1f8cff2ca13216f39c4fc518b4c790beb50", size = 2568497, upload-time = "2026-12-18T18:43:48.025Z" },
+    { url = "https://test-files.pythonhosted.org/packages/d1/69/e177a71c7dd5e04d799b2278fb7a0d7fb2c8d71c590c4939b3be3ba2d08d/pennylane_lightning-0.46.0.dev69-cp313-cp313-macosx_15_0_arm64.whl", hash = "sha256:af030dc103b6914993940e059b53c4c03df74f82f99e64c64db4bdef383c9720", size = 1708689, upload-time = "2026-12-18T18:41:40.909Z" },
+    { url = "https://test-files.pythonhosted.org/packages/8d/ac/80259e56402d15e1a6f62673622adbd1ead45becadae6ff2b8f77a41dbd2/pennylane_lightning-0.46.0.dev69-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:8a3afbb6e8f8732d21dcf3806d35f8debb8836a16ed8db010da258deda0d1759", size = 2014376, upload-time = "2026-12-18T18:43:26.549Z" },
+    { url = "https://test-files.pythonhosted.org/packages/37/b4/0c0aa81d829b35f6ca7f303fea34af2c9e6515806e3629f6c1b8fe3b2360/pennylane_lightning-0.46.0.dev69-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:4474d842310ad73b4bedf7d8d054b22e032262f0b154192a4bdaa4a74464ef45", size = 2568477, upload-time = "2026-12-18T18:43:49.642Z" },
+    { url = "https://test-files.pythonhosted.org/packages/45/77/830a7de07a5f5ea2e6dfd1a24717dc374d0093928ff30c9ddeb248be076d/pennylane_lightning-0.46.0.dev69-cp314-cp314-macosx_15_0_arm64.whl", hash = "sha256:fb484411d192bb2869ccb13acb561997d58c146f8b525215b11bc3794a245733", size = 1709094, upload-time = "2026-12-18T18:41:38.931Z" },
+    { url = "https://test-files.pythonhosted.org/packages/50/63/14f89b0baf0fb9be30a28b4b547f83069bcfcbf16acb3ca17ae168c109a1/pennylane_lightning-0.46.0.dev69-cp314-cp314-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:361f736d42c051d1772c6a6fd0c4cee070b98a779d94b922bbaa8d9276cd05d0", size = 2014723, upload-time = "2026-12-18T18:43:26.795Z" },
+    { url = "https://test-files.pythonhosted.org/packages/8b/e6/dfc604d5b50ce3c0d3ce1cfed5142caa9ca05d857a727fa967a45ba6eb53/pennylane_lightning-0.46.0.dev69-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:570aca2257001d5e2613031edd77f55a8f7e7a337fb42e7d7173941f679728d8", size = 2568496, upload-time = "2026-12-18T18:43:49.051Z" },
 ]
 
 [[package]]
@@ -2236,7 +2219,6 @@ name = "pennylane2"
 source = { editable = "." }
 dependencies = [
     { name = "appdirs" },
-    { name = "autograd" },
     { name = "autoray" },
     { name = "cachetools" },
     { name = "diastatic-malt" },
@@ -2322,6 +2304,7 @@ doctest = [
     { name = "matplotlib" },
     { name = "pyscf" },
     { name = "pytest" },
+    { name = "pytest-xdist" },
     { name = "pyzx" },
     { name = "quimb" },
     { name = "stim" },
@@ -2355,7 +2338,6 @@ upload-reports = [
 [package.metadata]
 requires-dist = [
     { name = "appdirs" },
-    { name = "autograd", specifier = "<1.9" },
     { name = "autoray", specifier = ">=0.8.4,<=0.8.10" },
     { name = "cachetools" },
     { name = "diastatic-malt" },
@@ -2380,8 +2362,8 @@ ci = [
     { name = "rich" },
 ]
 ci-ecosystem = [
-    { name = "pennylane-catalyst", marker = "(platform_machine == 'arm64' and sys_platform == 'darwin') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')", specifier = ">=0.16.0.dev0", index = "https://test.pypi.org/simple/" },
-    { name = "pennylane-lightning", specifier = ">=0.46.0.dev0", index = "https://test.pypi.org/simple/" },
+    { name = "pennylane-catalyst", marker = "(platform_machine == 'arm64' and sys_platform == 'darwin') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')", specifier = ">=0.16.0.dev0,<0.16.0a0", index = "https://test.pypi.org/simple/" },
+    { name = "pennylane-lightning", specifier = ">=0.46.0.dev0,<0.46.0a0", index = "https://test.pypi.org/simple/" },
 ]
 dev = [
     { name = "black", specifier = "==26.10.1" },
@@ -2441,6 +2423,7 @@ doctest = [
     { name = "matplotlib" },
     { name = "pyscf" },
     { name = "pytest", specifier = ">=8.4.1" },
+    { name = "pytest-xdist", specifier = ">=2.5.0" },
     { name = "pyzx", specifier = ">=0.10" },
     { name = "quimb" },
     { name = "stim" },
