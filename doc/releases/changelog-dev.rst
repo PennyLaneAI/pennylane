@@ -3032,7 +3032,11 @@ Documentation 📝
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
-  
+
+* Added binomial branch-probability hints for QROM PPM widths,
+  assuming independent, uniformly random bits when estimating dynamic masks.
+  `(#10828) <https://github.com/PennyLaneAI/pennylane/pull/10828>`__
+
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
 
