@@ -18,10 +18,10 @@ import warnings
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.ops import Identity, PauliX, PauliY, PauliZ
-from pennylane.pauli import PauliSentence, PauliWord, pauli_sentence
-from pennylane.pauli.conversion import (
+import pennylane2 as qp
+from pennylane2.ops import Identity, PauliX, PauliY, PauliZ
+from pennylane2.pauli import PauliSentence, PauliWord, pauli_sentence
+from pennylane2.pauli.conversion import (
     _check_hermitian_sparse,
     _fast_walsh_hadamard_transform,
     _generalized_pauli_decompose,
@@ -80,14 +80,14 @@ hamiltonian_ps = (
             [2, -0.5, 3.14],
             [
                 qp.PauliZ(wires=0),
-                qp.prod(qp.X(wires=0), qp.Z(wires="a")),
-                qp.Identity(wires="b"),
+                qp.prod(qp.X(wires=0), qp.Z(wires=9)),
+                qp.Identity(wires=11),
             ],
         ),
         PauliSentence(
             {
                 PauliWord({0: "Z"}): 2,
-                PauliWord({0: "X", "a": "Z"}): -0.5,
+                PauliWord({0: "X", 9: "Z"}): -0.5,
                 PauliWord({}): 3.14,
             }
         ),
@@ -174,8 +174,8 @@ class TestDecomposition:  # pylint: disable=too-many-public-methods
 
     def test_wire_order(self):
         """Test that wire ordering is working"""
-        wire_order1 = ["a", 0]
-        wire_order2 = ["auxiliary", "working"]
+        wire_order1 = [9, 0]
+        wire_order2 = [10, 12]
         hamiltonian = np.array(
             [[-2, -2 + 1j, -2, -2], [-2 - 1j, 0, 0, -1], [-2, 0, -2, -1], [-2, -1, -1, 0]]
         )
@@ -257,7 +257,7 @@ class TestDecomposition:  # pylint: disable=too-many-public-methods
         """Test that wire ordering works with sparse matrices"""
         import scipy.sparse as sps
 
-        wire_order = ["a", 0]
+        wire_order = [9, 0]
         hamiltonian = np.array(
             [[-2, -2 + 1j, -2, -2], [-2 - 1j, 0, 0, -1], [-2, 0, -2, -1], [-2, -1, -1, 0]]
         )
@@ -451,7 +451,7 @@ class TestDecomposition:  # pylint: disable=too-many-public-methods
         empty_matrix = sps.coo_matrix((0, 0))
         result = _generalized_pauli_decompose_sparse(empty_matrix, padding=True, pauli=True)
 
-        assert isinstance(result[0], qp.numpy.ndarray)
+        assert isinstance(result[0], np.ndarray)
         assert len(result[0]) == 0
         assert len(result[1]) == 0
 
@@ -464,7 +464,7 @@ class TestDecomposition:  # pylint: disable=too-many-public-methods
 
         result = _generalized_pauli_decompose_sparse(sparse_mat, padding=True, pauli=True)
 
-        assert isinstance(result[0], qp.numpy.ndarray)
+        assert isinstance(result[0], np.ndarray)
         assert isinstance(result[1], list)
         assert len(result[0]) > 0
 
@@ -479,7 +479,7 @@ class TestDecomposition:  # pylint: disable=too-many-public-methods
 
         result = _generalized_pauli_decompose_sparse(sparse_mat, pauli=True)
 
-        assert isinstance(result[0], qp.numpy.ndarray)
+        assert isinstance(result[0], np.ndarray)
         assert len(result[0]) > 0
 
     def test_sparse_zero_value_skipped(self):
@@ -675,8 +675,8 @@ class TestPhasedDecomposition:
 
     def test_wire_order(self):
         """Test wire order is working as intended"""
-        wire_order1 = ["a", 0]
-        wire_order2 = ["auxiliary", "working"]
+        wire_order1 = [9, 0]
+        wire_order2 = [10, 12]
         hamiltonian = np.array(
             [[-2, -2 + 1j, -2, -2], [-2 - 1j, 0, 0, -1], [-2, 0, -2, -1], [-2, -1, -1, 0]]
         )
@@ -745,8 +745,8 @@ class TestPhasedDecomposition:
             return qp.expval(qp.PauliZ(0))
 
         for matrix in matrices:
-            # NumPy Interface
-            grad_numpy = qp.grad(circuit)(qp.numpy.array(matrix))
+            # PennyLane's JAX gradient wrapper
+            grad_native = qp.grad(circuit)(jax.numpy.array(matrix))
 
             # Jax Interface
             # pylint: disable-next=superfluous-parens
@@ -759,8 +759,8 @@ class TestPhasedDecomposition:
             grad_torch = A.grad
 
             # Comparisons - note: https://github.com/google/jax/issues/9110
-            assert qp.math.allclose(grad_numpy, grad_jax)
-            assert qp.math.allclose(grad_numpy, qp.math.conjugate(grad_torch))
+            assert qp.math.allclose(grad_native, grad_jax)
+            assert qp.math.allclose(grad_native, qp.math.conjugate(grad_torch))
 
 
 class TestPauliSentence:
@@ -769,7 +769,7 @@ class TestPauliSentence:
     pauli_op_ps = (
         (qp.PauliX(wires=0), PauliSentence({PauliWord({0: "X"}): 1})),
         (qp.PauliY(wires=1), PauliSentence({PauliWord({1: "Y"}): 1})),
-        (qp.PauliZ(wires="a"), PauliSentence({PauliWord({"a": "Z"}): 1})),
+        (qp.PauliZ(wires=9), PauliSentence({PauliWord({9: "Z"}): 1})),
         (qp.Identity(wires=0), PauliSentence({PauliWord({}): 1})),
     )
 
@@ -785,8 +785,8 @@ class TestPauliSentence:
         ),
         (qp.PauliX(wires=0) @ qp.Identity(wires=1), PauliSentence({PauliWord({0: "X"}): 1})),
         (
-            qp.PauliX(wires=0) @ qp.PauliY(wires="a") @ qp.PauliZ(wires=1) @ qp.Identity(wires="b"),
-            PauliSentence({PauliWord({0: "X", "a": "Y", 1: "Z"}): 1}),
+            qp.PauliX(wires=0) @ qp.PauliY(wires=9) @ qp.PauliZ(wires=1) @ qp.Identity(wires=11),
+            PauliSentence({PauliWord({0: "X", 9: "Y", 1: "Z"}): 1}),
         ),
         (qp.PauliX(wires=0) @ qp.PauliY(wires=0), PauliSentence({PauliWord({0: "Z"}): 1j})),
     )
@@ -834,14 +834,14 @@ class TestPauliSentence:
         (
             qp.sum(
                 qp.s_prod(2, qp.PauliZ(wires=0)),
-                -0.5 * qp.prod(qp.PauliX(wires=0), qp.PauliZ(wires="a")),
+                -0.5 * qp.prod(qp.PauliX(wires=0), qp.PauliZ(wires=9)),
                 qp.s_prod(2.14, qp.Identity(wires=0)),
-                qp.Identity(wires="a"),
+                qp.Identity(wires=9),
             ),
             PauliSentence(
                 {
                     PauliWord({0: "Z"}): 2,
-                    PauliWord({0: "X", "a": "Z"}): -0.5,
+                    PauliWord({0: "X", 9: "Z"}): -0.5,
                     PauliWord({}): 3.14,
                 }
             ),
@@ -864,7 +864,7 @@ class TestPauliSentence:
         error_ps = (
             qp.Hadamard(wires=0),
             qp.Hamiltonian([1, 2], [qp.Projector([0], wires=0), qp.PauliZ(wires=1)]),
-            qp.RX(1.23, wires="a") + qp.PauliZ(wires=0),
+            qp.RX(1.23, wires=9) + qp.PauliZ(wires=0),
         )
 
     @pytest.mark.parametrize("op", error_ps)
@@ -879,7 +879,7 @@ class TestPauliSentence:
     words = (
         PauliWord({0: "X"}),
         PauliWord({0: "X", 1: "Y"}),
-        PauliWord({"a": "X", 0: "Y"}),
+        PauliWord({9: "X", 0: "Y"}),
     )
 
     @pytest.mark.parametrize("pw", words)

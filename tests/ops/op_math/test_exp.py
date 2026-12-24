@@ -16,17 +16,17 @@
 import copy
 import re
 
+import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.exceptions import (
+import pennylane2 as qp
+from pennylane2.exceptions import (
     DecompositionUndefinedError,
     GeneratorUndefinedError,
     ParameterFrequenciesUndefinedError,
 )
-from pennylane.gradients import parameter_frequencies
-from pennylane.ops.op_math import Evolution, Exp
+from pennylane2.gradients import parameter_frequencies
+from pennylane2.ops.op_math import Evolution, Exp
 
 
 @pytest.mark.parametrize("constructor", (qp.exp, Exp))
@@ -35,7 +35,7 @@ class TestInitialization:
 
     def test_pauli_base(self, constructor):
         """Test initialization with no coeff and a simple base."""
-        base = qp.PauliX("a")
+        base = qp.PauliX(4)
 
         op = constructor(base)
 
@@ -47,13 +47,13 @@ class TestInitialization:
         assert op.parameters == [1]
         assert op.data == (1,)
 
-        assert op.wires == qp.wires.Wires("a")
+        assert op.wires == qp.wires.Wires(4)
 
         assert op.control_wires == qp.wires.Wires([])
 
     def test_provided_coeff(self, constructor):
         """Test initialization with a provided coefficient and a Tensor base."""
-        base = qp.PauliZ("b") @ qp.PauliZ("c")
+        base = qp.PauliZ(7) @ qp.PauliZ(8)
         coeff = np.array(1.234)
 
         op = constructor(base, coeff)
@@ -66,7 +66,7 @@ class TestInitialization:
         assert op.parameters == [coeff]
         assert op.data == (coeff,)
 
-        assert op.wires == qp.wires.Wires(("b", "c"))
+        assert op.wires == qp.wires.Wires((7, 8))
 
     def test_parametric_base(self, constructor):
         """Test initialization with a coefficient and a parametric operation base."""
@@ -234,111 +234,6 @@ class TestMatrix:
 
         assert qp.math.allclose(op.matrix(), isingxx.matrix())
 
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("requires_grad", (True, False))
-    def test_matrix_autograd_rx(self, requires_grad):
-        """Test the matrix comparing to the rx gate."""
-        phi = np.array(1.234, requires_grad=requires_grad)
-        exp_rx = Exp(qp.PauliX(0), -0.5j * phi)
-        rx = qp.RX(phi, 0)
-
-        assert qp.math.allclose(exp_rx.matrix(), rx.matrix())
-
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("requires_grad", (True, False))
-    def test_matrix_autograd_rz(self, requires_grad):
-        """Test the matrix comparing to the rz gate. This is a gate with an
-        autograd coefficient but empty diagonalizing gates."""
-        phi = np.array(1.234, requires_grad=requires_grad)
-        exp_rz = Exp(qp.PauliZ(0), -0.5j * phi)
-        rz = qp.RZ(phi, 0)
-
-        assert qp.math.allclose(exp_rz.matrix(), rz.matrix())
-
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("requires_grad", (True, False))
-    def test_tensor_with_pauliz_autograd(self, requires_grad):
-        """Test the matrix for the case when the coefficient is autograd and
-        the diagonalizing gates don't act on every wire for the matrix."""
-        phi = qp.numpy.array(-0.345, requires_grad=requires_grad)
-        base = qp.PauliZ(0) @ qp.PauliY(1)
-        autograd_op = Exp(base, phi)
-        mat = qp.math.expm(phi * qp.matrix(base))
-
-        assert qp.math.allclose(autograd_op.matrix(), mat)
-
-    @pytest.mark.autograd
-    def test_base_no_diagonalizing_gates_autograd_coeff(self):
-        """Test the matrix when the base matrix doesn't define the diagonalizing gates."""
-        coeff = np.array(0.4)
-        base = qp.RX(2.0, wires=0)
-        op = Exp(base, coeff)
-
-        with pytest.warns(UserWarning, match="The autograd matrix for "):
-            mat = op.matrix()
-        expected = qp.math.expm(coeff * base.matrix())
-        assert qp.math.allclose(mat, expected)
-
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("requires_grad", (True, False))
-    def test_matrix_autograd_composite_base(self, requires_grad):
-        """Test the autograd matrix for a composite (Sum) base with scalar
-        coefficients. The autograd branch reconstructs the matrix from the base
-        eigendecomposition; diagonalizing a Sum constructs intermediate operators
-        that must not pollute the diagonalizing matrix (see issue #6514)."""
-        phi = np.array(0.123, requires_grad=requires_grad)
-        base = 0.5 * qp.X(0) + 0.7 * qp.Z(0)
-        op = Exp(base, -1j * phi)
-        # op.matrix() triggers the autograd eigendecomposition → diagonalizing_gates() path
-        expected = qp.math.expm(-1j * phi * qp.matrix(base, wire_order=[0]))
-        assert qp.math.allclose(op.matrix(), expected)
-
-    @pytest.mark.autograd
-    def test_matrix_autograd_composite_base_in_recording(self):
-        """The autograd matrix for a composite base must be correct even when
-        computed inside an active recording context, which previously caused the
-        intermediate diagonalization operators to be queued and corrupt the
-        result (silently, without raising)."""
-        phi = np.array(0.123, requires_grad=True)
-        base = 0.5 * qp.X(0) + 0.7 * qp.Z(0)
-        expected = qp.math.expm(-1j * phi * qp.matrix(base, wire_order=[0]))
-
-        with qp.queuing.AnnotatedQueue() as q:
-            mat = Exp(base, -1j * phi).matrix()
-
-        assert qp.math.allclose(mat, expected)
-        # Only the Exp op itself is queued; the intermediate Sum/QubitUnitary operators
-        # created during diagonalization must not appear.
-        assert len(q.queue) == 1
-        assert isinstance(q.queue[0], Exp)
-
-    @pytest.mark.autograd
-    def test_matrix_autograd_composite_diagonal_base(self):
-        """A composite base that is already diagonal has empty diagonalizing gates,
-        so the autograd matrix takes the eigenvalue-only branch. It must still match
-        `expm` (guards the `len(diagonalizing_gates) == 0` branch for composites)."""
-        phi = np.array(0.37, requires_grad=True)
-        base = 1.0 * qp.Z(0) + 0.5 * qp.Z(1)
-        assert len(base.diagonalizing_gates()) == 0
-
-        op = Exp(base, -1j * phi)
-        expected = qp.math.expm(-1j * phi * qp.matrix(base, wire_order=[0, 1]))
-        assert qp.math.allclose(op.matrix(), expected)
-
-    @pytest.mark.autograd
-    def test_matrix_autograd_composite_base_batched(self):
-        """A broadcasted (batched) trainable scalar with a composite base must take
-        the `math.ndim(scalar) > 0` branch and match the stacked `expm`."""
-        coeffs = np.array([-0.1j, -0.2j, -0.33j], requires_grad=True)
-        base = 0.5 * qp.X(0) + 0.7 * qp.Z(0)
-
-        mat = Exp(base, coeffs).matrix()
-        expected = qp.math.stack(
-            [qp.math.expm(c * qp.matrix(base, wire_order=[0])) for c in coeffs]
-        )
-        assert qp.math.shape(mat) == (3, 2, 2)
-        assert qp.math.allclose(mat, expected)
-
     @pytest.mark.torch
     def test_torch_matrix_rx(self):
         """Test the matrix with torch."""
@@ -478,8 +373,8 @@ class TestDecomposition:
         qp.assert_equal(pr, qp.PauliRot(3.21, base_string, wires))
 
     @pytest.mark.parametrize("op_name", all_qubit_operators)
-    @pytest.mark.parametrize("str_wires", (True, False))
-    def test_generator_decomposition(self, op_name, str_wires):
+    @pytest.mark.parametrize("wire_offset", (0, 4))
+    def test_generator_decomposition(self, op_name, wire_offset):
         """Check that Exp decomposes into a specific operator if ``base`` corresponds to the
         generator of that operator."""
 
@@ -507,9 +402,7 @@ class TestDecomposition:
             wires = [0, 1, 2] if op_class.num_wires is None else list(range(op_class.num_wires))
         except TypeError:
             wires = [0, 1, 2]
-        if str_wires:
-            alphabet = ("a", "b", "c", "d", "e", "f", "g")
-            wires = [alphabet[w] for w in wires]
+        wires = [w + wire_offset for w in wires]
 
         # PauliRot and PCPhase each have an extra required arg
         if op_class is qp.PauliRot:
@@ -545,7 +438,6 @@ class TestDecomposition:
             op.decomposition()
 
     @pytest.mark.integration
-    @pytest.mark.usefixtures("enable_graph_decomposition")
     @pytest.mark.parametrize(
         "coeff, hamiltonian",
         [
@@ -771,63 +663,6 @@ class TestIntegration:
         res.backward()
         assert qp.math.allclose(phi.grad, -torch.sin(phi))
 
-    @pytest.mark.autograd
-    def test_autograd_qnode(self):
-        """Test execution and gradient with pennylane numpy array."""
-        phi = qp.numpy.array(1.2)
-
-        dev = qp.device("default.qubit", wires=1)
-
-        @qp.qnode(dev)
-        def circuit(phi):
-            Exp(qp.PauliX(0), -0.5j * phi)
-            return qp.expval(qp.PauliZ(0))
-
-        res = circuit(phi)
-        assert qp.math.allclose(res, qp.numpy.cos(phi))
-
-        grad = qp.grad(circuit)(phi)
-        assert qp.math.allclose(grad, -qp.numpy.sin(phi))
-
-    @pytest.mark.xfail  # related to #6333
-    @pytest.mark.autograd
-    def test_autograd_param_shift_qnode(self):
-        """Test execution and gradient with pennylane numpy array."""
-
-        phi = qp.numpy.array(1.2)
-
-        dev = qp.device("default.qubit", wires=1)
-
-        @qp.qnode(dev, diff_method=qp.gradients.param_shift)
-        def circuit(phi):
-            Exp(qp.PauliX(0), -0.5j * phi)
-            return qp.expval(qp.PauliZ(0))
-
-        res = circuit(phi)
-        assert qp.math.allclose(res, qp.numpy.cos(phi))
-
-        grad = qp.grad(circuit)(phi)
-        assert qp.math.allclose(grad, -qp.numpy.sin(phi))
-
-    @pytest.mark.autograd
-    def test_autograd_measurement(self):
-        """Test exp in a measurement with gradient and autograd."""
-
-        x = qp.numpy.array(2.0)
-
-        @qp.qnode(qp.device("default.qubit", wires=1))
-        def circuit(x):
-            qp.Hadamard(0)
-            return qp.expval(Exp(qp.PauliZ(0), x))
-
-        res = circuit(x)
-        expected = 0.5 * (np.exp(x) + np.exp(-x))
-        assert qp.math.allclose(res, expected)
-
-        grad = qp.grad(circuit)(x)
-        expected_grad = 0.5 * (np.exp(x) - np.exp(-x))
-        assert qp.math.allclose(grad, expected_grad)
-
     @pytest.mark.torch
     def test_torch_measurement(self):
         """Test Exp in a measurement with gradient and torch."""
@@ -874,7 +709,7 @@ class TestIntegration:
     def test_draw_integration(self):
         """Test that Exp integrates with drawing."""
 
-        phi = qp.numpy.array(1.2)
+        phi = np.array(1.2)
 
         with qp.queuing.AnnotatedQueue() as q:
             Exp(qp.PauliX(0), -0.5j * phi)
@@ -892,7 +727,7 @@ class TestIntegration:
             Exp(qp.PauliX(0), 0.5j * x)
             return qp.expval(qp.PauliY(0))
 
-        x = qp.numpy.array([1.234, 2.34, 3.456])
+        x = qp.math.asarray([1.234, 2.34, 3.456], like="numpy")
         res = circuit(x)
 
         expected = np.sin(x)
@@ -966,8 +801,11 @@ class TestDifferentiation:
 
         assert parameter_frequencies(op2) == [(4.0,)]
 
+    @pytest.mark.torch
     def test_params_can_be_considered_trainable(self):
         """Tests that the parameters of an Exp are considered trainable."""
+        import torch
+
         dev = qp.device("default.qubit", wires=1)
 
         @qp.qnode(dev)
@@ -975,8 +813,8 @@ class TestDifferentiation:
             Exp(qp.RX(x, 0), coeff)
             return qp.expval(qp.PauliZ(0))
 
-        with pytest.warns(UserWarning):
-            circuit(np.array(2.0), np.array(0.5))
+        args = (torch.tensor(2.0, requires_grad=True), torch.tensor(0.5, requires_grad=True))
+        circuit(*args)
 
-        tape = qp.workflow.construct_tape(circuit)(np.array(2.0), np.array(0.5))
+        tape = qp.workflow.construct_tape(circuit)(*args)
         assert tape.trainable_params == [0, 1]

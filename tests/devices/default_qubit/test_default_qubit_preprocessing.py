@@ -15,17 +15,17 @@
 
 # pylint: disable=too-few-public-methods
 
+import jax.numpy as jnp
 import numpy as np
 import pytest
 import scipy as sp
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane._class_property import classproperty
-from pennylane.devices import DefaultQubit, ExecutionConfig
-from pennylane.devices.default_qubit import stopping_condition
-from pennylane.devices.execution_config import MCMConfig
-from pennylane.exceptions import DecompositionWarning, DeviceError
+import pennylane2 as qp
+from pennylane2._class_property import classproperty
+from pennylane2.devices import DefaultQubit, ExecutionConfig
+from pennylane2.devices.default_qubit import stopping_condition
+from pennylane2.devices.execution_config import MCMConfig
+from pennylane2.exceptions import DecompositionWarning, DeviceError
 
 
 class NoMatOp(qp.operation.Operation):
@@ -76,23 +76,23 @@ class CustomIsingXX(qp.operation.Operation):
 def custom_decomps():
     """Locally register decomposition rules."""
 
-    @qp.register_resources({qp.X: 1, qp.Y: 1})
+    @qp.register_resources({qp.X: 1, qp.Y: 1}, name="custom_rule_no_mat_op")
     def custom_rule_no_mat_op(wires):
         qp.X(wires)
         qp.Y(wires)
 
-    @qp.register_resources({qp.X: 1, qp.Y: 1})
+    @qp.register_resources({qp.X: 1, qp.Y: 1}, name="custom_rule_mat_op")
     def custom_rule_mat_op(data, wires):  # pylint: disable=unused-argument
         qp.X(wires)
         qp.Y(wires)
 
-    @qp.register_resources({qp.RX: 1, qp.RY: 1, qp.CNOT: 1})
+    @qp.register_resources({qp.RX: 1, qp.RY: 1, qp.CNOT: 1}, name="custom_rule_template")
     def custom_rule_template(data0, data1, wires):
         qp.RX(data0, wires[0])
         qp.RY(data1, wires[1])
         qp.CNOT(wires)
 
-    @qp.register_resources({qp.IsingXX: 1})
+    @qp.register_resources({qp.IsingXX: 1}, name="custom_rule_isingxx")
     def custom_rule_isingxx(data, wires):
         qp.IsingXX(data, wires)
 
@@ -202,6 +202,7 @@ class TestConfigSetup:
         assert config.grad_on_execution
         assert config.use_device_jacobian_product
 
+    @pytest.mark.jax
     def test_integration_uses_adjoint_if_maxworkers(self):
         """Test that the workflow uses adjoint if the device has max_workers set."""
 
@@ -213,7 +214,7 @@ class TestConfigSetup:
             return qp.expval(qp.PauliZ(0))
 
         with dev.tracker:
-            qp.grad(circuit)(qp.numpy.array(0.1))
+            qp.grad(circuit)(jnp.array(0.1))
 
         assert dev.tracker.totals["execute_and_derivative_batches"] == 1
 
@@ -243,20 +244,13 @@ class TestConfigSetup:
         processed = dev.setup_execution_config(config)
         assert processed.convert_to_numpy
 
-    @pytest.mark.parametrize("interface", ("autograd", "torch"))
+    @pytest.mark.parametrize("interface", ("numpy", "torch"))
     def test_convert_to_numpy_non_jax(self, interface):
         """Test that other interfaces are still converted to numpy."""
         config = qp.devices.ExecutionConfig(gradient_method="adjoint", interface=interface)
         dev = qp.device("default.qubit")
         processed = dev.setup_execution_config(config)
         assert processed.convert_to_numpy
-
-    def test_resolve_native_mcm_method(self):
-        """Tests that mcm_method="device" resolves to tree-traversal"""
-        config = ExecutionConfig(mcm_config=MCMConfig(mcm_method="device"))
-        dev = qp.device("default.qubit")
-        processed = dev.setup_execution_config(config)
-        assert processed.mcm_config.mcm_method == "tree-traversal"
 
     @pytest.mark.parametrize("shots, expected", [(None, "deferred"), (10, "one-shot")])
     def test_default_mcm_method_circuit(self, shots, expected):
@@ -281,12 +275,11 @@ class TestConfigSetup:
         with pytest.raises(DeviceError, match="not supported on default.qubit"):
             dev.setup_execution_config(config)
 
-    @pytest.mark.parametrize("mcm_method", ["one-shot", "tree-traversal"])
-    def test_error_on_unsupported_postselect_mode(self, mcm_method):
+    def test_error_on_unsupported_postselect_mode(self):
         """Tests that fill-shots is not supported on anything but deferred."""
 
         config = ExecutionConfig(
-            mcm_config=MCMConfig(mcm_method=mcm_method, postselect_mode="fill-shots")
+            mcm_config=MCMConfig(mcm_method="one-shot", postselect_mode="fill-shots")
         )
         dev = qp.device("default.qubit")
         with pytest.raises(DeviceError, match="Using postselect_mode='fill-shots'"):
@@ -407,7 +400,6 @@ class TestPreprocessing:
                 False,
             ),
             (qp.pow(qp.RX(1.1, 0), 3), True),
-            (qp.pow(qp.RX(qp.numpy.array(1.1), 0), 3), False),
             (qp.QubitUnitary(sp.sparse.csr_matrix(np.eye(8)), wires=range(3)), True),
             (qp.QubitUnitary(sp.sparse.eye(2), wires=0), True),
             (qp.adjoint(qp.QubitUnitary(sp.sparse.eye(2), wires=0)), True),
@@ -419,9 +411,28 @@ class TestPreprocessing:
         res = stopping_condition(op)
         assert res == expected
 
-    @pytest.mark.usefixtures("enable_and_disable_graph_decomp")
+    @pytest.mark.jax
+    def test_trainable_pow_not_accepted(self):
+        """Test that a Pow operator with trainable data is not accepted.
+
+        JAX data is only trainable while it is traced, so the operator is built inside ``qp.grad``.
+        """
+        import jax
+
+        accepted = []
+
+        def cost(angle):
+            op = qp.pow(qp.RX(angle, 0), 3)
+            accepted.append(stopping_condition(op))
+            return angle
+
+        qp.grad(cost)(jax.numpy.array(1.1))
+        assert accepted == [False]
+
+    @pytest.mark.torch
     def test_adjoint_only_one_wire(self):
         """Tests adjoint accepts operators with no parameters or a single parameter and a generator."""
+        import torch
 
         program = qp.device("default.qubit").preprocess_transforms(
             ExecutionConfig(gradient_method="adjoint")
@@ -431,11 +442,19 @@ class TestPreprocessing:
         batch, _ = program((tape1,))
         assert batch[0].circuit == tape1.circuit
 
-        tape2 = qp.tape.QuantumScript([MatOp(qp.numpy.array(1.2), wires=0)])
+        tape2 = qp.tape.QuantumScript([MatOp(torch.tensor(1.2, requires_grad=True), wires=0)])
         batch, _ = program((tape2,))
         assert batch[0].circuit != tape2.circuit
 
-        tape3 = qp.tape.QuantumScript([MatOp(qp.numpy.array(1.2), qp.numpy.array(2.3), wires=0)])
+        tape3 = qp.tape.QuantumScript(
+            [
+                MatOp(
+                    torch.tensor(1.2, requires_grad=True),
+                    torch.tensor(2.3, requires_grad=True),
+                    wires=0,
+                )
+            ]
+        )
         batch, _ = program((tape2,))
         assert batch[0].circuit != tape3.circuit
 
@@ -449,12 +468,14 @@ class TestPreprocessing:
             def has_matrix(self):
                 return True
 
-        @qp.register_resources({qp.RX: 1})
+        @qp.register_resources({qp.RX: 1}, name="custom_decomp")
         def custom_decomp(data, wires):
             qp.RX(data, wires)
 
         qp.add_decomps(CustomOpWithGenerator, custom_decomp)
-        tape4 = qp.tape.QuantumScript([CustomOpWithGenerator(qp.numpy.array(1.2), wires=0)])
+        tape4 = qp.tape.QuantumScript(
+            [CustomOpWithGenerator(torch.tensor(1.2, requires_grad=True), wires=0)]
+        )
         batch, _ = program((tape4,))
 
         assert batch[0].circuit == tape4.circuit
@@ -512,7 +533,6 @@ class TestPreprocessing:
             program([tape])
 
 
-@pytest.mark.usefixtures("enable_and_disable_graph_decomp")
 class TestPreprocessingIntegration:
     """Test preprocess produces output that can be executed by the device."""
 
@@ -727,7 +747,6 @@ class TestPreprocessingIntegration:
         expected = (np.array([1, 2, 3]), np.array([4, 5, 6]))
         assert np.array_equal(batch_fn(val), expected)
 
-    @pytest.mark.usefixtures("disable_graph_decomposition")
     def test_preprocess_check_validity_fail(self):
         """Test that preprocess throws an error if the split and expanded tapes have
         unsupported operators."""
@@ -740,12 +759,8 @@ class TestPreprocessingIntegration:
 
         program = qp.device("default.qubit").preprocess_transforms()
 
-        if qp.decomposition.enabled_graph():
-            with pytest.raises(DeviceError, match="Operator NoMatNoDecompOp"):
-                with pytest.warns(DecompositionWarning):
-                    program(tapes)
-        else:
-            with pytest.raises(DeviceError, match="Operator NoMatNoDecompOp"):
+        with pytest.raises(DeviceError, match="Operator NoMatNoDecompOp"):
+            with pytest.warns(DecompositionWarning):
                 program(tapes)
 
     @pytest.mark.parametrize(
@@ -769,11 +784,15 @@ class TestPreprocessingIntegration:
         with pytest.raises(DeviceError, match=message):
             program([qs])
 
+    @pytest.mark.torch
     def test_preprocess_tape_for_adjoint(self):
         """Test that a tape is expanded correctly if adjoint differentiation is requested"""
+        import torch
+
+        x, y, z = (torch.tensor(v, requires_grad=True) for v in (0.1, 0.2, 0.3))
         qs = qp.tape.QuantumScript(
             [
-                qp.Rot(qp.numpy.array(0.1), qp.numpy.array(0.2), qp.numpy.array(0.3), wires=0),
+                qp.Rot(x, y, z, wires=0),
                 qp.CNOT([0, 1]),
             ],
             [qp.expval(qp.PauliZ(1))],
@@ -788,9 +807,9 @@ class TestPreprocessingIntegration:
 
         expected_qs = qp.tape.QuantumScript(
             [
-                qp.RZ(qp.numpy.array(0.1), wires=0),
-                qp.RY(qp.numpy.array(0.2), wires=0),
-                qp.RZ(qp.numpy.array(0.3), wires=0),
+                qp.RZ(x, wires=0),
+                qp.RY(y, wires=0),
+                qp.RZ(z, wires=0),
                 qp.CNOT([0, 1]),
             ],
             [qp.expval(qp.PauliZ(1))],
@@ -807,8 +826,8 @@ class TestPreprocessingIntegration:
         x = 0.928
         y = -0.792
         qscript = qp.tape.QuantumScript(
-            [MyTemplate(x, y, ("a", "b"))],
-            [qp.expval(qp.PauliY("a")), qp.expval(qp.PauliZ("a")), qp.expval(qp.PauliX("b"))],
+            [MyTemplate(x, y, (9, 11))],
+            [qp.expval(qp.PauliY(9)), qp.expval(qp.PauliZ(9)), qp.expval(qp.PauliX(11))],
         )
 
         dev = DefaultQubit(max_workers=max_workers)
@@ -818,12 +837,12 @@ class TestPreprocessingIntegration:
 
         assert len(tapes) == 1
         execute_circuit = tapes[0]
-        qp.assert_equal(execute_circuit[0], qp.RX(x, "a"))
-        qp.assert_equal(execute_circuit[1], qp.RY(y, "b"))
-        qp.assert_equal(execute_circuit[2], qp.CNOT(("a", "b")))
-        qp.assert_equal(execute_circuit[3], qp.expval(qp.PauliY("a")))
-        qp.assert_equal(execute_circuit[4], qp.expval(qp.PauliZ("a")))
-        qp.assert_equal(execute_circuit[5], qp.expval(qp.PauliX("b")))
+        qp.assert_equal(execute_circuit[0], qp.RX(x, 9))
+        qp.assert_equal(execute_circuit[1], qp.RY(y, 11))
+        qp.assert_equal(execute_circuit[2], qp.CNOT((9, 11)))
+        qp.assert_equal(execute_circuit[3], qp.expval(qp.PauliY(9)))
+        qp.assert_equal(execute_circuit[4], qp.expval(qp.PauliZ(9)))
+        qp.assert_equal(execute_circuit[5], qp.expval(qp.PauliX(11)))
 
         results = dev.execute(tapes, config)
         assert len(results) == 1
@@ -842,8 +861,8 @@ class TestPreprocessingIntegration:
 
         x = 0.692
 
-        measurements1 = [qp.density_matrix("a"), qp.vn_entropy("a")]
-        qs1 = qp.tape.QuantumScript([CustomIsingXX(x, ("a", "b"))], measurements1)
+        measurements1 = [qp.density_matrix(9), qp.vn_entropy(9)]
+        qs1 = qp.tape.QuantumScript([CustomIsingXX(x, (9, 11))], measurements1)
 
         y = -0.923
 
@@ -913,16 +932,11 @@ class TestPreprocessingIntegration:
 
         prog = DefaultQubit().preprocess_transforms(config)
 
-        if qp.decomposition.enabled_graph():
-            with pytest.raises(DeviceError, match="not supported with default.qubit"):
-                with pytest.warns(DecompositionWarning):
-                    prog((tape,))
-        else:
-            with pytest.raises(DeviceError, match="not supported with default.qubit"):
+        with pytest.raises(DeviceError, match="not supported with default.qubit"):
+            with pytest.warns(DecompositionWarning):
                 prog((tape,))
 
 
-@pytest.mark.usefixtures("enable_and_disable_graph_decomp")
 class TestAdjointDiffTapeValidation:
     """Unit tests for validate_and_expand_adjoint"""
 
@@ -956,13 +970,16 @@ class TestAdjointDiffTapeValidation:
         ):
             program((qs,))
 
-    @pytest.mark.usefixtures("enable_and_disable_graph_decomp")
+    @pytest.mark.torch
     def test_unsupported_op_decomposed(self):
         """Test that an operation supported on the forward pass but
         not adjoint is decomposed when adjoint is requested."""
+        import torch
 
+        phi = torch.tensor(0.1, requires_grad=True, dtype=torch.float64)
+        delta = torch.tensor(0.2, requires_grad=True, dtype=torch.float64)
         qs = qp.tape.QuantumScript(
-            [qp.U2(qp.numpy.array(0.1), qp.numpy.array(0.2), wires=[0])],
+            [qp.U2(phi, delta, wires=[0])],
             [qp.expval(qp.PauliZ(2))],
         )
         batch = (qs,)
@@ -972,19 +989,23 @@ class TestAdjointDiffTapeValidation:
         res, _ = program(batch)
         res = res[0]
         assert isinstance(res, qp.tape.QuantumScript)
-        qp.assert_equal(res[0], qp.RZ(qp.numpy.array(0.2), wires=0))
-        qp.assert_equal(res[1], qp.RY(qp.numpy.array(np.pi / 2), wires=0))
-        qp.assert_equal(res[2], qp.RZ(qp.numpy.array(-0.2), wires=0))
-        qp.assert_equal(res[3], qp.PhaseShift(qp.numpy.array(0.2), wires=0))
-        qp.assert_equal(res[4], qp.PhaseShift(qp.numpy.array(0.1), wires=0))
+        qp.assert_equal(res[0], qp.RZ(delta, wires=0))
+        qp.assert_equal(res[1], qp.RY(torch.tensor(np.pi / 2, dtype=torch.float64), wires=0))
+        qp.assert_equal(res[2], qp.RZ(-delta, wires=0))
+        qp.assert_equal(res[3], qp.PhaseShift(delta, wires=0))
+        qp.assert_equal(res[4], qp.PhaseShift(phi, wires=0))
 
+    @pytest.mark.torch
     def test_trainable_params_decomposed(self):
         """Test that the trainable parameters of a tape are updated when it is expanded"""
+        import torch
 
+        mat = torch.tensor([[0, 1], [1, 0]], dtype=torch.complex128, requires_grad=True)
+        x, y, z = (torch.tensor(v, requires_grad=True) for v in (0.1, 0.2, 0.3))
         ops = [
-            qp.QubitUnitary(qp.numpy.array([[0, 1], [1, 0]]), wires=0),
+            qp.QubitUnitary(mat, wires=0),
             qp.CNOT([0, 1]),
-            qp.Rot(qp.numpy.array(0.1), qp.numpy.array(0.2), qp.numpy.array(0.3), wires=0),
+            qp.Rot(x, y, z, wires=0),
         ]
         qs = qp.tape.QuantumScript(ops, [qp.expval(qp.PauliZ(0))])
 
@@ -997,14 +1018,20 @@ class TestAdjointDiffTapeValidation:
 
         assert isinstance(res, qp.tape.QuantumScript)
         assert len(res.operations) == 8
-        qp.assert_equal(res[0], qp.RZ(qp.numpy.array(np.pi / 2), 0))
-        qp.assert_equal(res[1], qp.RY(qp.numpy.array(np.pi), 0))
-        qp.assert_equal(res[2], qp.RZ(qp.numpy.array(7 * np.pi / 2), 0))
-        qp.assert_equal(res[3], qp.GlobalPhase(-np.pi / 2))
+        for op, expected in zip(
+            res[:4],
+            [
+                qp.RZ(np.pi / 2, 0),
+                qp.RY(np.pi, 0),
+                qp.RZ(7 * np.pi / 2, 0),
+                qp.GlobalPhase(-np.pi / 2),
+            ],
+        ):
+            qp.assert_equal(op, expected, check_interface=False, check_trainability=False)
         qp.assert_equal(res[4], qp.CNOT([0, 1]))
-        qp.assert_equal(res[5], qp.RZ(qp.numpy.array(0.1), 0))
-        qp.assert_equal(res[6], qp.RY(qp.numpy.array(0.2), 0))
-        qp.assert_equal(res[7], qp.RZ(qp.numpy.array(0.3), 0))
+        qp.assert_equal(res[5], qp.RZ(x, 0))
+        qp.assert_equal(res[6], qp.RY(y, 0))
+        qp.assert_equal(res[7], qp.RZ(z, 0))
         assert res.trainable_params == [0, 1, 2, 3, 4, 5, 6]
 
         qs.trainable_params = [2, 3]
@@ -1012,21 +1039,31 @@ class TestAdjointDiffTapeValidation:
         res = res[0]
         assert isinstance(res, qp.tape.QuantumScript)
         assert len(res.operations) == 8
-        qp.assert_equal(res[0], qp.RZ(qp.numpy.array(np.pi / 2), 0))
-        qp.assert_equal(res[1], qp.RY(qp.numpy.array(np.pi), 0))
-        qp.assert_equal(res[2], qp.RZ(qp.numpy.array(7 * np.pi / 2), 0))
-        qp.assert_equal(res[3], qp.GlobalPhase(-np.pi / 2))
+        for op, expected in zip(
+            res[:4],
+            [
+                qp.RZ(np.pi / 2, 0),
+                qp.RY(np.pi, 0),
+                qp.RZ(7 * np.pi / 2, 0),
+                qp.GlobalPhase(-np.pi / 2),
+            ],
+        ):
+            qp.assert_equal(op, expected, check_interface=False, check_trainability=False)
         qp.assert_equal(res[4], qp.CNOT([0, 1]))
-        qp.assert_equal(res[5], qp.RZ(qp.numpy.array(0.1), 0))
-        qp.assert_equal(res[6], qp.RY(qp.numpy.array(0.2), 0))
-        qp.assert_equal(res[7], qp.RZ(qp.numpy.array(0.3), 0))
+        qp.assert_equal(res[5], qp.RZ(x, 0))
+        qp.assert_equal(res[6], qp.RY(y, 0))
+        qp.assert_equal(res[7], qp.RZ(z, 0))
         assert res.trainable_params == [0, 1, 2, 3, 4, 5, 6]
 
+    @pytest.mark.torch
     def test_u3_non_trainable_params(self):
         """Test that a warning is raised and all parameters are trainable in the expanded
         tape when not all parameters in U3 are trainable"""
+        import torch
+
+        params = (torch.tensor(v, requires_grad=True) for v in (0.2, 0.4, 0.6))
         qs = qp.tape.QuantumScript(
-            [qp.U3(qp.numpy.array(0.2), qp.numpy.array(0.4), qp.numpy.array(0.6), wires=0)],
+            [qp.U3(*params, wires=0)],
             [qp.expval(qp.PauliZ(0))],
         )
         qs.trainable_params = [0, 2]
@@ -1042,12 +1079,14 @@ class TestAdjointDiffTapeValidation:
         assert len(res.operations) == 5
         assert res.trainable_params == [0, 1, 2, 3, 4]
 
+    @pytest.mark.torch
     def test_trainable_hermitian_warns(self):
         """Test attempting to compute the gradient of a tape that obtains the
         expectation value of a Hermitian operator emits a warning if the
         parameters to Hermitian are trainable."""
+        import torch
 
-        mx = qp.numpy.array(qp.matrix(qp.PauliX(0) @ qp.PauliY(2)))
+        mx = torch.tensor(qp.matrix(qp.PauliX(0) @ qp.PauliY(2)), requires_grad=True)
         qs = qp.tape.QuantumScript([], [qp.expval(qp.Hermitian(mx, wires=[0, 2]))])
 
         qs.trainable_params = {0}
@@ -1064,9 +1103,7 @@ class TestAdjointDiffTapeValidation:
     @pytest.mark.parametrize("G", [qp.RX, qp.RY, qp.RZ])
     def test_valid_tape_no_expand(self, G):
         """Test that a tape that is valid doesn't raise errors and is not expanded"""
-        prep_op = qp.StatePrep(
-            qp.numpy.array([1.0, -1.0], requires_grad=False) / np.sqrt(2), wires=0
-        )
+        prep_op = qp.StatePrep(np.array([1.0, -1.0]) / np.sqrt(2), wires=0)
         qs = qp.tape.QuantumScript(
             ops=[prep_op, G(np.pi, wires=[0])],
             measurements=[qp.expval(qp.PauliZ(0))],
@@ -1085,16 +1122,18 @@ class TestAdjointDiffTapeValidation:
             qp.assert_equal(o1, o2)
         assert qs_valid.trainable_params == [1]  # same as input tape since no decomposition
 
+    @pytest.mark.torch
     def test_valid_tape_with_expansion(self):
         """Test that a tape that is valid with operations that need to be expanded doesn't raise errors
         and is expanded"""
-        prep_op = qp.StatePrep(
-            qp.numpy.array([1.0, -1.0], requires_grad=False) / np.sqrt(2), wires=0
-        )
+        import torch
+
+        x, y, z = (torch.tensor(v, requires_grad=True) for v in (0.1, 0.2, 0.3))
+        prep_op = qp.StatePrep(np.array([1.0, -1.0]) / np.sqrt(2), wires=0)
         qs = qp.tape.QuantumScript(
             ops=[
                 prep_op,
-                qp.Rot(qp.numpy.array(0.1), qp.numpy.array(0.2), qp.numpy.array(0.3), wires=[0]),
+                qp.Rot(x, y, z, wires=[0]),
             ],
             measurements=[qp.expval(qp.PauliZ(0))],
         )
@@ -1109,9 +1148,9 @@ class TestAdjointDiffTapeValidation:
 
         expected_ops = [
             prep_op,
-            qp.RZ(qp.numpy.array(0.1), wires=[0]),
-            qp.RY(qp.numpy.array(0.2), wires=[0]),
-            qp.RZ(qp.numpy.array(0.3), wires=[0]),
+            qp.RZ(x, wires=[0]),
+            qp.RY(y, wires=[0]),
+            qp.RZ(z, wires=[0]),
         ]
 
         for o1, o2 in zip(qs_valid.operations, expected_ops):
@@ -1121,6 +1160,7 @@ class TestAdjointDiffTapeValidation:
         assert qs_valid.trainable_params == [0, 1, 2, 3]
         assert qs.shots == qs_valid.shots
 
+    @pytest.mark.jax
     def test_untrainable_operations(self):
         """Tests that a parametrized QubitUnitary that is not trainable is not expanded"""
 
@@ -1130,11 +1170,10 @@ class TestAdjointDiffTapeValidation:
             qp.QubitUnitary(np.eye(8), [0, 1, 2])
             return qp.expval(qp.PauliZ(2))
 
-        x = pnp.array(1.1, requires_grad=True)
+        x = jnp.array(1.1)
         assert qp.jacobian(circuit)(x) == 0
 
 
-@pytest.mark.usefixtures("enable_graph_decomposition")
 class TestDefaultQubitGraphModeExclusive:
     """Tests for DefaultQubit features that require graph mode enabled.
     The legacy decomposition mode should not be able to run these tests.
@@ -1149,12 +1188,12 @@ class TestDefaultQubitGraphModeExclusive:
         class MyDefaultQubitOp(qp.operation.Operator):
             num_wires = 1
 
-        @qp.register_resources({qp.H: 2})
+        @qp.register_resources({qp.H: 2}, name="decomp_fallback")
         def decomp_fallback(wires):
             qp.H(wires)
             qp.H(wires)
 
-        @qp.register_resources({qp.X: 1}, work_wires={"burnable": 5})
+        @qp.register_resources({qp.X: 1}, work_wires={"burnable": 5}, name="decomp_with_work_wire")
         def decomp_with_work_wire(wires):
             qp.X(wires)
 

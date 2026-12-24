@@ -12,15 +12,15 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Unit tests for the :func:`pennylane.template.layer` function.
+Unit tests for the :func:`pennylane2.template.layer` function.
 Integration tests should be placed into ``test_templates.py``.
 """
 
 import pytest
 
-import pennylane as qp
-from pennylane import layer
-from pennylane.exceptions import PennyLaneDeprecationWarning
+import pennylane2 as qp
+from pennylane2 import layer
+from pennylane2.exceptions import PennyLaneDeprecationWarning
 
 
 def ConstantCircuit():
@@ -150,10 +150,10 @@ class TestLayer:
         """Tests that the layering function is yielding the correct sequence of gates"""
 
         with pytest.warns(PennyLaneDeprecationWarning, match="layer is deprecated"):
-            with qp.tape.OperationRecorder() as rec:
+            with qp.queuing.AnnotatedQueue() as queue:
                 layer(unitary, depth, *arguments, **keywords)
 
-        for i, gate in enumerate(rec.operations):
+        for i, gate in enumerate(queue.queue):
             prep = [gate.name, gate.parameters, gate.wires]
             target = [gates[i].name, gates[i].parameters, gates[i].wires]
 

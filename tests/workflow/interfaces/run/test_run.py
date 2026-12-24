@@ -14,15 +14,15 @@
 
 """Unit tests for the `run` helper function in the `qp.workflow` module."""
 
+import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.core.qscript import QuantumScript
-from pennylane.core.transforms import BoundTransform, CompilePipeline
-from pennylane.devices import ExecutionConfig
-from pennylane.transforms.optimization import merge_rotations
-from pennylane.workflow import run
+import pennylane2 as qp
+from pennylane2.core.qscript import QuantumScript
+from pennylane2.core.transforms import BoundTransform, CompilePipeline
+from pennylane2.devices import ExecutionConfig
+from pennylane2.transforms.optimization import merge_rotations
+from pennylane2.workflow import run
 
 
 class TestNoInterfaceRequired:
@@ -33,9 +33,7 @@ class TestNoInterfaceRequired:
         inner_tp = CompilePipeline(container)
         device = qp.device("default.qubit", seed=seed)
         tapes = [
-            QuantumScript(
-                [qp.RX(pnp.pi, wires=0), qp.RX(pnp.pi, wires=0)], [qp.expval(qp.PauliZ(0))]
-            )
+            QuantumScript([qp.RX(np.pi, wires=0), qp.RX(np.pi, wires=0)], [qp.expval(qp.PauliZ(0))])
         ]
         config = ExecutionConfig(interface="numpy", gradient_method=qp.gradients.param_shift)
         results = run(tapes, device, config, inner_tp)
@@ -54,9 +52,7 @@ class TestNoInterfaceRequired:
         inner_tp = CompilePipeline(container)
         device = qp.device("default.qubit", seed=seed)
         tapes = [
-            QuantumScript(
-                [qp.RX(pnp.pi, wires=0), qp.RX(pnp.pi, wires=0)], [qp.expval(qp.PauliZ(0))]
-            )
+            QuantumScript([qp.RX(np.pi, wires=0), qp.RX(np.pi, wires=0)], [qp.expval(qp.PauliZ(0))])
         ]
         config = ExecutionConfig(interface=interface, gradient_method=gradient_method)
         results = run(tapes, device, config, inner_tp)
@@ -66,13 +62,13 @@ class TestNoInterfaceRequired:
 
 
 @pytest.mark.all_interfaces
-@pytest.mark.parametrize("interface", ["autograd", "jax-jit", "jax", "torch"])
+@pytest.mark.parametrize("interface", ["jax-jit", "jax", "torch"])
 def test_grad_on_execution_error(interface):
     """Tests that a ValueError is raised if the config uses grad_on_execution."""
     inner_tp = CompilePipeline()
     device = qp.device("default.qubit")
     tapes = [
-        QuantumScript([qp.RX(pnp.pi, wires=0), qp.RX(pnp.pi, wires=0)], [qp.expval(qp.PauliZ(0))])
+        QuantumScript([qp.RX(np.pi, wires=0), qp.RX(np.pi, wires=0)], [qp.expval(qp.PauliZ(0))])
     ]
     config = ExecutionConfig(
         interface=interface,

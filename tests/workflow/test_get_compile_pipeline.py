@@ -19,12 +19,12 @@ import warnings
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core.transforms import CompilePipeline
-from pennylane.core.transforms.compile_pipeline import DEVICE_PREPROCESSING
-from pennylane.exceptions import TransformError
-from pennylane.workflow import get_compile_pipeline
-from pennylane.workflow._levels import (
+import pennylane2 as qp
+from pennylane2.core.transforms import CompilePipeline
+from pennylane2.core.transforms.compile_pipeline import DEVICE_PREPROCESSING
+from pennylane2.exceptions import TransformError
+from pennylane2.workflow import get_compile_pipeline
+from pennylane2.workflow._levels import (
     level_to_number,
     levels_to_numbers,
     split_device_preprocessing,
@@ -191,10 +191,16 @@ class TestUserLevel:
 
         assert get_compile_pipeline(circuit, level="user") == pipeline
 
-    def test_user_level_with_final_transform(self):
-        """Tests that a final transform is part of the user level."""
+    def test_user_level_with_expand_transform(self):
+        """Tests that the expansion and its transform are part of the user level."""
 
-        @qp.gradients.metric_tensor
+        def expand(tape):
+            return [tape], lambda results: results[0]
+
+        def identity(tape):
+            return [tape], lambda results: results[0]
+
+        @qp.transform(identity, expand_transform=expand)
         @qp.transforms.merge_rotations(atol=1e-5)
         @qp.transforms.cancel_inverses
         @qp.qnode(qp.device("null.qubit"))
@@ -208,8 +214,8 @@ class TestUserLevel:
         assert len(cp) == 4
         assert cp[0].tape_transform == qp.transforms.cancel_inverses.tape_transform
         assert cp[1].tape_transform == qp.transforms.merge_rotations.tape_transform
-        assert cp[2].tape_transform == qp.gradients.metric_tensor.expand_transform
-        assert cp[3].tape_transform == qp.gradients.metric_tensor.tape_transform
+        assert cp[2].tape_transform == expand
+        assert cp[3].tape_transform == identity
 
     def test_no_user_levels(self):
         """Ensures an empty compile pipeline if no user transforms."""
@@ -489,11 +495,11 @@ class TestDevicePreprocessingCannotBeApplied:
         """Tests that, with qjit, the error is about the placeholder rather than about a missing
         pass name."""
 
-        circuit = qp.qjit(_circuit_with_marker(), capture=True)
+        circuit = qp.qjit(_circuit_with_marker())
         device_pipeline = get_compile_pipeline(circuit, level="device")
 
         with pytest.raises(TransformError, match="placeholder and cannot be applied"):
-            qp.qjit(device_pipeline(self._qnode()), capture=True)
+            qp.qjit(device_pipeline(self._qnode()))
 
 
 @pytest.mark.parametrize(

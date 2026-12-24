@@ -19,9 +19,9 @@ import uuid
 
 import pytest
 
-import pennylane as qp
-from pennylane import allocate, deallocate
-from pennylane.allocation import (
+import pennylane2 as qp
+from pennylane2 import allocate, deallocate
+from pennylane2.allocation import (
     Allocate,
     AllocateState,
     Deallocate,
@@ -110,13 +110,13 @@ class TestAllocateOp:
 
 
 def test_dynamic_register_not_hashable():
-    """Test that the DynamicRegister is not hashable."""
+    """A register with two wires is unhashable and cannot be used as one wire label."""
 
-    reg = DynamicRegister([DynamicWire()])
+    reg = DynamicRegister([DynamicWire(), DynamicWire()])
     with pytest.raises(TypeError, match="unhashable type"):
         hash(reg)
 
-    with pytest.raises(qp.exceptions.WireError, match="Wires must be hashable"):
+    with pytest.raises(qp.exceptions.WireError, match="Only Wires of length 1"):
         qp.wires.Wires((0, reg))
 
 
@@ -222,7 +222,7 @@ class TestDeallocate:
     def test_error_non_dynamic_wire(self):
         """Test that an error is raised if a non-dynamic wire is attempted to be deallocated."""
         with pytest.raises(ValueError, match="only accepts DynamicWire wires."):
-            deallocate((DynamicWire, 1))
+            deallocate((DynamicWire(), 1))
 
     def test_multiple_dynamic_wires(self):
         """Test multiple dynamic wires can be deallocated."""
@@ -433,7 +433,7 @@ class TestDeviceIntegration:
         assert qp.math.allclose(res2, 0)
 
     @pytest.mark.parametrize("device_wires", (None, (0, 1, 2, 3)))
-    @pytest.mark.parametrize("mcm_method", ("tree-traversal", "deferred", "one-shot"))
+    @pytest.mark.parametrize("mcm_method", ("deferred", "one-shot"))
     def test_reuse_with_mcms(self, device_wires, mcm_method, seed):
         """Test that a simple dynamic allocation can be executed."""
 

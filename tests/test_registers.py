@@ -12,13 +12,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Unit tests for pennylane.registers.
+Unit tests for pennylane2.registers.
 """
 
 import pytest
 
-import pennylane as qp
-from pennylane.wires import Wires
+import pennylane2 as qp
+from pennylane2.wires import Wires
 
 
 class TestRegisters:
@@ -70,6 +70,30 @@ class TestRegisters:
                     "nest1a": Wires([6, 7, 8]),
                     "bob": Wires([3, 4, 5, 6, 7, 8]),
                     "cleo": Wires([9, 10, 11]),
+                },
+            ),
+            (
+                {"group": {"data": 2, "work": 0}, "next": 1},
+                {
+                    "data": Wires([0, 1]),
+                    "work": Wires([]),
+                    "group": Wires([0, 1]),
+                    "next": Wires([2]),
+                },
+            ),
+            (
+                {"group": {"a": 0, "b": 0}, "next": 1},
+                {"a": Wires([]), "b": Wires([]), "group": Wires([]), "next": Wires([0])},
+            ),
+            (
+                {"alice": 1, "bob": {"nest1": {"data": 2, "work": 0}}, "cleo": 1},
+                {
+                    "alice": Wires([0]),
+                    "data": Wires([1, 2]),
+                    "work": Wires([]),
+                    "nest1": Wires([1, 2]),
+                    "bob": Wires([1, 2]),
+                    "cleo": Wires([3]),
                 },
             ),
         ],

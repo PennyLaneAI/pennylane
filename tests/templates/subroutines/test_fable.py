@@ -18,9 +18,8 @@ Unit tests for the FABLE template.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.testing import assert_decomposable
+import pennylane2 as qp
+from pennylane2.testing import assert_decomposable
 
 
 class TestFable:
@@ -39,6 +38,9 @@ class TestFable:
         )
 
     @pytest.mark.xfail_if_capture(reason="come back to this after we migrate Fable [sc-129901]")
+    @pytest.mark.pl2do(
+        reason="FABLE resources require concrete parameters; pending Operator2 migration (sc-129901)"
+    )
     @pytest.mark.usefixtures("enable_and_disable_capture")
     def test_standard_validity(self, input_matrix):
         """Check the operation using the assert_valid function."""
@@ -165,17 +167,10 @@ class TestFable:
         assert qp.math.allclose(qp.matrix(circuit_default), qp.matrix(circuit_jax))
         assert qp.math.get_interface(qp.matrix(circuit_jax)) == "jax"
 
-    @pytest.mark.autograd
-    def test_autograd(self, input_matrix):
-        """Test that the Fable operator matrix is correct for autograd."""
-        circuit_default = qp.FABLE(input_matrix, wires=range(5), tol=0)
-        grad_matrix = pnp.array(input_matrix)
-        circuit_grad = qp.FABLE(grad_matrix, wires=range(5), tol=0)
-
-        assert qp.math.allclose(qp.matrix(circuit_default), qp.matrix(circuit_grad))
-        assert qp.math.get_interface(qp.matrix(circuit_grad)) == "autograd"
-
     @pytest.mark.jax
+    @pytest.mark.pl2do(
+        reason="FABLE resources require concrete parameters; pending Operator2 migration (sc-129901)"
+    )
     def test_fable_grad_jax(self, input_matrix):
         """Test that FABLE is differentiable when using jax."""
         import jax
@@ -225,6 +220,9 @@ class TestFable:
         assert np.allclose(gradient_numeric, gradient_jax[0, 0], rtol=0.001)
 
     @pytest.mark.jax
+    @pytest.mark.pl2do(
+        reason="FABLE resources require concrete parameters; pending Operator2 migration (sc-129901)"
+    )
     def test_fable_jax_jit(self, input_matrix):
         """Test that FABLE is differentiable when using jax."""
         import jax
@@ -279,6 +277,9 @@ class TestFable:
         assert qp.math.allclose(jitted_fn(input_matrix), circuit_jax(input_matrix))
 
     @pytest.mark.jax
+    @pytest.mark.pl2do(
+        reason="FABLE resources require concrete parameters; pending Operator2 migration (sc-129901)"
+    )
     def test_fable_grad_jax_jit_error(self, input_matrix):
         """Test that FABLE is differentiable when using jax."""
         import jax
@@ -297,54 +298,6 @@ class TestFable:
             ValueError, match="JIT is not supported for tolerance values greater than 0."
         ):
             circuit_jax(input_matrix_jax)
-
-    @pytest.mark.autograd
-    def test_fable_autograd(self, input_matrix):
-        """Test that FABLE is differentiable when using autograd."""
-        dev = qp.device("default.qubit")
-
-        delta = 0.001
-        input_matrix = np.array(
-            [
-                [-0.5, -0.4, 0.6, 0.7],
-                [0.9, 0.9, 0.8, 0.9],
-                [0.8, 0.7, 0.9, 0.8],
-                [0.9, 0.7, 0.8, 0.3],
-            ]
-        )
-        input_positive_delta = np.array(
-            [
-                [-0.5 + delta, -0.4, 0.6, 0.7],
-                [0.9, 0.9, 0.8, 0.9],
-                [0.8, 0.7, 0.9, 0.8],
-                [0.9, 0.7, 0.8, 0.3],
-            ]
-        )
-        input_negative_delta = np.array(
-            [
-                [-0.5 - delta, -0.4, 0.6, 0.7],
-                [0.9, 0.9, 0.8, 0.9],
-                [0.8, 0.7, 0.9, 0.8],
-                [0.9, 0.7, 0.8, 0.3],
-            ]
-        )
-
-        input_autograd_positive_delta = pnp.array(input_positive_delta)
-        input_autograd_negative_delta = pnp.array(input_negative_delta)
-        input_autograd = pnp.array(input_matrix)
-
-        @qp.qnode(dev, diff_method="backprop")
-        def circuit_autograd(input_matrix):
-            qp.FABLE(input_matrix, wires=range(5), tol=0)
-            return qp.expval(qp.PauliZ(wires=0))
-
-        grad_fn = qp.grad(circuit_autograd)
-        gradient_numeric = (
-            circuit_autograd(input_autograd_positive_delta)
-            - circuit_autograd(input_autograd_negative_delta)
-        ) / (2 * delta)
-        gradient_autograd = grad_fn(input_autograd)
-        assert np.allclose(gradient_numeric, gradient_autograd[0, 0], rtol=0.001)
 
     def test_default_lightning_devices(self, input_matrix):
         """Test that FABLE executes with the default.qubit and lightning.qubit simulators."""

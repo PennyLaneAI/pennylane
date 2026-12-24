@@ -1,24 +1,17 @@
+:orphan:
+
 .. _jax_interf:
 
 JAX interface
 =================
 
-.. important::
+Installing PennyLane also installs JAX. Import both packages to use the JAX interface.
 
-    To use the JAX interface in PennyLane, you must first
-    install ``jax`` and ``jaxlib`` with:
-    
-    .. code-block:: bash
+.. code-block:: python
 
-        pip install jax==0.7.1 jaxlib==0.7.1
-    
-    You can then import PennyLane and JAX as follows:
-
-    .. code::
-
-        import pennylane as qp
-        import jax
-        import jax.numpy as jnp
+    import pennylane2 as qp
+    import jax
+    import jax.numpy as jnp
 
 Born out of the autograd package, `JAX <https://jax.readthedocs.io/en/latest/index.html>`_ is the
 next generation of differentiable functional computation, adding support for powerful hardware
@@ -54,7 +47,7 @@ PennyLane in combination with JAX, we have to generate JAX-compatible quantum no
 Construction via the decorator
 ------------------------------
 
-The :ref:`QNode decorator <intro_vcirc_decorator>` is the recommended way for creating
+The QNode decorator is the recommended way for creating
 a JAX-capable QNode in PennyLane. Simply specify the ``interface='jax'`` keyword argument:
 
 .. code-block:: python
@@ -157,7 +150,7 @@ the ``@jax.jit`` decorator can be directly applied to the QNode.
 
 Randomness: Shots and Samples
 -----------------------------
-In JAX, there is no such thing as statefull randomness, meaning all random number generators must be
+In JAX, there is no such thing as stateful randomness, meaning all random number generators must be
 explicitly seeded. (See the `JAX random package documentation
 <https://jax.readthedocs.io/en/latest/jax.random.html?highlight=random#module-jax.random>`_ for more
 details).
@@ -173,7 +166,7 @@ Example:
 .. code-block:: python
 
     import jax
-    import pennylane as qp
+    import pennylane2 as qp
 
 
     @jax.jit
@@ -211,15 +204,13 @@ To optimize your hybrid classical-quantum model using the JAX interface, you
 **must** make use of a package meant for optimizing JAX code (such as `JAXopt
 <https://jaxopt.github.io/stable/>`_ or `Optax
 <https://optax.readthedocs.io/en/latest/>`_) or your own custom JAX optimizer.
-**The** :ref:`PennyLane optimizers <intro_ref_opt>` **cannot be used with the
-JAX interface**.
 
 As an example of using ``JAXopt``, the ``GradientDescent`` optimizer may be
 used to optimize a QNode that is transformed by ``jax.jit``:
 
 .. code-block:: python
 
-    import pennylane as qp
+    import pennylane2 as qp
     import jax
     import jaxopt
 
@@ -247,7 +238,7 @@ QNode:
 
 .. code-block:: python
 
-    import pennylane as qp
+    import pennylane2 as qp
     from jax import numpy as jnp
     import jax
     import optax

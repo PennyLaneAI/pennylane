@@ -38,8 +38,8 @@ pytestmark = [
     pytest.mark.skipif(not _has_cuda_target(), reason="Triton decoder tests require a CUDA device"),
 ]
 
-from pennylane.backline import CoprocessorFunction, css_bp_decoder, triton_decoder
-from pennylane.backline.decoders.triton import decoder_frontend as frontend
+from pennylane2.backline import CoprocessorFunction, css_bp_decoder, triton_decoder
+from pennylane2.backline.decoders.triton import decoder_frontend as frontend
 
 
 def _echo_decoder(syndrome):
@@ -242,6 +242,7 @@ class TestPublicDecoderWrappers:
         assert fn.name.endswith("_catalyst")
         assert fn.lib_path is not None
         assert fn.lib_path.endswith(".so")
+        assert fn.bitpack is True
 
     def test_css_bp_decoder_returns_a_coprocessor_function(self):
         """``qp.backline.css_bp_decoder`` compiles and wraps the result in a CoprocessorFunction."""
@@ -265,3 +266,4 @@ class TestPublicDecoderWrappers:
         assert fn.name.endswith("_catalyst")
         assert fn.lib_path is not None
         assert fn.lib_path.endswith(".so")
+        assert fn.bitpack is True

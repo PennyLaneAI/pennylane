@@ -25,17 +25,81 @@ import numpy as np
 import pytest
 import scipy.sparse
 
-import pennylane as qp
-from pennylane.core import Operator2
-from pennylane.core.operator import Operator
-from pennylane.testing.operators import (
+import pennylane2 as qp
+from pennylane2.core import Operator2
+from pennylane2.core.operator import Operator
+from pennylane2.testing.operators import (
     _check_bind_new_parameters,
+    _check_differentiation,
     _check_eigendecomposition,
     _check_pytree,
     assert_valid,
 )
-from pennylane.wires import Wires
+from pennylane2.wires import Wires
 from tests.core.operator.operator2_utils import DynOp
+
+
+@pytest.mark.jax
+class TestDifferentiation:
+    """Check native differentiation without treating static metadata as trainable."""
+
+    @pytest.mark.parametrize(
+        "op",
+        [
+            qp.RX(0.5, 0),
+            qp.Rot(0.1, 0.2, 0.3, 0),
+            qp.MultiRZ(0.4, [0, 1]),
+            qp.RX(np.array(0.5), 3),
+        ],
+    )
+    def test_jax_floating_parameters(self, op):
+        """Floating scalar leaves are compared through the JAX interface."""
+        _check_differentiation(op)
+
+    @pytest.mark.parametrize("angles", [(0.1, 0.2, 0.3), (1.1, 2.2, 3.3)])
+    def test_default_jax_precision(self, angles):
+        """Validation uses double precision and restores the caller's JAX setting."""
+        import jax
+
+        with jax.experimental.disable_x64():
+            _check_differentiation(qp.Rot(*angles, wires=0))
+            assert not jax.config.x64_enabled
+
+    @pytest.mark.parametrize("interface", ["numpy", "jax"])
+    def test_float32_parameters(self, interface):
+        """Validation promotes existing single-precision values before differentiation."""
+        import jax
+
+        with jax.experimental.disable_x64():
+            angle = qp.math.asarray(0.5, like=interface, dtype="float32")
+            _check_differentiation(qp.RX(angle, wires=0))
+            assert not jax.config.x64_enabled
+
+    def test_integer_metadata_does_not_execute(self, mocker):
+        """Static integer-only operators need no differentiation or large state allocation."""
+        device = mocker.patch("pennylane2.testing.operators.device")
+        _check_differentiation(qp.MultiRZ(1, wires=range(28)))
+        device.assert_not_called()
+
+    def test_every_floating_argument_is_checked(self):
+        """An incorrect shift rule for the second argument must be detected."""
+
+        class BadFrequencyOp(qp.operation.Operation):
+            num_params = 2
+            num_wires = 1
+            grad_method = "A"
+            parameter_frequencies = [(1,), (2,)]
+
+            @staticmethod
+            def compute_matrix(first_angle, second_angle):
+                return qp.math.matmul(
+                    qp.RY.compute_matrix(second_angle), qp.RX.compute_matrix(first_angle)
+                )
+
+        with pytest.raises(
+            AssertionError, match="Parameter-shift does not produce the same Jacobian"
+        ):
+            _check_differentiation(BadFrequencyOp(0.4, 0.6, wires=0))
 
 
 class TestDecompositionErrors:
@@ -133,7 +197,7 @@ class TestDecompositionErrors:
             def compute_decomposition(*args, **kwargs):
                 if kwargs["wires"][0] == 0:
                     return [qp.RX(0.2, wires=0)]
-                return [qp.RX(0.2, wires="not the ops wire")]
+                return [qp.RX(0.2, wires=3)]
 
         with pytest.raises(AssertionError, match=r"Operators in decomposition of wire\-mapped"):
             assert_valid(BadDecompositionWireMap(wires=0), skip_pickle=True)
@@ -490,7 +554,7 @@ class TestPytree:
             pass
 
         op = GoodPytree(wires=0)
-        mocker.patch("pennylane.testing.operators.pytrees.unflatten", return_value=GoodPytree(1))
+        mocker.patch("pennylane2.testing.operators.pytrees.unflatten", return_value=GoodPytree(1))
         with pytest.raises(AssertionError, match=r"qp.pytrees.unflatten must be able to reproduce"):
             _check_pytree(op)
 
@@ -782,7 +846,9 @@ class TestOperator2AssertValid:
                 super().__init__(x, wires)
 
         op = NoAAOp(0.5, 0)
-        with pytest.raises(AttributeError, match="'AbstractArray' object has no attribute 'numpy'"):
+        with pytest.raises(
+            TypeError, match="An AbstractArray cannot be converted to a concrete array"
+        ):
             assert_valid(op)
 
     def test_improperly_abstractified(self):

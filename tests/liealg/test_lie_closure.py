@@ -11,14 +11,14 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Tests for pennylane/dla/lie_closure.py functionality"""
+"""Tests for pennylane2/dla/lie_closure.py functionality"""
 
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import I, X, Y, Z, lie_closure
-from pennylane.pauli import PauliSentence, PauliVSpace, PauliWord
+import pennylane2 as qp
+from pennylane2 import I, X, Y, Z, lie_closure
+from pennylane2.pauli import PauliSentence, PauliVSpace, PauliWord
 
 ops1 = [
     PauliSentence({PauliWord({0: "X", 1: "X"}): 1.0, PauliWord({0: "Y", 1: "Y"}): 1.0}),
@@ -454,22 +454,6 @@ class TestLieClosureInterfaces:
         gens_list = [torch.tensor(X0), torch.tensor(Y0)]
 
         gens = torch.tensor(np.array([X0, Y0]))
-
-        res = qp.lie_closure(gens, matrix=True)
-        assert qp.math.allclose(res, su2)
-
-        res_list = qp.lie_closure(gens_list, matrix=True)
-        assert qp.math.allclose(res_list, su2)
-
-    @pytest.mark.autograd
-    def test_autograd_lie_closure_matrix(self):
-        """Test lie_closure can handle autograd inputs in matrix mode"""
-        import pennylane.numpy as pnp
-
-        su2 = pnp.array([X0, Y0, -Z0])
-        gens_list = [pnp.array(X0), pnp.array(Y0)]
-
-        gens = pnp.array([X0, Y0])
 
         res = qp.lie_closure(gens, matrix=True)
         assert qp.math.allclose(res, su2)

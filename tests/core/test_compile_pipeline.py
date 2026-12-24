@@ -19,26 +19,23 @@
 from copy import copy
 
 import pytest
-import rustworkx as rx
 
-import pennylane as qp
-from pennylane.core.qscript import QuantumScript, QuantumScriptBatch
-from pennylane.core.transforms.compile_pipeline import (
+import pennylane2 as qp
+from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms.compile_pipeline import (
     DEVICE_PREPROCESSING,
-    CotransformCache,
     ProtectedLevel,
     _apply_postprocessing_stack,
     _batch_postprocessing,
     null_postprocessing,
 )
-from pennylane.exceptions import QuantumFunctionError
-from pennylane.transforms.core import (
+from pennylane2.transforms.core import (
     BoundTransform,
     CompilePipeline,
     TransformError,
     transform,
 )
-from pennylane.typing import PostprocessingFn, Result, ResultBatch
+from pennylane2.typing import PostprocessingFn, Result, ResultBatch
 
 
 def first_valid_transform(
@@ -395,15 +392,15 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
         with pytest.raises(ValueError, match=r"Cannot multiply (transform)|(compile)"):
             _ = obj * -1
 
-    def test_pipeline_rmul_final_transform_error(self):
-        """Test that multiplying a pipeline with a final transform raises an error."""
+    def test_pipeline_rmul_informative_transform_error(self):
+        """Test that multiplying a pipeline with an informative transform raises an error."""
         transform1 = BoundTransform(qp.transform(first_valid_transform))
-        transform2 = BoundTransform(qp.transform(second_valid_transform, final_transform=True))
+        transform2 = BoundTransform(qp.transform(second_valid_transform, is_informative=True))
         pipeline = CompilePipeline([transform1, transform2])
 
         with pytest.raises(
             TransformError,
-            match="Cannot multiply a compile pipeline that has a terminal transform",
+            match="Cannot multiply a compile pipeline that has an informative transform",
         ):
             _ = 2 * pipeline
 
@@ -440,11 +437,11 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
         assert isinstance(compile_pipeline[4], BoundTransform)
         assert compile_pipeline[4].tape_transform is second_valid_transform
 
-    def test_add_both_final_compile_pipelines(self):
+    def test_add_both_informative_compile_pipelines(self):
         """Test that an error is raised if two pipelines are added when both have
-        terminal transforms"""
+        informative transforms"""
         transform1 = BoundTransform(qp.transform(first_valid_transform))
-        transform2 = BoundTransform(qp.transform(second_valid_transform, final_transform=True))
+        transform2 = BoundTransform(qp.transform(second_valid_transform, is_informative=True))
 
         compile_pipeline1 = CompilePipeline()
         compile_pipeline1.append(transform1)
@@ -455,15 +452,15 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
         compile_pipeline2.append(transform2)
 
         with pytest.raises(
-            TransformError, match="The compile pipeline already has a terminal transform"
+            TransformError, match="The compile pipeline already has an informative transform"
         ):
             _ = compile_pipeline1 + compile_pipeline2
 
-    def test_add_pipelines_with_one_final_transform(self):
-        """Test that compile pipelines are added correctly when one of them has a terminal
+    def test_add_pipelines_with_one_informative_transform(self):
+        """Test that compile pipelines are added correctly when one of them has an informative
         transform."""
         transform1 = BoundTransform(qp.transform(first_valid_transform))
-        transform2 = BoundTransform(qp.transform(second_valid_transform, final_transform=True))
+        transform2 = BoundTransform(qp.transform(second_valid_transform, is_informative=True))
 
         compile_pipeline1 = CompilePipeline()
         compile_pipeline1.append(transform1)
@@ -500,62 +497,73 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
         "right",
         [
             pytest.param(
-                BoundTransform(qp.transform(second_valid_transform, final_transform=True)),
-                id="pipeline+container_final",
+                BoundTransform(qp.transform(second_valid_transform, is_informative=True)),
+                id="pipeline+container_informative",
             ),
             pytest.param(
-                qp.transform(second_valid_transform, final_transform=True),
-                id="pipeline+dispatcher_final",
+                qp.transform(second_valid_transform, is_informative=True),
+                id="pipeline+dispatcher_informative",
             ),
         ],
     )
-    def test_pipeline_add_with_both_final_transform_error(self, right):
-        """Test that adding with final_transform to a pipeline with final_transform raises error."""
-        container1 = BoundTransform(qp.transform(first_valid_transform, final_transform=True))
+    def test_pipeline_add_with_both_informative_transform_error(self, right):
+        """Test that a pipeline cannot contain two informative transforms."""
+        container1 = BoundTransform(qp.transform(first_valid_transform, is_informative=True))
         pipeline = CompilePipeline([container1])
 
-        with pytest.raises(TransformError, match="already has a terminal transform"):
+        with pytest.raises(TransformError, match="already has an informative transform"):
             _ = pipeline + right
 
-    def test_actual_final_transform_error(self):
-        """qp.gradients.param_shift + qp.gradients.hadamard should raise an error since both are final transforms."""
-        with pytest.raises(TransformError, match="are final transforms and cannot be combined."):
-            _ = qp.gradients.param_shift + qp.gradients.hadamard_grad
+    def test_compose_gradient_transforms(self):
+        """Both gradient transforms keep their expansion steps when composed."""
+        pipeline = qp.gradients.param_shift + qp.gradients.finite_diff
+        assert [t.tape_transform for t in pipeline] == [
+            qp.gradients.param_shift.expand_transform,
+            qp.gradients.param_shift.tape_transform,
+            qp.gradients.finite_diff.expand_transform,
+            qp.gradients.finite_diff.tape_transform,
+        ]
 
-    def test_dispatcher_add_container_both_final_error(self):
-        """Test that adding a final container to a final dispatcher raises an error."""
-        dispatcher = qp.transform(first_valid_transform, final_transform=True)
-        container = BoundTransform(qp.transform(second_valid_transform, final_transform=True))
-        with pytest.raises(TransformError, match="are final transforms and cannot be combined"):
+    def test_dispatcher_add_container_both_informative_error(self):
+        """Test that adding an informative container to an informative dispatcher raises an error."""
+        dispatcher = qp.transform(first_valid_transform, is_informative=True)
+        container = BoundTransform(qp.transform(second_valid_transform, is_informative=True))
+        with pytest.raises(
+            TransformError, match="are informative transforms and cannot be combined"
+        ):
             _ = dispatcher + container
 
-    def test_dispatcher_mul_final_transform_error(self):
-        """Test that multiplying a final dispatcher by n > 1 raises an error."""
-        dispatcher = qp.transform(first_valid_transform, final_transform=True)
+    def test_dispatcher_mul_informative_transform_error(self):
+        """Test that multiplying an informative dispatcher by n > 1 raises an error."""
+        dispatcher = qp.transform(first_valid_transform, is_informative=True)
         with pytest.raises(
-            TransformError, match="is a final transform and cannot be applied more than once"
+            TransformError, match="is an informative transform and cannot be applied more than once"
         ):
             _ = dispatcher * 2
 
-    def test_container_add_container_both_final_error(self):
-        """Test that adding two final containers raises an error."""
-        container1 = BoundTransform(qp.transform(first_valid_transform, final_transform=True))
-        container2 = BoundTransform(qp.transform(second_valid_transform, final_transform=True))
-        with pytest.raises(TransformError, match="are final transforms and cannot be combined"):
+    def test_container_add_container_both_informative_error(self):
+        """Test that adding two informative containers raises an error."""
+        container1 = BoundTransform(qp.transform(first_valid_transform, is_informative=True))
+        container2 = BoundTransform(qp.transform(second_valid_transform, is_informative=True))
+        with pytest.raises(
+            TransformError, match="are informative transforms and cannot be combined"
+        ):
             _ = container1 + container2
 
-    def test_container_add_dispatcher_both_final_error(self):
-        """Test that adding a final dispatcher to a final container raises an error."""
-        container = BoundTransform(qp.transform(first_valid_transform, final_transform=True))
-        dispatcher = qp.transform(second_valid_transform, final_transform=True)
-        with pytest.raises(TransformError, match="are final transforms and cannot be combined"):
+    def test_container_add_dispatcher_both_informative_error(self):
+        """Test that adding an informative dispatcher to an informative container raises an error."""
+        container = BoundTransform(qp.transform(first_valid_transform, is_informative=True))
+        dispatcher = qp.transform(second_valid_transform, is_informative=True)
+        with pytest.raises(
+            TransformError, match="are informative transforms and cannot be combined"
+        ):
             _ = container + dispatcher
 
-    def test_container_mul_final_transform_error(self):
-        """Test that multiplying a final container by n > 1 raises an error."""
-        container = BoundTransform(qp.transform(first_valid_transform, final_transform=True))
+    def test_container_mul_informative_transform_error(self):
+        """Test that multiplying an informative container by n > 1 raises an error."""
+        container = BoundTransform(qp.transform(first_valid_transform, is_informative=True))
         with pytest.raises(
-            TransformError, match="is a final transform and cannot be applied more than once"
+            TransformError, match="is an informative transform and cannot be applied more than once"
         ):
             _ = container * 2
 
@@ -581,13 +589,13 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
         assert result[0].tape_transform is first_valid_transform
         assert result[1].tape_transform is second_valid_transform
 
-    def test_pipeline_radd_with_final_transform_error(self):
-        """Test that __radd__ raises error when adding final to pipeline with final."""
-        container1 = BoundTransform(qp.transform(first_valid_transform, final_transform=True))
-        container2 = BoundTransform(qp.transform(second_valid_transform, final_transform=True))
+    def test_pipeline_radd_with_informative_transform_error(self):
+        """Test that __radd__ raises an error when both operands are informative."""
+        container1 = BoundTransform(qp.transform(first_valid_transform, is_informative=True))
+        container2 = BoundTransform(qp.transform(second_valid_transform, is_informative=True))
         pipeline = CompilePipeline([container2])
 
-        with pytest.raises(TransformError, match="already has a terminal transform"):
+        with pytest.raises(TransformError, match="already has an informative transform"):
             _ = container1 + pipeline
 
     # ============ __iadd__ tests ============
@@ -635,65 +643,23 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
         assert pipeline1[0].tape_transform is first_valid_transform
         assert pipeline1[1].tape_transform is second_valid_transform
 
-    def test_pipeline_iadd_with_both_final_transform_error(self):
-        """Test that __iadd__ raises error when adding final to pipeline with final."""
-        container1 = BoundTransform(qp.transform(first_valid_transform, final_transform=True))
-        container2 = BoundTransform(qp.transform(second_valid_transform, final_transform=True))
+    def test_pipeline_iadd_with_both_informative_transform_error(self):
+        """Test that __iadd__ raises an error when both operands are informative."""
+        container1 = BoundTransform(qp.transform(first_valid_transform, is_informative=True))
+        container2 = BoundTransform(qp.transform(second_valid_transform, is_informative=True))
         pipeline = CompilePipeline([container1])
 
-        with pytest.raises(TransformError, match="already has a terminal transform"):
+        with pytest.raises(TransformError, match="already has an informative transform"):
             pipeline += container2
 
-    def test_pipeline_iadd_pipeline_with_both_final_transform_error(self):
-        """Test that __iadd__ raises error when adding pipeline with final to pipeline with final."""
-        container1 = BoundTransform(qp.transform(first_valid_transform, final_transform=True))
-        container2 = BoundTransform(qp.transform(second_valid_transform, final_transform=True))
+    def test_pipeline_iadd_pipeline_with_both_informative_transform_error(self):
+        """Test that __iadd__ raises an error when both pipelines are informative."""
+        container1 = BoundTransform(qp.transform(first_valid_transform, is_informative=True))
+        container2 = BoundTransform(qp.transform(second_valid_transform, is_informative=True))
         pipeline1 = CompilePipeline([container1])
         pipeline2 = CompilePipeline([container2])
 
-        with pytest.raises(TransformError, match="already has a terminal transform"):
-            pipeline1 += pipeline2
-
-    def test_pipeline_iadd_pipeline_with_cotransform_cache(self):
-        """Test that __iadd__ correctly handles cotransform_cache when adding pipelines."""
-
-        @qp.qnode(qp.device("default.qubit"))
-        def f(*_, **__):
-            return qp.state()
-
-        new_t = qp.transform(
-            qp.gradients.param_shift.tape_transform, classical_cotransform=lambda *args: 0
-        )
-        hybrid_t = BoundTransform(new_t, (), {"hybrid": True})
-
-        # pipeline1 has no cotransform_cache, pipeline2 has cotransform_cache
-        pipeline1 = CompilePipeline()
-        pipeline2 = CompilePipeline((hybrid_t,))
-        pipeline2.set_classical_component(f, (1,), {"a": 2})
-
-        pipeline1 += pipeline2
-        assert pipeline1.cotransform_cache == CotransformCache(f, (1,), {"a": 2})
-
-    def test_pipeline_iadd_pipeline_with_both_cotransform_cache_error(self):
-        """Test that __iadd__ raises error when both pipelines have cotransform_cache."""
-
-        @qp.qnode(qp.device("default.qubit"))
-        def f(*_, **__):
-            return qp.state()
-
-        new_t = qp.transform(
-            qp.gradients.param_shift.tape_transform, classical_cotransform=lambda *args: 0
-        )
-        hybrid_t = BoundTransform(new_t, (), {"hybrid": True})
-
-        pipeline1 = CompilePipeline((hybrid_t,))
-        pipeline1.set_classical_component(f, (1,), {"a": 2})
-        pipeline2 = CompilePipeline((hybrid_t,))
-        pipeline2.set_classical_component(f, (2,), {"b": 3})
-
-        with pytest.raises(
-            ValueError, match="Cannot add two compile pipelines with cotransform caches"
-        ):
+        with pytest.raises(TransformError, match="already has an informative transform"):
             pipeline1 += pipeline2
 
     def test_pipeline_iadd_invalid_type_raises_error(self):
@@ -858,7 +824,6 @@ class TestCompilePipelineConstruction:
 
         pipeline = CompilePipeline()
         assert not pipeline
-        assert pipeline.cotransform_cache is None
         assert len(pipeline) == 0
 
         with pytest.raises(IndexError):
@@ -1179,7 +1144,7 @@ class TestCompilePipeline:
         assert compile_pipeline[1].tape_transform is first_valid_transform
 
     def test_valid_transforms(self):
-        """Test adding transforms to a pipeline with a terminal transform."""
+        """Test adding transforms to a pipeline with an informative transform."""
         compile_pipeline = CompilePipeline()
         transform1 = BoundTransform(qp.transform(first_valid_transform, is_informative=True))
         compile_pipeline.append(transform1)
@@ -1197,15 +1162,9 @@ class TestCompilePipeline:
         assert compile_pipeline[2] is t_normal2
 
         with pytest.raises(
-            TransformError, match="The compile pipeline already has a terminal transform."
+            TransformError, match="The compile pipeline already has an informative transform."
         ):
             compile_pipeline.append(transform1)
-
-        transform2 = BoundTransform(qp.transform(second_valid_transform, final_transform=True))
-        with pytest.raises(
-            TransformError, match="The compile pipeline already has a terminal transform."
-        ):
-            compile_pipeline.append(transform2)
 
     def test_remove_by_container(self):
         """Test removing a specific TransformContainer from a program."""
@@ -1257,56 +1216,6 @@ class TestCompilePipeline:
 
         with pytest.raises(TypeError, match="Only BoundTransform or Transform"):
             program.remove(42)
-
-
-class TestClassicalCotransfroms:
-    """Test for handling the classical cotransform component."""
-
-    def test_classical_cotransform_caching(self):
-        """Tests for setting the classical cotransform."""
-
-        @qp.qnode(qp.device("default.qubit"))
-        def f(*_, **__):
-            return qp.state()
-
-        pipeline1 = CompilePipeline()  # no hybrid transforms
-        assert pipeline1.cotransform_cache is None
-        pipeline1.set_classical_component(f, (1,), {"a": 2})
-        assert pipeline1.cotransform_cache is None
-
-        new_t = qp.transform(
-            qp.gradients.param_shift.tape_transform, classical_cotransform=lambda *args: 0
-        )
-
-        hybrid_t = BoundTransform(new_t, (), {"hybrid": True})
-        pipeline2 = CompilePipeline((hybrid_t,))
-        pipeline2.set_classical_component(f, (1,), {"a": 2})
-        assert pipeline2.cotransform_cache == CotransformCache(f, (1,), {"a": 2})
-
-        pipeline3 = pipeline1 + pipeline2
-        assert pipeline3.cotransform_cache == CotransformCache(f, (1,), {"a": 2})
-
-        pipeline4 = pipeline2 + pipeline1
-        assert pipeline4.cotransform_cache == CotransformCache(f, (1,), {"a": 2})
-
-        with pytest.raises(ValueError, match=r"pipelines with cotransform caches"):
-            _ = pipeline2 + pipeline2
-
-    @pytest.mark.parametrize("arg", (0.5, rx.PyGraph()))
-    def test_error_on_numpy_qnode(self, arg):
-        """Test an error is raised if there are no trainable parameters for a hybrid pipeline."""
-
-        @qp.qnode(qp.device("default.qubit"))
-        def circuit(x):
-            qp.RX(x, 0)
-            return qp.expval(qp.Z(0))
-
-        circuit = qp.gradients.param_shift(circuit, hybrid=True)
-        circuit.compile_pipeline.set_classical_component(circuit, (arg,), {})
-
-        tape = qp.tape.QuantumScript([], [])
-        with pytest.raises(QuantumFunctionError, match="No trainable parameters"):
-            circuit.compile_pipeline((tape,))
 
 
 class TestCompilePipelineCall:
@@ -1403,11 +1312,11 @@ class TestCompilePipelineCall:
         def scale_two(results):
             return results[0] * 2.0
 
-        def transform_add(tape: qp.tape.QuantumTape):
+        def transform_add(tape: qp.core.qscript.QuantumScript):
             """A valid transform."""
             return (tape,), add_one
 
-        def transform_mul(tape: qp.tape.QuantumTape):
+        def transform_mul(tape: qp.core.qscript.QuantumScript):
             return (tape,), scale_two
 
         container1 = BoundTransform(transform(transform_add))

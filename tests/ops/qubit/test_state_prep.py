@@ -22,9 +22,9 @@ import numpy as np
 import pytest
 import scipy as sp
 
-import pennylane as qp
-from pennylane.core.operator import StatePrepBase, StatePrepBase2
-from pennylane.exceptions import WireError
+import pennylane2 as qp
+from pennylane2.core.operator import StatePrepBase, StatePrepBase2
+from pennylane2.exceptions import WireError
 
 densitymat0 = np.array([[1.0, 0.0], [0.0, 0.0]])
 
@@ -190,7 +190,7 @@ class TestStandardValidityBasisState:
 
 
 @pytest.mark.all_interfaces
-@pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+@pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
 def test_ml_interface(interface):
     """Tests all the ml interfaces."""
 
@@ -318,7 +318,7 @@ class TestStatePrepIntegration:
 
         state = input_type([1, 0, 0, 0])
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.qnode(qp.device("lightning.qubit", wires=2))
         def circuit():
             qp.StatePrep(state, wires=[0, 1])
@@ -335,7 +335,7 @@ class TestStatePrepIntegration:
 
         state = input_type([1, 0])
 
-        @qp.qjit(capture=True, target="mlir")
+        @qp.qjit(target="mlir")
         @qp.qnode(qp.device("lightning.qubit", wires=2))
         def circuit():
             qp.BasisState(state, wires=[0, 1])
@@ -401,9 +401,9 @@ class TestStateVector:
             (2, None, (1, 0)),
             (2, [1, 2], (1, 0)),
             (3, [0, 1, 2], (0, 1, 0)),
-            (3, ["a", 1, 2], (0, 1, 0)),
+            (3, [6, 1, 2], (0, 1, 0)),
             (3, [1, 2, 0], (1, 0, 0)),
-            (3, [1, 2, "a"], (1, 0, 0)),
+            (3, [1, 2, 6], (1, 0, 0)),
             (3, [2, 1, 0], (0, 1, 0)),
             (4, [3, 2, 0, 1], (0, 0, 0, 1)),
         ],
@@ -422,9 +422,9 @@ class TestStateVector:
             (2, None, [(0, 1, 0), (1, 0, 1)]),
             (2, [1, 2], [(0, 1, 0), (1, 0, 1)]),
             (3, [0, 1, 2], [(0, 0, 1, 0), (1, 0, 0, 1)]),
-            (3, ["a", 1, 2], [(0, 0, 1, 0), (1, 0, 0, 1)]),
+            (3, [6, 1, 2], [(0, 0, 1, 0), (1, 0, 0, 1)]),
             (3, [1, 2, 0], [(0, 1, 0, 0), (1, 0, 1, 0)]),
-            (3, [1, 2, "a"], [(0, 1, 0, 0), (1, 0, 1, 0)]),
+            (3, [1, 2, 6], [(0, 1, 0, 0), (1, 0, 1, 0)]),
             (3, [2, 1, 0], [(0, 0, 1, 0), (1, 1, 0, 0)]),
             (4, [3, 2, 0, 1], [(0, 0, 0, 0, 1), (1, 0, 1, 0, 0)]),
         ],
@@ -456,7 +456,7 @@ class TestStateVector:
         assert np.array_equal(ket, expected)
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["jax", "torch"])
     def test_StatePrep_state_vector_preserves_parameter_type(self, interface):
         """Tests that given an array of some type, the resulting state vector is also that type."""
         qsv_op = qp.StatePrep(qp.math.array([0, 0, 0, 1], like=interface), wires=[1, 2])
@@ -464,7 +464,7 @@ class TestStateVector:
         assert qp.math.get_interface(qsv_op.state_vector(wire_order=[0, 1, 2])) == interface
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["jax", "torch"])
     def test_StatePrep_state_vector_preserves_parameter_type_broadcasted(self, interface):
         """Tests that given an array of some type, the resulting state vector is also that type."""
         qsv_op = qp.StatePrep(
@@ -511,19 +511,6 @@ class TestStateVector:
         assert qp.math.get_interface(result) == "torch"
         assert qp.math.shape(result) == (2,)
 
-    def test_StatePrep_backprop_autograd(self):
-        """Test backprop with autograd"""
-
-        @qp.qnode(qp.device("default.qubit"), diff_method="backprop")
-        def circuit(state):
-            qp.StatePrep(state, wires=(0,))
-            qp.S(1)
-            return qp.expval(qp.PauliZ(0))
-
-        state = qp.numpy.array([1.0, 0.0])
-        grad = qp.jacobian(circuit)(state)
-        assert np.array_equal(grad, [2.0, 0.0])
-
     @pytest.mark.torch
     def test_StatePrep_backprop_torch(self):
         """Test backprop with torch, getting state.grad"""
@@ -565,9 +552,9 @@ class TestStateVector:
             (2, [1, 2], (0, 1)),
             (2, [2, 1], (1, 0)),
             (3, [0, 1, 2], (0, 0, 1)),
-            (3, ["a", 1, 2], (0, 0, 1)),
+            (3, [6, 1, 2], (0, 0, 1)),
             (3, [1, 2, 0], (0, 1, 0)),
-            (3, [1, 2, "a"], (0, 1, 0)),
+            (3, [1, 2, 6], (0, 1, 0)),
         ],
     )
     def test_BasisState_state_vector(self, num_wires, wire_order, one_position):
@@ -606,7 +593,7 @@ class TestStateVector:
         assert not np.any(basis_state)
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["jax", "torch"])
     @pytest.mark.parametrize("dtype_like", [0, 0.0])
     def test_BasisState_state_vector_preserves_parameter_type(self, interface, dtype_like):
         """Tests that given an array of some type, the resulting state_vector is also that type."""
@@ -654,9 +641,9 @@ class TestSparseStateVector:
             (2, None, (1, 0)),
             (2, [1, 2], (1, 0)),
             (3, [0, 1, 2], (0, 1, 0)),
-            (3, ["a", 1, 2], (0, 1, 0)),
+            (3, [6, 1, 2], (0, 1, 0)),
             (3, [1, 2, 0], (1, 0, 0)),
-            (3, [1, 2, "a"], (1, 0, 0)),
+            (3, [1, 2, 6], (1, 0, 0)),
             (3, [2, 1, 0], (0, 1, 0)),
             (4, [3, 2, 0, 1], (0, 0, 0, 1)),
         ],

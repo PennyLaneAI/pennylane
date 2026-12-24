@@ -20,16 +20,16 @@ import jax
 import numpy as np
 import pytest
 
-from pennylane import Incrementer, ctrl, device, qnode
-from pennylane.measurements import state
-from pennylane.ops import CNOT, PauliX
-from pennylane.templates import BasisEmbedding, TemporaryAND
-from pennylane.templates.subroutines.arithmetic.incrementer import (
-    _adjoint_incrementer_bit_flips,
+from pennylane2 import Incrementer, ctrl, device, qnode
+from pennylane2.decomposition_rules.templates.subroutines.arithmetic.incrementer import (
     _decompose_mcxs,
+    adjoint_incrementer_bit_flips,
 )
-from pennylane.testing import assert_decomposable, assert_valid, plxpr_to_tape
-from pennylane.transforms import _tape_decompose as decompose
+from pennylane2.measurements import state
+from pennylane2.ops import CNOT, PauliX
+from pennylane2.templates import BasisEmbedding, TemporaryAND
+from pennylane2.testing import assert_decomposable, assert_valid, plxpr_to_tape
+from pennylane2.transforms import _tape_decompose as decompose
 
 
 @pytest.mark.usefixtures("enable_and_disable_capture")
@@ -120,7 +120,7 @@ def test_adjoint_decomposition_correct(wires, init_state, forward_output, work_w
     @qnode(dev)
     def decrement():
         BasisEmbedding(forward_output, wires)
-        _adjoint_incrementer_bit_flips(base)
+        adjoint_incrementer_bit_flips(base)
         return state()
 
     result = np.array(decrement())
@@ -133,7 +133,6 @@ def test_adjoint_decomposition_correct(wires, init_state, forward_output, work_w
     assert np.allclose(result, 0)
 
 
-@pytest.mark.usefixtures("enable_graph_decomposition")
 @pytest.mark.parametrize(
     "init_state, expected, work_wires, control_wires, control_values",
     [
@@ -214,7 +213,6 @@ def test_controlled_enough_work_wires(
     assert np.allclose(result, 0)
 
 
-@pytest.mark.usefixtures("enable_graph_decomposition")
 @pytest.mark.parametrize(
     "init_state, expected, work_wires, control_wires, control_values",
     [

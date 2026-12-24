@@ -21,9 +21,9 @@ import copy
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core.qscript import QuantumScript, QuantumScriptBatch
-from pennylane.typing import PostprocessingFn
+import pennylane2 as qp
+from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.typing import PostprocessingFn
 
 device_suite = (
     qp.device("default.qubit"),
@@ -35,7 +35,7 @@ device_suite = (
 class TestCompilePipeline:
     """Non differentiability tests for the transform program keyword argument."""
 
-    @pytest.mark.parametrize("interface", (None, "autograd", "jax", "torch"))
+    @pytest.mark.parametrize("interface", (None, "numpy", "jax", "torch"))
     def test_transform_program_none(self, interface):
         """Test that if no transform program is provided, null default behavior is used."""
 
@@ -55,7 +55,7 @@ class TestCompilePipeline:
         assert tracker.history["resources"][0].quantum_operations["RX"] == 1
         assert tracker.history["resources"][1].quantum_operations["RY"] == 1
 
-    @pytest.mark.parametrize("interface", (None, "autograd", "jax", "torch"))
+    @pytest.mark.parametrize("interface", (None, "numpy", "jax", "torch"))
     def test_transform_program_modifies_circuit(self, interface):
         """Integration tests for a transform program that modifies the input tapes."""
 
@@ -93,7 +93,7 @@ class TestCompilePipeline:
         assert tracker.history["resources"][1].quantum_operations["PauliX"] == 1
         assert tracker.history["resources"][1].total_quantum_operations == 1
 
-    @pytest.mark.parametrize("interface", (None, "autograd", "jax", "torch"))
+    @pytest.mark.parametrize("interface", (None, "numpy", "jax", "torch"))
     def test_shot_distributing_transform(self, interface):
         """Test a transform that creates a batch of tapes with different shots.
 
@@ -123,7 +123,7 @@ class TestCompilePipeline:
         assert results[0] == {"0": 50}
         assert results[1] == {"0": 200}
 
-    @pytest.mark.parametrize("interface", (None, "autograd", "jax", "torch"))
+    @pytest.mark.parametrize("interface", (None, "numpy", "jax", "torch"))
     @pytest.mark.parametrize("dev", device_suite)
     def test_ragged_batch_sizes(self, dev, interface):
         """Test a transform that splits input tapes up into different sizes."""
@@ -206,7 +206,7 @@ class TestCompilePipeline:
         assert dev.tracker.history["resources"][0].quantum_operations["PauliX"] == 1
         assert qp.math.allclose(results, -1.0)
 
-    @pytest.mark.parametrize("interface", (None, "autograd", "jax", "torch"))
+    @pytest.mark.parametrize("interface", (None, "numpy", "jax", "torch"))
     @pytest.mark.parametrize("dev", device_suite)
     def test_chained_postprocessing(self, dev, interface):
         def add_one(results):
@@ -254,9 +254,8 @@ class TestCompilePipeline:
 
         dev = qp.device("default.qubit", wires=2)
 
-        @qp.gradients.param_shift(argnums=[0, 1])
         @qp.transforms.split_non_commuting
-        @qp.qnode(device=dev, interface="jax")
+        @qp.qnode(device=dev, interface="jax", diff_method="parameter-shift")
         def circuit(x, y):
             qp.RX(x, wires=0)
             qp.RZ(y, wires=1)
@@ -266,7 +265,7 @@ class TestCompilePipeline:
         x = jax.numpy.array(0.1)
         y = jax.numpy.array(0.2)
 
-        res = circuit(x, y)
+        res = jax.jacobian(circuit, argnums=(0, 1))(x, y)
 
         assert isinstance(res, tuple)
         assert len(res) == 2

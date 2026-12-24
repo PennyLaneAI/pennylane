@@ -15,27 +15,13 @@
 Sanity checks for classical automatic gradient formulas (without QNodes).
 """
 
-import autograd
+import jax.numpy as np
+import numpy as onp
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
+import pennylane2 as qp
 
-
-def test_grad_no_ints():
-    """Test that grad raises a `ValueError` if the trainable parameter is an int."""
-
-    x = qp.numpy.array(2)
-
-    def f(x):
-        return x**2
-
-    with pytest.raises(ValueError, match="Autograd does not support differentiation of ints."):
-        qp.grad(f)(x)
-
-    y = qp.numpy.array([2, 2])
-    with pytest.raises(ValueError, match="Autograd does not support differentiation of ints."):
-        qp.jacobian(f)(y)
+pytestmark = pytest.mark.jax
 
 
 class TestGradientUnivar:
@@ -48,7 +34,7 @@ class TestGradientUnivar:
         auto_grad = [g(x) for x in x_vals]
         correct_grad = np.cos(x_vals)
 
-        assert np.allclose(auto_grad, correct_grad, atol=tol, rtol=0)
+        assert onp.allclose(auto_grad, correct_grad, atol=tol, rtol=0)
 
     def test_exp(self, tol):
         """Tests exp function."""
@@ -58,7 +44,7 @@ class TestGradientUnivar:
         auto_grad = [g(x) for x in x_vals]
         correct_grad = np.exp(x_vals / 10.0) / 100.0
 
-        assert np.allclose(auto_grad, correct_grad, atol=tol, rtol=0)
+        assert onp.allclose(auto_grad, correct_grad, atol=tol, rtol=0)
 
     def test_poly(self, tol):
         """Tests a polynomial function."""
@@ -68,7 +54,7 @@ class TestGradientUnivar:
         auto_grad = [g(x) for x in x_vals]
         correct_grad = 4 * x_vals + 3
 
-        assert np.allclose(auto_grad, correct_grad, atol=tol, rtol=0)
+        assert onp.allclose(auto_grad, correct_grad, atol=tol, rtol=0)
 
 
 class TestGradientMultiVar:
@@ -84,7 +70,7 @@ class TestGradientMultiVar:
         auto_grad = g(x_vec)
         correct_grad = grad_multi_var(x_vec)
 
-        assert np.allclose(auto_grad, correct_grad, atol=tol, rtol=0)
+        assert onp.allclose(auto_grad, correct_grad, atol=tol, rtol=0)
 
     def test_exp(self, tol):
         """Tests gradients with a multivariate exp and tanh."""
@@ -95,23 +81,23 @@ class TestGradientMultiVar:
                 np.exp(x[0] / 3) * (1 - np.tanh(x[1]) ** 2),
             ]
         )
-        x_vec = np.random.uniform(-5, 5, size=2)
+        x_vec = np.array(onp.random.uniform(-5, 5, size=2))
         g = qp.grad(multi_var, 0)
         auto_grad = g(x_vec)
         correct_grad = grad_multi_var(x_vec)
 
-        assert np.allclose(auto_grad, correct_grad, atol=tol, rtol=0)
+        assert onp.allclose(auto_grad, correct_grad, atol=tol, rtol=0)
 
     def test_quadratic(self, tol):
         """Tests gradients with a quadratic function."""
-        multi_var = lambda x: np.sum([x_**2 for x_ in x])
+        multi_var = lambda x: np.sum(np.array([x_**2 for x_ in x]))
         grad_multi_var = lambda x: np.array([2 * x_ for x_ in x])
-        x_vec = np.random.uniform(-5, 5, size=2)
+        x_vec = np.array(onp.random.uniform(-5, 5, size=2))
         g = qp.grad(multi_var, 0)
         auto_grad = g(x_vec)
         correct_grad = grad_multi_var(x_vec)
 
-        assert np.allclose(auto_grad, correct_grad, atol=tol, rtol=0)
+        assert onp.allclose(auto_grad, correct_grad, atol=tol, rtol=0)
 
 
 class TestGradientMultiargs:
@@ -129,19 +115,19 @@ class TestGradientMultiargs:
 
         auto_gradx = gx(x, y)
         correct_gradx = gradf(x, y)[0]
-        assert np.allclose(auto_gradx, correct_gradx, atol=tol, rtol=0)
+        assert onp.allclose(auto_gradx, correct_gradx, atol=tol, rtol=0)
 
         # gradient wrt second argument
         gy = qp.grad(f, 1)
         auto_grady = gy(x, y)
         correct_grady = gradf(x, y)[1]
-        assert np.allclose(auto_grady, correct_grady, atol=tol, rtol=0)
+        assert onp.allclose(auto_grady, correct_grady, atol=tol, rtol=0)
 
         # gradient wrt both arguments
         gxy = qp.grad(f, [0, 1])
         auto_gradxy = gxy(x, y)
         correct_gradxy = gradf(x, y)
-        assert np.allclose(auto_gradxy, correct_gradxy, atol=tol, rtol=0)
+        assert onp.allclose(auto_gradxy, correct_gradxy, atol=tol, rtol=0)
 
     def test_exp(self, tol):
         """Tests multiarg gradients with exp and tanh functions."""
@@ -157,44 +143,44 @@ class TestGradientMultiargs:
         gx = qp.grad(f, 0)
         auto_gradx = gx(x, y)
         correct_gradx = gradf(x, y)[0]
-        assert np.allclose(auto_gradx, correct_gradx, atol=tol, rtol=0)
+        assert onp.allclose(auto_gradx, correct_gradx, atol=tol, rtol=0)
 
         # gradient wrt second argument
         gy = qp.grad(f, 1)
         auto_grady = gy(x, y)
         correct_grady = gradf(x, y)[1]
-        assert np.allclose(auto_grady, correct_grady, atol=tol, rtol=0)
+        assert onp.allclose(auto_grady, correct_grady, atol=tol, rtol=0)
 
         # gradient wrt both arguments
         gxy = qp.grad(f, [0, 1])
         auto_gradxy = gxy(x, y)
         correct_gradxy = gradf(x, y)
-        assert np.allclose(auto_gradxy, correct_gradxy, atol=tol, rtol=0)
+        assert onp.allclose(auto_gradxy, correct_gradxy, atol=tol, rtol=0)
 
     def test_linear(self, tol):
         """Tests multiarg gradients with a linear function."""
         x = -2.5
         y = 1.5
         gradf = lambda x, y: (2 * x, 2 * y)
-        f = lambda x, y: np.sum([x_**2 for x_ in [x, y]])
+        f = lambda x, y: np.sum(np.array([x_**2 for x_ in [x, y]]))
 
         # gradient wrt first argument
         gx = qp.grad(f, 0)
         auto_gradx = gx(x, y)
         correct_gradx = gradf(x, y)[0]
-        assert np.allclose(auto_gradx, correct_gradx, atol=tol, rtol=0)
+        assert onp.allclose(auto_gradx, correct_gradx, atol=tol, rtol=0)
 
         # gradient wrt second argument
         gy = qp.grad(f, 1)
         auto_grady = gy(x, y)
         correct_grady = gradf(x, y)[1]
-        assert np.allclose(auto_grady, correct_grady, atol=tol, rtol=0)
+        assert onp.allclose(auto_grady, correct_grady, atol=tol, rtol=0)
 
         # gradient wrt both arguments
         gxy = qp.grad(f, [0, 1])
         auto_gradxy = gxy(x, y)
         correct_gradxy = gradf(x, y)
-        assert np.allclose(auto_gradxy, correct_gradxy, atol=tol, rtol=0)
+        assert onp.allclose(auto_gradxy, correct_gradxy, atol=tol, rtol=0)
 
 
 class TestGradientMultivarMultidim:
@@ -202,21 +188,21 @@ class TestGradientMultivarMultidim:
 
     def test_sin(self, tol):
         """Tests gradients with multivariate multidimensional sin and cos."""
-        x_vec = np.random.uniform(-5, 5, size=2)
+        x_vec = np.array(onp.random.uniform(-5, 5, size=2))
         x_vec_multidim = np.expand_dims(x_vec, axis=1)
 
-        gradf = lambda x: ([[np.cos(x[0, 0])], [-np.sin(x[[1]])]])
+        gradf = lambda x: ([[np.cos(x[0, 0])], [-np.sin(x[1])]])
         f = lambda x: np.sin(x[0, 0]) + np.cos(x[1, 0])
 
         g = qp.grad(f, 0)
         auto_grad = g(x_vec_multidim)
         correct_grad = gradf(x_vec_multidim)
-        assert np.allclose(auto_grad[0], correct_grad[0], atol=tol, rtol=0)
-        assert np.allclose(auto_grad[1], correct_grad[1], atol=tol, rtol=0)
+        assert onp.allclose(auto_grad[0], correct_grad[0], atol=tol, rtol=0)
+        assert onp.allclose(auto_grad[1], correct_grad[1], atol=tol, rtol=0)
 
     def test_exp(self, tol):
         """Tests gradients with multivariate multidimensional exp and tanh."""
-        x_vec = np.random.uniform(-5, 5, size=2)
+        x_vec = np.array(onp.random.uniform(-5, 5, size=2))
         x_vec_multidim = np.expand_dims(x_vec, axis=1)
 
         gradf = lambda x: np.array(
@@ -230,98 +216,33 @@ class TestGradientMultivarMultidim:
         g = qp.grad(f, 0)
         auto_grad = g(x_vec_multidim)
         correct_grad = gradf(x_vec_multidim)
-        assert np.allclose(auto_grad, correct_grad, atol=tol, rtol=0)
+        assert onp.allclose(auto_grad, correct_grad, atol=tol, rtol=0)
 
     def test_linear(self, tol):
         """Tests gradients with multivariate multidimensional linear func."""
-        x_vec = np.random.uniform(-5, 5, size=2)
+        x_vec = np.array(onp.random.uniform(-5, 5, size=2))
         x_vec_multidim = np.expand_dims(x_vec, axis=1)
 
         gradf = lambda x: np.array([[2 * x_[0]] for x_ in x])
-        f = lambda x: np.sum([x_[0] ** 2 for x_ in x])
+        f = lambda x: np.sum(np.array([x_[0] ** 2 for x_ in x]))
 
         g = qp.grad(f, 0)
         auto_grad = g(x_vec_multidim)
         correct_grad = gradf(x_vec_multidim)
-        assert np.allclose(auto_grad, correct_grad, atol=tol, rtol=0)
+        assert onp.allclose(auto_grad, correct_grad, atol=tol, rtol=0)
 
 
-class TestGrad:
-    """Unit tests for the gradient function"""
+def test_non_scalar_cost_gradient():
+    """Test gradient computation with a non-scalar cost function raises an error"""
 
-    def test_non_scalar_cost_gradient(self):
-        """Test gradient computation with a non-scalar cost function raises an error"""
+    def cost(x):
+        return np.sin(x)
 
-        def cost(x):
-            return np.sin(x)
+    grad_fn = qp.grad(cost, argnums=[0])
+    arr1 = np.array([0.0, 1.0, 2.0])
 
-        grad_fn = qp.grad(cost, argnums=[0])
-        arr1 = np.array([0.0, 1.0, 2.0], requires_grad=True)
-
-        with pytest.raises(TypeError, match="only applies to real scalar-output functions"):
-            grad_fn(arr1)
-
-    def test_agrees_with_autograd(self, tol):
-        """Test that the grad function agrees with autograd"""
-
-        def cost(x):
-            return np.sum(np.sin(x) * x[0] ** 3)
-
-        grad_fn = qp.grad(cost)
-        params = np.array([0.5, 1.0, 2.0], requires_grad=True)
-        res = grad_fn(params)
-        expected = autograd.grad(cost)(params)
-
-        assert np.allclose(res, expected, atol=tol, rtol=0)
-
-    def test_forward_pass_value_storing(self, tol):
-        """Test that the intermediate forward pass value is accessible and correct"""
-
-        def cost(x):
-            return np.sum(np.sin(x) * x[0] ** 3)
-
-        grad_fn = qp.grad(cost)
-        params = np.array([-0.654, 1.0, 2.0], requires_grad=True)
-
-        assert grad_fn.forward is None
-
-        grad_fn(params)
-
-        res = grad_fn.forward
-        expected = cost(params)
-        assert np.allclose(res, expected, atol=tol, rtol=0)
-
-        # change the parameters
-        params2 = np.array([1.4, 1.0, 2.0], requires_grad=True)
-        grad_fn(params2)
-
-        res = grad_fn.forward
-        expected = cost(params2)
-        assert np.allclose(res, expected, atol=tol, rtol=0)
-
-    def test_no_argnum_grad(self, mocker, tol):
-        """Test the qp.grad function for inferred argnums"""
-        cost_fn = lambda x, y: np.sin(x) * np.cos(y) + x * y**2
-
-        x = np.array(0.5, requires_grad=True)
-        y = np.array(0.2, requires_grad=True)
-
-        grad_fn = qp.grad(cost_fn)
-        spy = mocker.spy(grad_fn, "_grad_with_forward")
-
-        res = grad_fn(x, y)
-        expected = np.array([np.cos(x) * np.cos(y) + y**2, -np.sin(x) * np.sin(y) + 2 * x * y])
-        assert np.allclose(res, expected, atol=tol, rtol=0)
-        assert spy.call_args_list[0][1]["argnum"] == [0, 1]
-
-        x = np.array(0.5, requires_grad=True)
-        y = np.array(0.2, requires_grad=False)
-        spy.call_args_list = []
-
-        res = grad_fn(x, y)
-        expected = np.array([np.cos(x) * np.cos(y) + y**2])
-        assert np.allclose(res, expected, atol=tol, rtol=0)
-        assert spy.call_args_list[0][1]["argnum"] == 0
+    with pytest.raises(TypeError, match="Gradient only defined for scalar-output functions"):
+        grad_fn(arr1)
 
 
 class TestJacobian:
@@ -331,20 +252,20 @@ class TestJacobian:
         """Test the qp.jacobian function for a single argnums"""
         cost_fn = lambda x, y: np.array([np.sin(x) * np.cos(y), x * y**2])
 
-        x = np.array(0.5, requires_grad=True)
-        y = np.array(0.2, requires_grad=True)
+        x = np.array(0.5)
+        y = np.array(0.2)
 
         jac_fn = qp.jacobian(cost_fn, argnums=0)
         res = jac_fn(x, y)
         expected = np.array([np.cos(x) * np.cos(y), y**2])
-        assert np.allclose(res, expected, atol=tol, rtol=0)
+        assert onp.allclose(res, expected, atol=tol, rtol=0)
 
     def test_multiple_argnums_jacobian(self, tol):
         """Test the qp.jacobian function for multiple argnumss"""
         cost_fn = lambda x, y: np.array([np.sin(x) * np.cos(y), x * y**2])
 
-        x = np.array(0.5, requires_grad=True)
-        y = np.array(0.2, requires_grad=True)
+        x = np.array(0.5)
+        y = np.array(0.2)
 
         jac_fn = qp.jacobian(cost_fn, argnums=[0, 1])
         res = jac_fn(x, y)
@@ -352,25 +273,4 @@ class TestJacobian:
             np.array([np.cos(x) * np.cos(y), y**2]),
             np.array([-np.sin(x) * np.sin(y), 2 * x * y]),
         )
-        assert all(np.allclose(_r, _e, atol=tol, rtol=0) for _r, _e in zip(res, expected))
-
-    def test_no_argnums_jacobian(self, tol):
-        """Test the qp.jacobian function for inferred argnumss"""
-        cost_fn = lambda x, y: np.array([np.sin(x) * np.cos(y), x * y**2])
-
-        x = np.array(0.5, requires_grad=True)
-        y = np.array(0.2, requires_grad=True)
-
-        jac_fn = qp.jacobian(cost_fn)
-        res = jac_fn(x, y)
-        expected = (
-            np.array([np.cos(x) * np.cos(y), y**2]),
-            np.array([-np.sin(x) * np.sin(y), 2 * x * y]),
-        )
-        assert all(np.allclose(_r, _e, atol=tol, rtol=0) for _r, _e in zip(res, expected))
-
-        x = np.array(0.5, requires_grad=False)
-        y = np.array(0.2, requires_grad=True)
-
-        res = jac_fn(x, y)
-        assert np.allclose(res, expected[1], atol=tol, rtol=0)
+        assert all(onp.allclose(_r, _e, atol=tol, rtol=0) for _r, _e in zip(res, expected))

@@ -21,9 +21,9 @@ import numpy as np
 import pytest
 from scipy.stats import ttest_ind
 
-import pennylane as qp
-from pennylane.exceptions import DeviceError, QuantumFunctionError
-from pennylane.ops.functions.equal import assert_equal
+import pennylane2 as qp
+from pennylane2.exceptions import DeviceError, QuantumFunctionError
+from pennylane2.ops.functions.equal import assert_equal
 
 
 def _compare_numpy_dicts(dict1, dict2):
@@ -48,16 +48,20 @@ class TestSnapshotTape:
         num_snapshots = len(tuple(filter(lambda x: isinstance(x, qp.Snapshot), ops)))
 
         expected_tapes = [
-            qp.tape.QuantumTape([], [qp.state()], shots=None),
-            qp.tape.QuantumTape([qp.Hadamard(0)], [qp.state()], shots=None),
-            qp.tape.QuantumTape([qp.Hadamard(0), qp.CNOT((0, 1))], [qp.probs()], shots=shots),
-            qp.tape.QuantumTape([qp.Hadamard(0), qp.CNOT((0, 1))], [qp.sample()], shots=10),
-            qp.tape.QuantumTape(
+            qp.core.qscript.QuantumScript([], [qp.state()], shots=None),
+            qp.core.qscript.QuantumScript([qp.Hadamard(0)], [qp.state()], shots=None),
+            qp.core.qscript.QuantumScript(
+                [qp.Hadamard(0), qp.CNOT((0, 1))], [qp.probs()], shots=shots
+            ),
+            qp.core.qscript.QuantumScript(
+                [qp.Hadamard(0), qp.CNOT((0, 1))], [qp.sample()], shots=10
+            ),
+            qp.core.qscript.QuantumScript(
                 [qp.Hadamard(0), qp.CNOT((0, 1))], [qp.expval(qp.X(0))], shots=shots
             ),
         ]
 
-        tape = qp.tape.QuantumTape(ops, measurements, shots=shots)
+        tape = qp.core.qscript.QuantumScript(ops, measurements, shots=shots)
         tapes, _ = qp.snapshots(tape)
 
         assert len(tapes) == num_snapshots + 1
@@ -65,7 +69,7 @@ class TestSnapshotTape:
         for out, expected in zip(tapes, expected_tapes):
             assert_equal(out, expected)
 
-        tape_no_meas = qp.tape.QuantumTape(ops, shots=shots)
+        tape_no_meas = qp.core.qscript.QuantumScript(ops, shots=shots)
         tapes_no_meas, _ = qp.snapshots(tape_no_meas)
 
         assert len(tapes_no_meas) == num_snapshots
@@ -86,7 +90,7 @@ class TestSnapshotTape:
 
         num_snapshots = len(tuple(filter(lambda x: isinstance(x, qp.Snapshot), ops)))
 
-        tape = qp.tape.QuantumTape(ops, measurements)
+        tape = qp.core.qscript.QuantumScript(ops, measurements)
 
         _, fn = qp.snapshots(tape)
 
@@ -145,9 +149,8 @@ class TestSnapshotTape:
 @pytest.mark.parametrize(
     "dev",
     [
-        # Two supported devices
+        # A supported device
         qp.device("default.qubit"),
-        qp.device("default.mixed", wires=2),
         # A non-supported device
         qp.device("lightning.qubit", wires=2),
     ],
@@ -179,7 +182,7 @@ class TestSnapshotGeneral:
             qp.snapshots(circuit)()
 
     def test_StateMP_with_finite_shot_device_passes(self, dev):
-        if "lightning" in dev.name or "mixed" in dev.name:
+        if "lightning" in dev.name:
             pytest.skip()
 
         @qp.set_shots(shots=200)
@@ -195,8 +198,6 @@ class TestSnapshotGeneral:
     @pytest.mark.parametrize("diff_method", [None, "parameter-shift"])
     def test_all_state_measurement_snapshot_pure_qubit_dev(self, dev, diff_method):
         """Test that the correct measurement snapshots are returned for different measurement types."""
-        if isinstance(dev, qp.devices.default_mixed.DefaultMixed):
-            pytest.skip()
 
         @qp.qnode(dev, diff_method=diff_method)
         def circuit(x):
@@ -308,38 +309,6 @@ class TestSnapshotSupportedQNode:
 
         _compare_numpy_dicts(result, expected)
 
-    @pytest.mark.parametrize("method", [None, "parameter-shift"])
-    def test_default_mixed(self, method):
-        """Test that multiple snapshots are returned correctly on the density-matrix simulator."""
-        dev = qp.device("default.mixed", wires=2)
-
-        # pylint: disable-next=protected-access
-        assert qp.debugging.snapshot._is_snapshot_compatible(dev)
-
-        @qp.qnode(dev, diff_method=method)
-        def circuit():
-            qp.Snapshot(measurement=qp.expval(qp.PauliX(0)))
-            qp.Hadamard(wires=0)
-            qp.Snapshot("very_important_state")
-            qp.CNOT(wires=[0, 1])
-            qp.Snapshot(measurement=qp.probs())
-            return qp.expval(qp.PauliX(0))
-
-        circuit()
-        assert dev._debugger is None  # pylint: disable=protected-access
-
-        result = qp.snapshots(circuit)()
-        expected = {
-            0: np.array(0),
-            2: np.array([0.5, 0.0, 0.0, 0.5]),
-            "very_important_state": np.array(
-                [[0.5, 0, 0.5, 0], [0, 0, 0, 0], [0.5, 0, 0.5, 0], [0, 0, 0, 0]]
-            ),
-            "execution_results": np.array(0),
-        }
-
-        _compare_numpy_dicts(result, expected)
-
     @pytest.mark.parametrize(
         "m,expected_result",
         [
@@ -353,7 +322,7 @@ class TestSnapshotSupportedQNode:
     def test_different_measurements(self, m, expected_result, force_qnode_transform, mocker):
         """Test that snapshots are returned correctly with different QNode measurements."""
         mocker.patch(
-            "pennylane.debugging.snapshot._is_snapshot_compatible",
+            "pennylane2.debugging.snapshot._is_snapshot_compatible",
             return_value=not force_qnode_transform,
         )
 
@@ -495,7 +464,7 @@ class TestSnapshotSupportedQNode:
             with pytest.raises(
                 ValueError,
                 match="The measurement PauliZ is not supported as it is not an instance "
-                "of <class 'pennylane.core.measurements.MeasurementProcess'>",
+                "of <class 'pennylane2.core.measurements.MeasurementProcess'>",
             ):
                 qp.Snapshot(measurement=qp.PauliZ(0))
             return qp.expval(qp.PauliZ(0))
@@ -580,59 +549,31 @@ class TestSnapshotUnsupportedQNode:
         assert qp.math.allclose(out[0], out["execution_results"])
 
 
-class TestSnapshotMCMS:
-    def test_default_qubit_tree_traversal(self):
-        """Test that tree-traversal can be used with snapshots on DQ."""
+def test_default_qubit_one_shot_snapshots(seed):
+    """Test that one shot can be used with snapshots."""
 
-        @qp.qnode(qp.device("default.qubit"), mcm_method="tree-traversal")
-        def c():
-            qp.H(0)
-            qp.measure(0)
-            qp.Snapshot(measurement=qp.expval(qp.Z(0)))
-            qp.H(0)
-            qp.measure(0, reset=True)
-            qp.Snapshot(measurement=qp.expval(qp.Z(0)))
-            qp.H(0)
-            qp.measure(0, postselect=True)
-            qp.Snapshot("tag", measurement=qp.expval(qp.Z(0)))
+    @qp.qnode(qp.device("default.qubit", seed=seed), mcm_method="one-shot", shots=1000)
+    def c():
+        qp.H(0)
+        qp.measure(0)
+        qp.Snapshot(measurement=qp.expval(qp.Z(0)))
+        qp.H(0)
+        qp.measure(0, reset=True)
+        qp.Snapshot(measurement=qp.expval(qp.Z(0)))
+        qp.H(0)
+        qp.measure(0, postselect=True)
+        qp.Snapshot("tag", measurement=qp.expval(qp.Z(0)))
 
-            return qp.expval(qp.Z(0))
+        return qp.expval(qp.Z(0))
 
-        results = qp.snapshots(c)()
+    res = qp.snapshots(c)()
 
-        assert len(results[0]) == 2
-        assert qp.math.allclose(results[0], [1, -1])
-        assert len(results[1]) == 4
-        assert qp.math.allclose(results[1], [1, 1, 1, 1])  # reset into zero state
+    assert len(res[0]) == 1000
+    assert qp.math.allclose(qp.math.mean(res[0]), 0, atol=0.1)
 
-        assert len(results["tag"]) == 4
-        assert qp.math.allclose(results["tag"], [-1, -1, -1, -1])  # postselected into one state
+    assert len(res[1]) == 1000
+    assert qp.math.allclose(qp.math.mean(res[1]), 1)
 
-    def test_default_qubit_one_shot(self, seed):
-        """Test that one shot can be used with snapshots."""
-
-        @qp.qnode(qp.device("default.qubit", seed=seed), mcm_method="one-shot", shots=1000)
-        def c():
-            qp.H(0)
-            qp.measure(0)
-            qp.Snapshot(measurement=qp.expval(qp.Z(0)))
-            qp.H(0)
-            qp.measure(0, reset=True)
-            qp.Snapshot(measurement=qp.expval(qp.Z(0)))
-            qp.H(0)
-            qp.measure(0, postselect=True)
-            qp.Snapshot("tag", measurement=qp.expval(qp.Z(0)))
-
-            return qp.expval(qp.Z(0))
-
-        res = qp.snapshots(c)()
-
-        assert len(res[0]) == 1000
-        assert qp.math.allclose(qp.math.mean(res[0]), 0, atol=0.1)
-
-        assert len(res[1]) == 1000
-        assert qp.math.allclose(qp.math.mean(res[1]), 1)
-
-        # postselection not applied to snapshots
-        assert len(res["tag"]) == 1000
-        assert qp.math.allclose(qp.math.mean(res["tag"]), 0, atol=0.1)
+    # postselection not applied to snapshots
+    assert len(res["tag"]) == 1000
+    assert qp.math.allclose(qp.math.mean(res["tag"]), 0, atol=0.1)

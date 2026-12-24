@@ -17,12 +17,11 @@
 # pylint: disable=redefined-outer-name,too-few-public-methods
 
 
-import numpy as onp
+import numpy as np
 import pytest
 
-import pennylane as qp
-import pennylane.numpy as np
-from pennylane.shadows import ClassicalShadow, median_of_means, pauli_expval
+import pennylane2 as qp
+from pennylane2.shadows import ClassicalShadow, median_of_means, pauli_expval
 
 wires = range(3)
 shots = 10000
@@ -143,7 +142,7 @@ class TestIntegrationShadows:
         assert np.all(local_snapshots[:, 0] == global_snapshots)
 
 
-def hadamard_circuit(wires, shots=10000, interface="autograd"):
+def hadamard_circuit(wires, shots=10000, interface="numpy"):
     """Hadamard circuit to put all qubits in equal superposition (locally)"""
     dev = qp.device("default.qubit", wires=wires)
 
@@ -157,7 +156,7 @@ def hadamard_circuit(wires, shots=10000, interface="autograd"):
     return circuit
 
 
-def max_entangled_circuit(wires, shots=10000, interface="autograd"):
+def max_entangled_circuit(wires, shots=10000, interface="numpy"):
     """maximally entangled state preparation circuit"""
     dev = qp.device("default.qubit", wires=wires)
 
@@ -172,7 +171,7 @@ def max_entangled_circuit(wires, shots=10000, interface="autograd"):
     return circuit
 
 
-def qft_circuit(wires, shots=10000, interface="autograd"):
+def qft_circuit(wires, shots=10000, interface="numpy"):
     """Quantum Fourier Transform circuit"""
     dev = qp.device("default.qubit", wires=wires)
 
@@ -189,7 +188,6 @@ def qft_circuit(wires, shots=10000, interface="autograd"):
     return circuit
 
 
-@pytest.mark.autograd
 class TestStateReconstruction:
     """Test that the state reconstruction is correct for a variety of states"""
 
@@ -266,8 +264,8 @@ class TestStateReconstruction:
 
         with monkeypatch.context() as m:
             # don't run the actual state computation since we only want the warning
-            m.setattr(onp, "einsum", lambda *args, **kwargs: None)
-            m.setattr(onp, "reshape", lambda *args, **kwargs: None)
+            m.setattr(np, "einsum", lambda *args, **kwargs: None)
+            m.setattr(np, "reshape", lambda *args, **kwargs: None)
 
             with pytest.warns(UserWarning, match=msg):
                 shadow.global_snapshots()
@@ -276,7 +274,7 @@ class TestStateReconstruction:
 @pytest.mark.all_interfaces
 class TestStateReconstructionInterfaces:
 
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_qft_reconstruction(self, interface):
         """Test that the state reconstruction is correct for a QFT state"""
         circuit = qft_circuit(3, interface=interface)
@@ -293,7 +291,6 @@ class TestStateReconstructionInterfaces:
         assert qp.math.allclose(state, expected, atol=1e-1)
 
 
-@pytest.mark.autograd
 class TestExpvalEstimation:
     """Test that the expval estimation is correct for a variety of observables"""
 
@@ -371,7 +368,7 @@ class TestExpvalEstimation:
 @pytest.mark.all_interfaces
 class TestExpvalEstimationInterfaces:
 
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_qft_expval(self, interface):
         """Test that the expval estimation is correct for a QFT state"""
         circuit = qft_circuit(3, shots=100000, interface=interface)
@@ -415,8 +412,8 @@ def convert_to_interface(arr, interface):  # pylint: disable=inconsistent-return
     import jax.numpy as jnp
     import torch
 
-    if interface == "autograd":
-        return arr
+    if interface == "numpy":
+        return np.asarray(arr)
 
     if interface == "jax":
         return jnp.array(arr)
@@ -442,7 +439,7 @@ class TestMedianOfMeans:
             (np.array([0.2, 0.1, 0.4]), 3, 0.2),
         ],
     )
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_output(self, arr, num_batches, expected, interface):
         """Test that the output is correct"""
         arr = convert_to_interface(arr, interface)
@@ -457,7 +454,7 @@ class TestPauliExpval:
     """Test the Pauli expectation value function"""
 
     @pytest.mark.parametrize("word", [[0, 0, 1], [0, 2, -1], [-1, -1, 1]])
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_word_not_present(self, word, interface):
         """Test that the output is 0 if the Pauli word is not present in the recipes"""
         bits = convert_to_interface(np.array([[0, 0, 0]]), interface)
@@ -473,7 +470,7 @@ class TestPauliExpval:
     @pytest.mark.parametrize(
         "word, expected", [([0, 1, 2], 27), ([0, 1, -1], -9), ([-1, -1, 2], -3), ([-1, -1, -1], 1)]
     )
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_single_word_present(self, word, expected, interface):
         """Test that the output is correct if the Pauli word appears once in the recipes"""
         bits = convert_to_interface(self.single_bits, interface)
@@ -495,7 +492,7 @@ class TestPauliExpval:
             ([-1, -1, -1], [1, 1, 1]),
         ],
     )
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_multi_word_present(self, word, expected, interface):
         """Test that the output is correct if the Pauli word appears multiple
         times in the recipes"""

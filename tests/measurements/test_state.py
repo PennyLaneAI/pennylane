@@ -17,13 +17,12 @@ import numpy as np
 import pytest
 from default_qubit_legacy import DefaultQubitLegacy
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.exceptions import QuantumFunctionError, WireError
-from pennylane.math.matrix_manipulation import _permute_dense_matrix
-from pennylane.math.quantum import reduce_dm, reduce_statevector
-from pennylane.measurements import DensityMatrixMP, StateMP, density_matrix, expval, state
-from pennylane.wires import Wires
+import pennylane2 as qp
+from pennylane2.exceptions import QuantumFunctionError, WireError
+from pennylane2.math.matrix_manipulation import _permute_dense_matrix
+from pennylane2.math.quantum import reduce_dm, reduce_statevector
+from pennylane2.measurements import DensityMatrixMP, StateMP, density_matrix, expval, state
+from pennylane2.wires import Wires
 
 
 class TestStateMP:
@@ -48,7 +47,7 @@ class TestStateMP:
         assert qp.math.allclose(processed, vec)
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["numpy", "autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_state_returns_itself_if_wires_match(self, interface):
         """Test that when wire_order matches the StateMP, the state is returned."""
         ket = qp.math.array([0.48j, 0.48, -0.64j, 0.36], like=interface)
@@ -57,8 +56,8 @@ class TestStateMP:
         )
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["numpy", "autograd", "jax", "torch"])
-    @pytest.mark.parametrize("wires, wire_order", [([1, 0], [0, 1]), (["b", "a"], ["a", "b"])])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
+    @pytest.mark.parametrize("wires, wire_order", [([1, 0], [0, 1]), ([11, 9], [9, 11])])
     def test_reorder_state(self, interface, wires, wire_order):
         """Test that a state can be re-ordered."""
         ket = qp.math.array([0.48j, 0.48, -0.64j, 0.36], like=interface)
@@ -67,7 +66,7 @@ class TestStateMP:
         assert qp.math.get_interface(ket) == interface
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["numpy", "autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_reorder_state_three_wires(self, interface):
         """Test that a 3-qubit state can be re-ordered."""
         input_wires = Wires([2, 0, 1])
@@ -79,7 +78,7 @@ class TestStateMP:
         assert qp.math.get_interface(ket) == interface
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["numpy", "autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_reorder_state_three_wires_batched(self, interface):
         """Test that a batched, 3-qubit state can be re-ordered."""
         input_wires = Wires([2, 0, 1])
@@ -310,12 +309,14 @@ class TestState:
         assert torch.allclose(state_expected, state_val)
         assert state_val.shape == (16,)
 
-    @pytest.mark.autograd
+    @pytest.mark.jax
     def test_jacobian_not_supported(self):
         """Test if an error is raised if the jacobian method is called via qp.grad"""
+        from jax import numpy as jnp
+
         dev = qp.device("default.qubit", wires=4)
 
-        @qp.qnode(dev, diff_method="parameter-shift")
+        @qp.qnode(dev, interface="jax", diff_method="parameter-shift")
         def func(x):
             for i in range(4):
                 qp.RX(x, wires=i)
@@ -330,7 +331,7 @@ class TestState:
                 "parameter-shift rule gradient transform is not supported"
             ),
         ):
-            d_func(pnp.array(0.1, requires_grad=True))
+            d_func(jnp.array(0.1))
 
     def test_no_state_capability(self, monkeypatch):
         """Test if an error is raised for devices that are not capable of returning the state.
@@ -366,51 +367,31 @@ class TestState:
 
         assert np.allclose(state_val, state_expected)
 
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("diff_method", ["best", "finite-diff", "parameter-shift"])
-    def test_default_qubit_autograd(self, diff_method):
-        """Test that the returned state is equal to the expected returned state for all of
-        PennyLane's built in statevector devices"""
-
-        dev = qp.device("default.qubit", wires=4)
-
-        @qp.qnode(dev, interface="autograd", diff_method=diff_method)
-        def func():
-            for i in range(4):
-                qp.Hadamard(i)
-            return state()
-
-        state_val = func()
-        state_expected = 0.25 * np.ones(16)
-
-        assert np.allclose(state_val, state_expected)
-
-    @pytest.mark.autograd
-    def test_gradient_with_passthru_autograd(self):
+    @pytest.mark.torch
+    def test_gradient_with_passthru_torch(self):
         """Test that the gradient of the state is accessible when using default.qubit
-        with autograd interface and the backprop diff_method."""
+        with Torch interface and the backprop diff_method."""
+        import torch
+        from torch.autograd.functional import jacobian as torch_jacobian
 
         dev = qp.device("default.qubit", wires=1)
 
-        @qp.qnode(dev, interface="autograd", diff_method="backprop")
+        @qp.qnode(dev, interface="torch", diff_method="backprop")
         def func(x):
             qp.RY(x, wires=0)
             return state()
 
-        x = pnp.array(0.1, requires_grad=True)
+        x = torch.tensor(0.1, dtype=torch.float64, requires_grad=True)
 
         def loss_fn(x):
             res = func(x)
-            return pnp.real(res)  # This errors without the real. Likely an issue with complex
-            # numbers in autograd
+            return res.real
 
-        d_loss_fn = qp.jacobian(loss_fn)
+        grad = torch_jacobian(loss_fn, x)
+        expected = np.array([-0.5 * np.sin(0.1 / 2), 0.5 * np.cos(0.1 / 2)])
+        assert np.allclose(grad.detach().numpy(), expected)
 
-        grad = d_loss_fn(x)
-        expected = np.array([-0.5 * np.sin(x / 2), 0.5 * np.cos(x / 2)])
-        assert np.allclose(grad, expected)
-
-    @pytest.mark.parametrize("wires", [[0, 2, 3, 1], ["a", -1, "b", 1000]])
+    @pytest.mark.parametrize("wires", [[0, 2, 3, 1]])
     def test_custom_wire_labels(self, wires):
         """Test the state when custom wire labels are used"""
         dev = qp.device("default.qubit", wires=wires)
@@ -451,16 +432,15 @@ class TestState:
         assert qp.density_matrix(wires=[0, 1]).numeric_type == complex
 
 
-class TestDensityMatrix:  # pylint: disable=too-many-public-methods
+class TestDensityMatrix:
     """Tests for the density matrix function"""
 
     @pytest.mark.parametrize("wires", range(2, 5))
-    @pytest.mark.parametrize("dev_name", ["default.qubit", "default.mixed"])
-    def test_density_matrix_shape_and_dtype(self, dev_name, wires):
+    def test_density_matrix_shape_and_dtype(self, wires):
         """Test that the density matrix is of correct size and dtype for a
         trivial circuit"""
 
-        dev = qp.device(dev_name, wires=wires)
+        dev = qp.device("default.qubit", wires=wires)
 
         @qp.qnode(dev)
         def circuit():
@@ -471,11 +451,10 @@ class TestDensityMatrix:  # pylint: disable=too-many-public-methods
         assert state_val.shape == (2, 2)
         assert state_val.dtype == np.complex128
 
-    @pytest.mark.parametrize("dev_name", ["default.qubit", "default.mixed"])
-    def test_return_type_is_state(self, dev_name):
+    def test_return_type_is_state(self):
         """Test that the return type of the observable is State"""
 
-        dev = qp.device(dev_name, wires=2)
+        dev = qp.device("default.qubit", wires=2)
 
         @qp.qnode(dev)
         def func():
@@ -488,11 +467,10 @@ class TestDensityMatrix:  # pylint: disable=too-many-public-methods
         assert isinstance(obs[0], StateMP)
 
     @pytest.mark.torch
-    @pytest.mark.parametrize("dev_name", ["default.qubit", "default.mixed"])
     @pytest.mark.parametrize("diff_method", [None, "backprop"])
-    def test_correct_density_matrix_torch(self, dev_name, diff_method):
+    def test_correct_density_matrix_torch(self, diff_method):
         """Test that the correct density matrix is returned using torch interface."""
-        dev = qp.device(dev_name, wires=2)
+        dev = qp.device("default.qubit", wires=2)
 
         @qp.qnode(dev, interface="torch", diff_method=diff_method)
         def func():
@@ -504,11 +482,10 @@ class TestDensityMatrix:  # pylint: disable=too-many-public-methods
         assert np.allclose(expected, density_mat)
 
     @pytest.mark.jax
-    @pytest.mark.parametrize("dev_name", ["default.qubit", "default.mixed"])
     @pytest.mark.parametrize("diff_method", [None, "backprop"])
-    def test_correct_density_matrix_jax(self, dev_name, diff_method):
+    def test_correct_density_matrix_jax(self, diff_method):
         """Test that the correct density matrix is returned using JAX interface."""
-        dev = qp.device(dev_name, wires=2)
+        dev = qp.device("default.qubit", wires=2)
 
         @qp.qnode(dev, interface="jax", diff_method=diff_method)
         def func():
@@ -519,23 +496,6 @@ class TestDensityMatrix:  # pylint: disable=too-many-public-methods
         expected = np.array([[0.5 + 0.0j, 0.5 + 0.0j], [0.5 + 0.0j, 0.5 + 0.0j]])
 
         assert np.allclose(expected, density_mat)
-
-    def test_correct_density_matrix_product_state_first_default_mixed(self):
-        """Test that the correct density matrix is returned when
-        tracing out a product state"""
-
-        dev = qp.device("default.mixed", wires=2)
-
-        @qp.qnode(dev)
-        def func():
-            qp.Hadamard(wires=1)
-            qp.PauliY(wires=0)
-            return density_matrix(0)
-
-        density_first = func()
-        expected = np.array([[0.0 + 0.0j, 0.0 + 0.0j], [0.0 + 0.0j, 1.0 + 0.0j]])
-
-        assert np.allclose(expected, density_first)
 
     def test_correct_density_matrix_product_state_first_default_qubit(self):
         """Test that the correct density matrix is returned when
@@ -558,22 +518,6 @@ class TestDensityMatrix:  # pylint: disable=too-many-public-methods
             qp.density_matrix(wires=0).process_state(state=dev_state, wire_order=dev.wires),
         )
 
-    def test_correct_density_matrix_product_state_second_default_mixed(self):
-        """Test that the correct density matrix is returned when
-        tracing out a product state"""
-
-        dev = qp.device("default.mixed", wires=2)
-
-        @qp.qnode(dev)
-        def func():
-            qp.Hadamard(wires=1)
-            qp.PauliY(wires=0)
-            return density_matrix(1)
-
-        density_second = func()
-        expected = np.array([[0.5 + 0.0j, 0.5 + 0.0j], [0.5 + 0.0j, 0.5 + 0.0j]])
-        assert np.allclose(expected, density_second)
-
     def test_correct_density_matrix_product_state_second_default_qubit(self):
         """Test that the correct density matrix is returned when
         tracing out a product state"""
@@ -594,26 +538,6 @@ class TestDensityMatrix:  # pylint: disable=too-many-public-methods
             expected,
             qp.density_matrix(wires=1).process_state(state=dev_state, wire_order=dev.wires),
         )
-
-    @pytest.mark.parametrize("return_wire_order", ([0, 1], [1, 0]))
-    def test_correct_density_matrix_product_state_both_default_mixed(self, return_wire_order):
-        """Test that the correct density matrix is returned
-        for a full product state on two wires."""
-
-        dev = qp.device("default.mixed", wires=2)
-
-        @qp.qnode(dev)
-        def func():
-            qp.Hadamard(wires=1)
-            qp.PauliY(wires=0)
-            return density_matrix(return_wire_order)
-
-        density_both = func()
-        single_statevectors = [[0, 1j], [1 / np.sqrt(2), 1 / np.sqrt(2)]]
-        expected_statevector = np.kron(*[single_statevectors[w] for w in return_wire_order])
-        expected = np.outer(expected_statevector.conj(), expected_statevector)
-
-        assert np.allclose(expected, density_both)
 
     @pytest.mark.parametrize("return_wire_order", ([0, 1], [1, 0]))
     def test_correct_density_matrix_product_state_both_default_qubit(self, return_wire_order):
@@ -642,29 +566,6 @@ class TestDensityMatrix:  # pylint: disable=too-many-public-methods
             ),
         )
 
-    def test_correct_density_matrix_three_wires_first_two_default_mixed(self):
-        """Test that the correct density matrix is returned for an example with three wires,
-        and tracing out the third wire."""
-
-        dev = qp.device("default.mixed", wires=3)
-
-        @qp.qnode(dev)
-        def func():
-            qp.Hadamard(wires=1)
-            qp.PauliY(wires=0)
-            return density_matrix([0, 1])
-
-        density_full = func()
-        expected = np.array(
-            [
-                [0.0 + 0.0j, 0.0 + 0.0j, 0.0 + 0.0j, 0.0 + 0.0j],
-                [0.0 + 0.0j, 0.0 + 0.0j, 0.0 + 0.0j, 0.0 + 0.0j],
-                [0.0 + 0.0j, 0.0 + 0.0j, 0.5 + 0.0j, 0.5 + 0.0j],
-                [0.0 + 0.0j, 0.0 + 0.0j, 0.5 + 0.0j, 0.5 + 0.0j],
-            ]
-        )
-        assert np.allclose(expected, density_full)
-
     def test_correct_density_matrix_three_wires_first_two_default_qubit(self):
         """Test that the correct density matrix is returned for an example with three wires,
         and tracing out the third wire."""
@@ -692,12 +593,11 @@ class TestDensityMatrix:  # pylint: disable=too-many-public-methods
             qp.density_matrix(wires=[0, 1]).process_state(state=dev_state, wire_order=dev.wires),
         )
 
-    @pytest.mark.parametrize("dev_name", ["default.qubit", "default.mixed"])
-    def test_correct_density_matrix_three_wires_last_two(self, dev_name):
+    def test_correct_density_matrix_three_wires_last_two(self):
         """Test that the correct density matrix is returned for an example with three wires,
         and tracing out the first wire."""
 
-        dev = qp.device(dev_name, wires=3)
+        dev = qp.device("default.qubit", wires=3)
 
         @qp.qnode(dev)
         def func():
@@ -719,37 +619,6 @@ class TestDensityMatrix:  # pylint: disable=too-many-public-methods
         )
 
         assert np.allclose(expected, density)
-
-    @pytest.mark.parametrize(
-        "return_wire_order", ([0], [1], [2], [0, 1], [1, 0], [0, 2], [2, 0], [1, 2, 0], [2, 1, 0])
-    )
-    def test_correct_density_matrix_three_wires_product_default_mixed(self, return_wire_order):
-        """Test that the correct density matrix is returned for an example with
-        three wires and a product state, tracing out various combinations."""
-
-        dev = qp.device("default.mixed", wires=3)
-
-        @qp.qnode(dev)
-        def func():
-            qp.Hadamard(0)
-            qp.PauliX(1)
-            qp.PauliZ(2)
-            return density_matrix(return_wire_order)
-
-        density_full = func()
-
-        single_states = [[1 / np.sqrt(2), 1 / np.sqrt(2)], [0, 1], [1, 0]]
-        if len(return_wire_order) == 1:
-            exp_statevector = np.array(single_states[return_wire_order[0]])
-        elif len(return_wire_order) == 2:
-            i, j = return_wire_order
-            exp_statevector = np.kron(single_states[i], single_states[j])
-        else:  # len(return_wire_order) == 3
-            i, j, k = return_wire_order
-            exp_statevector = np.kron(np.kron(single_states[i], single_states[j]), single_states[k])
-
-        expected = np.outer(exp_statevector.conj(), exp_statevector)
-        assert np.allclose(expected, density_full)
 
     @pytest.mark.parametrize(
         "return_wire_order", ([0], [1], [2], [0, 1], [1, 0], [0, 2], [2, 0], [1, 2, 0], [2, 1, 0])
@@ -789,11 +658,10 @@ class TestDensityMatrix:  # pylint: disable=too-many-public-methods
             ),
         )
 
-    @pytest.mark.parametrize("dev_name", ["default.qubit", "default.mixed"])
-    def test_correct_density_matrix_mixed_state(self, dev_name):
+    def test_correct_density_matrix_mixed_state(self):
         """Test that the correct density matrix for an example with a mixed state"""
 
-        dev = qp.device(dev_name, wires=2)
+        dev = qp.device("default.qubit", wires=2)
 
         @qp.qnode(dev)
         def func():
@@ -804,29 +672,6 @@ class TestDensityMatrix:  # pylint: disable=too-many-public-methods
         density = func()
 
         assert np.allclose(np.array([[0.5 + 0.0j, 0.0 + 0.0j], [0.0 + 0.0j, 0.5 + 0.0j]]), density)
-
-    def test_correct_density_matrix_all_wires_default_mixed(self):
-        """Test that the correct density matrix is returned when all wires are given"""
-
-        dev = qp.device("default.mixed", wires=2)
-
-        @qp.qnode(dev)
-        def func():
-            qp.Hadamard(0)
-            qp.CNOT(wires=[0, 1])
-            return qp.density_matrix(wires=[0, 1])
-
-        density = func()
-        expected = np.array(
-            [
-                [0.5 + 0.0j, 0.0 + 0.0j, 0.0 + 0.0j, 0.5 + 0.0j],
-                [0.0 + 0.0j, 0.0 + 0.0j, 0.0 + 0.0j, 0.0 + 0.0j],
-                [0.0 + 0.0j, 0.0 + 0.0j, 0.0 + 0.0j, 0.0 + 0.0j],
-                [0.5 + 0.0j, 0.0 + 0.0j, 0.0 + 0.0j, 0.5 + 0.0j],
-            ]
-        )
-
-        assert np.allclose(expected, density)
 
     def test_correct_density_matrix_all_wires_default_qubit(self):
         """Test that the correct density matrix is returned when all wires are given"""
@@ -904,13 +749,12 @@ class TestDensityMatrix:  # pylint: disable=too-many-public-methods
             ):
                 func()
 
-    @pytest.mark.parametrize("wires", [[0, 2], ["a", -1]])
-    @pytest.mark.parametrize("dev_name", ["default.qubit", "default.mixed"])
-    def test_custom_wire_labels(self, wires, dev_name):
+    @pytest.mark.parametrize("wires", [[0, 2]])
+    def test_custom_wire_labels(self, wires):
         """Test that the correct density matrix for an example with a mixed
         state when using custom wires"""
 
-        dev = qp.device(dev_name, wires=wires)
+        dev = qp.device("default.qubit", wires=wires)
 
         @qp.qnode(dev)
         def func():
@@ -923,12 +767,11 @@ class TestDensityMatrix:  # pylint: disable=too-many-public-methods
 
         assert np.allclose(expected, density)
 
-    @pytest.mark.parametrize("wires", [[3, 1], ["b", 1000]])
-    @pytest.mark.parametrize("dev_name", ["default.qubit", "default.mixed"])
-    def test_custom_wire_labels_all_wires(self, wires, dev_name):
+    @pytest.mark.parametrize("wires", [[3, 1]])
+    def test_custom_wire_labels_all_wires(self, wires):
         """Test that the correct density matrix for an example with a mixed
         state when using custom wires"""
-        dev = qp.device(dev_name, wires=wires)
+        dev = qp.device("default.qubit", wires=wires)
 
         @qp.qnode(dev)
         def func():

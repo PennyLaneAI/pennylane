@@ -16,16 +16,16 @@ Unit tests for the Sum arithmetic class of qubit operations
 """
 
 import gate_data as gd  # a file containing matrix rep of each gate
+import jax.numpy as jnp
 import numpy as np
 import pytest
 
-import pennylane as qp
-import pennylane.numpy as qnp
-from pennylane import X, Y, Z, math
-from pennylane.core.operator import Operator
-from pennylane.exceptions import MatrixUndefinedError
-from pennylane.ops.op_math import Prod, Sum
-from pennylane.wires import Wires
+import pennylane2 as qp
+from pennylane2 import X, Y, Z, math
+from pennylane2.core.operator import Operator
+from pennylane2.exceptions import MatrixUndefinedError
+from pennylane2.ops.op_math import Prod, Sum
+from pennylane2.wires import Wires
 
 no_mat_ops = (qp.Barrier,)
 
@@ -113,9 +113,9 @@ class TestInitialization:
     @pytest.mark.parametrize("sum_method", [sum_using_dunder_method, qp.sum])
     def test_init_sum_op(self, sum_method):
         """Test the initialization of a Sum operator."""
-        sum_op = sum_method(qp.PauliX(wires=0), qp.RZ(0.23, wires="a"))
+        sum_op = sum_method(qp.PauliX(wires=0), qp.RZ(0.23, wires=9))
 
-        assert sum_op.wires == Wires((0, "a"))
+        assert sum_op.wires == Wires((0, 9))
         assert sum_op.num_wires == 2
         assert sum_op.name == "Sum"
 
@@ -127,8 +127,8 @@ class TestInitialization:
     def test_init_sum_op_with_sum_summands(self, sum_method):
         """Test the initialization of a Sum operator which contains a summand that is another
         Sum operator."""
-        sum_op = sum_method(Sum(qp.PauliX(wires=0), qp.RZ(0.23, wires="a")), qp.RX(9.87, wires=0))
-        assert sum_op.wires == Wires((0, "a"))
+        sum_op = sum_method(Sum(qp.PauliX(wires=0), qp.RZ(0.23, wires=9)), qp.RX(9.87, wires=0))
+        assert sum_op.wires == Wires((0, 9))
         assert sum_op.num_wires == 2
         assert sum_op.name == "Sum"
 
@@ -473,13 +473,13 @@ class TestMatrix:
         """Test that observable objects can also be summed with correct matrix representation."""
         wires = [0, 1]
         sum_op = Sum(
-            qp.Hermitian(qnp.array([[0.0, 1.0], [1.0, 0.0]]), wires=0),
-            qp.Projector(state=qnp.array([0, 1]), wires=wires),
+            qp.Hermitian(np.array([[0.0, 1.0], [1.0, 0.0]]), wires=0),
+            qp.Projector(state=np.array([0, 1]), wires=wires),
         )
         mat = sum_op.matrix()
 
-        her_mat = qnp.kron(qnp.array([[0.0, 1.0], [1.0, 0.0]]), qnp.eye(2))
-        proj_mat = qnp.array(
+        her_mat = np.kron(np.array([[0.0, 1.0], [1.0, 0.0]]), np.eye(2))
+        proj_mat = np.array(
             [[0.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0]]
         )
 
@@ -488,13 +488,13 @@ class TestMatrix:
 
     def test_sum_qubit_unitary(self):
         """Test that an arbitrary QubitUnitary can be summed with correct matrix representation."""
-        U = 1 / qnp.sqrt(2) * qnp.array([[1, 1], [1, -1]])  # Hadamard
+        U = 1 / np.sqrt(2) * np.array([[1, 1], [1, -1]])  # Hadamard
         U_op = qp.QubitUnitary(U, wires=0)
 
         sum_op = Sum(U_op, qp.Identity(wires=1))
         mat = sum_op.matrix()
 
-        true_mat = qnp.kron(U, qnp.eye(2)) + qnp.eye(4)
+        true_mat = np.kron(U, np.eye(2)) + np.eye(4)
         assert np.allclose(mat, true_mat)
 
     def test_sum_hamiltonian(self):
@@ -512,7 +512,6 @@ class TestMatrix:
     @pytest.mark.jax
     def test_sum_jax(self):
         """Test matrix is cast correctly using jax parameters."""
-        import jax.numpy as jnp
 
         theta = jnp.array(1.23)
         rot_params = jnp.array([0.12, 3.45, 6.78])
@@ -525,9 +524,9 @@ class TestMatrix:
         mat = sum_op.matrix()
 
         true_mat = (
-            jnp.kron(gd.Rot3(rot_params[0], rot_params[1], rot_params[2]), qnp.eye(2))
-            + jnp.kron(qnp.eye(2), gd.Rotx(theta))
-            + qnp.eye(4)
+            jnp.kron(gd.Rot3(rot_params[0], rot_params[1], rot_params[2]), np.eye(2))
+            + jnp.kron(np.eye(2), gd.Rotx(theta))
+            + np.eye(4)
         )
         true_mat = jnp.array(true_mat)
 
@@ -549,9 +548,9 @@ class TestMatrix:
         mat = sum_op.matrix()
 
         true_mat = (
-            qnp.kron(gd.Rot3(rot_params[0], rot_params[1], rot_params[2]), qnp.eye(2))
-            + qnp.kron(qnp.eye(2), gd.Rotx(theta))
-            + qnp.eye(4)
+            np.kron(gd.Rot3(rot_params[0], rot_params[1], rot_params[2]), np.eye(2))
+            + np.kron(np.eye(2), gd.Rotx(theta))
+            + np.eye(4)
         )
         true_mat = torch.tensor(true_mat)
 
@@ -621,14 +620,14 @@ class TestProperties:
 
     def test_hash(self):
         """Test the hash property is independent of order."""
-        op1 = Sum(qp.PauliX("a"), qp.PauliY("b"))
-        op2 = Sum(qp.PauliY("b"), qp.PauliX("a"))
+        op1 = Sum(qp.PauliX(9), qp.PauliY(14))
+        op2 = Sum(qp.PauliY(14), qp.PauliX(9))
         assert hash(op1) == hash(op2)
 
-        op3 = Sum(qp.PauliX("a"), qp.PauliY("b"), qp.PauliZ(-1))
+        op3 = Sum(qp.PauliX(9), qp.PauliY(14), qp.PauliZ(1))
         assert hash(op3) != hash(op1)
 
-        op4 = Sum(qp.X("a"), qp.X("a"), qp.Y("b"))
+        op4 = Sum(qp.X(9), qp.X(9), qp.Y(14))
         assert hash(op4) != hash(op1)
 
     @pytest.mark.parametrize("sum_method", [sum_using_dunder_method, qp.sum])
@@ -657,7 +656,7 @@ class TestProperties:
         eig_vecs = eig_decomp["eigvec"]
         eig_vals = eig_decomp["eigval"]
 
-        true_eigvecs = qnp.tensor(
+        true_eigvecs = np.array(
             [
                 [0.0, 0.0, 1.0, 0.0],
                 [0.0, 0.0, 0.0, 1.0],
@@ -666,7 +665,7 @@ class TestProperties:
             ]
         )
 
-        true_eigvals = qnp.tensor([0.0, 0.0, 2.0, 2.0])
+        true_eigvals = np.array([0.0, 0.0, 2.0, 2.0])
 
         assert np.allclose(eig_vals, true_eigvals)
         assert np.allclose(eig_vecs, true_eigvecs)
@@ -693,10 +692,10 @@ class TestProperties:
             qp.sum(
                 qp.PauliX(wires=0),
                 qp.PauliY(wires=1),
-                qp.PauliZ(wires="a"),
-                qp.PauliZ(wires="a"),
+                qp.PauliZ(wires=9),
+                qp.PauliZ(wires=9),
             ),
-            qp.pauli.PauliSentence({_get_pw(0, "X"): 1, _get_pw(1, "Y"): 1, _get_pw("a", "Z"): 2}),
+            qp.pauli.PauliSentence({_get_pw(0, "X"): 1, _get_pw(1, "Y"): 1, _get_pw(9, "Z"): 2}),
         ),
     )
 
@@ -837,7 +836,7 @@ class TestProperties:
 
     def test_grouping_indices_setter(self):
         """Test that grouping indices can be set"""
-        H = qp.sum(*[qp.X("a"), qp.X("b"), qp.Y("b")])
+        H = qp.sum(*[qp.X(9), qp.X(14), qp.Y(14)])
 
         H.grouping_indices = [[0, 1], [2]]
 
@@ -846,7 +845,7 @@ class TestProperties:
 
     def test_grouping_indices_setter_error(self):
         """Test that setting incompatible indices raises an error"""
-        H = qp.sum(*[qp.X("a"), qp.X("b"), qp.Y("b")])
+        H = qp.sum(*[qp.X(9), qp.X(14), qp.Y(14)])
 
         with pytest.raises(
             ValueError,
@@ -935,7 +934,6 @@ class TestSimplify:
     @pytest.mark.jax
     def test_simplify_pauli_rep_jax(self):
         """Test that simplifying operators with a valid pauli representation works with jax interface."""
-        import jax.numpy as jnp
 
         c1, c2, c3 = jnp.array(1.23), jnp.array(-1.23), jnp.array(0.5)
 
@@ -977,25 +975,25 @@ class TestSortWires:
         op_list = [
             qp.X(3),
             qp.Z(2),
-            qp.Y("a"),
+            qp.Y(9),
             qp.RX(1, 5),
             qp.Y(0),
             qp.Y(1),
-            qp.Z("c"),
+            qp.Z(17),
             qp.X(5),
-            qp.Z("ba"),
+            qp.Z(15),
         ]
         sorted_list = Sum._sort(op_list)
         final_list = [
             qp.Y(0),
             qp.Y(1),
+            qp.Z(15),
+            qp.Z(17),
             qp.Z(2),
             qp.X(3),
             qp.RX(1, 5),
             qp.X(5),
-            qp.Y("a"),
-            qp.Z("ba"),
-            qp.Z("c"),
+            qp.Y(9),
         ]
 
         for op1, op2 in zip(final_list, sorted_list):
@@ -1008,29 +1006,29 @@ class TestSortWires:
             qp.X(5),
             qp.Toffoli([2, 3, 4]),
             qp.CNOT([2, 5]),
-            qp.Z("ba"),
+            qp.Z(15),
             qp.RX(1, 5),
             qp.Y(0),
             qp.CRX(1, [0, 2]),
             qp.Z(3),
-            qp.Toffoli([1, "c", "ab"]),
+            qp.Toffoli([1, 17, 13]),
             qp.CRY(1, [1, 2]),
-            qp.X("d"),
+            qp.X(18),
         )
         sorted_list = Sum._sort(op_tuple)
         final_list = [
             qp.Y(0),
             qp.CRX(1, [0, 2]),
             qp.CRY(1, [1, 2]),
-            qp.Toffoli([1, "c", "ab"]),
+            qp.Toffoli([1, 17, 13]),
+            qp.Z(15),
+            qp.X(18),
             qp.CNOT([2, 5]),
             qp.Toffoli([2, 3, 4]),
             qp.X(3),
             qp.Z(3),
             qp.RX(1, 5),
             qp.X(5),
-            qp.Z("ba"),
-            qp.X("d"),
         ]
 
         for op1, op2 in zip(final_list, sorted_list):
@@ -1039,25 +1037,25 @@ class TestSortWires:
     def test_sorting_operators_with_wire_map(self):
         """Test that the sorting algorithm works using a wire map."""
         op_list = [
-            qp.X("three"),
+            qp.X(21),
             qp.X(5),
-            qp.Toffoli([2, "three", 4]),
+            qp.Toffoli([2, 21, 4]),
             qp.CNOT([2, 5]),
             qp.RX(1, 5),
             qp.Y(0),
-            qp.CRX(1, ["test", 2]),
-            qp.Z("three"),
-            qp.CRY(1, ["test", 2]),
+            qp.CRX(1, [19, 2]),
+            qp.Z(21),
+            qp.CRY(1, [19, 2]),
         ]
-        sorted_list = Sum._sort(op_list, wire_map={0: 0, "test": 1, 2: 2, "three": 3, 4: 4, 5: 5})
+        sorted_list = Sum._sort(op_list, wire_map={0: 0, 19: 1, 2: 2, 21: 3, 4: 4, 5: 5})
         final_list = [
             qp.Y(0),
-            qp.CRX(1, ["test", 2]),
-            qp.CRY(1, ["test", 2]),
+            qp.CRX(1, [19, 2]),
+            qp.CRY(1, [19, 2]),
             qp.CNOT([2, 5]),
-            qp.Toffoli([2, "three", 4]),
-            qp.X("three"),
-            qp.Z("three"),
+            qp.Toffoli([2, 21, 4]),
+            qp.X(21),
+            qp.Z(21),
             qp.RX(1, 5),
             qp.X(5),
         ]
@@ -1152,8 +1150,8 @@ class TestIntegration:
             return qp.expval(sum_op)
 
         exp_val = my_circ()
-        true_exp_val = qnp.array(1 / qnp.sqrt(2))
-        assert qnp.allclose(exp_val, true_exp_val)
+        true_exp_val = np.array(1 / np.sqrt(2))
+        assert np.allclose(exp_val, true_exp_val)
 
     def test_measurement_process_var(self):
         """Test Sum class instance in var measurement process."""
@@ -1166,8 +1164,8 @@ class TestIntegration:
             return qp.var(sum_op)
 
         var = my_circ()
-        true_var = qnp.array(3 / 2)
-        assert qnp.allclose(var, true_var)
+        true_var = np.array(3 / 2)
+        assert np.allclose(var, true_var)
 
     def test_measurement_process_probs(self):
         """Test Sum class instance in probs measurement process raises error."""
@@ -1199,7 +1197,7 @@ class TestIntegration:
         results = my_circ()
 
         assert len(results) == 20
-        assert np.allclose(results, qnp.tensor([2.0] * 20, requires_grad=True))
+        assert np.allclose(results, np.array([2.0] * 20))
 
     def test_measurement_process_count(self):
         """Test Sum class instance in counts measurement process."""
@@ -1219,6 +1217,7 @@ class TestIntegration:
             2, list(results.keys())[0]
         )  # rounding errors due to float type of measurement outcome
 
+    @pytest.mark.jax
     def test_differentiable_measurement_process(self):
         """Test that the gradient can be computed with a Sum op in the measurement process."""
         sum_op = Sum(qp.PauliX(0), qp.PauliZ(1))
@@ -1232,20 +1231,26 @@ class TestIntegration:
             qp.RX(weights[2], wires=1)
             return qp.expval(sum_op)
 
-        weights = qnp.array([0.1, 0.2, 0.3], requires_grad=True)
+        weights = jnp.array([0.1, 0.2, 0.3])
         grad = qp.grad(circuit)(weights)
 
-        true_grad = qnp.array([-0.09347337, -0.18884787, -0.28818254])
-        assert qnp.allclose(grad, true_grad)
+        true_grad = np.array([-0.09347337, -0.18884787, -0.28818254])
+        assert np.allclose(grad, true_grad)
 
+    @pytest.mark.torch
     def test_params_can_be_considered_trainable(self):
         """Tests that the parameters of a Sum are considered trainable."""
+        import torch
+
         dev = qp.device("default.qubit", wires=2)
 
         @qp.qnode(dev, interface=None)
         def circuit():
             return qp.expval(
-                Sum(qp.s_prod(1.1, qp.PauliX(0)), qp.s_prod(qnp.array(2.2), qp.PauliY(1)))
+                Sum(
+                    qp.s_prod(1.1, qp.PauliX(0)),
+                    qp.s_prod(torch.tensor(2.2, requires_grad=True), qp.PauliY(1)),
+                )
             )
 
         tape = qp.workflow.construct_tape(circuit)()
@@ -1447,8 +1452,8 @@ class TestSupportsBroadcasting:
 
     def test_matrix_all_batched(self):
         """Test that Sum matrix has batching support when all operands are batched."""
-        x = qp.numpy.array([0.1, 0.2, 0.3])
-        y = qp.numpy.array([0.4, 0.5, 0.6])
+        x = np.array([0.1, 0.2, 0.3])
+        y = np.array([0.4, 0.5, 0.6])
         op = Sum(qp.RX(x, wires=0), qp.RY(y, wires=2), qp.PauliZ(1))
         mat = op.matrix()
         sum_list = [Sum(qp.RX(i, wires=0), qp.RY(j, wires=2), qp.PauliZ(1)) for i, j in zip(x, y)]
@@ -1458,9 +1463,9 @@ class TestSupportsBroadcasting:
 
     def test_matrix_not_all_batched(self):
         """Test that Sum matrix has batching support when all operands are not batched."""
-        x = qp.numpy.array([0.1, 0.2, 0.3])
+        x = np.array([0.1, 0.2, 0.3])
         y = 0.5
-        z = qp.numpy.array([0.4, 0.5, 0.6])
+        z = np.array([0.4, 0.5, 0.6])
         op = Sum(qp.RX(x, wires=0), qp.RY(y, wires=2), qp.RZ(z, wires=1))
         mat = op.matrix()
         batched_y = [y for _ in x]

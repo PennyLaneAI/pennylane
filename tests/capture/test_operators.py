@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Integration tests for the capture of pennylane operations into jaxpr.
+Integration tests for the capture of pennylane2 operations into jaxpr.
 """
 
 # pylint: disable=protected-access,wrong-import-position
@@ -21,15 +21,44 @@ Integration tests for the capture of pennylane operations into jaxpr.
 import numpy as np
 import pytest
 
-import pennylane as qp
+import pennylane2 as qp
 
 jax = pytest.importorskip("jax")
 
-from pennylane.capture.primitives import AbstractOperator, barrier_p, operator_p
-from pennylane.tape.plxpr_conversion import CollectOpsandMeas
-from pennylane.testing import assert_eqn_matches_op
+from pennylane2.capture.primitives import AbstractOperator, barrier_p, operator_p
+from pennylane2.tape.plxpr_conversion import CollectOpsandMeas
+from pennylane2.testing import assert_eqn_matches_op
 
 pytestmark = [pytest.mark.jax, pytest.mark.capture]
+
+
+@pytest.mark.parametrize(
+    "consume",
+    [
+        qp.expval,
+        qp.shadow_expval,
+        lambda op: qp.ctrl(op, control=1),
+        lambda op: qp.ops.SProd(2.0, op),
+        lambda op: qp.ops.Sum(op, qp.Y(1)),
+        lambda op: qp.ops.LinearCombination([2.0], [op]),
+        lambda op: qp.ops.ChangeOpBasis(op, qp.Y(0), qp.Z(0)),
+        lambda op: qp.HilbertSchmidt(qp.Y(1), op),
+        lambda op: qp.Reflection(op, alpha=0.5, reflection_wires=[0]),
+    ],
+)
+def test_consumer_rebinds_invalid_operator_tracer(consume):
+    """Test that operators whose attached tracer has been invalidated can be captured."""
+    op = qp.X(0)
+    jax.make_jaxpr(op._bind_primitive)()
+    jax.core.Trace.invalidate(op.tracer._trace)
+
+    def circuit():
+        consume(op)
+
+    jaxpr = jax.make_jaxpr(circuit)()
+    assert not jaxpr.consts
+    assert any(eqn.params.get("op_cls") is qp.X for eqn in jaxpr.eqns)
+    assert qp.capture.eval_jaxpr(jaxpr.jaxpr, jaxpr.consts) == []
 
 
 class TestBarrierPrimitive:
@@ -140,17 +169,17 @@ def test_hybrid_capture_wires():
 def test_hybrid_capture_parametrization():
     """Test a variety of classical processing with a parametrized operation."""
 
-    def f(a):
-        qp.Rot(2 * a, jax.numpy.sqrt(a), a**2, wires=2 * a)
+    def f(a, wire):
+        qp.Rot(2 * a, jax.numpy.sqrt(a), a**2, wires=2 * wire)
 
-    jaxpr = jax.make_jaxpr(f)(0.5)
+    jaxpr = jax.make_jaxpr(f)(0.5, 1)
     assert len(jaxpr.eqns) == 5
 
     in1 = jaxpr.jaxpr.invars[0]
     assert jaxpr.eqns[0].invars[1] == in1
     assert jaxpr.eqns[1].invars[0] == in1
     assert jaxpr.eqns[2].invars[0] == in1
-    assert jaxpr.eqns[3].invars[-1] == in1  # the wire
+    assert jaxpr.eqns[3].invars[-1] == jaxpr.jaxpr.invars[1]  # the wire
 
     assert jaxpr.eqns[0].primitive.name == "mul"
     assert jaxpr.eqns[1].primitive.name == "sqrt"
@@ -499,6 +528,17 @@ class TestOpmath:
         collector.eval(jaxpr.jaxpr, jaxpr.consts, 0, 1)
         assert len(collector.state["ops"]) == 1
         qp.assert_equal(collector.state["ops"][0], op)
+
+    def test_ctrl_empty_controls(self):
+        """Empty controls capture the base operator once without adding controls."""
+
+        def circuit(angle):
+            qp.ctrl(qp.RX(angle, wires=0), control=[])
+
+        closed = jax.make_jaxpr(circuit)(0.123)
+        assert len(closed.eqns) == 1
+        assert_eqn_matches_op(closed.eqns[0], qp.RX)
+        assert closed.eqns[0].params["n_ctrls"] == 0
 
     def test_ctrl_op_constructed_outside_qfunc(self):
         """Test an op constructed outside the qfunc can be controlled."""

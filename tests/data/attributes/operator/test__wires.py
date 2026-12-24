@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Tests for the wire serialization functions in :mod:`pennylane.data.attributes.operator._wires`
+Tests for the wire serialization functions in :mod:`pennylane2.data.attributes.operator._wires`
 """
 
 import json
@@ -20,9 +20,9 @@ import json
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.data.attributes.operator._wires import UnserializableWireError, wires_to_json
-from pennylane.wires import Wires
+import pennylane2 as qp
+from pennylane2.data.attributes.operator._wires import UnserializableWireError, wires_to_json
+from pennylane2.wires import Wires
 
 pytestmark = pytest.mark.data
 
@@ -36,17 +36,14 @@ class TestWiresToJson:
             ([0, 1, 2], "[0, 1, 2]"),
             ((0, 1, 2), "[0, 1, 2]"),
             (range(3), "[0, 1, 2]"),
-            (["a", "b"], '["a", "b"]'),
-            ([0, 1, None], "[0, 1, null]"),
-            (["a", 1, None], '["a", 1, null]'),
+            ([2, 4, 6], "[2, 4, 6]"),
+            ([], "[]"),
             (1, "[1]"),
-            ("a", '["a"]'),
             (np.int64(1), "[1]"),
         ],
     )
     def test_wires_output_is_expected(self, in_, out):
-        """Test that ``wires_to_json`` returns the expected output for json-serializable
-        wire labels, as well as numpy integers, to to a json list."""
+        """Test that integer wire labels serialize to a JSON list."""
 
         in_ = Wires(in_)
         assert wires_to_json(Wires(in_)) == out
@@ -58,10 +55,9 @@ class TestWiresToJson:
             [0, 1, 2],
             (0, 1, 2),
             range(3),
-            ["a", "b"],
-            ["a", 0, 1, None],
+            [2, 4, 6],
+            [],
             1,
-            "a",
             np.int64(3),
         ],
     )
@@ -78,9 +74,8 @@ class TestWiresToJson:
 
     @pytest.mark.parametrize("in_", [[np.float64(1)], [qp.PauliX(1)]])
     def test_unserializable(self, in_):
-        """Test that wires_to_json raises an ``UnserializableWiresError`` when
-        the wires are not json types or integers."""
-        in_ = Wires(in_)
+        """Test that serialization rejects invalid labels in an unchecked Wires object."""
+        in_ = Wires(in_, _override=True)
 
         with pytest.raises(UnserializableWireError):
             wires_to_json(in_)

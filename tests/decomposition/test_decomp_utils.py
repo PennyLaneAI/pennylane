@@ -18,54 +18,12 @@ Unit tests for utility functions in the ``decomposition`` module.
 
 import pytest
 
-import pennylane as qp
-from pennylane.core.operator import abstractify
-from pennylane.decomposition import register_signature, signature_registry
-from pennylane.decomposition.utils import _init_signature_registration, translate_op_alias
-from pennylane.typing import Float, Wire
+import pennylane2 as qp
+from pennylane2.core.operator import abstractify
+from pennylane2.decomposition import register_signature, signature_registry
+from pennylane2.decomposition.utils import _init_signature_registration, translate_op_alias
+from pennylane2.typing import Float, Wire
 from tests.core.operator.operator2_utils import CompilableDynOp, OneWireDynOp
-
-
-@pytest.mark.unit
-def test_toggle_graph_decomposition():
-    """Test that the graph-based decomposition system can be toggled."""
-
-    assert not qp.decomposition.enabled_graph()
-
-    qp.decomposition.enable_graph()
-    assert qp.decomposition.enabled_graph()
-
-    qp.decomposition.disable_graph()
-    assert not qp.decomposition.enabled_graph()
-
-    qp.decomposition.enable_graph()
-    assert qp.decomposition.enabled_graph()
-
-    qp.decomposition.disable_graph()
-    assert not qp.decomposition.enabled_graph()
-
-    qp.decomposition.enable_graph()
-    assert qp.decomposition.enabled_graph()
-
-    qp.decomposition.disable_graph()
-    assert not qp.decomposition.enabled_graph()
-
-
-@pytest.mark.usefixtures("enable_and_disable_graph_decomp")
-def test_graph_ctx():
-    """Test that the context manager for toggling the graph works."""
-
-    original_status = qp.decomposition.enabled_graph()
-
-    with qp.decomposition.toggle_graph_ctx(True):
-        assert qp.decomposition.enabled_graph()
-
-    assert qp.decomposition.enabled_graph() == original_status
-
-    with qp.decomposition.toggle_graph_ctx(False):
-        assert not qp.decomposition.enabled_graph()
-
-    assert qp.decomposition.enabled_graph() == original_status
 
 
 @pytest.mark.unit

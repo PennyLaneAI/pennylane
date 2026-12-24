@@ -16,11 +16,10 @@
 
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.core.qscript import QuantumScript
-from pennylane.math import Interface
-from pennylane.workflow import _resolve_interface
+import pennylane2 as qp
+from pennylane2.core.qscript import QuantumScript
+from pennylane2.math import Interface
+from pennylane2.workflow import _resolve_interface
 
 
 def test_auto_with_numpy():
@@ -30,18 +29,6 @@ def test_auto_with_numpy():
     ]
     resolved_interface = _resolve_interface("auto", tapes)
     assert resolved_interface == Interface.NUMPY
-
-
-@pytest.mark.autograd
-def test_auto_with_autograd():
-    """Test that 'auto' interface resolves to 'autograd' correctly."""
-
-    x = pnp.array([0.5], requires_grad=True)
-    tapes = [
-        QuantumScript([qp.RX(x, wires=0)], [qp.expval(qp.PauliZ(0))]),
-    ]
-    resolved_interface = _resolve_interface("auto", tapes)
-    assert resolved_interface == Interface.AUTOGRAD
 
 
 @pytest.mark.jax
@@ -119,10 +106,11 @@ def test_jax_jit():
     abstract_func(param)
 
 
-def test_unsupported():
+@pytest.mark.parametrize("interface", ["unsupported_interface", "autograd"])
+def test_unsupported(interface):
     """Test that an unsupported interface raises an error."""
     tapes = [
         QuantumScript([qp.RX(0.5, wires=0)], [qp.expval(qp.PauliZ(0))]),
     ]
     with pytest.raises(ValueError, match="'.*' is not a valid Interface."):
-        _resolve_interface("unsupported_interface", tapes)
+        _resolve_interface(interface, tapes)

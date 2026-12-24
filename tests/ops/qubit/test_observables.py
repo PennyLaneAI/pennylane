@@ -24,8 +24,8 @@ import pytest
 from gate_data import H, I, X, Y, Z
 from scipy.sparse import coo_matrix, csc_matrix, csr_matrix, lil_matrix
 
-import pennylane as qp
-from pennylane.ops.qubit.observables import BasisStateProjector, StateVectorProjector
+import pennylane2 as qp
+from pennylane2.ops.qubit.observables import BasisStateProjector, StateVectorProjector
 
 
 @pytest.fixture(autouse=True)
@@ -203,9 +203,12 @@ class TestSimpleObservables:
 class TestHermitian:
     """Test the Hermitian observable"""
 
-    def test_preserves_autograd_trainability(self):
+    @pytest.mark.torch
+    def test_preserves_trainability(self):
         """Asserts that the provided matrix is not internally converted to a vanilla numpy array."""
-        a = qp.numpy.eye(2, requires_grad=True)
+        import torch
+
+        a = torch.eye(2, requires_grad=True)
         op = qp.Hermitian(a, 0)
         assert op.data[0] is a
         assert qp.math.requires_grad(op.data[0])
@@ -331,14 +334,10 @@ class TestHermitian:
             qp.Hermitian.compute_decomposition(double_wire_observable, wires=[0, 1, 2])
 
         with pytest.raises(ValueError, match="Expected input matrix to have shape"):
-            qp.Hermitian.compute_decomposition(double_wire_observable, wires="aux")
+            qp.Hermitian.compute_decomposition(double_wire_observable, wires=7)
 
-        # test int as wire type
+        # test a scalar integer wire label
         A_decomp = qp.Hermitian.compute_decomposition(single_wire_observable, wires=0)
-        assert np.allclose(qp.matrix(A_decomp[0]), single_wire_observable, rtol=0)
-
-        # test str as wire type
-        A_decomp = qp.Hermitian.compute_decomposition(single_wire_observable, wires="aux")
         assert np.allclose(qp.matrix(A_decomp[0]), single_wire_observable, rtol=0)
 
     def test_hermitian_compute_decomposition_inefficiency_warning(self):

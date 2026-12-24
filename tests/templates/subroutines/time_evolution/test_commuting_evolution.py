@@ -15,12 +15,12 @@
 Tests for the CommutingEvolution template.
 """
 
+import numpy as np
 import pytest
 from scipy.linalg import expm
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.testing import assert_decomposable
+import pennylane2 as qp
+from pennylane2.testing import assert_decomposable
 
 
 @pytest.mark.usefixtures("enable_and_disable_capture")
@@ -121,7 +121,7 @@ def test_captured_decomposition_does_not_add_hamiltonian_to_tape():
     """The reconstructed Hamiltonian is consumed as an input, not collected separately."""
     hamiltonian = qp.Hamiltonian([1.0, 2.0], [qp.X(0), qp.Y(0)])
 
-    rule = qp.list_decomps(qp.CommutingEvolution)["_commuting_evolution_decomposition"]
+    rule = qp.list_decomps(qp.CommutingEvolution)["to_approx_time_evolution"]
 
     def decomposition(time):
         rule(time, wires=hamiltonian.wires, hamiltonian=hamiltonian)
@@ -211,7 +211,7 @@ class TestGradients:
     def test_grad_method_and_recipe(self):
         """Tests that CommutingEvolution returns the correct grad method and recipe."""
 
-        time = qp.numpy.array(0.1)
+        time = np.array(0.1)
         H = qp.Hamiltonian([0.5, 0.5], [qp.X(0), qp.Y(0)])
         op = qp.CommutingEvolution(H, time, frequencies=(2,))
         assert op.grad_method == "A"
@@ -220,22 +220,23 @@ class TestGradients:
         )
         assert op.grad_recipe[1:] == (None, None)
 
-    @pytest.mark.unit
-    @pytest.mark.parametrize(
-        "H",
-        [
-            qp.Hamiltonian(qp.numpy.array([0.5, 0.5]), [qp.X(0), qp.Y(0)]),
-            qp.X(0) + qp.numpy.array(0.5) * qp.Y(0),
-        ],
-    )
-    def test_grad_method_is_none_when_trainable_hamiltonian(self, H):
+    @pytest.mark.torch
+    @pytest.mark.parametrize("use_sum", [False, True])
+    def test_grad_method_is_none_when_trainable_hamiltonian(self, use_sum):
         """Tests that the grad method is None for a trainable Hamiltonian."""
+        import torch
 
-        time = qp.numpy.array(0.1)
+        if use_sum:
+            H = qp.X(0) + torch.tensor(0.5, requires_grad=True) * qp.Y(0)
+        else:
+            H = qp.Hamiltonian(torch.tensor([0.5, 0.5], requires_grad=True), [qp.X(0), qp.Y(0)])
+
+        time = torch.tensor(0.1, requires_grad=True)
         op = qp.CommutingEvolution(H, time, frequencies=(2,))
         assert op.grad_method is None
         assert op.grad_recipe == [None] * (len(H.data) + 1)
 
+    @pytest.mark.jax
     def test_two_term_case(self):
         """Tests the parameter shift rules for `CommutingEvolution` equal the
         finite difference result for a two term shift rule case."""
@@ -252,13 +253,18 @@ class TestGradients:
             qp.CommutingEvolution(hamiltonian, time, frequencies)
             return qp.expval(qp.PauliZ(0))
 
-        x_vals = np.linspace(-np.pi, np.pi, num=10)
+        import jax.numpy as jnp
 
-        grads_finite_diff = [qp.gradients.finite_diff(circuit)(x) for x in x_vals]
-        grads_param_shift = [qp.gradients.param_shift(circuit)(x) for x in x_vals]
+        x_vals = jnp.linspace(-np.pi, np.pi, num=10)
+
+        finite_diff = qp.grad(circuit.update(diff_method="finite-diff"))
+        param_shift = qp.grad(circuit.update(diff_method="parameter-shift"))
+        grads_finite_diff = [finite_diff(x) for x in x_vals]
+        grads_param_shift = [param_shift(x) for x in x_vals]
 
         assert all(np.isclose(grads_finite_diff, grads_param_shift, atol=1e-4))
 
+    @pytest.mark.jax
     def test_four_term_case(self):
         """Tests the parameter shift rules for `CommutingEvolution` equal the
         finite difference result for a four term shift rule case."""
@@ -277,38 +283,46 @@ class TestGradients:
             qp.CommutingEvolution(hamiltonian, time, frequencies)
             return qp.expval(qp.PauliZ(0))
 
-        x_vals = [np.array(x, requires_grad=True) for x in np.linspace(-np.pi, np.pi, num=10)]
+        import jax.numpy as jnp
 
-        grads_finite_diff = [qp.gradients.finite_diff(circuit)(x) for x in x_vals]
-        grads_param_shift = [qp.gradients.param_shift(circuit)(x) for x in x_vals]
+        x_vals = jnp.linspace(-np.pi, np.pi, num=10)
+
+        finite_diff = qp.grad(circuit.update(diff_method="finite-diff"))
+        param_shift = qp.grad(circuit.update(diff_method="parameter-shift"))
+        grads_finite_diff = [finite_diff(x) for x in x_vals]
+        grads_param_shift = [param_shift(x) for x in x_vals]
 
         assert all(np.isclose(grads_finite_diff, grads_param_shift, atol=1e-4))
 
+    @pytest.mark.jax
     def test_differentiable_hamiltonian(self):
         """Tests correct gradients are produced when the Hamiltonian is differentiable."""
 
         n_wires = 2
         dev = qp.device("default.qubit", wires=n_wires)
         obs = [qp.PauliX(0) @ qp.PauliY(1), qp.PauliY(0) @ qp.PauliX(1)]
-        diff_coeffs = np.array([1.0, -1.0], requires_grad=True)
+        import jax.numpy as jnp
+
+        diff_coeffs = jnp.array([1.0, -1.0])
         frequencies = (2, 4)
 
         def parametrized_hamiltonian(coeffs):
             return qp.Hamiltonian(coeffs, obs)
 
+        from pennylane2.transforms import _tape_decompose
+
+        @_tape_decompose(gate_set={qp.PauliX, qp.PauliRot})
         @qp.qnode(dev)
         def circuit(time, coeffs):
             qp.PauliX(0)
             qp.CommutingEvolution(parametrized_hamiltonian(coeffs), time, frequencies)
             return qp.expval(qp.PauliZ(0))
 
-        x_vals = [np.array(x, requires_grad=True) for x in np.linspace(-np.pi, np.pi, num=10)]
+        x_vals = jnp.linspace(-np.pi, np.pi, num=10)
 
-        grads_finite_diff = [
-            np.hstack(qp.gradients.finite_diff(circuit)(x, diff_coeffs)) for x in x_vals
-        ]
-        grads_param_shift = [
-            np.hstack(qp.gradients.param_shift(circuit)(x, diff_coeffs)) for x in x_vals
-        ]
+        finite_diff = qp.grad(circuit.update(diff_method="finite-diff"), argnums=(0, 1))
+        param_shift = qp.grad(circuit.update(diff_method="parameter-shift"), argnums=(0, 1))
+        grads_finite_diff = [np.hstack(finite_diff(x, diff_coeffs)) for x in x_vals]
+        grads_param_shift = [np.hstack(param_shift(x, diff_coeffs)) for x in x_vals]
 
         assert np.isclose(grads_finite_diff, grads_param_shift, atol=1e-6).all()

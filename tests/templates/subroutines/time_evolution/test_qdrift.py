@@ -18,13 +18,13 @@ Tests for the QDrift template.
 import copy
 from functools import reduce
 
+import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as qnp
-from pennylane.exceptions import QuantumFunctionError
-from pennylane.math import allclose, isclose
-from pennylane.templates.subroutines.time_evolution.qdrift import _sample_decomposition
+import pennylane2 as qp
+from pennylane2.exceptions import QuantumFunctionError
+from pennylane2.math import allclose, isclose
+from pennylane2.templates.subroutines.time_evolution.qdrift import _sample_decomposition
 
 test_hamiltonians = (
     (
@@ -132,10 +132,12 @@ class TestDecomposition:
     def test_private_sample(self, coeffs, ops, time, seed, n):
         """Test the private function which samples the decomposition"""
         ops_to_coeffs = dict(zip(ops, coeffs))
-        normalization = qnp.sum(qnp.abs(coeffs))
+        normalization = np.sum(np.abs(coeffs))
 
-        with qp.tape.QuantumTape() as tape:
+        with qp.core.queuing.AnnotatedQueue() as tape_queue:
             decomp = _sample_decomposition(coeffs, ops, time, n, seed)
+
+        tape = qp.core.qscript.QuantumScript.from_queue(tape_queue)
 
         assert len(decomp) == n
         assert len(tape.operations) == 0  # no queuing
@@ -165,15 +167,19 @@ class TestDecomposition:
 
         expected_decomp = _sample_decomposition(coeffs, ops, 1.23, 10, seed=seed)
 
-        with qp.tape.QuantumTape() as tape:
+        with qp.core.queuing.AnnotatedQueue() as tape_queue:
             decomp = op.compute_decomposition(*op.parameters, **op.hyperparameters)
+
+        tape = qp.core.qscript.QuantumScript.from_queue(tape_queue)
 
         assert decomp == tape.operations  # queue matches decomp with circuit ordering
         assert decomp == list(expected_decomp)  # sample the same ops
 
         # Decompositions of an instance are maintained across calls to `compute_decomposition`
-        with qp.tape.QuantumTape() as second_tape:
+        with qp.core.queuing.AnnotatedQueue() as second_tape_queue:
             second_decomp = op.compute_decomposition(*op.parameters, **op.hyperparameters)
+
+        second_tape = qp.core.qscript.QuantumScript.from_queue(second_tape_queue)
 
         assert second_tape.operations == tape.operations
         assert second_decomp == decomp
@@ -198,7 +204,7 @@ class TestIntegration:
 
         expected_decomp = _sample_decomposition(coeffs, ops, time, n=n, seed=seed)
 
-        initial_state = qnp.zeros(2 ** (len(wires)))
+        initial_state = np.zeros(2 ** (len(wires)))
         initial_state[0] = 1
 
         expected_state = (
@@ -211,37 +217,6 @@ class TestIntegration:
         state = circ()
 
         assert allclose(state, expected_state)
-
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("coeffs, ops", test_hamiltonians)
-    def test_execution_autograd(self, coeffs, ops, seed):
-        """Test that the circuit executes as expected using autograd"""
-
-        time = qnp.array(0.5)
-        coeffs = qnp.array(coeffs, requires_grad=False)
-
-        dev = qp.device("reference.qubit", wires=[0, 1])
-
-        @qp.qnode(dev)
-        def circ(time):
-            hamiltonian = qp.dot(coeffs, ops)
-            qp.QDrift(hamiltonian, time, n=2, seed=seed)
-            return qp.state()
-
-        expected_decomp = _sample_decomposition(coeffs, ops, time, n=2, seed=seed)
-
-        initial_state = qnp.array([1.0, 0.0, 0.0, 0.0])
-
-        expected_state = (
-            reduce(
-                lambda x, y: x @ y,
-                [qp.matrix(op, wire_order=[0, 1]) for op in expected_decomp[::-1]],
-            )
-            @ initial_state
-        )
-        state = circ(time)
-
-        assert allclose(expected_state, state)
 
     @pytest.mark.torch
     @pytest.mark.parametrize("coeffs, ops", test_hamiltonians)
@@ -335,25 +310,6 @@ class TestIntegration:
 
         assert allclose(expected_state, state)
 
-    @pytest.mark.autograd
-    def test_error_gradient_workflow_autograd(self):
-        """Test that an error is raised if we require a gradient of QDrift with respect to hamiltonian coefficients."""
-        time = qnp.array(1.5)
-        coeffs = qnp.array([1.23, -0.45], requires_grad=True)
-
-        terms = [qp.PauliX(0), qp.PauliZ(0)]
-        dev = qp.device("default.qubit", wires=1)
-
-        @qp.qnode(dev)
-        def circ(time, coeffs):
-            h = qp.dot(coeffs, terms)
-            qp.QDrift(h, time, n=3)
-            return qp.expval(qp.Hadamard(0))
-
-        msg = "The QDrift template currently doesn't support differentiation through the coefficients of the input Hamiltonian."
-        with pytest.raises(QuantumFunctionError, match=msg):
-            qp.grad(circ)(time, coeffs)
-
     @pytest.mark.torch
     def test_error_gradient_workflow_torch(self):
         """Test that an error is raised if we require a gradient of QDrift with respect to hamiltonian coefficients."""
@@ -397,35 +353,6 @@ class TestIntegration:
         msg = "The QDrift template currently doesn't support differentiation through the coefficients of the input Hamiltonian."
         with pytest.raises(QuantumFunctionError, match=msg):
             jax.grad(circ, argnums=[1])(time, coeffs)
-
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("n", (1, 5, 10))
-    def test_autograd_gradient(self, n, seed):
-        """Test that the gradient is computed correctly"""
-        time = qnp.array(1.5)
-        coeffs = qnp.array([1.23, -0.45], requires_grad=False)
-        terms = [qp.PauliX(0), qp.PauliZ(0)]
-
-        dev = qp.device("default.qubit", wires=1)
-
-        @qp.qnode(dev)
-        def circ(time, coeffs):
-            h = qp.dot(coeffs, terms)
-            qp.QDrift(h, time, n=n, seed=seed)
-            return qp.expval(qp.Hadamard(0))
-
-        @qp.qnode(dev)
-        def reference_circ(time, coeffs):
-            decomp = _sample_decomposition(coeffs, terms, time, n, seed)
-
-            for op in decomp:
-                qp.apply(op)
-
-            return qp.expval(qp.Hadamard(0))
-
-        measured_grad = qp.grad(circ)(time, coeffs)
-        reference_grad = qp.grad(reference_circ)(time, coeffs)
-        assert allclose(measured_grad, reference_grad)
 
     @pytest.mark.torch
     @pytest.mark.parametrize("n", (1, 5, 10))

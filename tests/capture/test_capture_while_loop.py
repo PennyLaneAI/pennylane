@@ -20,15 +20,15 @@ from functools import partial
 import numpy as np
 import pytest
 
-import pennylane as qp
+import pennylane2 as qp
 
 pytestmark = [pytest.mark.jax, pytest.mark.capture]
 
 jax = pytest.importorskip("jax")
 jnp = pytest.importorskip("jax.numpy")
 
-from pennylane.capture.primitives import while_loop_prim  # pylint: disable=wrong-import-position
-from pennylane.testing import extract_all_primitives  # pylint: disable=wrong-import-position
+from pennylane2.capture.primitives import while_loop_prim  # pylint: disable=wrong-import-position
+from pennylane2.testing import extract_all_primitives  # pylint: disable=wrong-import-position
 
 
 class TestCaptureWhileLoop:
@@ -258,7 +258,7 @@ class TestCaptureCircuitsWhileLoop:
 
     def test_while_loop_grad(self):
         """Test simple while-loop primitive with gradient."""
-        from pennylane.capture.primitives import jacobian_prim
+        from pennylane2.capture.primitives import jacobian_prim
 
         @qp.qnode(qp.device("default.qubit", wires=2))
         def inner_func(x):
@@ -567,6 +567,25 @@ class TestCaptureWhileLoopDynamicShapes:
 
 class TestWhileLoopHintsCapture:
     """Tests that ``num-iters`` reaches the while-loop capture primitive."""
+
+    @pytest.mark.parametrize("inner_key", ["num-iters", "num_iters"])
+    @pytest.mark.parametrize("outer_key", ["num-iters", "num_iters"])
+    @pytest.mark.parametrize("hint_on_body", [False, True])
+    def test_stacked_hint_spellings(self, inner_key, outer_key, hint_on_body):
+        """Stacked body hints have the same outer-wins precedence as loop hints."""
+
+        def body(value):
+            return value + 1
+
+        if hint_on_body:
+            body = qp.hint(qp.hint(body, {inner_key: 7}), {outer_key: 10})
+            loop = qp.while_loop(lambda value: value < 3)(body)
+        else:
+            loop = qp.while_loop(lambda value: value < 3)(body)
+            loop = qp.hint(qp.hint(loop, {inner_key: 7}), {outer_key: 10})
+
+        jaxpr = jax.make_jaxpr(loop)(0)
+        assert jaxpr.eqns[0].params["estimated_iterations"] == 10
 
     def test_estimated_iterations_in_jaxpr(self):
         """``num-iters`` should become ``estimated_iterations`` on ``while_loop``."""

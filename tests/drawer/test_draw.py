@@ -17,19 +17,19 @@ Integration tests for the draw transform
 
 from functools import partial
 
+import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.drawer import draw
+import pennylane2 as qp
+from pennylane2.drawer import draw
 
 
-@qp.qnode(qp.device("default.qubit", wires=(0, "a", 1.234)))
+@qp.qnode(qp.device("default.qubit", wires=(0, 5, 9)))
 def circuit(x, y, z):
     """A quantum circuit on three wires."""
     qp.RX(x, wires=0)
-    qp.RY(y, wires="a")
-    qp.RZ(z, wires=1.234)
+    qp.RY(y, wires=5)
+    qp.RZ(z, wires=9)
     return qp.expval(qp.PauliZ(0))
 
 
@@ -42,9 +42,9 @@ class TestPartial:
 
         expected = "\n".join(
             (
-                "    0: ──RX(1.23)─┤  <Z>",
-                "    a: ──RY(2.35)─┤",
-                "1.234: ──RZ(3.46)─┤",
+                "0: ──RX(1.23)─┤  <Z>",
+                "5: ──RY(2.35)─┤",
+                "9: ──RZ(3.46)─┤",
             )
         )
         assert draw(fixed)(2.345, 3.456) == expected
@@ -55,9 +55,9 @@ class TestPartial:
 
         expected = "\n".join(
             (
-                "    0: ──RX(1.23)─┤  <Z>",
-                "    a: ──RY(2.35)─┤",
-                "1.234: ──RZ(3.46)─┤",
+                "0: ──RX(1.23)─┤  <Z>",
+                "5: ──RY(2.35)─┤",
+                "9: ──RZ(3.46)─┤",
             )
         )
         assert draw(fixed)(1.234) == expected
@@ -68,9 +68,9 @@ class TestPartial:
 
         expected = "\n".join(
             (
-                "    0: ──RX(1.23)─┤  <Z>",
-                "    a: ──RY(2.35)─┤",
-                "1.234: ──RZ(3.46)─┤",
+                "0: ──RX(1.23)─┤  <Z>",
+                "5: ──RY(2.35)─┤",
+                "9: ──RZ(3.46)─┤",
             )
         )
         assert draw(fixed)(2.345) == expected
@@ -89,14 +89,6 @@ class TestPartial:
 class TestLabelling:
     """Test the wire labels."""
 
-    def test_any_wire_labels(self):
-        """Test wire labels with different kinds of objects."""
-
-        split_str = draw(circuit)(1.2, 2.3, 3.4).split("\n")
-        assert split_str[0][:6] == "    0:"
-        assert split_str[1][:6] == "    a:"
-        assert split_str[2][:6] == "1.234:"
-
     @pytest.mark.parametrize("as_qnode", (True, False))
     def test_wire_order(self, as_qnode):
         """Test wire_order keyword changes order of the wires."""
@@ -104,17 +96,17 @@ class TestLabelling:
         def f(x, y, z):
             """A quantum circuit on three wires."""
             qp.RX(x, wires=0)
-            qp.RY(y, wires="a")
-            qp.RZ(z, wires=1.234)
+            qp.RY(y, wires=5)
+            qp.RZ(z, wires=9)
             return qp.expval(qp.PauliZ(0))
 
         if as_qnode:
-            f = qp.QNode(f, qp.device("default.qubit", wires=(0, "a", 1.234)))
+            f = qp.QNode(f, qp.device("default.qubit", wires=(0, 5, 9)))
 
-        split_str = draw(f, wire_order=[1.234, "a", 0, "b"])(1.2, 2.3, 3.4).split("\n")
-        assert split_str[0][:6] == "1.234:"
-        assert split_str[1][:6] == "    a:"
-        assert split_str[2][:6] == "    0:"
+        split_str = draw(f, wire_order=[9, 5, 0, 7])(1.2, 2.3, 3.4).split("\n")
+        assert split_str[0][:2] == "9:"
+        assert split_str[1][:2] == "5:"
+        assert split_str[2][:2] == "0:"
 
     def test_show_all_wires(self):
         """Test show_all_wires=True forces empty wires to display."""
@@ -134,9 +126,9 @@ class TestLabelling:
         def circ():
             return qp.expval(qp.PauliZ(0))
 
-        split_str = draw(circ, wire_order=[0, "a"], show_all_wires=True)().split("\n")
+        split_str = draw(circ, wire_order=[0, 5], show_all_wires=True)().split("\n")
         assert split_str[0][:2] == "0:"
-        assert split_str[1][:2] == "a:"
+        assert split_str[1][:2] == "5:"
 
     def test_hiding_labels(self):
         """Test that printing wire labels can be skipped with show_wire_labels=False."""
@@ -156,19 +148,19 @@ class TestDecimals:
     def test_decimals_None(self):
         """Test that when decimals is ``None``, parameters are omitted."""
 
-        expected = "    0: ──RX─┤  <Z>\n    a: ──RY─┤\n1.234: ──RZ─┤"
+        expected = "0: ──RX─┤  <Z>\n5: ──RY─┤\n9: ──RZ─┤"
         assert draw(circuit, decimals=None)(1.234, 2.345, 3.456) == expected
 
     def test_decimals(self):
         """Test decimals keyword makes the operation parameters included to given precision"""
 
-        expected = "    0: ──RX(1.2)─┤  <Z>\n    a: ──RY(2.3)─┤\n1.234: ──RZ(3.5)─┤"
+        expected = "0: ──RX(1.2)─┤  <Z>\n5: ──RY(2.3)─┤\n9: ──RZ(3.5)─┤"
         assert draw(circuit, decimals=1)(1.234, 2.345, 3.456) == expected
 
     def test_decimals_higher_value(self):
         """Test all decimals places display when requested value is bigger than number precision."""
 
-        out = "    0: ──RX(1.0000)─┤  <Z>\n    a: ──RY(2.0000)─┤\n1.234: ──RZ(3.0000)─┤"
+        out = "0: ──RX(1.0000)─┤  <Z>\n5: ──RY(2.0000)─┤\n9: ──RZ(3.0000)─┤"
         assert qp.draw(circuit, decimals=4)(1, 2, 3) == out
 
     def test_decimals_multiparameters(self):
@@ -185,14 +177,14 @@ class TestDecimals:
     def test_decimals_0(self):
         """Test decimals=0 rounds to integers."""
 
-        expected = "    0: ──RX(1)─┤  <Z>\n    a: ──RY(2)─┤\n1.234: ──RZ(3)─┤"
+        expected = "0: ──RX(1)─┤  <Z>\n5: ──RY(2)─┤\n9: ──RZ(3)─┤"
         assert draw(circuit, decimals=0)(1.234, 2.3456, 3.456) == expected
 
-    def test_qp_numpy_parameters(self):
+    def test_numpy_parameters(self):
         """Test numpy parameters display as normal numbers."""
 
-        expected = "    0: ──RX(1.00)─┤  <Z>\n    a: ──RY(2.00)─┤\n1.234: ──RZ(3.00)─┤"
-        assert draw(circuit)(pnp.array(1), pnp.array(2), pnp.array(3)) == expected
+        expected = "0: ──RX(1.00)─┤  <Z>\n5: ──RY(2.00)─┤\n9: ──RZ(3.00)─┤"
+        assert draw(circuit)(np.array(1), np.array(2), np.array(3)) == expected
 
     @pytest.mark.torch
     def test_torch_parameters(self):
@@ -200,7 +192,7 @@ class TestDecimals:
 
         import torch
 
-        expected = "    0: ──RX(1.2)─┤  <Z>\n    a: ──RY(2.3)─┤\n1.234: ──RZ(3.5)─┤"
+        expected = "0: ──RX(1.2)─┤  <Z>\n5: ──RY(2.3)─┤\n9: ──RZ(3.5)─┤"
         out = draw(circuit, decimals=1)(torch.tensor(1.23), torch.tensor(2.34), torch.tensor(3.45))
         assert out == expected
 
@@ -209,7 +201,7 @@ class TestDecimals:
         """Test jax parameters in tape display as normal numbers."""
         import jax.numpy as jnp
 
-        expected = "    0: ──RX(1.2)─┤  <Z>\n    a: ──RY(2.3)─┤\n1.234: ──RZ(3.5)─┤"
+        expected = "0: ──RX(1.2)─┤  <Z>\n5: ──RY(2.3)─┤\n9: ──RZ(3.5)─┤"
         out = draw(circuit, decimals=1)(jnp.array(1.234), jnp.array(2.345), jnp.array(3.456))
         assert out == expected
 
@@ -223,8 +215,8 @@ class TestMatrixParameters:
         @qp.qnode(qp.device("default.qubit", wires=2))
         def matrices_circuit():
             qp.StatePrep([1.0, 0.0, 0.0, 0.0], wires=(0, 1))
-            qp.QubitUnitary(pnp.eye(2), wires=0)
-            return qp.expval(qp.Hermitian(pnp.eye(2), wires=0))
+            qp.QubitUnitary(np.eye(2), wires=0)
+            return qp.expval(qp.Hermitian(np.eye(2), wires=0))
 
         expected1 = "0: ─╭|Ψ⟩──U(M0)─┤  <𝓗(M0)>\n1: ─╰|Ψ⟩────────┤"
 
@@ -236,13 +228,13 @@ class TestMatrixParameters:
     def test_matrix_parameters_batch_transform(self):
         """Test matrix parameters only printed once after a batch transform."""
 
-        @qp.gradients.param_shift(shifts=[(0.2,)])
+        @qp.transforms.broadcast_expand
         @qp.qnode(qp.device("default.qubit", wires=2))
         def matrices_circuit(x):
             qp.StatePrep([1.0, 0.0, 0.0, 0.0], wires=(0, 1))
-            qp.QubitUnitary(pnp.eye(2, requires_grad=False), wires=0)
+            qp.QubitUnitary(np.eye(2), wires=0)
             qp.RX(x, wires=1)
-            return qp.expval(qp.Hermitian(pnp.eye(2, requires_grad=False), wires=1))
+            return qp.expval(qp.Hermitian(np.eye(2), wires=1))
 
         expected1 = (
             "0: ─╭|Ψ⟩──U(M0)────┤\n"
@@ -251,7 +243,7 @@ class TestMatrixParameters:
             "1: ─╰|Ψ⟩──RX(0.80)─┤  <𝓗(M0)>\n\n"
             "M0 = \n[[1. 0.]\n [0. 1.]]"
         )
-        output = draw(matrices_circuit, level="gradient")(pnp.array(1.0, requires_grad=True))
+        output = draw(matrices_circuit, level="gradient")(np.array([1.2, 0.8]))
         assert output == expected1
 
         expected2 = (
@@ -260,7 +252,7 @@ class TestMatrixParameters:
             "0: ─╭|Ψ⟩──U(M0)────┤\n"
             "1: ─╰|Ψ⟩──RX(0.80)─┤  <𝓗(M0)>"
         )
-        output = draw(matrices_circuit, show_matrices=False)(pnp.array(1.0, requires_grad=True))
+        output = draw(matrices_circuit, show_matrices=False)(np.array([1.2, 0.8]))
         assert output == expected2
 
 
@@ -459,7 +451,7 @@ class TestMidCircuitMeasurements:  # pylint: disable=too-many-public-methods
             qp.MultiRZ(0.5, [0, 2])
             return qp.expval(qp.PauliZ(2))
 
-        drawing = qp.draw(circ)(pnp.array([pnp.pi, 3.124, 0.456]))
+        drawing = qp.draw(circ)(np.array([np.pi, 3.124, 0.456]))
         expected_drawing = (
             "0: ──RX(3.14)──┤↗│  │0⟩─╭●─────────────────────╭MultiRZ(0.50)─┤\n"
             "1: ──RX(3.12)──┤↗├──────│─────────────╭●───────│──────────────┤\n"
@@ -478,7 +470,7 @@ class TestMidCircuitMeasurements:  # pylint: disable=too-many-public-methods
             m0 = qp.measure(0)
             qp.cond(m0, qp.PauliX)(wires=1)
 
-        drawing = qp.draw(circ)(pnp.pi)
+        drawing = qp.draw(circ)(np.pi)
         expected_drawing = "0: ──RX(3.14)──┤↗├────┤\n1: ─────────────║───X─┤\n                ╚═══╝"
 
         assert drawing == expected_drawing
@@ -493,7 +485,7 @@ class TestMidCircuitMeasurements:  # pylint: disable=too-many-public-methods
             qp.RY(theta, 2)
             qp.cond(m0, qp.CNOT)(wires=[1, 0])
 
-        drawing = qp.draw(circ)(pnp.pi, pnp.pi / 2)
+        drawing = qp.draw(circ)(np.pi, np.pi / 2)
         expected_drawing = (
             "0: ──RX(3.14)──┤↗├───────────╭X─┤\n"
             "1: ─────────────║────────────╰●─┤\n"
@@ -1127,21 +1119,26 @@ class TestLevelExpansionStrategy:
             ),
         ],
     )
+    @pytest.mark.torch
     def test_equivalent_levels(self, transforms_circuit, var1, var2, expected):
         """Test that drawing the circuit at different levels produces equivalent results."""
+        import torch
+
         order = [2, 1, 0]
-        weights = pnp.array([[1.0, 20]])
+        weights = torch.tensor([[1.0, 20]], dtype=torch.float64, requires_grad=True)
 
         out1 = qp.draw(transforms_circuit, level=var1, show_matrices=False)(weights, order)
         out2 = qp.draw(transforms_circuit, level=var2, show_matrices=False)(weights, order)
 
         assert out1 == out2 == expected
 
+    @pytest.mark.torch
     def test_draw_at_level_1(self, transforms_circuit):
         """Test that at level one the first transform has been applied, cancelling inverses."""
+        import torch
 
         order = [2, 1, 0]
-        weights = pnp.array([[1.0, 20]])
+        weights = torch.tensor([[1.0, 20]], dtype=torch.float64, requires_grad=True)
 
         out = qp.draw(transforms_circuit, level=1, show_matrices=False)(weights, order)
 
@@ -1448,7 +1445,7 @@ class TestWireAllocation:
 def test_draw_batch_transform():
     """Test that drawing a batch transform works correctly."""
 
-    @qp.gradients.param_shift(shifts=[(0.2,)])
+    @qp.transforms.broadcast_expand
     @qp.qnode(qp.device("default.qubit", wires=1))
     def circ(x):
         qp.Hadamard(wires=0)
@@ -1456,7 +1453,7 @@ def test_draw_batch_transform():
         return qp.expval(qp.PauliZ(0))
 
     expected = "0: ──H──RX(0.8)─┤  <Z>\n\n0: ──H──RX(0.4)─┤  <Z>"
-    assert draw(circ, decimals=1)(pnp.array(0.6, requires_grad=True)) == expected
+    assert draw(circ, decimals=1)(np.array([0.8, 0.4])) == expected
 
 
 def test_applied_transforms():
@@ -1513,22 +1510,4 @@ def test_sort_wires(use_qnode):
         func = qp.QNode(func, qp.device("default.qubit"))
 
     expected = "0: ──X─┤  <Z>\n2: ──X─┤\n4: ──X─┤"
-    assert qp.draw(func)() == expected
-
-
-@pytest.mark.parametrize("use_qnode", [True, False])
-def test_sort_wires_fallback(use_qnode):
-    """Test that drawing a qnode with no wire order or device wires falls back to tape wires if
-    sorting fails."""
-
-    def func():
-        qp.X(4)
-        qp.X("a")
-        qp.X(0)
-        return qp.expval(qp.Z(0))
-
-    if use_qnode:
-        func = qp.QNode(func, qp.device("default.qubit"))
-
-    expected = "4: ──X─┤\na: ──X─┤\n0: ──X─┤  <Z>"
     assert qp.draw(func)() == expected

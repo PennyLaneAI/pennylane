@@ -192,7 +192,7 @@ Internally, program capture is supported by representing hybrid programs via a n
 (IR) called ``plxpr``, rather than a quantum tape. The ``plxpr`` IR is an adaptation of JAX's ``jaxpr`` 
 IR.
 
-There are some quirks and restrictions to be aware of, which are outlined in the :doc:`/news/program_capture_sharp_bits` 
+There are some quirks and restrictions to be aware of, which are outlined in the :doc:`/introduction/sharp_bits` 
 page. But with this release, many of the core features of PennyLane—and more!—are available with program 
 capture enabled by adding :func:`qml.capture.enable() <pennylane.capture.enable>` to the top of your program:
 
@@ -1268,7 +1268,7 @@ The new :mod:`qml.liealg <pennylane.liealg>` module provides a variety of Lie al
 <h3>Documentation 📝</h3>
 
 * A page on sharp bits and debugging tips has been added for PennyLane program capture: 
-  :doc:`/news/program_capture_sharp_bits`. This page is recommended to consult any time errors occur 
+  :doc:`/introduction/sharp_bits`. This page is recommended to consult any time errors occur 
   when `qml.capture.enable()` is present.
   [(#7062)](https://github.com/PennyLaneAI/pennylane/pull/7062)
 

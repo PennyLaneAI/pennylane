@@ -21,10 +21,10 @@ from itertools import product
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import qnode
-from pennylane.devices import DefaultQubit
-from pennylane.exceptions import DeviceError
+import pennylane2 as qp
+from pennylane2 import qnode
+from pennylane2.devices import DefaultQubit
+from pennylane2.exceptions import DeviceError
 
 
 def get_device(device_name, wires, seed):
@@ -42,8 +42,6 @@ device_and_diff_method = [
     ["default.qubit", "adjoint", False, False],
     ["default.qubit", "adjoint", True, True],
     ["default.qubit", "adjoint", False, True],
-    ["default.qubit", "spsa", False, False],
-    ["default.qubit", "hadamard", False, False],
     ["lightning.qubit", "adjoint", False, True],
     ["lightning.qubit", "adjoint", True, True],
     ["lightning.qubit", "adjoint", False, False],
@@ -55,9 +53,6 @@ pytestmark = pytest.mark.jax
 
 jax = pytest.importorskip("jax")
 jax.config.update("jax_enable_x64", True)
-
-TOL_FOR_SPSA = 1.0
-H_FOR_SPSA = 0.05
 
 
 @pytest.mark.parametrize("interface", ["auto", "jax"])
@@ -75,17 +70,12 @@ class TestQNode:
         if diff_method == "backprop":
             pytest.skip("Test does not support backprop")
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "reversed-direct"
-
         @qnode(
             get_device(dev_name, wires=1, seed=seed),
             interface=interface,
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a):
             qp.RY(a, wires=0)
@@ -152,17 +142,12 @@ class TestQNode:
         b = jax.numpy.array(0.2)
         c = jax.numpy.array(0.3)
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "reversed-direct"
-
         @qnode(
             get_device(dev_name, wires=1, seed=seed),
             diff_method=diff_method,
             interface=interface,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a, b, c):
             qp.RY(a * c, wires=0)
@@ -182,17 +167,12 @@ class TestQNode:
         U = jax.numpy.array([[0, 1], [1, 0]])
         a = jax.numpy.array(0.1)
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "reversed-direct"
-
         @qnode(
             get_device(dev_name, wires=1, seed=seed),
             diff_method=diff_method,
             interface=interface,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(U, a):
             qp.QubitUnitary(U, wires=0)
@@ -213,13 +193,6 @@ class TestQNode:
             "grad_on_execution": grad_on_execution,
             "device_vjp": device_vjp,
         }
-        gradient_kwargs = {}
-        if diff_method == "spsa":
-            gradient_kwargs["sampler_rng"] = np.random.default_rng(seed)
-            gradient_kwargs["num_directions"] = 10
-            tol = TOL_FOR_SPSA
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "reversed-direct"
 
         class MyU3(qp.U3):  # pylint: disable=too-few-public-methods
 
@@ -233,7 +206,7 @@ class TestQNode:
                     qp.PhaseShift(phi + lam, wires=wires),
                 ]
 
-        @qp.register_resources({qp.Rot: 1, qp.PhaseShift: 1})
+        @qp.register_resources({qp.Rot: 1, qp.PhaseShift: 1}, name="decomp")
         def _decomp(theta, phi, delta, wires):
             qp.Rot(delta, theta, -delta, wires)
             qp.PhaseShift(phi + delta, wires)
@@ -243,7 +216,7 @@ class TestQNode:
         a = jax.numpy.array(0.1)
         p = jax.numpy.array([0.1, 0.2, 0.3])
 
-        @qnode(get_device(dev_name, wires=1, seed=seed), **kwargs, gradient_kwargs=gradient_kwargs)
+        @qnode(get_device(dev_name, wires=1, seed=seed), **kwargs)
         def circuit(a, p):
             qp.RX(a, wires=0)
             MyU3(p[0], p[1], p[2], wires=0)
@@ -317,19 +290,13 @@ class TestVectorValuedQNode:
             "grad_on_execution": grad_on_execution,
             "device_vjp": device_vjp,
         }
-        gradient_kwargs = {}
-        if diff_method == "spsa":
-            gradient_kwargs["sampler_rng"] = np.random.default_rng(seed)
-            tol = TOL_FOR_SPSA
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
         if "lightning" in dev_name:
             pytest.xfail("lightning device_vjp not compatible with jax.jacobian.")
 
         a = jax.numpy.array(0.1)
         b = jax.numpy.array(0.2)
 
-        @qnode(get_device(dev_name, wires=2, seed=seed), **kwargs, gradient_kwargs=gradient_kwargs)
+        @qnode(get_device(dev_name, wires=2, seed=seed), **kwargs)
         def circuit(a, b):
             qp.RY(a, wires=0)
             qp.RX(b, wires=1)
@@ -380,17 +347,10 @@ class TestVectorValuedQNode:
         if "lightning" in dev_name:
             pytest.xfail("lightning device_vjp not compatible with jax.jacobian.")
 
-        gradient_kwargs = {}
-        if diff_method == "spsa":
-            gradient_kwargs["sampler_rng"] = np.random.default_rng(seed)
-            tol = TOL_FOR_SPSA
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
-
         a = jax.numpy.array(0.1)
         b = jax.numpy.array(0.2)
 
-        @qnode(get_device(dev_name, wires=2, seed=seed), **kwargs, gradient_kwargs=gradient_kwargs)
+        @qnode(get_device(dev_name, wires=2, seed=seed), **kwargs)
         def circuit(a, b):
             qp.RY(a, wires=0)
             qp.RX(b, wires=1)
@@ -436,12 +396,6 @@ class TestVectorValuedQNode:
             "grad_on_execution": grad_on_execution,
             "device_vjp": device_vjp,
         }
-        gradient_kwargs = {}
-        if diff_method == "spsa":
-            gradient_kwargs["sampler_rng"] = np.random.default_rng(seed)
-            tol = TOL_FOR_SPSA
-        if diff_method == "hadamard":
-            gradient_kwargs["aux_wire"] = 2
         if "lightning" in dev_name:
             pytest.xfail("lightning device_vjp not compatible with jax.jacobian.")
         if diff_method == "adjoint":
@@ -450,7 +404,7 @@ class TestVectorValuedQNode:
         x = jax.numpy.array(0.543)
         y = jax.numpy.array(-0.654)
 
-        @qnode(get_device(dev_name, wires=2, seed=seed), **kwargs, gradient_kwargs=gradient_kwargs)
+        @qnode(get_device(dev_name, wires=2, seed=seed), **kwargs)
         def circuit(x, y):
             qp.RX(x, wires=[0])
             qp.RY(y, wires=[1])
@@ -490,12 +444,6 @@ class TestVectorValuedQNode:
             "device_vjp": device_vjp,
         }
 
-        gradient_kwargs = {}
-        if diff_method == "spsa":
-            gradient_kwargs["sampler_rng"] = np.random.default_rng(seed)
-            tol = TOL_FOR_SPSA
-        if diff_method == "hadamard":
-            gradient_kwargs["aux_wire"] = 3
         if "lightning" in dev_name:
             pytest.xfail("lightning device_vjp not compatible with jax.jacobian.")
         if diff_method == "adjoint":
@@ -504,7 +452,7 @@ class TestVectorValuedQNode:
         x = jax.numpy.array(0.543)
         y = jax.numpy.array(-0.654)
 
-        @qnode(get_device(dev_name, wires=1, seed=seed), **kwargs, gradient_kwargs=gradient_kwargs)
+        @qnode(get_device(dev_name, wires=1, seed=seed), **kwargs)
         def circuit(x, y):
             qp.RX(x, wires=[0])
             qp.RY(y, wires=[1])
@@ -576,12 +524,6 @@ class TestVectorValuedQNode:
             "grad_on_execution": grad_on_execution,
             "device_vjp": device_vjp,
         }
-        gradient_kwargs = {}
-        if diff_method == "spsa":
-            gradient_kwargs["sampler_rng"] = np.random.default_rng(seed)
-            tol = TOL_FOR_SPSA
-        if diff_method == "hadamard":
-            gradient_kwargs["aux_wire"] = 2
         if "lightning" in dev_name:
             pytest.xfail("lightning device_vjp not compatible with jax.jacobian.")
         if diff_method == "adjoint":
@@ -590,7 +532,7 @@ class TestVectorValuedQNode:
         x = jax.numpy.array(0.543)
         y = jax.numpy.array(-0.654)
 
-        @qnode(get_device(dev_name, wires=1, seed=seed), **kwargs, gradient_kwargs=gradient_kwargs)
+        @qnode(get_device(dev_name, wires=1, seed=seed), **kwargs)
         def circuit(x, y):
             qp.RX(x, wires=[0])
             qp.RY(y, wires=[1])
@@ -645,12 +587,6 @@ class TestVectorValuedQNode:
     ):
         """Tests correct output shape and evaluation for a tape with prob and expval outputs with less
         trainable parameters (argnums) than parameters."""
-        kwargs = {}
-        if diff_method == "spsa":
-            kwargs["sampler_rng"] = np.random.default_rng(seed)
-            tol = TOL_FOR_SPSA
-        if diff_method == "hadamard":
-            kwargs["aux_wire"] = 2
         x = jax.numpy.array(0.543)
         y = jax.numpy.array(-0.654)
 
@@ -663,7 +599,6 @@ class TestVectorValuedQNode:
             interface=interface,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=kwargs,
         )
         def circuit(x, y):
             qp.RX(x, wires=[0])
@@ -710,21 +645,15 @@ class TestVectorValuedQNode:
             "device_vjp": device_vjp,
         }
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            pytest.skip("Hadamard does not support var")
         if "lightning" in dev_name:
             pytest.xfail("lightning device_vjp not compatible with jax.jacobian.")
-        elif diff_method == "spsa":
-            gradient_kwargs["sampler_rng"] = np.random.default_rng(seed)
-            tol = TOL_FOR_SPSA
         if diff_method == "adjoint":
             pytest.xfail("adjoint differentiation of state measurements is not to be supported.")
 
         x = jax.numpy.array(0.543)
         y = jax.numpy.array(-0.654)
 
-        @qnode(get_device(dev_name, wires=1, seed=seed), **kwargs, gradient_kwargs=gradient_kwargs)
+        @qnode(get_device(dev_name, wires=1, seed=seed), **kwargs)
         def circuit(x, y):
             qp.RX(x, wires=[0])
             qp.RY(y, wires=[1])
@@ -931,17 +860,12 @@ class TestQubitIntegration:
             def decomposition(self):
                 return [qp.templates.StronglyEntanglingLayers(*self.parameters, self.wires)]
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["aux_wire"] = 2
-
         @qnode(
             get_device(dev_name, wires=2, seed=seed),
             interface="jax",
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit1(weights):
             Template(weights, wires=[0, 1])
@@ -953,7 +877,6 @@ class TestQubitIntegration:
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit2(data, weights):
             qp.templates.AngleEmbedding(jax.numpy.stack([data, 0.7]), wires=[0, 1])
@@ -984,7 +907,7 @@ class TestQubitIntegration:
     ):
         """Test that when postselecting with default.qubit, differentiation works correctly."""
 
-        if diff_method in ["adjoint", "spsa", "hadamard"]:
+        if diff_method == "adjoint":
             pytest.skip("Diff method does not support postselection.")
         if dev_name == "reference.qubit":
             pytest.xfail("reference.qubit does not support postselection.")
@@ -1044,18 +967,10 @@ class TestQubitIntegrationHigherOrder:
             "max_diff": 2,
         }
 
-        gradient_kwargs = {}
         if diff_method == "adjoint":
             pytest.skip("Adjoint does not second derivative.")
-        elif diff_method == "spsa":
-            gradient_kwargs["sampler_rng"] = np.random.default_rng(seed)
-            gradient_kwargs["h"] = H_FOR_SPSA
-            gradient_kwargs["num_directions"] = 50
-            tol = TOL_FOR_SPSA
-        elif diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
 
-        @qnode(get_device(dev_name, wires=0, seed=seed), **kwargs, gradient_kwargs=gradient_kwargs)
+        @qnode(get_device(dev_name, wires=0, seed=seed), **kwargs)
         def circuit(x):
             qp.RY(x[0], wires=0)
             qp.RX(x[1], wires=0)
@@ -1087,18 +1002,8 @@ class TestQubitIntegrationHigherOrder:
         self, dev_name, diff_method, grad_on_execution, device_vjp, interface, tol, seed
     ):
         """Test hessian calculation of a scalar-valued QNode"""
-        gradient_kwargs = {}
         if diff_method == "adjoint":
             pytest.skip("Adjoint does not support second derivative.")
-        elif diff_method == "spsa":
-            gradient_kwargs = {
-                "h": H_FOR_SPSA,
-                "num_directions": 20,
-                "sampler_rng": np.random.default_rng(seed),
-            }
-            tol = TOL_FOR_SPSA
-        elif diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
 
         @qnode(
             get_device(dev_name, wires=2, seed=seed),
@@ -1107,7 +1012,6 @@ class TestQubitIntegrationHigherOrder:
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
             max_diff=2,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(x):
             qp.RY(x[0], wires=0)
@@ -1143,21 +1047,8 @@ class TestQubitIntegrationHigherOrder:
         self, dev_name, diff_method, grad_on_execution, device_vjp, interface, tol, seed
     ):
         """Test hessian calculation of a vector-valued QNode"""
-        gradient_kwargs = {}
         if diff_method == "adjoint":
             pytest.skip("Adjoint does not support second derivative.")
-        elif diff_method == "spsa":
-            qp.math.random.seed(seed)
-            gradient_kwargs = {
-                "h": H_FOR_SPSA,
-                "num_directions": 20,
-                "sampler_rng": np.random.default_rng(seed),
-            }
-            tol = TOL_FOR_SPSA
-        elif diff_method == "hadamard":
-            pytest.skip(
-                "Higher order derivatives not supported with hadamard gradient in standard mode."
-            )
 
         @qnode(
             get_device(dev_name, wires=0, seed=seed),
@@ -1166,7 +1057,6 @@ class TestQubitIntegrationHigherOrder:
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
             max_diff=2,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(x):
             qp.RY(x[0], wires=0)
@@ -1212,18 +1102,8 @@ class TestQubitIntegrationHigherOrder:
         self, dev_name, diff_method, interface, grad_on_execution, device_vjp, tol, seed
     ):
         """Test hessian calculation of a vector valued QNode with post-processing"""
-        gradient_kwargs = {}
         if diff_method == "adjoint":
             pytest.skip("Adjoint does not support second derivative.")
-        elif diff_method == "spsa":
-            gradient_kwargs = {
-                "h": H_FOR_SPSA,
-                "num_directions": 20,
-                "sampler_rng": np.random.default_rng(seed),
-            }
-            tol = TOL_FOR_SPSA
-        elif diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
 
         @qnode(
             get_device(dev_name, wires=2, seed=seed),
@@ -1232,7 +1112,6 @@ class TestQubitIntegrationHigherOrder:
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
             max_diff=2,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(x):
             qp.RX(x[0], wires=0)
@@ -1280,20 +1159,8 @@ class TestQubitIntegrationHigherOrder:
         self, dev_name, diff_method, grad_on_execution, device_vjp, interface, tol, seed
     ):
         """Test hessian calculation of a vector valued QNode that has separate input arguments"""
-        gradient_kwargs = {}
         if diff_method == "adjoint":
             pytest.skip("Adjoint does not support second derivative.")
-        elif diff_method == "spsa":
-            gradient_kwargs = {
-                "h": H_FOR_SPSA,
-                "num_directions": 20,
-                "sampler_rng": np.random.default_rng(seed),
-            }
-            tol = TOL_FOR_SPSA
-        elif diff_method == "hadamard":
-            pytest.skip(
-                "Higher order derivatives not supported with hadamard gradient in standard mode."
-            )
 
         @qnode(
             get_device(dev_name, wires=2, seed=seed),
@@ -1302,7 +1169,6 @@ class TestQubitIntegrationHigherOrder:
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
             max_diff=2,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a, b):
             qp.RY(a, wires=0)
@@ -1391,14 +1257,8 @@ class TestQubitIntegrationHigherOrder:
         self, state, dev_name, diff_method, grad_on_execution, device_vjp, interface, tol, seed
     ):
         """Test that the variance of a projector is correctly returned"""
-        gradient_kwargs = {}
         if diff_method == "adjoint":
             pytest.skip("adjoint supports all expvals or only diagonal measurements.")
-        if diff_method == "hadamard":
-            pytest.skip("Hadamard does not support var.")
-        elif diff_method == "spsa":
-            gradient_kwargs = {"h": H_FOR_SPSA, "sampler_rng": np.random.default_rng(seed)}
-            tol = TOL_FOR_SPSA
         if dev_name == "reference.qubit":
             pytest.xfail("diagonalize_measurements do not support projectors (sc-72911)")
 
@@ -1411,7 +1271,6 @@ class TestQubitIntegrationHigherOrder:
             interface=interface,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(x, y):
             qp.RX(x, wires=0)
@@ -1447,7 +1306,7 @@ class TestTapeExpansion:
     ):
         """Test that a *supported* operation with no gradient recipe is only
         expanded for parameter-shift and finite-differences when it is trainable."""
-        if diff_method not in ("parameter-shift", "finite-diff", "spsa", "hadamard"):
+        if diff_method not in ("parameter-shift", "finite-diff"):
             pytest.skip("Only supports gradient transforms")
 
         class PhaseShift(qp.PhaseShift):  # pylint: disable=too-few-public-methods
@@ -1456,10 +1315,6 @@ class TestTapeExpansion:
             def decomposition(self):
                 return [qp.RY(3 * self.data[0], wires=self.wires)]
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "reversed-direct"
-
         @qnode(
             get_device(dev_name, wires=1, seed=seed),
             diff_method=diff_method,
@@ -1467,7 +1322,6 @@ class TestTapeExpansion:
             max_diff=max_diff,
             interface=interface,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(x, y):
             qp.Hadamard(wires=0)
@@ -1497,18 +1351,8 @@ class TestTapeExpansion:
         """Test that the Hamiltonian is not expanded if there
         are non-commuting groups and the number of shots is None
         and the first and second order gradients are correctly evaluated"""
-        gradient_kwargs = {}
         if diff_method == "adjoint":
             pytest.skip("The adjoint method does not yet support Hamiltonians")
-        elif diff_method == "hadamard":
-            pytest.skip("Hadamard does not yet support Hamiltonians.")
-        elif diff_method == "spsa":
-            gradient_kwargs = {
-                "h": H_FOR_SPSA,
-                "num_directions": 20,
-                "sampler_rng": np.random.default_rng(seed),
-            }
-            tol = TOL_FOR_SPSA
         if dev_name == "reference.qubit":
             pytest.skip(
                 "Cannot add transform to the transform program in preprocessing"
@@ -1525,7 +1369,6 @@ class TestTapeExpansion:
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
             max_diff=max_diff,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(data, weights, coeffs):
             weights = weights.reshape(1, -1)
@@ -1589,19 +1432,9 @@ class TestTapeExpansion:
                 "preprocessing when using mocker.spy on it."
             )
 
-        gradient_kwargs = {}
         tol = 0.3
         if diff_method in ("adjoint", "backprop", "finite-diff"):
             pytest.skip("The adjoint and backprop methods do not yet support sampling")
-        elif diff_method == "hadamard":
-            pytest.skip("Hadamard does not yet support Hamiltonians.")
-        elif diff_method == "spsa":
-            gradient_kwargs = {
-                "h": H_FOR_SPSA,
-                "sampler_rng": np.random.default_rng(seed),
-                "num_directions": 20,
-            }
-            tol = TOL_FOR_SPSA
 
         spy = mocker.spy(qp.transforms, "split_non_commuting")
         obs = [qp.PauliX(0), qp.PauliX(0) @ qp.PauliZ(1), qp.PauliZ(0) @ qp.PauliZ(1)]
@@ -1614,7 +1447,6 @@ class TestTapeExpansion:
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
             max_diff=max_diff,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(data, weights, coeffs):
             weights = weights.reshape(1, -1)
@@ -1678,10 +1510,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
         if shots is not None and diff_method in ("backprop", "adjoint"):
             pytest.skip("Test does not support finite shots and adjoint/backprop")
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
-
         @qp.set_shots(shots=shots)
         @qnode(
             get_device(dev_name, wires=2, seed=seed),
@@ -1689,7 +1517,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a):
             qp.RY(a, wires=0)
@@ -1710,10 +1537,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
         if shots is not None and diff_method in ("backprop", "adjoint"):
             pytest.skip("Test does not support finite shots and adjoint/backprop")
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
-
         @qp.set_shots(shots=shots)
         @qnode(
             get_device(dev_name, wires=2, seed=seed),
@@ -1721,7 +1544,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a, b):
             qp.RY(a, wires=0)
@@ -1745,10 +1567,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
         if shots is not None and diff_method in ("backprop", "adjoint"):
             pytest.skip("Test does not support finite shots and adjoint/backprop")
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
-
         @qp.set_shots(shots=shots)
         @qnode(
             get_device(dev_name, wires=2, seed=seed),
@@ -1756,7 +1574,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a):
             qp.RY(a[0], wires=0)
@@ -1782,10 +1599,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
         if diff_method == "adjoint":
             pytest.skip("Test does not supports adjoint because of probabilities.")
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["aux_wire"] = 2
-
         @qp.set_shots(shots=shots)
         @qnode(
             get_device(dev_name, wires=2, seed=seed),
@@ -1793,7 +1606,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a):
             qp.RY(a, wires=0)
@@ -1818,10 +1630,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
         if shots is not None and diff_method in ("backprop", "adjoint"):
             pytest.skip("Test does not support finite shots and adjoint/backprop")
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["aux_wire"] = 2
-
         @qp.set_shots(shots=shots)
         @qnode(
             get_device(dev_name, wires=2, seed=seed),
@@ -1829,7 +1637,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a, b):
             qp.RY(a, wires=0)
@@ -1860,10 +1667,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
         if shots is not None and diff_method in ("backprop", "adjoint"):
             pytest.skip("Test does not support finite shots and adjoint/backprop")
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["aux_wire"] = 2
-
         @qp.set_shots(shots=shots)
         @qnode(
             get_device(dev_name, wires=2, seed=seed),
@@ -1871,7 +1674,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a):
             qp.RY(a[0], wires=0)
@@ -1898,10 +1700,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
         par_0 = jax.numpy.array(0.1)
         par_1 = jax.numpy.array(0.2)
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
-
         @qp.set_shots(shots=shots)
         @qnode(
             get_device(dev_name, wires=2, seed=seed),
@@ -1910,7 +1708,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
             max_diff=2,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(x, y):
             qp.RX(x, wires=[0])
@@ -1948,10 +1745,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
         if "lightning" in dev_name:
             pytest.xfail("lightning device_vjp not compatible with jax.jacobian.")
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
-
         @qp.set_shots(shots=shots)
         @qnode(
             get_device(dev_name, wires=2, seed=seed),
@@ -1959,7 +1752,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a):
             qp.RY(a[0], wires=0)
@@ -1986,8 +1778,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
         """The hessian of multiple measurements with multiple params return a tuple of arrays."""
         if diff_method == "adjoint":
             pytest.skip("adjoint supports either all measurements or only diagonal measurements.")
-        if diff_method == "hadamard":
-            pytest.skip("Test does not support Hadamard because of var.")
         if shots is not None and diff_method in ("backprop", "adjoint"):
             pytest.skip("Test does not support finite shots and adjoint/backprop")
 
@@ -2035,8 +1825,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
         """The jacobian of multiple measurements with a multiple params array return a single array."""
         if diff_method == "adjoint":
             pytest.skip("adjoint supports either all expvals or all diagonal measurements.")
-        if diff_method == "hadamard":
-            pytest.skip("Test does not support Hadamard because of var.")
         if shots is not None and diff_method in ("backprop", "adjoint"):
             pytest.skip("Test does not support finite shots and adjoint/backprop")
 
@@ -2078,10 +1866,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
         if diff_method == "adjoint" and jacobian == jax.jacfwd:
             pytest.skip("jacfwd doesn't like complex numbers")
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["aux_wire"] = 2
-
         @qp.set_shots(shots=shots)
         @qnode(
             get_device(dev_name, wires=2, seed=seed),
@@ -2089,7 +1873,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a):
             qp.RY(a, wires=0)
@@ -2123,10 +1906,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
         if diff_method == "adjoint":
             pytest.xfail("adjoint differentiation of state measurements is not to be supported.")
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["aux_wire"] = 2
-
         @qp.set_shots(shots=shots)
         @qnode(
             get_device(dev_name, wires=2, seed=seed),
@@ -2134,7 +1913,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a, b):
             qp.RY(a, wires=0)
@@ -2177,10 +1955,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
         if diff_method == "adjoint":
             pytest.xfail("adjoint differentiation of state measurements is not to be supported.")
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["aux_wire"] = 2
-
         @qp.set_shots(shots=shots)
         @qnode(
             get_device(dev_name, wires=2, seed=seed),
@@ -2188,7 +1962,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
             diff_method=diff_method,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(a):
             qp.RY(a[0], wires=0)
@@ -2218,10 +1991,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
         if diff_method == "adjoint":
             pytest.skip("Test does not supports adjoint because second order diff.")
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
-
         par_0 = jax.numpy.array(0.1)
         par_1 = jax.numpy.array(0.2)
 
@@ -2233,7 +2002,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
             max_diff=2,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(x, y):
             qp.RX(x, wires=[0])
@@ -2269,10 +2037,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
 
         params = jax.numpy.array([0.1, 0.2])
 
-        gradient_kwargs = {}
-        if diff_method == "hadamard":
-            gradient_kwargs["mode"] = "direct"
-
         @qp.set_shots(shots=shots)
         @qnode(
             get_device(dev_name, wires=2, seed=seed),
@@ -2281,7 +2045,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
             max_diff=2,
             grad_on_execution=grad_on_execution,
             device_vjp=device_vjp,
-            gradient_kwargs=gradient_kwargs,
         )
         def circuit(x):
             qp.RX(x[0], wires=[0])
@@ -2300,8 +2063,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
         """The hessian of single a measurement with multiple params return a tuple of arrays."""
         if diff_method == "adjoint":
             pytest.skip("Test does not supports adjoint because second order diff.")
-        elif diff_method == "hadamard":
-            pytest.skip("Test does not support Hadamard because of var.")
         if shots is not None and diff_method in ("backprop", "adjoint"):
             pytest.skip("Test does not support finite shots and adjoint/backprop")
 
@@ -2346,8 +2107,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
         """The hessian of single measurement with a multiple params array return a single array."""
         if diff_method == "adjoint":
             pytest.skip("Test does not supports adjoint because second order diff.")
-        elif diff_method == "hadamard":
-            pytest.skip("Test does not support Hadamard because of var.")
         if shots is not None and diff_method in ("backprop", "adjoint"):
             pytest.skip("Test does not support finite shots and adjoint/backprop")
 
@@ -2379,8 +2138,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
         """The hessian of multiple measurements with multiple params return a tuple of arrays."""
         if diff_method == "adjoint":
             pytest.skip("Test does not supports adjoint because second order diff.")
-        elif diff_method == "hadamard":
-            pytest.skip("Test does not supports diff of non commuting obs.")
 
         if shots is not None and diff_method in ("backprop", "adjoint"):
             pytest.skip("Test does not support finite shots and adjoint/backprop")
@@ -2444,8 +2201,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
         """The hessian of multiple measurements with a multiple param array return a single array."""
         if diff_method == "adjoint":
             pytest.skip("Test does not supports adjoint because second order diff.")
-        elif diff_method == "hadamard":
-            pytest.skip("Test does not supports diff of non commuting obs.")
         if shots is not None and diff_method in ("backprop", "adjoint"):
             pytest.skip("Test does not support finite shots and adjoint/backprop")
 
@@ -2483,13 +2238,11 @@ class TestReturn:  # pylint: disable=too-many-public-methods
         """The hessian of multiple measurements with multiple params return a tuple of arrays."""
         if diff_method == "adjoint":
             pytest.skip("Test does not supports adjoint because second order diff.")
-        elif diff_method == "hadamard":
-            pytest.skip("Test does not support Hadamard because of var.")
         if shots is not None and diff_method in ("backprop", "adjoint"):
             pytest.skip("Test does not support finite shots and adjoint/backprop")
 
-        par_0 = qp.numpy.array(0.1)
-        par_1 = qp.numpy.array(0.2)
+        par_0 = np.array(0.1)
+        par_1 = np.array(0.2)
 
         @qp.set_shots(shots=shots)
         @qnode(
@@ -2547,8 +2300,6 @@ class TestReturn:  # pylint: disable=too-many-public-methods
         """The hessian of multiple measurements with a multiple param array return a single array."""
         if diff_method == "adjoint":
             pytest.skip("Test does not supports adjoint because second order diff.")
-        elif diff_method == "hadamard":
-            pytest.skip("Test does not support Hadamard because of var.")
         if shots is not None and diff_method in ("backprop", "adjoint"):
             pytest.skip("Test does not support finite shots and adjoint/backprop")
 

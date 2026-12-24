@@ -16,12 +16,12 @@
 # pylint: disable=too-many-arguments
 
 
+import numpy as np
 import pytest
 from flaky import flaky
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane import qnode
+import pennylane2 as qp
+from pennylane2 import qnode
 
 pytestmark = pytest.mark.jax
 
@@ -33,7 +33,6 @@ all_shots = [(1, 20, 100), (1, (20, 1), 100), (1, (5, 4), 100)]
 qubit_device_and_diff_method = [
     ["default.qubit", "finite-diff", {"h": 10e-2}],
     ["default.qubit", "parameter-shift", {}],
-    ["default.qubit", "spsa", {"h": 10e-2, "num_directions": 20}],
 ]
 
 interface_and_qubit_device_and_diff_method = [
@@ -43,7 +42,6 @@ interface_and_qubit_device_and_diff_method = [
 TOLS = {
     "finite-diff": 0.3,
     "parameter-shift": 1e-2,
-    "spsa": 0.32,
 }
 
 jacobian_fn = [jax.jacobian, jax.jacrev, jax.jacfwd]
@@ -425,8 +423,8 @@ class TestReturnWithShotVectors:  # pylint: disable=too-many-public-methods
             qp.RX(b, wires=0)
             return qp.expval(qp.PauliZ(0)), qp.probs(wires=[0, 1])
 
-        a = np.array(0.1, requires_grad=True)
-        b = np.array(0.2, requires_grad=True)
+        a = np.array(0.1)
+        b = np.array(0.2)
 
         jac = jacobian(circuit, argnums=[0, 1])(a, b)
 
@@ -748,8 +746,8 @@ class TestReturnWithShotVectors:  # pylint: disable=too-many-public-methods
         """The hessian of multiple measurements with multiple params return a tuple of arrays."""
         dev = qp.device(dev_name, wires=2)
 
-        par_0 = qp.numpy.array(0.1)
-        par_1 = qp.numpy.array(0.2)
+        par_0 = np.array(0.1)
+        par_1 = np.array(0.2)
 
         @qp.set_shots(shots)
         @qnode(

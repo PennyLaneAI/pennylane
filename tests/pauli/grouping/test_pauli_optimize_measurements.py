@@ -18,9 +18,9 @@ Unit tests for ``optimize_measurements`` function in ``/pauli/grouping/optimize_
 import numpy as np
 import pytest
 
-from pennylane import Identity, PauliX, PauliY, PauliZ
-from pennylane.pauli import are_identical_pauli_words
-from pennylane.pauli.grouping.optimize_measurements import optimize_measurements
+from pennylane2 import Identity, PauliX, PauliY, PauliZ
+from pennylane2.pauli import are_identical_pauli_words
+from pennylane2.pauli.grouping.optimize_measurements import optimize_measurements
 
 
 class TestOptimizeMeasurements:
@@ -53,17 +53,17 @@ class TestOptimizeMeasurements:
         ),
         (
             [
-                PauliX("a"),
-                PauliX("a") @ PauliY(1),
-                PauliZ("b") @ PauliY("c") @ Identity("a"),
-                PauliZ("a") @ PauliZ("b"),
+                PauliX(5),
+                PauliX(5) @ PauliY(1),
+                PauliZ(6) @ PauliY(7) @ Identity(5),
+                PauliZ(5) @ PauliZ(6),
             ],
             [
                 [
-                    PauliZ(wires=["b"]) @ PauliZ(wires=["c"]),
-                    PauliZ(wires=["a"]) @ PauliZ(wires=["b"]),
+                    PauliZ(wires=[6]) @ PauliZ(wires=[7]),
+                    PauliZ(wires=[5]) @ PauliZ(wires=[6]),
                 ],
-                [PauliZ(wires=["a"]), PauliZ(wires=["a"]) @ PauliZ(wires=[1])],
+                [PauliZ(wires=[5]), PauliZ(wires=[5]) @ PauliZ(wires=[1])],
             ],
         ),
     ]

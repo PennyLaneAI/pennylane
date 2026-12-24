@@ -21,18 +21,18 @@ Tests for the TrotterProduct template and helper functions.
 import copy
 from functools import partial, reduce
 
+import numpy as qnp
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as qnp
-from pennylane.math import allclose, get_interface
-from pennylane.templates.subroutines.time_evolution.trotter import (
+import pennylane2 as qp
+from pennylane2.math import allclose, get_interface
+from pennylane2.templates.subroutines.time_evolution.trotter import (
     TrotterizedQfunc,
     _recursive_expression,
     _recursive_qfunc,
     _scalar,
 )
-from pennylane.testing import assert_decomposable
+from pennylane2.testing import assert_decomposable
 
 test_hamiltonians = (
     qp.dot([1.0, 1.0, 1.0], [qp.PauliX(0), qp.PauliY(0), qp.PauliZ(1)]),
@@ -512,8 +512,10 @@ class TestDecomposition:
     def test_compute_decomposition(self, hamiltonian, hamiltonian_index, order):
         """Test the decomposition is correct and queues"""
         op = qp.TrotterProduct(hamiltonian, 4.2, order=order)
-        with qp.tape.QuantumTape() as tape:
+        with qp.core.queuing.AnnotatedQueue() as tape_queue:
             decomp = op.compute_decomposition(*op.parameters, **op.hyperparameters)
+
+        tape = qp.core.qscript.QuantumScript.from_queue(tape_queue)
 
         assert decomp == tape.operations  # queue matches decomp with circuit ordering
 
@@ -567,7 +569,6 @@ class TestDecomposition:
             qp.assert_equal(op1, op2)
 
 
-@pytest.mark.usefixtures("enable_and_disable_graph_decomp")
 class TestIntegration:
     """Test that the TrotterProduct can be executed and differentiated
     through all interfaces."""
@@ -751,67 +752,6 @@ class TestIntegration:
         state = circ(time, coeffs)
         assert allclose(expected_state, state, atol=1e-5)  # float 32 precision issues
 
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("time", (0.5, 1, 2))
-    def test_autograd_execute(self, time):
-        """Test that the gate executes correctly in the autograd interface."""
-        time = qnp.array(time)
-        coeffs = qnp.array([1.23, -0.45])
-        terms = [qp.PauliX(0), qp.PauliZ(0)]
-
-        dev = qp.device("reference.qubit", wires=2)
-
-        @qp.qnode(dev)
-        def circ(time, coeffs):
-            h = qp.dot(coeffs, terms)
-            qp.TrotterProduct(h, time, n=2, order=2)
-            return qp.state()
-
-        initial_state = qnp.array([1.0, 0.0, 0.0, 0.0])
-
-        expected_product_sequence = _generate_simple_decomp(coeffs, terms, time, order=2, n=2)
-
-        expected_state = (
-            reduce(
-                lambda x, y: x @ y,
-                [qp.matrix(op, wire_order=range(2)) for op in expected_product_sequence],
-            )
-            @ initial_state
-        )
-
-        state = circ(time, coeffs)
-        assert qnp.allclose(expected_state, state)
-
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("order, n", ((1, 1), (1, 2), (2, 1), (4, 1)))
-    def test_autograd_gradient(self, order, n):
-        """Test that the gradient is computed correctly"""
-        time = qnp.array(1.5)
-        coeffs = qnp.array([1.23, -0.45])
-        terms = [qp.PauliX(0), qp.PauliZ(0)]
-
-        dev = qp.device("reference.qubit", wires=1)
-
-        @qp.qnode(dev)
-        def circ(time, coeffs):
-            h = qp.dot(coeffs, terms)
-            qp.TrotterProduct(h, time, n=n, order=order)
-            return qp.expval(qp.Hadamard(0))
-
-        @qp.qnode(dev)
-        def reference_circ(time, coeffs):
-            decomp = _generate_simple_decomp(coeffs, terms, time, order, n)
-
-            for op in decomp[::-1]:
-                qp.apply(op)
-
-            return qp.expval(qp.Hadamard(0))
-
-        measured_time_grad, measured_coeff_grad = qp.grad(circ)(time, coeffs)
-        reference_time_grad, reference_coeff_grad = qp.grad(reference_circ)(time, coeffs)
-        assert allclose(measured_time_grad, reference_time_grad)
-        assert allclose(measured_coeff_grad, reference_coeff_grad)
-
     @pytest.mark.torch
     @pytest.mark.parametrize("order, n", ((1, 1), (1, 2), (2, 1), (4, 1)))
     def test_torch_gradient(self, order, n):
@@ -914,11 +854,11 @@ class TestTrotterizedQfuncInitialization:
         """Test that if the wires are not passes as kwargs then the last arg is
         assumed to be the wires."""
         time = 0.1
-        args = (2.34, -5.6, ["a", "b"])
+        args = (2.34, -5.6, [7, 12])
         kwargs = {"kwarg1": True, "kwarg2": 78.9}
 
         op = TrotterizedQfunc(time, *args, qfunc=self.my_qfunc, **kwargs)
-        assert op.wires == qp.wires.Wires(["a", "b"])
+        assert op.wires == qp.wires.Wires([7, 12])
 
     @pytest.mark.parametrize("order", [0, -1, 3])
     def test_error_order(self, order):
@@ -932,8 +872,8 @@ class TestTrotterizedQfuncInitialization:
 
     wire_data = (
         [0, 1],
-        ["a", "b"],
-        (0, "a"),
+        [7, 12],
+        (0, 7),
     )
     args_kwargs_data = (
         ((1.0, 2), {"kwarg1": True, "kwarg2": 34.5}),
@@ -1040,258 +980,258 @@ class TestTrotterizedQfuncIntegration:
     """Test the TrotterizedQfunc decomposes correctly."""
 
     expected_decomps_order_reverse = (  # computed by hand assuming t = 0.1
-        (False, 1, [qp.RX(0.1 * 1.23, "a"), qp.RY(0.1 * 1.23, "a"), qp.CNOT(["a", "b"])]),
+        (False, 1, [qp.RX(0.1 * 1.23, 7), qp.RY(0.1 * 1.23, 7), qp.CNOT([7, 12])]),
         (
             False,
             2,
             [
-                qp.RX((0.1 / 2) * 1.23, "a"),
-                qp.RY((0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((0.1 / 2) * 1.23, "a"),
-                qp.RX((0.1 / 2) * 1.23, "a"),
+                qp.RX((0.1 / 2) * 1.23, 7),
+                qp.RY((0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((0.1 / 2) * 1.23, 7),
+                qp.RX((0.1 / 2) * 1.23, 7),
             ],
         ),
         (
             False,
             4,
             [
-                qp.RX((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_4 * 0.1 / 2) * 1.23, "a"),
+                qp.RX((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.RY((p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.RX((p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_4 * 0.1 / 2) * 1.23, 7),
             ],
         ),
         (
             False,
             6,
             [
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_6 * p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_6 * p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_6 * p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_6 * p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p6_comp * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p6_comp * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p6_comp * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p6_comp * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p6_comp * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p6_comp * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p6_comp * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p6_comp * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p6_comp * p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p6_comp * p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p6_comp * p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p6_comp * p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p6_comp * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p6_comp * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p6_comp * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p6_comp * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p6_comp * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p6_comp * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p6_comp * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p6_comp * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_6 * p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_6 * p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_6 * p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_6 * p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, "a"),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_6 * p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_6 * p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_6 * p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_6 * p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p6_comp * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p6_comp * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p6_comp * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p6_comp * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p6_comp * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p6_comp * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p6_comp * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p6_comp * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p6_comp * p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.RY((p6_comp * p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p6_comp * p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.RX((p6_comp * p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.RX((p6_comp * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p6_comp * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p6_comp * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p6_comp * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p6_comp * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p6_comp * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p6_comp * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p6_comp * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_6 * p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_6 * p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_6 * p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_6 * p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_6 * p_4 * 0.1 / 2) * 1.23, 7),
             ],
         ),
-        (True, 1, [qp.CNOT(["a", "b"]), qp.RY(0.1 * 1.23, "a"), qp.RX(0.1 * 1.23, "a")]),
+        (True, 1, [qp.CNOT([7, 12]), qp.RY(0.1 * 1.23, 7), qp.RX(0.1 * 1.23, 7)]),
         (
             True,
             2,
             [
-                qp.CNOT(["a", "b"]),
-                qp.RY((0.1 / 2) * 1.23, "a"),
-                qp.RX((0.1 / 2) * 1.23, "a"),
-                qp.RX((0.1 / 2) * 1.23, "a"),
-                qp.RY((0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
+                qp.CNOT([7, 12]),
+                qp.RY((0.1 / 2) * 1.23, 7),
+                qp.RX((0.1 / 2) * 1.23, 7),
+                qp.RX((0.1 / 2) * 1.23, 7),
+                qp.RY((0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
             ],
         ),
         (
             True,
             4,
             [
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p4_comp * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RX((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.RY((p_4 * 0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.RX((p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.RX((p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.RY((p4_comp * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RX((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.RY((p_4 * 0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
             ],
         ),
     )
@@ -1313,7 +1253,7 @@ class TestTrotterizedQfuncIntegration:
             qfunc=first_order_expansion,
             reverse=reverse,
             order=order,
-            wires=["a", "b"],
+            wires=[7, 12],
             flip=True,
         )
 
@@ -1331,7 +1271,7 @@ class TestTrotterizedQfuncIntegration:
                 qp.CNOT(wires)
 
         theta = 1.23
-        wires = ["a", "b"]
+        wires = [7, 12]
 
         decomp = _recursive_qfunc(
             0.1, order, first_order_expansion, wires, reverse, theta, flip=True
@@ -1342,34 +1282,34 @@ class TestTrotterizedQfuncIntegration:
         (
             1,
             [
-                qp.RX((0.1 / 2) * 1.23, "a"),
-                qp.RY((0.1 / 2) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((0.1 / 2) * 1.23, "a"),
-                qp.RX((0.1 / 2) * 1.23, "a"),
+                qp.RX((0.1 / 2) * 1.23, 7),
+                qp.RY((0.1 / 2) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((0.1 / 2) * 1.23, 7),
+                qp.RX((0.1 / 2) * 1.23, 7),
             ],
         ),
         (
             2,
             [
-                qp.RX((0.1 / 4) * 1.23, "a"),
-                qp.RY((0.1 / 4) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((0.1 / 4) * 1.23, "a"),
-                qp.RX((0.1 / 4) * 1.23, "a"),
+                qp.RX((0.1 / 4) * 1.23, 7),
+                qp.RY((0.1 / 4) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((0.1 / 4) * 1.23, 7),
+                qp.RX((0.1 / 4) * 1.23, 7),
             ],
         ),
         (
             10,
             [
-                qp.RX((0.1 / 20) * 1.23, "a"),
-                qp.RY((0.1 / 20) * 1.23, "a"),
-                qp.CNOT(["a", "b"]),
-                qp.CNOT(["a", "b"]),
-                qp.RY((0.1 / 20) * 1.23, "a"),
-                qp.RX((0.1 / 20) * 1.23, "a"),
+                qp.RX((0.1 / 20) * 1.23, 7),
+                qp.RY((0.1 / 20) * 1.23, 7),
+                qp.CNOT([7, 12]),
+                qp.CNOT([7, 12]),
+                qp.RY((0.1 / 20) * 1.23, 7),
+                qp.RX((0.1 / 20) * 1.23, 7),
             ],
         ),
     )
@@ -1391,7 +1331,7 @@ class TestTrotterizedQfuncIntegration:
             qfunc=first_order_expansion,
             n=n,
             order=2,
-            wires=["a", "b"],
+            wires=[7, 12],
             flip=True,
         )
 
@@ -1476,7 +1416,7 @@ class TestTrotterizedQfuncIntegration:
     def test_execute_circuit(self, n, order, reverse):
         """Test that the gate executes correctly in a circuit."""
         time = 0.1
-        wires = ["aux1", "aux2", 0, 1, "target"]
+        wires = [9, 11, 0, 1, 13]
         arg1 = 2.34
         arg2 = -6.78
         args = (arg1, arg2)
@@ -1540,7 +1480,7 @@ class TestTrotterizedQfuncIntegration:
         from jax import numpy as jnp
 
         time = jnp.array(0.1)
-        wires = ["aux1", "aux2", 0, 1, "target"]
+        wires = [9, 11, 0, 1, 13]
         arg1 = jnp.array(2.34)
         arg2 = jnp.array(-6.78)
         args = (arg1, arg2)
@@ -1608,7 +1548,7 @@ class TestTrotterizedQfuncIntegration:
         from jax import numpy as jnp
 
         time = jnp.array(0.1)
-        wires = ("aux1", "aux2", 0, 1, "target")
+        wires = (9, 11, 0, 1, 13)
         arg1 = jnp.array(2.34)
         arg2 = jnp.array(-6.78)
         args = (arg1, arg2)
@@ -1671,12 +1611,15 @@ class TestTrotterizedQfuncIntegration:
     @pytest.mark.parametrize("order", (1, 2, 4))
     @pytest.mark.parametrize("reverse", (True, False))
     @pytest.mark.parametrize("method", ("backprop", "parameter-shift"))
+    @pytest.mark.jax
     def test_gradient(self, n, order, reverse, method):
         """Test that the gradient is computed correctly"""
-        time = qnp.array(0.1)
-        wires = ["aux1", "aux2", 0, 1, "target"]
-        arg1 = qnp.array(2.34)
-        arg2 = qnp.array(-6.78)
+        from jax import numpy as jnp
+
+        time = jnp.array(0.1)
+        wires = [9, 11, 0, 1, 13]
+        arg1 = jnp.array(2.34)
+        arg2 = jnp.array(-6.78)
         kwargs = {"kwarg1": True, "kwarg2": 1}
 
         def my_qfunc(time, arg1, arg2, wires, kwarg1=False, kwarg2=None):
@@ -1721,12 +1664,12 @@ class TestTrotterizedQfuncIntegration:
 
             return qp.expval(qp.Hadamard(wires[0]))
 
-        measured_time_grad, measured_arg1_grad, measured_arg2_grad = qp.grad(circ)(
-            time, arg1, arg2, wires, **kwargs
-        )
-        reference_time_grad, reference_arg1_grad, reference_arg2_grad = qp.grad(reference_circ)(
-            time, arg1, arg2, wires
-        )
+        measured_time_grad, measured_arg1_grad, measured_arg2_grad = qp.grad(
+            circ, argnums=(0, 1, 2)
+        )(time, arg1, arg2, wires, **kwargs)
+        reference_time_grad, reference_arg1_grad, reference_arg2_grad = qp.grad(
+            reference_circ, argnums=(0, 1, 2)
+        )(time, arg1, arg2, wires)
         assert allclose(measured_time_grad, reference_time_grad)
         assert allclose(measured_arg1_grad, reference_arg1_grad)
         assert allclose(measured_arg2_grad, reference_arg2_grad)
@@ -1742,7 +1685,7 @@ class TestTrotterizedQfuncIntegration:
         from jax import numpy as jnp
 
         time = jnp.array(0.1)
-        wires = ["aux1", "aux2", 0, 1, "target"]
+        wires = [9, 11, 0, 1, 13]
         arg1 = jnp.array(2.34)
         arg2 = jnp.array(-6.78)
         args = (arg1, arg2)

@@ -17,18 +17,18 @@ Tests for the SignedeutSquare template.
 
 from itertools import product
 
+import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.core.operator import abstractify
-from pennylane.templates.subroutines.arithmetic.signed_out_square import (
-    OutSquare,
-    SignedOutSquare,
-    _signed_out_square_resources,
+import pennylane2 as qp
+from pennylane2.core.operator import abstractify
+from pennylane2.decomposition_rules.templates.subroutines.arithmetic.signed_out_square import (
+    _signed_out_square_from_unsigned_resources,
 )
-from pennylane.testing import assert_decomposable, assert_valid_decomp_rule
-from pennylane.typing import Wire
+from pennylane2.templates.subroutines.arithmetic.out_square import OutSquare
+from pennylane2.templates.subroutines.arithmetic.signed_out_square import SignedOutSquare
+from pennylane2.testing import assert_decomposable, assert_valid_decomp_rule
+from pennylane2.typing import Wire
 
 
 @pytest.mark.parametrize("output_wires_zeroed", [False, True])
@@ -101,7 +101,7 @@ def test_signed_out_square_resources(output_wires_zeroed):
     output_wires = [3, 4, 5, 6, 7]
     work_wires = [8, 9, 10, 11, 12]
 
-    resources = _signed_out_square_resources(
+    resources = _signed_out_square_from_unsigned_resources(
         x_wires, output_wires, work_wires, output_wires_zeroed=output_wires_zeroed
     )
 
@@ -169,17 +169,22 @@ class TestSignedOutSquare:
     """Test the SignedOutSquare template."""
 
     @pytest.mark.catalyst
-    @pytest.mark.usefixtures("enable_graph_decomposition")
     @pytest.mark.parametrize("output_wires_zeroed", [False, True])
-    def test_qjit_dynamic_wires(self, output_wires_zeroed):
+    @pytest.mark.parametrize(
+        "x_wires, x",
+        [
+            ([0, 1, 2, 3], 13),  # = (1101)_2 => -3
+            ([0], 1),  # = (1)_2 => -1
+        ],
+    )
+    def test_qjit_dynamic_wires(self, x_wires, x, output_wires_zeroed):
         """Test the SignedOutSquare template with dynamic wires."""
-        x_wires = np.array([0, 1, 2, 3])
+        x_wires = np.array(x_wires)
         output_wires = np.array([4, 5, 6, 7, 8, 9])
         work_wires = np.array([10, 11, 12, 13, 14, 15, 16])
 
-        dev = qp.device("lightning.qubit")
+        dev = qp.device("lightning.qubit", wires=17)
 
-        x = 13  # = (1101)_2 => -3
         mod = 2 ** len(output_wires)
         if output_wires_zeroed:
             z = 0
@@ -199,9 +204,9 @@ class TestSignedOutSquare:
             "H",
         }
 
+        @qp.qjit
         @qp.set_shots(1)
-        # pylint: disable-next=protected-access
-        @qp.transforms._tape_decompose(gate_set=gate_set, max_expansion=3)
+        @qp.decompose(gate_set=gate_set)
         @qp.qnode(dev)
         def circuit(x, z, x_wires, work_wires):
             qp.BasisEmbedding(qp.math.int_to_binary(x, len(x_wires)), wires=x_wires)
@@ -215,7 +220,7 @@ class TestSignedOutSquare:
 
         output = circuit(x, z, x_wires, work_wires)
         out_ints = [int("".join(map(str, out[0])), 2) for out in output]
-        assert np.allclose(out_ints, [x, (z + (x - 16) ** 2) % mod, 0])
+        assert np.allclose(out_ints, [x, (z + (x - 2 ** len(x_wires)) ** 2) % mod, 0])
 
     @pytest.mark.parametrize(
         ("x_wires", "output_wires", "work_wires", "msg_match"),
@@ -259,8 +264,9 @@ class TestSignedOutSquare:
             ([0, 1], [3, 4, 5], [6, 7, 8], False, False),
             ([0, 1], [3, 4, 5], [6, 7], False, True),
             ([0], [3, 4, 5], [6, 7, 8], False, False),
-            ([0], [3, 4, 5], [6, 7], False, True),
+            ([0], [3, 4, 5], [6, 7], False, False),
             ([0], [3, 4, 5], [6], False, True),
+            ([0], [3, 4, 5], [], True, False),
         ],
     )
     def test_work_wire_number(self, x_wires, output_wires, work_wires, zeroed, should_raise):
@@ -293,8 +299,9 @@ class TestSignedOutSquare:
             qp.X(4),
             qp.TemporaryAND([2, 4, 8]),
             qp.X(8),
+            qp.CNOT([1, 8]),
             qp.ctrl(qp.CNOT([8, 3]), [0], work_wires=[9, 10, 11, 12], work_wire_type="zeroed"),
-            qp.ctrl(qp.CNOT([1, 3]), [0], work_wires=[9, 10, 11, 12], work_wire_type="zeroed"),
+            qp.CNOT([1, 8]),
             qp.X(8),
             qp.adjoint(qp.TemporaryAND([2, 4, 8])),
             qp.ctrl(qp.CNOT([2, 4]), [0], work_wires=[9, 10, 11, 12], work_wire_type="zeroed"),
@@ -329,6 +336,11 @@ class TestSignedOutSquare:
             ([0, 1, 2], [3, 4, 5, 6, 7], [8, 9, 10, 11, 12], True),
             ([0, 1], [3, 4, 5, 6, 7], [10, 11, 12, 13, 16], False),
             ([0, 1, 2, 3], [4, 5, 6, 7], [9, 10, 11, 12, 13], False),
+            # Single input qubit
+            ([0], [1], [], True),
+            ([0], [1], [], False),
+            ([0], [1, 2, 3], [], True),
+            ([0], [1, 2, 3], [4, 5], False),
         ],
     )
     @pytest.mark.usefixtures("enable_and_disable_capture")
@@ -367,7 +379,7 @@ class TestSignedOutSquare:
     def test_decomposition_rule_with_capture(
         self, x_wires, output_wires, work_wires, output_wires_zeroed
     ):
-        """Test that the decomposition rule is working correctly when ``_signed_out_square``
+        """Test that the decomposition rule is working correctly when ``_signed_out_square_from_unsigned``
         calls ``_c_subtract_then_add_one`` (triggered whenever ``len(output_wires) > len(x_wires)``)
         """
         op = SignedOutSquare(x_wires, output_wires, work_wires, output_wires_zeroed)

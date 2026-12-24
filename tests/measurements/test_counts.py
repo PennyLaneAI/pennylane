@@ -18,10 +18,10 @@ import copy
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.exceptions import QuantumFunctionError
-from pennylane.measurements import CountsMP
-from pennylane.wires import Wires
+import pennylane2 as qp
+from pennylane2.exceptions import QuantumFunctionError
+from pennylane2.measurements import CountsMP
+from pennylane2.wires import Wires
 
 
 class TestCounts:
@@ -586,7 +586,7 @@ class TestCountsIntegration:  # pylint: disable=too-many-public-methods
 
     @pytest.mark.all_interfaces
     @pytest.mark.parametrize("wires, basis_state", [(None, "010"), ([2, 1], "01")])
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_counts_no_op_finite_shots(self, interface, wires, basis_state):
         """Check all interfaces with computational basis state counts and
         finite shot"""
@@ -604,7 +604,7 @@ class TestCountsIntegration:  # pylint: disable=too-many-public-methods
         assert qp.math.get_interface(res[basis_state]) == interface
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_counts_operator_finite_shots(self, interface):
         """Check all interfaces with observable measurement counts and finite
         shot"""
@@ -622,7 +622,7 @@ class TestCountsIntegration:  # pylint: disable=too-many-public-methods
     @pytest.mark.all_interfaces
     @pytest.mark.parametrize("shot_vec", [(1, 10, 10), (1, 10, 1000)])
     @pytest.mark.parametrize("wires, basis_state", [(None, "010"), ([2, 1], "01")])
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_counts_binned(self, shot_vec, interface, wires, basis_state):
         """Check all interfaces with computational basis state counts and
         different shot vectors"""
@@ -645,7 +645,7 @@ class TestCountsIntegration:  # pylint: disable=too-many-public-methods
 
     @pytest.mark.all_interfaces
     @pytest.mark.parametrize("shot_vec", [(1, 10, 10), (1, 10, 1000)])
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_counts_operator_binned(self, shot_vec, interface):
         """Check all interfaces with observable measurement counts and different
         shot vectors"""
@@ -667,12 +667,12 @@ class TestCountsIntegration:  # pylint: disable=too-many-public-methods
 
     @pytest.mark.parametrize("shot_vec", [(1, 10, 10), (1, 10, 1000)])
     def test_counts_binned_4_wires(self, shot_vec):
-        """Check the autograd interface with computational basis state counts and
+        """Check the NumPy interface with computational basis state counts and
         different shot vectors on a device with 4 wires"""
         dev = qp.device("default.qubit", wires=4)
 
         @qp.set_shots(shot_vec)
-        @qp.qnode(dev, interface="autograd")
+        @qp.qnode(dev, interface="numpy")
         def circuit():
             qp.PauliX(1)
             qp.PauliX(2)
@@ -691,12 +691,12 @@ class TestCountsIntegration:  # pylint: disable=too-many-public-methods
 
     @pytest.mark.parametrize("shot_vec", [(1, 10, 10), (1, 10, 1000)])
     def test_counts_operator_binned_4_wires(self, shot_vec):
-        """Check the autograd interface with observable samples to obtain
+        """Check the NumPy interface with observable samples to obtain
         counts from and different shot vectors on a device with 4 wires"""
         dev = qp.device("default.qubit", wires=4)
 
         @qp.set_shots(shot_vec)
-        @qp.qnode(dev, interface="autograd")
+        @qp.qnode(dev, interface="numpy")
         def circuit():
             qp.PauliX(1)
             qp.PauliX(2)
@@ -721,7 +721,7 @@ class TestCountsIntegration:  # pylint: disable=too-many-public-methods
     ]
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     @pytest.mark.parametrize("meas2", meas2)
     @pytest.mark.parametrize("shots", [1000, (1, 10)])
     def test_counts_observable_finite_shots(self, interface, meas2, shots):
@@ -877,7 +877,7 @@ class TestCountsIntegration:  # pylint: disable=too-many-public-methods
 
 @pytest.mark.all_interfaces
 @pytest.mark.parametrize("wires, basis_state", [(None, "010"), ([2, 1], "01")])
-@pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+@pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
 def test_counts_no_op_finite_shots(interface, wires, basis_state):
     """Check all interfaces with computational basis state counts and finite shot"""
     n_shots = 10
@@ -897,7 +897,7 @@ def test_counts_no_op_finite_shots(interface, wires, basis_state):
 @pytest.mark.all_interfaces
 @pytest.mark.pl2do(reason="parameter broadcasting not supported with Operator2.")
 @pytest.mark.parametrize("wires, basis_states", [(None, ("010", "000")), ([2, 1], ("01", "00"))])
-@pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+@pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
 def test_batched_counts_no_op_finite_shots(interface, wires, basis_states):
     """Check all interfaces with computational basis state counts and
     finite shot"""
@@ -917,7 +917,7 @@ def test_batched_counts_no_op_finite_shots(interface, wires, basis_states):
 @pytest.mark.all_interfaces
 @pytest.mark.pl2do(reason="parameter broadcasting not supported with Operator2.")
 @pytest.mark.parametrize("wires, basis_states", [(None, ("010", "000")), ([2, 1], ("01", "00"))])
-@pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+@pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
 def test_batched_counts_and_expval_no_op_finite_shots(interface, wires, basis_states):
     """Check all interfaces with computational basis state counts and
     finite shot"""
@@ -941,7 +941,7 @@ def test_batched_counts_and_expval_no_op_finite_shots(interface, wires, basis_st
 
 @pytest.mark.all_interfaces
 @pytest.mark.pl2do(reason="parameter broadcasting not supported with Operator2.")
-@pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+@pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
 def test_batched_counts_operator_finite_shots(interface):
     """Check all interfaces with observable measurement counts, batching and finite shots"""
     n_shots = 10
@@ -959,7 +959,7 @@ def test_batched_counts_operator_finite_shots(interface):
 
 @pytest.mark.all_interfaces
 @pytest.mark.pl2do(reason="parameter broadcasting not supported with Operator2.")
-@pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+@pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
 def test_batched_counts_and_expval_operator_finite_shots(interface):
     """Check all interfaces with observable measurement counts, batching and finite shots"""
     n_shots = 10
@@ -992,26 +992,28 @@ class TestProcessCounts:
 
         assert counts == expected
 
-    def test_all_outcomes_is_true(self):
+    @pytest.mark.parametrize("wires", [None, (0, 1)])
+    def test_all_outcomes_is_true(self, wires):
         """When all_outcomes is True, 0 count should be added to missing outcomes in the counts dictionary"""
 
         counts_to_process = {"00": 100, "10": 100}
         wire_order = qp.wires.Wires((0, 1))
 
-        actual = qp.counts(wires=wire_order, all_outcomes=True).process_counts(
+        actual = qp.counts(wires=wires, all_outcomes=True).process_counts(
             counts_to_process, wire_order=wire_order
         )
 
         expected_counts = {"00": 100, "01": 0, "10": 100, "11": 0}
         assert actual == expected_counts
 
-    def test_all_outcomes_is_false(self):
-        """When all_outcomes is True, 0 count should be removed from the counts dictionary"""
+    @pytest.mark.parametrize("wires", [None, (0, 1)])
+    def test_all_outcomes_is_false(self, wires):
+        """When all_outcomes is False, 0 count should be removed from the counts dictionary"""
 
         counts_to_process = {"00": 0, "01": 0, "10": 0, "11": 100}
         wire_order = qp.wires.Wires((0, 1))
 
-        actual = qp.counts(wires=wire_order, all_outcomes=False).process_counts(
+        actual = qp.counts(wires=wires, all_outcomes=False).process_counts(
             counts_to_process, wire_order=wire_order
         )
 

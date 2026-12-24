@@ -20,8 +20,8 @@ import numpy as np
 import pytest
 from default_qubit_legacy import DefaultQubitLegacy
 
-import pennylane as qp
-from pennylane.workflow import construct_batch
+import pennylane2 as qp
+from pennylane2.workflow import construct_batch
 
 
 class TestMarker:
@@ -189,16 +189,19 @@ class TestConstructBatch:
         assert fn(("a",)) == ("a",)
 
     @pytest.mark.parametrize("level", (3, "gradient"))
+    @pytest.mark.torch
     def test_gradient_transforms(self, level):
         """Test that the gradient transform can be selected with an integer or keyword."""
-        weights = qp.numpy.array([[1.0, 2.0]], requires_grad=True)
+        import torch
+
+        weights = torch.tensor([[1.0, 2.0]], dtype=torch.float64, requires_grad=True)
         order = [2, 1, 0]
         batch, fn = construct_batch(circuit1, level=level)(weights=weights, order=order)
 
         expected = qp.tape.QuantumScript(
             [
-                qp.RY(qp.numpy.array(1), 0),
-                qp.RX(qp.numpy.array(2), 1),
+                qp.RY(torch.tensor(1.0, dtype=torch.float64, requires_grad=True), 0),
+                qp.RX(torch.tensor(2.0, dtype=torch.float64, requires_grad=True), 1),
                 qp.Permute(order, (0, 1, 2)),
             ],
             [qp.expval(qp.PauliX(0))],
@@ -244,10 +247,13 @@ class TestConstructBatch:
 
         assert fn((1.0, 2.0)) == ((1.0, 2.0),)
 
-    def test_final_transform(self):
-        """Test that the final transform is included when level="device"."""
+    def test_user_transform_at_device_level(self):
+        """Test that a user transform is included when level="device"."""
 
-        @qp.gradients.param_shift
+        def duplicate(tape):
+            return [tape, tape], sum
+
+        @qp.transform(duplicate)
         @qp.transforms.merge_rotations
         @qp.qnode(qp.device("default.qubit"))
         def circuit(x):
@@ -257,14 +263,10 @@ class TestConstructBatch:
 
         batch, fn = construct_batch(circuit, level="device")(0.5)
         assert len(batch) == 2
-        expected0 = qp.tape.QuantumScript([qp.RX(1.0 + np.pi / 2, 0)], [qp.expval(qp.PauliZ(0))])
-        qp.assert_equal(batch[0], expected0)
-        expected1 = qp.tape.QuantumScript([qp.RX(1.0 - np.pi / 2, 0)], [qp.expval(qp.PauliZ(0))])
-        qp.assert_equal(batch[1], expected1)
-
-        dummy_res = (1.0, 2.0)
-        expected_res = (1.0 - 2.0) / 2
-        assert qp.numpy.allclose(fn(dummy_res)[0], expected_res)
+        expected = qp.tape.QuantumScript([qp.RX(1.0, 0)], [qp.expval(qp.PauliZ(0))])
+        for tape in batch:
+            qp.assert_equal(tape, expected)
+        assert fn((1.0, 2.0)) == (3.0,)
 
     def test_user_transform_multiple_tapes(self):
         """Test a user transform that creates multiple tapes."""
@@ -332,12 +334,13 @@ class TestConstructBatch:
         assert fn(("a",)) == ("a",)
 
     @pytest.mark.parametrize(
-        "mcm_method, expected_op",
-        [("deferred", qp.CNOT), ("tree-traversal", qp.ops.MidMeasure)],
+        "mcm_method, shots, expected_op",
+        [("deferred", None, qp.CNOT), ("one-shot", 10, qp.ops.MidMeasure)],
     )
-    def test_mcm_method(self, mcm_method, expected_op):
+    def test_mcm_method(self, mcm_method, shots, expected_op):
         """Test that the tape is constructed using the mcm_method specified on the QNode"""
 
+        @qp.set_shots(shots)
         @qp.qnode(qp.device("default.qubit"), mcm_method=mcm_method)
         def circuit():
             qp.measure(0)

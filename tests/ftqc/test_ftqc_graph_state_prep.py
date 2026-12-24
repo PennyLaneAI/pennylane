@@ -17,9 +17,9 @@ import networkx as nx
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.ftqc import GraphStatePrep, QubitGraph, generate_lattice, make_graph_state
-from pennylane.testing import assert_valid
+import pennylane2 as qp
+from pennylane2.ftqc import GraphStatePrep, QubitGraph, generate_lattice, make_graph_state
+from pennylane2.testing import assert_valid
 
 
 class TestGraphStatePrep:
@@ -37,7 +37,7 @@ class TestGraphStatePrep:
         @jax.jit
         @qp.qnode(dev)
         def circuit(q):
-            GraphStatePrep(graph=q)
+            GraphStatePrep(graph=q, wires=[0, 1, 2, 3])
             return qp.probs()
 
         circuit(q)
@@ -62,10 +62,6 @@ class TestGraphStatePrep:
     @pytest.mark.parametrize(
         "dims, shape, wires",
         [
-            ([5], "chain", None),
-            ([2, 2], "square", None),
-            ([2, 3], "rectangle", None),
-            ([2, 2, 2], "cubic", None),
             ([5], "chain", range(5)),
             ([2, 2], "square", range(4)),
             ([2, 2], "rectangle", range(4)),
@@ -95,10 +91,6 @@ class TestGraphStatePrep:
     @pytest.mark.parametrize(
         "dims, shape, wires",
         [
-            ([5], "chain", None),
-            ([2, 2], "square", None),
-            ([2, 3], "rectangle", None),
-            ([2, 2, 2], "cubic", None),
             ([5], "chain", range(5)),
             ([2, 2], "square", range(4)),
             ([2, 2], "rectangle", range(4)),
@@ -121,12 +113,6 @@ class TestGraphStatePrep:
     @pytest.mark.parametrize(
         "dims, shape, wires",
         [
-            pytest.param(
-                [5],
-                "chain",
-                None,
-                marks=pytest.mark.xfail(reason="Wires must be specified with nx.Graph objects."),
-            ),
             ([5], "chain", range(5)),
             ([2, 2], "square", range(4)),
             ([2, 2], "rectangle", range(4)),
@@ -155,14 +141,6 @@ class TestGraphStatePrep:
         "dims, shape, wires",
         [
             ([5], "chain", [0, 1, 2, 3, 4]),
-            pytest.param(
-                [5],
-                "chain",
-                None,
-                marks=pytest.mark.xfail(
-                    reason="Wires must be specified when building circuit with nx.Graph objects."
-                ),
-            ),
             ([2, 2], "square", [0, 1, 2, 3]),
             ([2, 2], "rectangle", [0, 1, 2, 3]),
             ([2, 2, 2], "cubic", [0, 1, 2, 3, 4, 5, 6, 7]),
@@ -212,24 +190,40 @@ class TestGraphStatePrep:
         """Test the decomposition method of the GraphStatePrep class."""
         lattice = generate_lattice([2, 2, 2], "cubic")
         q = QubitGraph(lattice.graph)
-        op = GraphStatePrep(graph=q, one_qubit_ops=one_qubit_ops, two_qubit_ops=two_qubit_ops)
+        wires = range(8)
+        op = GraphStatePrep(
+            graph=q, wires=wires, one_qubit_ops=one_qubit_ops, two_qubit_ops=two_qubit_ops
+        )
         queue = op.decomposition()
         assert len(queue) == 20  # 8 ops for |0> -> |+> and 12 ops to entangle nearest qubits
-        for op in queue[:8]:
+        for wire, op in enumerate(queue[:8]):
             assert op.name == one_qubit_ops(0).name
-            assert isinstance(op.wires[0], QubitGraph)
+            assert op.wires[0] == wire
         for op in queue[8:]:
             assert op.name == two_qubit_ops.__name__
-            assert all(isinstance(w, QubitGraph) for w in op.wires)
+            assert all(w in wires for w in op.wires)
+
+    @pytest.mark.parametrize(
+        "graph_type, error_message",
+        [
+            (QubitGraph, "Wires are now required with GraphStatePrep"),
+            (nx.Graph, "Please ensure wires is specified"),
+        ],
+    )
+    def test_wires_required(self, graph_type, error_message):
+        """GraphStatePrep requires explicit wires for either graph representation."""
+        graph = graph_type(nx.path_graph(4))
+        with pytest.raises(ValueError, match=error_message):
+            GraphStatePrep(graph=graph, wires=None)
 
     @pytest.mark.parametrize(
         "dims, shape, wires",
         [
             ([5], "chain", [0, 1, 2, 3, 4]),
-            ([5], "chain", ["a", 1, 2, "c", 4]),
+            ([5], "chain", [10, 1, 2, 12, 4]),
             ([2, 2], "square", [0, 1, 2, 3]),
-            ([2, 2], "square", ["d", 1, 2, "f"]),
-            ([2, 3], "rectangle", ["a", "b", "c", "d", "e", "f"]),
+            ([2, 2], "square", [14, 1, 2, 16]),
+            ([2, 3], "rectangle", [10, 11, 12, 14, 15, 16]),
             ([2, 2, 2], "cubic", [0, 1, 2, 3, 4, 5, 6, 7]),
         ],
     )
@@ -271,11 +265,6 @@ class TestGraphStatePrep:
         ):
             GraphStatePrep(
                 wires=wires, graph=lattice, one_qubit_ops=one_qubit_ops, two_qubit_ops=two_qubit_ops
-            )
-
-        with pytest.raises(ValueError, match="Please ensure wires is specified."):
-            GraphStatePrep(
-                wires=None, graph=lattice, one_qubit_ops=one_qubit_ops, two_qubit_ops=two_qubit_ops
             )
 
         with pytest.raises(

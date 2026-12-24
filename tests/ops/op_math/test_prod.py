@@ -21,18 +21,18 @@ Unit tests for the Prod arithmetic class of qubit operations
 from functools import reduce
 
 import gate_data as gd  # a file containing matrix rep of each gate
+import jax.numpy as jnp
 import numpy as np
 import pytest
 
-import pennylane as qp
-import pennylane.numpy as qnp
-from pennylane import math
-from pennylane.core.operator import Operator, abstractify
-from pennylane.exceptions import DeviceError, MatrixUndefinedError
-from pennylane.ops.op_math.prod import Prod, _swappable_ops, prod
-from pennylane.testing import assert_decomposable
-from pennylane.typing import Float, Wire
-from pennylane.wires import Wires
+import pennylane2 as qp
+from pennylane2 import math
+from pennylane2.core.operator import Operator, abstractify
+from pennylane2.exceptions import DeviceError, MatrixUndefinedError
+from pennylane2.ops.op_math.prod import Prod, _swappable_ops, prod
+from pennylane2.testing import assert_decomposable
+from pennylane2.typing import Float, Wire
+from pennylane2.wires import Wires
 
 X, Y, Z = qp.PauliX, qp.PauliY, qp.PauliZ
 
@@ -139,9 +139,9 @@ class TestInitialization:  # pylint: disable=too-many-public-methods
     @pytest.mark.parametrize("id", ("foo", "bar"))
     def test_init_prod_op(self, id):
         """Test the initialization of a Prod operator."""
-        prod_op = prod(qp.PauliX(wires=0), qp.RZ(0.23, wires="a"))
+        prod_op = prod(qp.PauliX(wires=0), qp.RZ(0.23, wires=10))
 
-        assert prod_op.wires == Wires((0, "a"))
+        assert prod_op.wires == Wires((0, 10))
         assert prod_op.num_wires == 2
         assert prod_op.name == "Prod"
 
@@ -152,13 +152,13 @@ class TestInitialization:  # pylint: disable=too-many-public-methods
     def test_hash(self):
         """Testing some situations for the hash property."""
         # same hash if different order but can be permuted to right order
-        op1 = qp.prod(qp.PauliX(0), qp.PauliY("a"))
-        op2 = qp.prod(qp.PauliY("a"), qp.PauliX(0))
+        op1 = qp.prod(qp.PauliX(0), qp.PauliY(10))
+        op2 = qp.prod(qp.PauliY(10), qp.PauliX(0))
         assert hash(op1) == hash(op2)
 
         # test not the same hash if different order and cant be exchanged to correct order
-        op3 = qp.prod(qp.PauliX("a"), qp.PauliY("a"), qp.PauliX(1))
-        op4 = qp.prod(qp.PauliY("a"), qp.PauliX("a"), qp.PauliX(1))
+        op3 = qp.prod(qp.PauliX(10), qp.PauliY(10), qp.PauliX(1))
+        op4 = qp.prod(qp.PauliY(10), qp.PauliX(10), qp.PauliX(1))
         assert hash(op3) != hash(op4)
 
     PROD_TERMS_OP_PAIRS_MIXED = (  # not all operands have pauli representation
@@ -254,7 +254,7 @@ class TestInitialization:  # pylint: disable=too-many-public-methods
 
     def test_batch_size(self):
         """Test that batch size returns the batch size of a base operation if it is batched."""
-        x = qp.numpy.array([1.0, 2.0, 3.0])
+        x = np.array([1.0, 2.0, 3.0])
         prod_op = prod(qp.PauliX(0), qp.RX(x, wires=0))
         assert prod_op.batch_size == 3
 
@@ -318,7 +318,7 @@ class TestInitialization:  # pylint: disable=too-many-public-methods
         """Test that a product of operators that have `has_matrix=True`
         has `has_matrix=True` as well."""
 
-        prod_op = prod(qp.PauliX(wires=0), qp.RZ(0.23, wires="a"))
+        prod_op = prod(qp.PauliX(wires=0), qp.RZ(0.23, wires=10))
         assert prod_op.has_matrix is True
 
     def test_has_matrix_true_via_factor_has_no_matrix_but_is_hamiltonian(self):
@@ -336,14 +336,14 @@ class TestInitialization:  # pylint: disable=too-many-public-methods
         """Test that a product of operators of which one does not have `has_matrix=True`
         has `has_matrix=False`."""
 
-        prod_op = prod(first_factor, MyOp(0.23, wires="a"))
+        prod_op = prod(first_factor, MyOp(0.23, wires=10))
         assert prod_op.has_matrix is False
 
     @pytest.mark.parametrize(
         "factors",
         (
             [qp.PauliX(wires=0), qp.Hamiltonian([0.5], [qp.PauliX(wires=1)])],
-            [qp.PauliX(wires=0), qp.RZ(0.612, "r")],
+            [qp.PauliX(wires=0), qp.RZ(0.612, 11)],
             [
                 qp.Hamiltonian([-0.3], [qp.PauliZ(wires=1)]),
                 qp.Hamiltonian([0.5], [qp.PauliX(wires=1)]),
@@ -362,7 +362,7 @@ class TestInitialization:  # pylint: disable=too-many-public-methods
         "factors",
         (
             [qp.PauliX(wires=0), qp.Hamiltonian([0.5], [qp.PauliX(wires=1)])],
-            [qp.PauliX(wires=0), qp.RZ(0.612, "r")],
+            [qp.PauliX(wires=0), qp.RZ(0.612, 11)],
             [
                 qp.Hamiltonian([-0.3], [qp.PauliZ(wires=1)]),
                 qp.Hamiltonian([0.5], [qp.PauliX(wires=1)]),
@@ -381,7 +381,7 @@ class TestInitialization:  # pylint: disable=too-many-public-methods
         "factors",
         (
             [qp.PauliX(wires=0), qp.PauliY(wires=0)],
-            [qp.PauliX(wires=0), qp.PauliZ(wires="r"), qp.PauliY(0)],
+            [qp.PauliX(wires=0), qp.PauliZ(wires=11), qp.PauliY(0)],
             [qp.Hamiltonian([0.523], [qp.PauliX(3)]), qp.PauliZ(3)],
             [
                 qp.Hamiltonian([0.523], [qp.PauliX(0) @ qp.PauliZ(2)]),
@@ -400,7 +400,7 @@ class TestInitialization:  # pylint: disable=too-many-public-methods
         "factors",
         (
             [qp.PauliX(wires=0), qp.PauliX(wires=1)],
-            [qp.PauliX(wires=0), qp.PauliZ(wires="r"), qp.PauliY("s")],
+            [qp.PauliX(wires=0), qp.PauliZ(wires=11), qp.PauliY(12)],
             [qp.Hermitian(np.eye(4), wires=[0, 2]), qp.PauliX(wires=1)],
         ),
     )
@@ -680,28 +680,28 @@ class TestMatrix:  # pylint: disable=too-many-public-methods
         """Test that observable objects can also be composed with correct matrix representation."""
         wires = [0, 1]
         prod_op = Prod(
-            qp.Hermitian(qnp.array([[0.0, 1.0], [1.0, 0.0]]), wires=2),
-            qp.Projector(state=qnp.array([0, 1]), wires=wires),
+            qp.Hermitian(np.array([[0.0, 1.0], [1.0, 0.0]]), wires=2),
+            qp.Projector(state=np.array([0, 1]), wires=wires),
         )
         mat = prod_op.matrix()
 
-        hermitian_mat = qnp.array([[0.0, 1.0], [1.0, 0.0]])
-        proj_mat = qnp.array(
+        hermitian_mat = np.array([[0.0, 1.0], [1.0, 0.0]])
+        proj_mat = np.array(
             [[0.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0]]
         )
 
-        true_mat = qnp.kron(hermitian_mat, proj_mat)
+        true_mat = np.kron(hermitian_mat, proj_mat)
         assert np.allclose(mat, true_mat)
 
     def test_prod_qubit_unitary(self):
         """Test that an arbitrary QubitUnitary can be composed with correct matrix representation."""
-        U = 1 / qnp.sqrt(2) * qnp.array([[1, 1], [1, -1]])  # Hadamard
+        U = 1 / np.sqrt(2) * np.array([[1, 1], [1, -1]])  # Hadamard
         U_op = qp.QubitUnitary(U, wires=0)
 
         prod_op = Prod(U_op, qp.Identity(wires=1))
         mat = prod_op.matrix()
 
-        true_mat = qnp.kron(U, qnp.eye(2)) @ qnp.eye(4)
+        true_mat = np.kron(U, np.eye(2)) @ np.eye(4)
         assert np.allclose(mat, true_mat)
 
     def test_prod_hamiltonian(self):
@@ -722,8 +722,8 @@ class TestMatrix:  # pylint: disable=too-many-public-methods
     @pytest.mark.parametrize("prod_fn", [Prod, prod])
     def test_matrix_all_batched(self, prod_fn):
         """Test that Prod matrix has batching support when all operands are batched."""
-        x = qp.numpy.array([0.1, 0.2, 0.3])
-        y = qp.numpy.array([0.4, 0.5, 0.6])
+        x = np.array([0.1, 0.2, 0.3])
+        y = np.array([0.4, 0.5, 0.6])
         op = prod_fn(qp.RX(x, wires=0), qp.RY(y, wires=2), qp.PauliZ(1))
         mat = op.matrix()
         sum_list = [
@@ -736,9 +736,9 @@ class TestMatrix:  # pylint: disable=too-many-public-methods
     @pytest.mark.parametrize("prod_fn", [Prod, prod])
     def test_matrix_not_all_batched(self, prod_fn):
         """Test that Prod matrix has batching support when all operands are not batched."""
-        x = qp.numpy.array([0.1, 0.2, 0.3])
+        x = np.array([0.1, 0.2, 0.3])
         y = 0.5
-        z = qp.numpy.array([0.4, 0.5, 0.6])
+        z = np.array([0.4, 0.5, 0.6])
         op = prod_fn(
             qp.RX(x, wires=0),
             qp.RY(y, wires=2),
@@ -765,7 +765,6 @@ class TestMatrix:  # pylint: disable=too-many-public-methods
     @pytest.mark.jax
     def test_prod_jax(self):
         """Test matrix is cast correctly using jax parameters."""
-        import jax.numpy as jnp
 
         theta = jnp.array(1.23)
         rot_params = jnp.array([0.12, 3.45, 6.78])
@@ -778,9 +777,9 @@ class TestMatrix:  # pylint: disable=too-many-public-methods
         mat = prod_op.matrix()
 
         true_mat = (
-            jnp.kron(gd.Rot3(rot_params[0], rot_params[1], rot_params[2]), qnp.eye(2))
-            @ jnp.kron(qnp.eye(2), gd.Rotx(theta))
-            @ qnp.eye(4)
+            jnp.kron(gd.Rot3(rot_params[0], rot_params[1], rot_params[2]), np.eye(2))
+            @ jnp.kron(np.eye(2), gd.Rotx(theta))
+            @ np.eye(4)
         )
         true_mat = jnp.array(true_mat)
 
@@ -802,9 +801,9 @@ class TestMatrix:  # pylint: disable=too-many-public-methods
         mat = prod_op.matrix()
 
         true_mat = (
-            qnp.kron(gd.Rot3(rot_params[0], rot_params[1], rot_params[2]), qnp.eye(2))
-            @ qnp.kron(qnp.eye(2), gd.Rotx(theta))
-            @ qnp.eye(4)
+            np.kron(gd.Rot3(rot_params[0], rot_params[1], rot_params[2]), np.eye(2))
+            @ np.kron(np.eye(2), gd.Rotx(theta))
+            @ np.eye(4)
         )
         true_mat = torch.tensor(true_mat, dtype=torch.complex64)
 
@@ -900,7 +899,6 @@ class TestProperties:
     @pytest.mark.jax
     def test_is_hermitian_jax(self):
         """Test that is_hermitian works when a jax type scalar is provided."""
-        import jax.numpy as jnp
 
         theta = jnp.array(1.23)
         prod_ops = (
@@ -934,7 +932,7 @@ class TestProperties:
         eig_vecs = eig_decomp["eigvec"]
         eig_vals = eig_decomp["eigval"]
 
-        true_eigvecs = qnp.tensor(
+        true_eigvecs = np.array(
             [
                 [0.0, 0.0, 1.0, 0.0],
                 [1.0, 0.0, 0.0, 0.0],
@@ -943,7 +941,7 @@ class TestProperties:
             ]
         )
 
-        true_eigvals = qnp.tensor([-1.0, -1.0, 1.0, 1.0])
+        true_eigvals = np.array([-1.0, -1.0, 1.0, 1.0])
 
         assert np.allclose(eig_vals, true_eigvals)
         assert np.allclose(eig_vecs, true_eigvecs)
@@ -986,8 +984,8 @@ class TestProperties:
 
     op_pauli_reps = (
         (
-            qp.prod(qp.PauliX(wires=0), qp.PauliY(wires=1), qp.PauliZ(wires="a")),
-            qp.pauli.PauliSentence({qp.pauli.PauliWord({0: "X", 1: "Y", "a": "Z"}): 1}),
+            qp.prod(qp.PauliX(wires=0), qp.PauliY(wires=1), qp.PauliZ(wires=10)),
+            qp.pauli.PauliSentence({qp.pauli.PauliWord({0: "X", 1: "Y", 10: "Z"}): 1}),
         ),
         (
             qp.prod(qp.PauliX(wires=0), qp.PauliX(wires=0)),
@@ -997,8 +995,8 @@ class TestProperties:
             qp.prod(
                 qp.PauliX(wires=0),
                 qp.PauliY(wires=0),
-                qp.PauliZ(wires="a"),
-                qp.PauliZ(wires="a"),
+                qp.PauliZ(wires=10),
+                qp.PauliZ(wires=10),
             ),
             qp.pauli.PauliSentence({qp.pauli.PauliWord({0: "Z"}): 1j}),
         ),
@@ -1206,9 +1204,9 @@ class TestSimplify:
         """Test that equal Pauli operators, creating global phase contributions, are simplified
         correctly on two wires."""
         prod_op = qp.prod(
-            qp.X(0) @ qp.Z("a") @ qp.Y(0) @ qp.Z(0) @ qp.X("a") @ qp.Y("a") @ qp.H(0) @ qp.H("a")
+            qp.X(0) @ qp.Z(10) @ qp.Y(0) @ qp.Z(0) @ qp.X(10) @ qp.Y(10) @ qp.H(0) @ qp.H(10)
         )
-        final_op = qp.simplify(-1 * qp.H(0) @ qp.H("a"))
+        final_op = qp.simplify(-1 * qp.H(0) @ qp.H(10))
         simplified_op = prod_op.simplify()
         assert np.allclose(qp.matrix(prod_op), qp.matrix(final_op))
         qp.assert_equal(simplified_op, final_op)
@@ -1233,7 +1231,6 @@ class TestSimplify:
     @pytest.mark.jax
     def test_simplify_pauli_rep_jax(self):
         """Test that simplifying operators with a valid pauli representation works with jax interface."""
-        import jax.numpy as jnp
 
         c1, c2, c3 = jnp.array(1.23), jnp.array(2.0), jnp.array(2.46j)
 
@@ -1329,8 +1326,8 @@ class TestIntegration:
             return qp.expval(prod_op)
 
         exp_val = my_circ()
-        true_exp_val = qnp.array(-1 / qnp.sqrt(2))
-        assert qnp.allclose(exp_val, true_exp_val)
+        true_exp_val = np.array(-1 / np.sqrt(2))
+        assert np.allclose(exp_val, true_exp_val)
 
     def test_measurement_process_var(self):
         """Test Prod class instance in var measurement process."""
@@ -1343,8 +1340,8 @@ class TestIntegration:
             return qp.var(prod_op)
 
         var = my_circ()
-        true_var = qnp.array(1 / 2)
-        assert qnp.allclose(var, true_var)
+        true_var = np.array(1 / 2)
+        assert np.allclose(var, true_var)
 
     def test_measurement_process_probs(self):
         """Test Prod class instance in probs measurement process raises error."""
@@ -1395,6 +1392,7 @@ class TestIntegration:
         assert 1 in results
         assert -1 not in results
 
+    @pytest.mark.jax
     def test_differentiable_measurement_process(self):
         """Test that the gradient can be computed with a Prod op in the measurement process."""
         prod_op = Prod(qp.PauliZ(wires=0), qp.Hadamard(wires=1))
@@ -1405,11 +1403,11 @@ class TestIntegration:
             qp.RX(weights[0], wires=0)
             return qp.expval(prod_op)
 
-        weights = qnp.array([0.1], requires_grad=True)
+        weights = jnp.array([0.1])
         grad = qp.grad(circuit)(weights)
 
-        true_grad = -qnp.sqrt(2) * qnp.cos(weights[0] / 2) * qnp.sin(weights[0] / 2)
-        assert qnp.allclose(grad, true_grad)
+        true_grad = -np.sqrt(2) * np.cos(weights[0] / 2) * np.sin(weights[0] / 2)
+        assert np.allclose(grad, true_grad)
 
     def test_non_supported_obs_not_supported(self):
         """Test that non-supported ops in a measurement process will raise an error."""
@@ -1448,12 +1446,12 @@ class TestIntegration:
             qp.Hadamard(wires=0)
             return qp.state()
 
-        assert qnp.allclose(prod_state_circ(), true_state_circ())
+        assert np.allclose(prod_state_circ(), true_state_circ())
 
     def test_batched_operation(self):
         """Test that prod with batching gives expected results."""
-        x = qp.numpy.array([1.0, 2.0, 3.0])
-        y = qp.numpy.array([4.0, 5.0, 6.0])
+        x = np.array([1.0, 2.0, 3.0])
+        y = np.array([4.0, 5.0, 6.0])
 
         dev = qp.device("default.qubit", wires=1)
 
@@ -1472,6 +1470,7 @@ class TestIntegration:
         res2 = batched_no_prod(x, y)
         assert qp.math.allclose(res1, res2)
 
+    @pytest.mark.torch
     def test_params_can_be_considered_trainable(self):
         """Tests that the parameters of a Prod are considered trainable."""
         dev = qp.device("default.qubit", wires=2)
@@ -1481,8 +1480,10 @@ class TestIntegration:
             qp.RX(x, 0)
             return qp.expval(qp.prod(qp.Hermitian(U, 0), qp.PauliX(1)))
 
-        x = qnp.array(0.1, requires_grad=False)
-        U = qnp.array([[1.0, 0.0], [0.0, -1.0]], requires_grad=True)
+        import torch
+
+        x = torch.tensor(0.1, requires_grad=False)
+        U = torch.tensor([[1.0, 0.0], [0.0, -1.0]], requires_grad=True)
 
         tape = qp.workflow.construct_tape(circuit)(x, U)
         assert tape.trainable_params == [1]
@@ -1548,26 +1549,26 @@ class TestSortWires:
     def test_sorting_operators_with_wire_map(self):
         """Test that the sorting alforithm works using a wire map."""
         op_list = [
-            qp.PauliX("three"),
+            qp.PauliX(14),
             qp.PauliX(5),
-            qp.Toffoli([2, "three", 4]),
+            qp.Toffoli([2, 14, 4]),
             qp.CNOT([2, 5]),
             qp.RX(1, 5),
             qp.PauliY(0),
             qp.CRX(1, [0, 2]),
-            qp.PauliZ("three"),
-            qp.CRY(1, ["test", 2]),
+            qp.PauliZ(14),
+            qp.CRY(1, [13, 2]),
         ]
-        sorted_list = Prod._sort(op_list, wire_map={0: 0, "test": 1, 2: 2, "three": 3, 4: 4, 5: 5})
+        sorted_list = Prod._sort(op_list, wire_map={0: 0, 13: 1, 2: 2, 14: 3, 4: 4, 5: 5})
         final_list = [
             qp.PauliY(0),
-            qp.PauliX("three"),
-            qp.Toffoli([2, "three", 4]),
+            qp.PauliX(14),
+            qp.Toffoli([2, 14, 4]),
             qp.PauliX(5),
             qp.CNOT([2, 5]),
             qp.CRX(1, [0, 2]),
-            qp.CRY(1, ["test", 2]),
-            qp.PauliZ("three"),
+            qp.CRY(1, [13, 2]),
+            qp.PauliZ(14),
             qp.RX(1, 5),
         ]
 
@@ -1625,8 +1626,6 @@ class TestSwappableOps:
         assert not _swappable_ops(qp.X(Wire[1]), qp.X(Wire[1]))
         assert not _swappable_ops(qp.X(Wire[1]), qp.CNOT(Wire[2]))
 
-        assert not _swappable_ops(qp.CNOT([0, Wire[1]]), qp.X(2))
-
 
 class TestDecomposition:
 
@@ -1656,7 +1655,6 @@ class TestDecomposition:
 
         assert q.queue == _ops[::-1]
 
-    @pytest.mark.usefixtures("enable_graph_decomposition")
     def test_integration(self):
         """Test that prod's can be integrated into the decomposition."""
 
@@ -1699,7 +1697,6 @@ class TestDecomposition:
         )
         assert_decomposable(op)
 
-    @pytest.mark.usefixtures("enable_graph_decomposition")
     @pytest.mark.catalyst
     @pytest.mark.parametrize(
         "num_control_wires, num_work_wires",
@@ -1714,7 +1711,7 @@ class TestDecomposition:
         - _controlled_product_with_one_work_wire
 
         Mirrors the pattern used in
-        ``tests/ops/op_math/test_controlled_decompositions.py::TestMCXDecomposition::test_mcx_qjit``
+        ``tests/decomposition_rules/op_math/test_multi_controlled_x.py::TestMCXDecomposition::test_mcx_qjit``
         so that the ``TemporaryAND`` ladder inside the ``C(Prod)`` rule is exercised
         under the Catalyst compiler without ``control_values`` being traced (they
         are treated as static so that ``flip_zero_control`` can branch on them).

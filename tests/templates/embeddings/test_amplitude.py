@@ -18,9 +18,8 @@ Tests for the AmplitudeEmbedding template.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.testing import assert_decomposable
+import pennylane2 as qp
+from pennylane2.testing import assert_decomposable
 
 FEATURES = [
     np.array([0, 1, 0, 0]),
@@ -147,29 +146,6 @@ class TestDecomposition:
         # Make sure all padded values are the same constant
         # by checking how many different values there are
         assert len(np.unique(state[:, inpt.shape[1] :])) == 1
-
-    def test_custom_wire_labels(self, tol):
-        """Test that template can deal with non-numeric, nonconsecutive wire labels."""
-        features = np.array([0, 1 / 2, 0, 1 / 2, 0, 0, 1 / 2, 1 / 2])
-
-        dev = qp.device("default.qubit", wires=3)
-        dev2 = qp.device("default.qubit", wires=["z", "a", "k"])
-
-        @qp.qnode(dev)
-        def circuit():
-            qp.AmplitudeEmbedding(features, wires=range(3))
-            return qp.expval(qp.Identity(0)), qp.state()
-
-        @qp.qnode(dev2)
-        def circuit2():
-            qp.AmplitudeEmbedding(features, wires=["z", "a", "k"])
-            return qp.expval(qp.Identity("z")), qp.state()
-
-        res1, state1 = circuit()
-        res2, state2 = circuit2()
-
-        assert np.allclose(res1, res2, atol=tol, rtol=0)
-        assert np.allclose(state1, state2, atol=tol, rtol=0)
 
     DECOMP_PARAMS = [
         ([], 1, 1.0, False),
@@ -367,22 +343,6 @@ class TestInterfaces:
         res2 = circuit2(tuple(features), pad_with)
         assert qp.math.allclose(res, res2, atol=tol, rtol=0)
 
-    @pytest.mark.autograd
-    def test_autograd(self, tol, features, pad_with, normalize):
-        """Tests autograd tensors."""
-
-        features = pnp.array(features, requires_grad=True)
-
-        dev = qp.device("default.qubit")
-
-        circuit = qp.QNode(circuit_template, dev, interface="autograd")
-        circuit2 = qp.QNode(circuit_decomposed, dev)
-
-        res = circuit(features, pad_with, normalize)
-        res2 = circuit2(features, pad_with)
-
-        assert qp.math.allclose(res, res2, atol=tol, rtol=0)
-
     @pytest.mark.jax
     def test_jax(self, tol, features, pad_with, normalize):
         """Tests jax tensors."""
@@ -452,23 +412,6 @@ int_features = [
 class TestInterfaceDtypes:
     """Unit tests to verify that AmplitudeEmbedding works correctly for features with all dtypes"""
 
-    @pytest.mark.autograd
-    def test_autograd(self, tol, features, pad_with, dtype):
-        """Tests autograd tensors."""
-
-        dtype = getattr(pnp, dtype)
-        features = pnp.array(features, dtype=dtype)
-
-        dev = qp.device("default.qubit")
-
-        circuit = qp.QNode(circuit_template, dev, interface="autograd")
-        circuit2 = qp.QNode(circuit_decomposed, dev)
-
-        res = circuit(features, pad_with, normalize=True)
-        res2 = circuit2(features, pad_with, normalize=True)
-
-        assert qp.math.allclose(res, res2, atol=tol, rtol=0)
-
     @pytest.mark.jax
     def test_jax(self, tol, features, pad_with, dtype):
         """Tests jax tensors."""
@@ -526,13 +469,14 @@ class TestInterfaceDtypes:
 
 
 @pytest.mark.jax
-@pytest.mark.parametrize("shots, atol", [(10000, 0.05), (None, 1e-8)])
-def test_jacobian_with_and_without_jit_has_same_output(shots, atol, seed):
+@pytest.mark.parametrize("shots", [10000, None])
+def test_jacobian_with_and_without_jit_has_same_output(shots, seed):
     """Test that the jacobian of AmplitudeEmbedding is the same with and without jit."""
 
     import jax
 
-    dev = qp.device("default.qubit", seed=seed)
+    # Use the same random draws with and without JIT.
+    dev = qp.device("default.qubit", seed=jax.random.PRNGKey(seed))
 
     @qp.set_shots(shots)
     @qp.qnode(dev, diff_method="parameter-shift")
@@ -548,4 +492,4 @@ def test_jacobian_with_and_without_jit_has_same_output(shots, atol, seed):
 
     jac_jit = jac_jit_fn(params)
 
-    assert qp.math.allclose(jac, jac_jit, atol=atol)
+    assert qp.math.allclose(jac, jac_jit, atol=1e-8)

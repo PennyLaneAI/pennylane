@@ -18,8 +18,8 @@ Contains tests for `construct_tape`.
 
 import pytest
 
-import pennylane as qp
-from pennylane.workflow import construct_tape
+import pennylane2 as qp
+from pennylane2.workflow import construct_tape
 
 
 class TestConstructTape:
@@ -81,13 +81,13 @@ class TestConstructTape:
     def test_level_error_is_raised(self):
         """Tests that a ValueError is raised if the user requests a level that corresponds to more than one tape."""
 
-        @qp.gradients.param_shift
+        @qp.transforms.split_non_commuting
         @qp.transforms.merge_rotations
         @qp.qnode(qp.device("default.qubit"))
         def circuit(x):
             qp.RX(x, 0)
             qp.RX(x, 0)
-            return qp.expval(qp.PauliZ(0))
+            return qp.expval(qp.Z(0)), qp.expval(qp.X(0))
 
         with pytest.raises(ValueError, match="Level requested corresponds to more than one tape."):
             construct_tape(circuit, level="device")(0.5)

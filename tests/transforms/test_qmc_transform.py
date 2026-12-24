@@ -19,15 +19,15 @@ import numpy as np
 import pytest
 from scipy.stats import norm, unitary_group
 
-import pennylane as qp
-from pennylane.templates.subroutines.qmc import _make_V, _make_Z, make_Q
-from pennylane.transforms.qmc import (
+import pennylane2 as qp
+from pennylane2.templates.subroutines.qmc import _make_V, _make_Z, make_Q
+from pennylane2.transforms.qmc import (
     _apply_controlled_v,
     _apply_controlled_z,
     apply_controlled_Q,
     quantum_monte_carlo,
 )
-from pennylane.wires import Wires
+from pennylane2.wires import Wires
 
 
 def r_unitary(gate, alpha, control_wires, target_wire):
@@ -241,10 +241,10 @@ class TestQuantumMonteCarlo:
         func = lambda i: np.sin(xs[i]) ** 2
         r_rotations = np.array([2 * np.arcsin(np.sqrt(func(i))) for i in range(M)])
 
-        A_wires = [0, "a", -1.1, -10, "bbb"]
-        target_wire = "Auxiliary"
+        A_wires = [0, 7, 13, 10, 8]
+        target_wire = 6
         wires = A_wires + [target_wire]
-        estimation_wires = ["bob", -3, 42, "penny", "lane"]
+        estimation_wires = [9, 3, 42, 12, 11]
 
         def fn():
             qp.templates.MottonenStatePreparation(np.sqrt(probs), wires=A_wires)

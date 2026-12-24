@@ -19,8 +19,8 @@ from functools import partial
 
 import pytest
 
-import pennylane as qp
-from pennylane.capture.hint import HintedCallable, apply_hint, get_hints, process_hints
+import pennylane2 as qp
+from pennylane2.capture.hint import HintedCallable, apply_hint, get_hints, process_hints
 
 _SUPPORTED = frozenset({"num-iters"})
 
@@ -30,7 +30,7 @@ def _f(x, y=0):
 
 
 class TestProcessHints:
-    """Unit tests for :func:`~pennylane.capture.hint.process_hints`."""
+    """Unit tests for :func:`~pennylane2.capture.hint.process_hints`."""
 
     def test_keeps_canonical(self):
         """Exact supported keys should be returned unchanged."""
@@ -67,7 +67,7 @@ class TestProcessHints:
 
 
 class TestApplyHint:
-    """Unit tests for :func:`~pennylane.capture.hint.apply_hint`."""
+    """Unit tests for :func:`~pennylane2.capture.hint.apply_hint`."""
 
     def test_wraps_callable(self):
         """A plain callable should become a ``HintedCallable``."""
@@ -151,6 +151,29 @@ class TestHintAPI:
             return x
 
         assert f.hints == {"a": 1, "b": 2}
+
+    @pytest.mark.parametrize("inner_key", ["num-iters", "num_iters"])
+    @pytest.mark.parametrize("outer_key", ["num-iters", "num_iters"])
+    def test_stacking_aliases(self, inner_key, outer_key):
+        """Outer hints win after each layer's spelling is canonicalized."""
+        inner_hints = {inner_key: 7, "identity": True}
+        inner = qp.hint(_f, inner_hints)
+        outer = qp.hint(inner, {outer_key: 10})
+
+        assert get_hints(outer, _SUPPORTED) == {"num-iters": 10}
+        assert outer.hints == inner_hints | {outer_key: 10}
+        assert inner.hints == inner_hints
+        assert outer(3) == 3
+
+    @pytest.mark.parametrize("invalid_layer", ["inner", "outer"])
+    def test_stacking_preserves_conflicting_alias_error(self, invalid_layer):
+        """Aliases within a single hint dictionary remain ambiguous."""
+        conflicting = {"num-iters": 7, "num_iters": 10}
+        inner = qp.hint(_f, conflicting if invalid_layer == "inner" else {"num-iters": 7})
+        outer = qp.hint(inner, conflicting if invalid_layer == "outer" else {"num-iters": 10})
+
+        with pytest.raises(ValueError, match="Multiple hint keys map to 'num-iters'"):
+            get_hints(outer, _SUPPORTED)
 
     def test_hint_decorator_form_requires_dict(self):
         """Passing a non-dict as the sole argument should raise ``TypeError``."""

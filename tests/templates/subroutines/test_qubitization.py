@@ -17,11 +17,11 @@ Tests for the Qubitization template.
 
 import copy
 
+import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.testing import assert_decomposable
+import pennylane2 as qp
+from pennylane2.testing import assert_decomposable
 
 
 @pytest.mark.parametrize(
@@ -74,8 +74,8 @@ def test_operator_definition_qpe(hamiltonian):
         (qp.X(0) @ qp.Z(1), [2]),
         (qp.X(1) @ qp.Z(2) @ qp.Y(3), [0]),
         (qp.X(0) @ qp.Z(1) @ qp.Y(2), [3]),
-        (qp.PauliX("a") @ qp.PauliZ(1), [0]),
-        (qp.PauliX("a") @ qp.PauliZ(1) @ qp.PauliY(2), [0]),
+        (qp.PauliX(9) @ qp.PauliZ(1), [0]),
+        (qp.PauliX(9) @ qp.PauliZ(1) @ qp.PauliY(2), [0]),
     ],
 )
 def test_standard_validity(lcu, control):
@@ -171,18 +171,6 @@ class TestDifferentiability:
 
     params = np.array([0.4, 0.5, 0.1, 0.3])
 
-    @pytest.mark.autograd
-    def test_qnode_autograd(self):
-        """Test that the QNode executes with Autograd."""
-
-        dev = qp.device("default.qubit")
-        qnode = qp.QNode(self.circuit, dev, interface="autograd")
-
-        params = qp.numpy.array(self.params, requires_grad=True)
-        res = qp.grad(qnode)(params)
-        assert qp.math.shape(res) == (4,)
-        assert np.allclose(res, self.exp_grad, atol=1e-5)
-
     @pytest.mark.jax
     @pytest.mark.parametrize("use_jit", (False, True))
     @pytest.mark.parametrize("shots", (None, 50000))
@@ -263,12 +251,12 @@ def test_map_wires():
 @pytest.mark.parametrize(
     "hamiltonian, control",
     [
-        (qp.dot([1.0, 2.0], [qp.PauliX("a"), qp.PauliZ(1)]), [0]),
-        (qp.dot([1.0, -2.0], [qp.PauliX("a"), qp.PauliZ(1)]), [0]),
+        (qp.dot([1.0, 2.0], [qp.PauliX(9), qp.PauliZ(1)]), [0]),
+        (qp.dot([1.0, -2.0], [qp.PauliX(9), qp.PauliZ(1)]), [0]),
         (
             qp.dot(
                 [1.0, 2.0, 1.0, 1.0],
-                [qp.PauliZ("a"), qp.PauliX("a") @ qp.PauliZ(4), qp.PauliX("a"), qp.PauliZ(4)],
+                [qp.PauliZ(9), qp.PauliX(9) @ qp.PauliZ(4), qp.PauliX(9), qp.PauliZ(4)],
             ),
             [0, 1],
         ),

@@ -17,14 +17,14 @@ Tests for the QSVT template and qsvt wrapper function.
 
 from copy import deepcopy
 
+import numpy as np
 import pytest
 from numpy.linalg import matrix_power
 from numpy.polynomial.chebyshev import Chebyshev
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.core.queuing import AnnotatedQueue
-from pennylane.templates.subroutines.qsvt import (
+import pennylane2 as qp
+from pennylane2.core.queuing import AnnotatedQueue
+from pennylane2.templates.subroutines.qsvt import (
     _cheby_pol,
     _complementary_poly,
     _poly_func_scipy,
@@ -34,8 +34,8 @@ from pennylane.templates.subroutines.qsvt import (
     _W_of_x,
     _z_rotation,
 )
-from pennylane.testing import assert_decomposable
-from pennylane.transforms import _tape_decompose as decompose
+from pennylane2.testing import assert_decomposable
+from pennylane2.transforms import _tape_decompose as decompose
 
 
 def qfunc(A):
@@ -167,16 +167,8 @@ class TestQSVTBasics:
             jaxpr = qp.capture.make_plxpr(circuit)()
             tape = qp.testing.plxpr_to_tape(jaxpr.jaxpr, jaxpr.consts)
 
-            # NOTE: Need to flatten COB before comparing.
-            flat_expected = []
-            for op in expected:
-                if isinstance(op, qp.ops.op_math.ChangeOpBasis2):
-                    flat_expected.extend([op.compute_op, op.target_op, op.uncompute_op])
-                else:
-                    flat_expected.append(op)
-
-            assert len(tape.operations) == len(flat_expected)
-            for actual, op in zip(tape.operations, flat_expected, strict=True):
+            assert len(tape.operations) == len(expected)
+            for actual, op in zip(tape.operations, expected, strict=True):
                 qp.assert_equal(actual, op)
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
@@ -249,7 +241,6 @@ class TestQSVTBasics:
         assert op.data == (1, 2, 3)
 
 
-@pytest.mark.usefixtures("enable_and_disable_graph_decomp")
 @pytest.mark.integration
 class TestQSVTIntegration:
     """Test the qp.QSVT template."""
@@ -335,8 +326,10 @@ class TestQSVTIntegration:
     )
     def test_queuing_ops(self, U_A, lst_projectors, results):
         """Test that qp.QSVT queues operations in the correct order."""
-        with qp.tape.QuantumTape() as tape:
+        with qp.core.queuing.AnnotatedQueue() as tape_queue:
             qp.QSVT(U_A, lst_projectors)
+
+        tape = qp.core.qscript.QuantumScript.from_queue(tape_queue)
 
         [tape], _ = decompose(tape, gate_set={"PCPhase", "BlockEncode", "RZ", "RY", "Z"})
         for idx, val in enumerate(tape.operations):
@@ -416,8 +409,10 @@ class TestQSVTIntegration:
     def test_queuing_callables(self, quantum_function, phi_func, A, phis, results):
         """Test that qp.QSVT queues operations correctly when a function is called"""
 
-        with qp.tape.QuantumTape() as tape:
+        with qp.core.queuing.AnnotatedQueue() as tape_queue:
             qp.QSVT(quantum_function(A), phi_func(phis))
+
+        tape = qp.core.qscript.QuantumScript.from_queue(tape_queue)
 
         [tape], _ = decompose(tape, gate_set={"PCPhase", "X", "RX", "RZ"})
         for idx, val in enumerate(tape.operations):
@@ -515,6 +510,8 @@ class TestQSVTMatrix:
 
     def test_QSVT_grad(self):
         """Test that qp.grad results are the same as finite difference results"""
+        import jax
+        import jax.numpy as jnp
 
         @qp.qnode(qp.device("default.qubit", wires=2))
         def circuit(A, phis):
@@ -524,32 +521,33 @@ class TestQSVTMatrix:
             )
             return qp.expval(qp.PauliZ(wires=0))
 
-        A = np.array([[0.1, 0.2], [0.3, 0.4]], dtype=complex, requires_grad=True)
-        phis = np.array([0.1, 0.2, 0.3], dtype=float, requires_grad=True)
-        y = circuit(A, phis)
+        with jax.experimental.enable_x64():
+            A = jnp.array([[0.1, 0.2], [0.3, 0.4]], dtype=complex)
+            phis = jnp.array([0.1, 0.2, 0.3], dtype=float)
+            y = circuit(A, phis)
 
-        mat_grad_results, phi_grad_results = qp.grad(circuit)(A, phis)
+            mat_grad_results, phi_grad_results = qp.grad(circuit, argnums=(0, 1))(A, phis)
 
-        diff = 1e-8
+            diff = 1e-8
 
-        manual_mat_results = [
-            (circuit(A + np.array([[diff, 0], [0, 0]]), phis) - y) / diff,
-            (circuit(A + np.array([[0, diff], [0, 0]]), phis) - y) / diff,
-            (circuit(A + np.array([[0, 0], [diff, 0]]), phis) - y) / diff,
-            (circuit(A + np.array([[0, 0], [0, diff]]), phis) - y) / diff,
-        ]
+            manual_mat_results = [
+                (circuit(A + jnp.array([[diff, 0], [0, 0]]), phis) - y) / diff,
+                (circuit(A + jnp.array([[0, diff], [0, 0]]), phis) - y) / diff,
+                (circuit(A + jnp.array([[0, 0], [diff, 0]]), phis) - y) / diff,
+                (circuit(A + jnp.array([[0, 0], [0, diff]]), phis) - y) / diff,
+            ]
 
-        for idx, result in enumerate(manual_mat_results):
-            assert np.isclose(result, np.real(mat_grad_results.flatten()[idx]), atol=1e-6)
+            for idx, result in enumerate(manual_mat_results):
+                assert np.isclose(result, np.real(mat_grad_results.flatten()[idx]), atol=1e-6)
 
-        manual_phi_results = [
-            (circuit(A, phis + np.array([diff, 0, 0])) - y) / diff,
-            (circuit(A, phis + np.array([0, diff, 0])) - y) / diff,
-            (circuit(A, phis + np.array([0, 0, diff])) - y) / diff,
-        ]
+            manual_phi_results = [
+                (circuit(A, phis + jnp.array([diff, 0, 0])) - y) / diff,
+                (circuit(A, phis + jnp.array([0, diff, 0])) - y) / diff,
+                (circuit(A, phis + jnp.array([0, 0, diff])) - y) / diff,
+            ]
 
-        for idx, result in enumerate(manual_phi_results):
-            assert np.isclose(result, np.real(phi_grad_results[idx]), atol=1e-6)
+            for idx, result in enumerate(manual_phi_results):
+                assert np.isclose(result, np.real(phi_grad_results[idx]), atol=1e-6)
 
 
 phase_angle_data = (
@@ -743,8 +741,9 @@ class Testqsvt:
             qp.qsvt(A, poly, [0, 1, 2], "embedding")
             return qp.expval(qp.Z(0) @ qp.Z(1))
 
-        assert np.allclose(qp.grad(circuit)(np.array(A)), jax.grad(circuit)(jnp.array(A)))
-        assert not np.allclose(qp.grad(circuit)(np.array(A)), 0.0)
+        A = jnp.array(A)
+        assert np.allclose(qp.grad(circuit)(A), jax.grad(circuit)(A))
+        assert not np.allclose(qp.grad(circuit)(A), 0.0)
 
     @pytest.mark.jax
     def test_qsvt_jit(self):

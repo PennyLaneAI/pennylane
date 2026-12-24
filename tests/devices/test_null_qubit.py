@@ -16,11 +16,11 @@
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core.measurements import SampleMeasurement, StateMeasurement
-from pennylane.devices import ExecutionConfig, NullQubit, preprocess
-from pennylane.exceptions import PennyLaneDeprecationWarning
-from pennylane.measurements import (
+import pennylane2 as qp
+from pennylane2.core.measurements import SampleMeasurement, StateMeasurement
+from pennylane2.devices import ExecutionConfig, NullQubit, preprocess
+from pennylane2.exceptions import PennyLaneDeprecationWarning
+from pennylane2.measurements import (
     ClassicalShadowMP,
     ShadowExpvalMP,
 )
@@ -250,23 +250,6 @@ class TestBasicCircuit:
         assert len(result) == 2
         assert qp.math.shape(dq_res) == qp.math.shape(result)
         assert qp.math.allequal(result, 0)
-
-    @pytest.mark.autograd
-    def test_autograd_results_and_backprop(self):
-        """Tests execution and gradients with autograd"""
-        phi = qp.numpy.array(-0.52)
-
-        dev = NullQubit()
-
-        def f(x):
-            qs = qp.tape.QuantumScript(
-                [qp.RX(x, wires=0)], [qp.expval(qp.PauliY(0)), qp.expval(qp.PauliZ(0))]
-            )
-            return qp.numpy.array(dev.execute(qs))
-
-        expected = np.zeros(2)
-        assert np.array_equal(f(phi), expected)
-        assert np.array_equal(qp.jacobian(f)(phi), expected)
 
     @pytest.mark.jax
     @pytest.mark.parametrize("use_jit", (True, False))
@@ -535,16 +518,16 @@ class TestExecutingBatches:
     def f(dev, phi):
         """A function that executes a batch of scripts on NullQubit without preprocessing."""
         ops = [
-            qp.PauliX("a"),
-            qp.PauliX("b"),
-            qp.ctrl(qp.RX(phi, "target"), ("a", "b", -3), control_values=[1, 1, 0]),
+            qp.PauliX(8),
+            qp.PauliX(9),
+            qp.ctrl(qp.RX(phi, 11), (8, 9, 3), control_values=[1, 1, 0]),
         ]
 
         qs1 = qp.tape.QuantumScript(
             ops,
             [
-                qp.expval(qp.sum(qp.PauliY("target"), qp.PauliZ("b"))),
-                qp.expval(qp.s_prod(3, qp.PauliZ("target"))),
+                qp.expval(qp.sum(qp.PauliY(11), qp.PauliZ(9))),
+                qp.expval(qp.s_prod(3, qp.PauliZ(11))),
             ],
         )
 
@@ -557,16 +540,16 @@ class TestExecutingBatches:
     def f_hashable(phi):
         """A function that executes a batch of scripts on NullQubit without preprocessing."""
         ops = [
-            qp.PauliX("a"),
-            qp.PauliX("b"),
-            qp.ctrl(qp.RX(phi, "target"), ("a", "b", -3), control_values=[1, 1, 0]),
+            qp.PauliX(8),
+            qp.PauliX(9),
+            qp.ctrl(qp.RX(phi, 11), (8, 9, 3), control_values=[1, 1, 0]),
         ]
 
         qs1 = qp.tape.QuantumScript(
             ops,
             [
-                qp.expval(qp.sum(qp.PauliY("target"), qp.PauliZ("b"))),
-                qp.expval(qp.s_prod(3, qp.PauliZ("target"))),
+                qp.expval(qp.sum(qp.PauliY(11), qp.PauliZ(9))),
+                qp.expval(qp.s_prod(3, qp.PauliZ(11))),
             ],
         )
 
@@ -593,21 +576,6 @@ class TestExecutingBatches:
         phi = 0.892
         results = self.f(dev, phi)
         self.assert_results(results)
-
-    @pytest.mark.autograd
-    def test_autograd(self):
-        """Test batches can be executed and have backprop derivatives in autograd."""
-        dev = NullQubit()
-
-        phi = qp.numpy.array(-0.629)
-        results = self.f(dev, phi)
-        self.assert_results(results)
-
-        g0 = qp.jacobian(lambda x: qp.numpy.array(self.f(dev, x)[0]))(phi)
-        assert np.array_equal(g0, np.zeros(2))
-
-        g1 = qp.jacobian(lambda x: qp.numpy.array(self.f(dev, x)[1]))(phi)
-        assert qp.math.allclose(g1, np.zeros(4))
 
     @pytest.mark.jax
     @pytest.mark.parametrize("use_jit", (True, False))
@@ -682,15 +650,6 @@ class TestSumOfTermsDifferentiability:
         sines = qp.math.sin(phase)
         return 2.5 * qp.math.prod(cosines) + 6.2 * qp.math.prod(sines)
 
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("style", ("sum", "hermitian"))
-    def test_autograd_backprop(self, style):
-        """Test that backpropagation derivatives work in autograd with hamiltonians and large sums."""
-        dev = NullQubit()
-        x = qp.numpy.array(0.52)
-        assert self.f(dev, x, style=style) == 0
-        assert qp.grad(self.f)(dev, x, style=style) == 0
-
     @pytest.mark.jax
     @pytest.mark.parametrize("use_jit", (True, False))
     @pytest.mark.parametrize("style", ("sum", "hermitian"))
@@ -721,7 +680,6 @@ class TestSumOfTermsDifferentiability:
         assert x.grad == 0
 
 
-@pytest.mark.usefixtures("enable_and_disable_graph_decomp")
 @pytest.mark.parametrize("config", [None, ExecutionConfig(gradient_method="device")])
 class TestDeviceDifferentiation:
     """Tests device differentiation integration with NullQubit."""
@@ -1107,16 +1065,19 @@ class TestIntegration:
     @pytest.mark.parametrize(
         "diff_method", ["device", "adjoint", "backprop", "finite-diff", "parameter-shift"]
     )
+    @pytest.mark.torch
     def test_expected_shape_all_methods(self, diff_method, seed):
         """Test that the gradient shape is as expected with all diff methods."""
+        from torch.autograd.functional import jacobian as torch_jacobian
+
         n_wires = 4
 
         shape = qp.StronglyEntanglingLayers.shape(n_layers=5, n_wires=n_wires)
         rng = np.random.default_rng(seed=seed)
-        params = qp.numpy.array(rng.random(shape))
-        dev = qp.device("null.qubit")
+        import torch
 
-        diff_method = "device"
+        params = torch.tensor(rng.random(shape), requires_grad=True)
+        dev = qp.device("null.qubit")
 
         @qp.qnode(dev, diff_method=diff_method)
         def circuit(params):
@@ -1125,9 +1086,9 @@ class TestIntegration:
 
         def cost(params):
             out = circuit(params)
-            return qp.math.sum(out)
+            return qp.math.sum(qp.math.stack(out))
 
-        assert np.array_equal(qp.grad(cost)(params), np.zeros(shape))
+        assert np.array_equal(qp.math.toarray(torch_jacobian(cost, params)), np.zeros(shape))
 
 
 @pytest.mark.parametrize(
@@ -1144,20 +1105,6 @@ class TestJacobian:
             return qp.probs(wires=[0]), qp.expval(qp.PauliZ(0))
 
         return circuit
-
-    def test_jacobian_autograd(self, method, device_vjp):
-        """Test the jacobian with autograd."""
-
-        @qp.qnode(NullQubit(), diff_method=method, device_vjp=device_vjp)
-        def circuit(x, mp):
-            qp.RX(x, wires=0)
-            return qp.apply(mp)
-
-        x = qp.numpy.array(0.1)
-        probs_jac = qp.jacobian(circuit)(x, qp.probs(wires=[0]))
-        expval_jac = qp.jacobian(circuit)(x, qp.expval(qp.PauliZ(0)))
-        assert np.array_equal(probs_jac, np.zeros(2))
-        assert np.array_equal(expval_jac, 0.0)
 
     @pytest.mark.jax
     def test_jacobian_jax(self, method, device_vjp):
@@ -1235,7 +1182,6 @@ def test_measurement_shape_matches_default_qubit(mp, x, shots):
     assert qp.math.shape(res) == qp.math.shape(target)
 
 
-@pytest.mark.usefixtures("enable_graph_decomposition")
 class TestNullQubitGraphModeExclusive:
     """Tests for NullQubit features that require graph mode enabled.
     The legacy decomposition mode should not be able to run these tests.
@@ -1249,12 +1195,12 @@ class TestNullQubitGraphModeExclusive:
         class MyNullQubitOp(qp.operation.Operator):  # pylint: disable=too-few-public-methods
             num_wires = 1
 
-        @qp.register_resources({qp.H: 2})
+        @qp.register_resources({qp.H: 2}, name="decomp_fallback")
         def decomp_fallback(wires):
             qp.H(wires)
             qp.H(wires)
 
-        @qp.register_resources({qp.X: 1}, work_wires={"burnable": 5})
+        @qp.register_resources({qp.X: 1}, work_wires={"burnable": 5}, name="decomp_with_work_wire")
         def decomp_with_work_wire(wires):
             qp.X(wires)
 

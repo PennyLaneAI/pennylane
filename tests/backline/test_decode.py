@@ -13,13 +13,13 @@
 # limitations under the License.
 
 
-"""Tests for :mod:`pennylane.backline.decode`."""
+"""Tests for :mod:`pennylane2.backline.decode`."""
 
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.backline.decode import (
+import pennylane2 as qp
+from pennylane2.backline.decode import (
     ROLE_CONTROLLER,
     _byte_count,
     _pack,
@@ -30,8 +30,8 @@ from pennylane.backline.decode import (
     _validate_packed,
     decode,
 )
-from pennylane.backline.runtime.runtime_call import get_runtime_call_prim
-from pennylane.testing import find_eqns
+from pennylane2.backline.runtime.runtime_call import get_runtime_call_prim
+from pennylane2.testing import find_eqns
 
 TRANSPORT_CALLS = [
     "__catalyst__transport__get_session",
@@ -53,13 +53,14 @@ def x64_fixture():
 
 @pytest.mark.jax
 class TestDecodeBitpack:
-    """Checks for decode(..., bitpack=True)."""
+    """Checks for decode's packed rounds, which a function's ``bitpack=True`` selects."""
 
     @staticmethod
     def _nodes():
         controller = qp.Controller()
         coprocessor = qp.Coprocessor(
-            coprocessor_fn="decoder", endpoint=qp.Endpoint("127.0.0.1", 7760)
+            coprocessor_fn=qp.CoprocessorFunction("decoder", bitpack=True),
+            endpoint=qp.Endpoint("127.0.0.1", 7760),
         )
         return controller, coprocessor
 
@@ -67,9 +68,7 @@ class TestDecodeBitpack:
         """It should unpack the collected 8-byte reply into a 64-bit vector."""
         controller, coprocessor = self._nodes()
         jaxpr = x64.make_jaxpr(
-            lambda a, b: decode(
-                (a, b), controller=controller, coprocessor=coprocessor, bitpack=True
-            )
+            lambda a, b: decode((a, b), controller=controller, coprocessor=coprocessor)
         )(np.uint8(1), np.uint8(0))
 
         avals = [v.aval for v in jaxpr.jaxpr.outvars]
@@ -87,7 +86,6 @@ class TestDecodeBitpack:
                 np.uint64(1),
                 controller=controller,
                 coprocessor=coprocessor,
-                bitpack=True,
             )
 
     def test_bitpack_decode_rejects_vectors_longer_than_u64(self):
@@ -99,24 +97,36 @@ class TestDecodeBitpack:
                 np.ones(65, dtype=np.uint8),
                 controller=controller,
                 coprocessor=coprocessor,
-                bitpack=True,
             )
 
     @pytest.mark.parametrize(
         ("name", "kwargs"), [("in_bytes", {"in_bytes": 4}), ("out_bytes", {"out_bytes": 4})]
     )
     def test_bitpack_decode_requires_u64_sized_buffers(self, name, kwargs):
-        """It should refuse packed transport sizes other than one u64."""
+        """It should refuse packed transport sizes other than one u64, naming the function whose
+        ``bitpack=True`` asks for them."""
         controller, coprocessor = self._nodes()
 
-        with pytest.raises(ValueError, match=rf"{name}=8"):
+        with pytest.raises(
+            ValueError,
+            match=rf"coprocessor function 'decoder' has bitpack=True, so {name} must be 8, got 4",
+        ):
             decode(
                 np.array([1], dtype=np.uint8),
                 controller=controller,
                 coprocessor=coprocessor,
-                bitpack=True,
                 **kwargs,
             )
+
+    def test_a_function_without_bitpack_gets_raw_bytes(self, x64):
+        """A function with the default ``bitpack=False``, such as Catalyst's Steane decoders, gets
+        the syndrome's bytes and returns its reply's bytes."""
+        dev = a_device(coprocessors=[a_coprocessor()])
+        jaxpr = a_round(x64, dev, syndrome=np.zeros(3, dtype=np.uint8))
+
+        assert scalars_of(jaxpr, calls_of(jaxpr)[1])[2] == 3
+        (correction,) = (var.aval for var in jaxpr.jaxpr.outvars)
+        assert (tuple(correction.shape), correction.dtype) == ((8,), np.dtype(np.uint8))
 
 
 def a_coprocessor(name=None):
@@ -135,7 +145,6 @@ def a_device(coprocessors=()):
 def a_round(jax, dev, syndrome=None, **kwargs):
     """Trace a round on ``dev`` and return its jaxpr."""
     syndrome = np.zeros(4, dtype=np.uint8) if syndrome is None else syndrome
-    kwargs.setdefault("bitpack", False)
     with qp.capture.tracing_device(dev):
         return jax.make_jaxpr(lambda s: decode(s, **kwargs))(syndrome)
 
@@ -464,21 +473,21 @@ class TestPackedHelpersNumpy:
 
     def test_validate_accepts_a_numpy_syndrome(self):
         """A numpy syndrome takes the numpy branch and comes back as a ``uint8`` array."""
-        out = _validate_packed(np.array([1, 0, 1], dtype=np.uint8), None, None)
+        out = _validate_packed(np.array([1, 0, 1], dtype=np.uint8), None, None, "decoder")
         assert isinstance(out, np.ndarray)
         assert out.dtype == np.uint8
         assert list(out) == [1, 0, 1]
 
     def test_validate_accepts_a_python_list(self):
         """A Python list is treated as numpy, since ``math.get_interface`` reports so."""
-        out = _validate_packed([1, 0, 1, 1], None, None)
+        out = _validate_packed([1, 0, 1, 1], None, None, "decoder")
         assert isinstance(out, np.ndarray)
         assert out.dtype == np.uint8
 
     def test_validate_still_rejects_non_1d_numpy_inputs(self):
         """Shape validation runs after the numpy conversion, and still catches a 2D input."""
         with pytest.raises(ValueError, match="1D bit vector"):
-            _validate_packed(np.zeros((2, 3), dtype=np.uint8), None, None)
+            _validate_packed(np.zeros((2, 3), dtype=np.uint8), None, None, "decoder")
 
     def test_pack_numpy_packs_bits_little_endian(self):
         """The numpy branch of ``_pack`` packs bits little-endian into the low byte and pads.

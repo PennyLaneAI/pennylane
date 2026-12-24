@@ -20,11 +20,10 @@ import sys
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import Identity, PauliX, PauliY, PauliZ
-from pennylane import numpy as pnp
-from pennylane.pauli import are_identical_pauli_words, are_pauli_words_qwc
-from pennylane.pauli.grouping.group_observables import (
+import pennylane2 as qp
+from pennylane2 import Identity, PauliX, PauliY, PauliZ
+from pennylane2.pauli import are_identical_pauli_words, are_pauli_words_qwc
+from pennylane2.pauli.grouping.group_observables import (
     PauliGroupingStrategy,
     compute_partition_indices,
     group_observables,
@@ -39,7 +38,7 @@ class TestOldRX:
     def test_new_strategies_with_old_rx_raise_error(self, monkeypatch, new_colourer):
         """Test that an error is raised if a new strategy is used with old rx"""
         # Monkey patch the new_rx variable to False
-        grouping = sys.modules["pennylane.pauli.grouping.group_observables"]
+        grouping = sys.modules["pennylane2.pauli.grouping.group_observables"]
         monkeypatch.setattr(grouping, "new_rx", False)
 
         observables = [qp.X(0)]
@@ -53,7 +52,7 @@ class TestOldRX:
         new_groupper = PauliGroupingStrategy(observables, graph_colourer="lf")
         new_partitions = new_groupper.partition_observables()
 
-        grouping = sys.modules["pennylane.pauli.grouping.group_observables"]
+        grouping = sys.modules["pennylane2.pauli.grouping.group_observables"]
         monkeypatch.setattr(grouping, "new_rx", False)
 
         old_groupper = PauliGroupingStrategy(observables, graph_colourer="lf")
@@ -115,7 +114,7 @@ class TestPauliGroupingStrategy:
 
     trivial_ops = [
         [Identity(0), Identity(0), Identity(7)],
-        [Identity("a") @ Identity(1), Identity("b"), Identity("b") @ Identity("c")],
+        [Identity(6) @ Identity(1), Identity(9), Identity(9) @ Identity(11)],
     ]
 
     @pytest.mark.parametrize("observables", trivial_ops)
@@ -208,18 +207,18 @@ observables_list = [
         qp.prod(PauliX(0), PauliX(1)),
     ],
     [
-        PauliX("a") @ Identity("b"),
-        PauliX("a") @ PauliZ("b"),
-        PauliX("b") @ PauliZ("a"),
-        PauliZ("a") @ PauliZ("b") @ PauliZ("c"),
+        PauliX(6) @ Identity(9),
+        PauliX(6) @ PauliZ(9),
+        PauliX(9) @ PauliZ(6),
+        PauliZ(6) @ PauliZ(9) @ PauliZ(11),
     ],
     [
-        qp.prod(PauliX("a"), Identity("b")),
-        qp.s_prod(0.5, qp.prod(PauliX("a"), PauliZ("b"))),
-        qp.s_prod(0.5, qp.prod(PauliX("b"), PauliZ("a"))),
-        qp.prod(PauliZ("a"), PauliZ("b") @ PauliZ("c")),
+        qp.prod(PauliX(6), Identity(9)),
+        qp.s_prod(0.5, qp.prod(PauliX(6), PauliZ(9))),
+        qp.s_prod(0.5, qp.prod(PauliX(9), PauliZ(6))),
+        qp.prod(PauliZ(6), PauliZ(9) @ PauliZ(11)),
     ],
-    [PauliX([(0, 0)]), PauliZ([(0, 0)])],
+    [PauliX([8]), PauliZ([8])],
 ]
 
 qwc_sols = [
@@ -254,16 +253,16 @@ qwc_sols = [
         [PauliX(wires=[1]) @ PauliX(wires=[0])],
     ],
     [
-        [PauliX(wires=["a"]), PauliX(wires=["a"]) @ PauliZ(wires=["b"])],
-        [PauliZ(wires=["a"]) @ PauliX(wires=["b"])],
-        [PauliZ(wires=["a"]) @ PauliZ(wires=["b"]) @ PauliZ(wires=["c"])],
+        [PauliX(wires=[6]), PauliX(wires=[6]) @ PauliZ(wires=[9])],
+        [PauliZ(wires=[6]) @ PauliX(wires=[9])],
+        [PauliZ(wires=[6]) @ PauliZ(wires=[9]) @ PauliZ(wires=[11])],
     ],
     [
-        [PauliX(wires=["a"]), PauliX(wires=["a"]) @ PauliZ(wires=["b"])],
-        [PauliZ(wires=["a"]) @ PauliX(wires=["b"])],
-        [PauliZ(wires=["a"]) @ PauliZ(wires=["b"]) @ PauliZ(wires=["c"])],
+        [PauliX(wires=[6]), PauliX(wires=[6]) @ PauliZ(wires=[9])],
+        [PauliZ(wires=[6]) @ PauliX(wires=[9])],
+        [PauliZ(wires=[6]) @ PauliZ(wires=[9]) @ PauliZ(wires=[11])],
     ],
-    [[PauliX([(0, 0)])], [PauliZ([(0, 0)])]],
+    [[PauliX([8])], [PauliZ([8])]],
 ]
 
 commuting_sols = [
@@ -298,16 +297,16 @@ commuting_sols = [
         [PauliX(wires=[1]) @ PauliX(wires=[0])],
     ],
     [
-        [PauliZ(wires=["a"]) @ PauliZ(wires=["b"]) @ PauliZ(wires=["c"])],
-        [PauliX(wires=["a"]), PauliX(wires=["a"]) @ PauliZ(wires=["b"])],
-        [PauliZ(wires=["a"]) @ PauliX(wires=["b"])],
+        [PauliZ(wires=[6]) @ PauliZ(wires=[9]) @ PauliZ(wires=[11])],
+        [PauliX(wires=[6]), PauliX(wires=[6]) @ PauliZ(wires=[9])],
+        [PauliZ(wires=[6]) @ PauliX(wires=[9])],
     ],
     [
-        [PauliZ(wires=["a"]) @ PauliZ(wires=["b"]) @ PauliZ(wires=["c"])],
-        [PauliX(wires=["a"]), PauliX(wires=["a"]) @ PauliZ(wires=["b"])],
-        [PauliZ(wires=["a"]) @ PauliX(wires=["b"])],
+        [PauliZ(wires=[6]) @ PauliZ(wires=[9]) @ PauliZ(wires=[11])],
+        [PauliX(wires=[6]), PauliX(wires=[6]) @ PauliZ(wires=[9])],
+        [PauliZ(wires=[6]) @ PauliX(wires=[9])],
     ],
-    [[PauliX([(0, 0)])], [PauliZ([(0, 0)])]],
+    [[PauliX([8])], [PauliZ([8])]],
 ]
 
 anticommuting_sols = [
@@ -343,19 +342,19 @@ anticommuting_sols = [
     ],
     [
         [
-            PauliX(wires=["a"]) @ PauliZ(wires=["b"]),
-            PauliZ(wires=["a"]) @ PauliZ(wires=["b"]) @ PauliZ(wires=["c"]),
+            PauliX(wires=[6]) @ PauliZ(wires=[9]),
+            PauliZ(wires=[6]) @ PauliZ(wires=[9]) @ PauliZ(wires=[11]),
         ],
-        [PauliX(wires=["a"]), PauliZ(wires=["a"]) @ PauliX(wires=["b"])],
+        [PauliX(wires=[6]), PauliZ(wires=[6]) @ PauliX(wires=[9])],
     ],
     [
         [
-            PauliX(wires=["a"]) @ PauliZ(wires=["b"]),
-            PauliZ(wires=["a"]) @ PauliZ(wires=["b"]) @ PauliZ(wires=["c"]),
+            PauliX(wires=[6]) @ PauliZ(wires=[9]),
+            PauliZ(wires=[6]) @ PauliZ(wires=[9]) @ PauliZ(wires=[11]),
         ],
-        [PauliX(wires=["a"]), PauliZ(wires=["a"]) @ PauliX(wires=["b"])],
+        [PauliX(wires=[6]), PauliZ(wires=[6]) @ PauliX(wires=[9])],
     ],
-    [[PauliX([(0, 0)]), PauliZ([(0, 0)])]],
+    [[PauliX([8]), PauliZ([8])]],
 ]
 
 com_tuples = list(zip(observables_list, commuting_sols))
@@ -440,11 +439,11 @@ class TestGroupObservables:
         """Tests that the ``binary_repr`` method sets a custom
         wire map correctly."""
 
-        observables = [Identity("alice"), Identity("bob"), Identity("charlie")]
+        observables = [Identity(8), Identity(10), Identity(12)]
         grouping_instance = PauliGroupingStrategy(observables, "anticommuting")
 
         n_qubits = 3
-        wire_map = {"alice": 1, "bob": 0, "charlie": 2}
+        wire_map = {8: 1, 10: 0, 12: 2}
         _ = grouping_instance.binary_repr(n_qubits, wire_map)
 
         assert grouping_instance._wire_map == wire_map  # pylint: disable=protected-access
@@ -590,21 +589,6 @@ class TestComputePartitionIndices:
 class TestDifferentiable:
     """Tests that grouping observables is differentiable with respect to the coefficients."""
 
-    def test_differentiation_autograd(self, tol):
-        """Test that grouping is differentiable with autograd tensors as coefficient"""
-        coeffs = pnp.array([1.0, 2.0, 3.0], requires_grad=True)
-        obs = [PauliX(wires=0), PauliX(wires=1), PauliZ(wires=1)]
-
-        def group(coeffs, select=None):
-            _, grouped_coeffs = group_observables(obs, coeffs)
-            return grouped_coeffs[select]
-
-        jac_fn = qp.jacobian(group)
-        assert pnp.allclose(
-            jac_fn(coeffs, select=0), pnp.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]), atol=tol
-        )
-        assert pnp.allclose(jac_fn(coeffs, select=1), pnp.array([[0.0, 0.0, 1.0]]), atol=tol)
-
     @pytest.mark.jax
     def test_differentiation_jax(self, tol):
         """Test that grouping is differentiable with jax tensors as coefficient"""
@@ -620,9 +604,9 @@ class TestDifferentiable:
 
         jac_fn = jax.jacobian(group)
         assert np.allclose(
-            jac_fn(coeffs, select=0), pnp.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]), atol=tol
+            jac_fn(coeffs, select=0), np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]), atol=tol
         )
-        assert np.allclose(jac_fn(coeffs, select=1), pnp.array([[0.0, 0.0, 1.0]]), atol=tol)
+        assert np.allclose(jac_fn(coeffs, select=1), np.array([[0.0, 0.0, 1.0]]), atol=tol)
 
     @pytest.mark.torch
     def test_differentiation_torch(self, tol):

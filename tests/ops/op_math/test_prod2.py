@@ -19,14 +19,14 @@ import numpy as np
 import pytest
 from scipy.sparse import coo_matrix, csc_matrix, csr_matrix
 
-import pennylane as qp
-from pennylane.core.operator import Operator2
-from pennylane.exceptions import SparseMatrixUndefinedError
-from pennylane.ops.op_math import prod
-from pennylane.ops.op_math.prod import Prod
-from pennylane.ops.op_math.prod2 import Prod2
-from pennylane.testing import assert_decomposable
-from pennylane.typing import Float, Wire
+import pennylane2 as qp
+from pennylane2.core.operator import Operator2
+from pennylane2.exceptions import SparseMatrixUndefinedError
+from pennylane2.ops.op_math import prod
+from pennylane2.ops.op_math.prod import Prod
+from pennylane2.ops.op_math.prod2 import Prod2
+from pennylane2.testing import assert_decomposable
+from pennylane2.typing import Float, Wire
 from tests.core.operator.operator2_utils import NonParametricOp
 
 
@@ -316,22 +316,18 @@ class TestSorting:  # pylint: disable=too-few-public-methods
 
     def test_sorting_operators_with_wire_map(self):
         """Test that the sorting algorithm orders factors by their mapped wire labels."""
-        op_list = [qp.Z("b"), qp.X("a"), qp.RX(0.5, "c")]
+        op_list = [qp.Z(11), qp.X(10), qp.RX(0.5, 12)]
 
-        # "a" is mapped before "b", so the two commuting factors get swapped
+        # Wire 10 is mapped before wire 11, so the first two commuting factors get swapped
         # pylint: disable-next=protected-access
-        sorted_list = Prod2._sort(op_list, wire_map={"a": 0, "b": 1, "c": 2})
-        for expected, actual in zip(
-            [qp.X("a"), qp.Z("b"), qp.RX(0.5, "c")], sorted_list, strict=True
-        ):
+        sorted_list = Prod2._sort(op_list, wire_map={10: 0, 11: 1, 12: 2})
+        for expected, actual in zip([qp.X(10), qp.Z(11), qp.RX(0.5, 12)], sorted_list, strict=True):
             qp.assert_equal(expected, actual)
 
-        # the reversed map puts "b" first, so the construction order is preserved
+        # The reversed map orders the factors by wires 12, 11, then 10
         # pylint: disable-next=protected-access
-        sorted_list = Prod2._sort(op_list, wire_map={"a": 2, "b": 1, "c": 0})
-        for expected, actual in zip(
-            [qp.RX(0.5, "c"), qp.Z("b"), qp.X("a")], sorted_list, strict=True
-        ):
+        sorted_list = Prod2._sort(op_list, wire_map={10: 2, 11: 1, 12: 0})
+        for expected, actual in zip([qp.RX(0.5, 12), qp.Z(11), qp.X(10)], sorted_list, strict=True):
             qp.assert_equal(expected, actual)
 
 
@@ -396,6 +392,22 @@ class TestSimplify:
         simplified = op.simplify()
 
         qp.assert_equal(simplified, qp.RY(0.3, 1))
+
+    @pytest.mark.parametrize(
+        "angles",
+        [(0.4, -0.4, -0.4), (np.pi,) * 5],
+        ids=["cancelling_pair_then_repeat", "five_pi_rotations"],
+    )
+    def test_simplify_rotations_summing_to_identity_then_repeat(self, angles):
+        """Test that a rotation following a run of same-axis rotations that merged into the
+        identity is not absorbed into that identity (#10775)."""
+        op = Prod2([qp.RZ(angle, 0) for angle in angles])
+
+        simplified = op.simplify()
+
+        assert qp.math.allclose(
+            qp.matrix(simplified, wire_order=[0]), qp.matrix(op, wire_order=[0])
+        )
 
 
 class TestValidity:
@@ -484,7 +496,7 @@ class TestCapture:
         """Test that a ValidOp can be captured into and reconstructed from jaxpr."""
         import jax
 
-        from pennylane.testing import assert_eqn_matches_op
+        from pennylane2.testing import assert_eqn_matches_op
 
         def qfunc():
             return Prod2((qp.RX(1.2, wires=0), qp.PauliZ(0)))

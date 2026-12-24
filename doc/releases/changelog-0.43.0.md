@@ -1918,7 +1918,7 @@ The resource estimation tools in the :mod:`~.estimator` module were originally p
 
 <h3>Documentation 📝</h3>
 
-* The :doc:`program capture sharp bits page </news/program_capture_sharp_bits>` has been updated to include a warning about 
+* The :doc:`sharp bits page </introduction/sharp_bits>` has been updated to include a warning about 
   the experimental nature of the feature.
   [(#8448)](https://github.com/PennyLaneAI/pennylane/pull/8448)
 
@@ -1986,18 +1986,18 @@ The resource estimation tools in the :mod:`~.estimator` module were originally p
   explanation about the different choices of the ``alpha`` parameter.
   [(#8100)](https://github.com/PennyLaneAI/pennylane/pull/8100)
 
-* A warning has been added to the :doc:`interfaces documentation </introduction/interfaces>`
+* A warning has been added to the interfaces documentation
   under the Pytorch section to explain that all Pytorch floating-point inputs are promoted to 
   ``torch.float64``.
   [(#8124)](https://github.com/PennyLaneAI/pennylane/pull/8124)
 
-* The :doc:`Dynamic Quantum Circuits </introduction/dynamic_quantum_circuits>` page has been updated 
+* The Dynamic Quantum Circuits page has been updated 
   to include the latest device-dependent mid-circuit measurement method defaults.
   [(#8149)](https://github.com/PennyLaneAI/pennylane/pull/8149)
   [(#8444)](https://github.com/PennyLaneAI/pennylane/pull/8444)
 
 * A syntax rendering issue in the
-  :doc:`DefaultQubit documentation </code/api/pennylane.devices.default_qubit.DefaultQubit>` has 
+  :doc:`DefaultQubit documentation </code/api/pennylane2.devices.default_qubit.DefaultQubit>` has
   been fixed to correctly display the ``max_workers`` parameter.
   [(#8289)](https://github.com/PennyLaneAI/pennylane/pull/8289)
 

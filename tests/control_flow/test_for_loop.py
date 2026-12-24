@@ -17,8 +17,8 @@ Tests for the for_loop
 
 import pytest
 
-import pennylane as qp
-from pennylane.control_flow.for_loop import ForLoopCallable
+import pennylane2 as qp
+from pennylane2.control_flow.for_loop import ForLoopCallable
 
 
 @pytest.mark.capture
@@ -101,6 +101,53 @@ def test_for_loop_python_fallback():
 
 class TestForLoopHints:
     """Tests for ``num-iters`` compiler hints on :func:`~.for_loop`."""
+
+    @pytest.mark.parametrize("num_iters", [2**64, 2**1024])
+    @pytest.mark.parametrize("hint_on_body", [False, True])
+    def test_large_integer_hint(self, num_iters, hint_on_body):
+        """Finite Python integers need not fit NumPy or floating-point scalar types."""
+
+        def body(_, value):
+            return value + 1
+
+        if hint_on_body:
+            loop = qp.for_loop(2)(qp.hint(body, {"num-iters": num_iters}))
+        else:
+            loop = qp.hint(qp.for_loop(2)(body), {"num-iters": num_iters})
+
+        assert loop.num_iters_hint == num_iters
+        assert loop(0) == 2
+
+    @pytest.mark.parametrize("num_iters", [None, 0, 7])
+    @pytest.mark.parametrize("hints", [{}, {"unknown_hint": 1}])
+    def test_nonapplicable_hint_preserves_estimate(self, num_iters, hints):
+        """An empty or unrelated hint leaves the existing iteration hint unchanged."""
+
+        @qp.hint({"num-iters": num_iters})
+        @qp.for_loop(3)
+        def loop(_, value):
+            return value + 1
+
+        updated = qp.hint(loop, hints)
+
+        assert updated.num_iters_hint == num_iters
+        assert loop.num_iters_hint == num_iters
+        assert updated(0) == 3
+
+    @pytest.mark.parametrize("key", ["num-iters", "num_iters"])
+    @pytest.mark.parametrize("num_iters", [None, 0, 4])
+    def test_applicable_hint_overrides_estimate(self, key, num_iters):
+        """An explicit iteration hint still replaces the previous estimate."""
+
+        @qp.hint({"num-iters": 7})
+        @qp.for_loop(3)
+        def loop(_, value):
+            return value + 1
+
+        updated = qp.hint(loop, {key: num_iters})
+
+        assert updated.num_iters_hint == num_iters
+        assert loop.num_iters_hint == 7
 
     def test_typo_on_hinted_body_is_canonicalized(self):
         """A typo'd key on a HintedCallable body should still set the hint."""

@@ -16,16 +16,16 @@
 from copy import copy
 
 import gate_data as gd  # a file containing matrix rep of each gate
+import jax.numpy as jnp
 import numpy as np
 import pytest
 from scipy.sparse import csr_matrix
 
-import pennylane as qp
-import pennylane.numpy as qnp
-from pennylane import math
-from pennylane.exceptions import DecompositionUndefinedError, MatrixUndefinedError
-from pennylane.ops.op_math import Prod, SProd, Sum, s_prod
-from pennylane.wires import Wires
+import pennylane2 as qp
+from pennylane2 import math
+from pennylane2.exceptions import DecompositionUndefinedError, MatrixUndefinedError
+from pennylane2.ops.op_math import Prod, SProd, Sum, s_prod
+from pennylane2.wires import Wires
 
 scalars = (1, 1.23, 0.0, 1 + 2j)  # int, float, zero, and complex cases accounted for
 
@@ -97,11 +97,11 @@ class TestInitialization:
     """Test initialization of the SProd Class."""
 
     def test_init_sprod_op(self):
-        sprod_op = s_prod(3.14, qp.RX(0.23, wires="a"))
+        sprod_op = s_prod(3.14, qp.RX(0.23, wires=6))
 
         # no need to test if op.base == RX since this is covered in SymbolicOp tests
         assert sprod_op.scalar == 3.14
-        assert sprod_op.wires == Wires(("a",))
+        assert sprod_op.wires == Wires((6,))
         assert sprod_op.num_wires == 1
         assert sprod_op.name == "SProd"
 
@@ -177,8 +177,8 @@ class TestMscMethods:
 
     def test_string_with_single_pauli(self):
         """Test the string representation with single pauli"""
-        res = qp.s_prod(0.5, qp.PauliX("a"))
-        true_res = "0.5 * X('a')"
+        res = qp.s_prod(0.5, qp.PauliX(6))
+        true_res = "0.5 * X(6)"
         assert repr(res) == true_res
 
         res = qp.s_prod(0.5, qp.PauliX(0))
@@ -187,16 +187,16 @@ class TestMscMethods:
 
     def test_string_with_sum_of_pauli(self):
         """Test the string representation with single pauli"""
-        res = qp.s_prod(0.5, qp.sum(qp.PauliX("a"), qp.PauliX("b")))
-        true_res = "0.5 * (X('a') + X('b'))"
+        res = qp.s_prod(0.5, qp.sum(qp.PauliX(6), qp.PauliX(7)))
+        true_res = "0.5 * (X(6) + X(7))"
         assert repr(res) == true_res
 
         res = qp.s_prod(0.5, qp.sum(qp.PauliX(0), qp.PauliX(1)))
         true_res = "0.5 * (X(0) + X(1))"
         assert repr(res) == true_res
 
-        res = qp.s_prod(0.5, qp.sum(qp.PauliX("a"), qp.PauliX(1)))
-        true_res = "0.5 * (X('a') + X(1))"
+        res = qp.s_prod(0.5, qp.sum(qp.PauliX(6), qp.PauliX(1)))
+        true_res = "0.5 * (X(6) + X(1))"
         assert repr(res) == true_res
 
     @pytest.mark.parametrize("op_scalar_tup, op_rep", tuple((i, j) for i, j in zip(ops, ops_rep)))
@@ -243,7 +243,7 @@ class TestMscMethods:
         """Test that a scalar product with an operator that has `has_matrix=True`
         has `has_matrix=True` as well."""
 
-        sprod_op = SProd(0.7, qp.RZ(0.23, wires="a"))
+        sprod_op = SProd(0.7, qp.RZ(0.23, wires=6))
         assert sprod_op.has_matrix is True
 
     def test_has_matrix_true_via_factor_has_no_matrix_but_is_hamiltonian(self):
@@ -263,7 +263,7 @@ class TestMscMethods:
 
             has_matrix = False
 
-        sprod_op = SProd(0.4, MyOp(0.23, wires="a"))
+        sprod_op = SProd(0.4, MyOp(0.23, wires=6))
         assert sprod_op.has_matrix is False
 
     @pytest.mark.parametrize("value", (True, False))
@@ -358,7 +358,6 @@ class TestMatrix:
     @pytest.mark.jax
     def test_batching_jax(self):
         """Test that SProd matrix has batching support with the jax interface."""
-        import jax.numpy as jnp
 
         x = jnp.array([-1, -2, -3])
         y = jnp.array([1, 2, 3])
@@ -463,13 +462,13 @@ class TestMatrix:
     def test_sprod_observables(self):
         """Test that observable objects can also be scaled with correct matrix representation."""
         wires = [0, 1]
-        sprod_op1 = SProd(1.23, qp.Projector(state=qnp.array([0, 1]), wires=wires))
-        sprod_op2 = SProd(3.45, qp.Hermitian(qnp.array([[0.0, 1.0], [1.0, 0.0]]), wires=0))
+        sprod_op1 = SProd(1.23, qp.Projector(state=np.array([0, 1]), wires=wires))
+        sprod_op2 = SProd(3.45, qp.Hermitian(np.array([[0.0, 1.0], [1.0, 0.0]]), wires=0))
         mat1 = sprod_op1.matrix()
         mat2 = sprod_op2.matrix()
 
-        her_mat = 3.45 * qnp.array([[0.0, 1.0], [1.0, 0.0]])
-        proj_mat = 1.23 * qnp.array(
+        her_mat = 3.45 * np.array([[0.0, 1.0], [1.0, 0.0]])
+        proj_mat = 1.23 * np.array(
             [[0.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0]]
         )
 
@@ -478,7 +477,7 @@ class TestMatrix:
 
     def test_sprod_qubit_unitary(self):
         """Test that an arbitrary QubitUnitary can be scaled with correct matrix representation."""
-        U = 1 / qnp.sqrt(2) * qnp.array([[1, 1], [1, -1]])  # Hadamard
+        U = 1 / np.sqrt(2) * np.array([[1, 1], [1, -1]])  # Hadamard
         U_op = qp.QubitUnitary(U, wires=0)
 
         sprod_op = SProd(42, U_op)
@@ -501,7 +500,6 @@ class TestMatrix:
     @pytest.mark.jax
     def test_sprod_jax(self):
         """Test matrix is cast correctly using jax parameters."""
-        import jax.numpy as jnp
 
         coeff = jnp.array(1.23)
         rot_params = jnp.array([0.12, 3.45, 6.78])
@@ -580,7 +578,6 @@ class TestSparseMatrix:
     @pytest.mark.parametrize("op", sparse_ops)
     def test_sparse_matrix_jax_scalar(self, scalar, op):
         """Test the sparse_matrix representation of scaled ops when scalar is a jax array."""
-        import jax.numpy as jnp
 
         scalar = jnp.array(scalar)
         sprod_op = SProd(scalar, op)
@@ -676,7 +673,6 @@ class TestProperties:
     @pytest.mark.jax
     def test_is_verified_hermitian_jax(self):
         """Test that is_verified_hermitian works when a jax type scalar is provided."""
-        import jax.numpy as jnp
 
         coeffs = (jnp.array(1.23), jnp.array(1.23 + 1.2j))
         true_hermitian_states = (True, False)
@@ -730,8 +726,8 @@ class TestProperties:
             qp.pauli.PauliSentence({qp.pauli.PauliWord({1: "X"}): -1j}),
         ),
         (
-            qp.s_prod(1.23 - 4j, qp.PauliY(wires="a")),
-            qp.pauli.PauliSentence({qp.pauli.PauliWord({"a": "Y"}): 1.23 - 4j}),
+            qp.s_prod(1.23 - 4j, qp.PauliY(wires=6)),
+            qp.pauli.PauliSentence({qp.pauli.PauliWord({6: "Y"}): 1.23 - 4j}),
         ),
     )
 
@@ -819,7 +815,6 @@ class TestSimplify:
     @pytest.mark.jax
     def test_simplify_pauli_rep_jax(self):
         """Test that simplifying operators with a valid pauli representation works with jax interface."""
-        import jax.numpy as jnp
 
         c1, c2, c3 = jnp.array(1.23), jnp.array(2.0), jnp.array(2.46)
 
@@ -896,8 +891,8 @@ class TestIntegration:
             return qp.expval(sprod_op)
 
         exp_val = my_circ()
-        true_exp_val = qnp.array(1.23 / qnp.sqrt(2))
-        assert qnp.allclose(exp_val, true_exp_val)
+        true_exp_val = np.array(1.23 / np.sqrt(2))
+        assert np.allclose(exp_val, true_exp_val)
 
     def test_measurement_process_var(self):
         """Test SProd class instance in var measurement process."""
@@ -910,8 +905,8 @@ class TestIntegration:
             return qp.var(sprod_op)
 
         var = my_circ()
-        true_var = qnp.array(1.23**2 / 2)
-        assert qnp.allclose(var, true_var)
+        true_var = np.array(1.23**2 / 2)
+        assert np.allclose(var, true_var)
 
     def test_measurement_process_probs(self):
         """Test SProd class instance in probs measurement process raises error."""  # currently can't support due to bug
@@ -959,6 +954,7 @@ class TestIntegration:
         assert 1.23 in results
         assert -1.23 not in results
 
+    @pytest.mark.jax
     def test_differentiable_scalar(self):
         """Test that the gradient can be computed of the scalar when a SProd op
         is used in the measurement process."""
@@ -969,12 +965,13 @@ class TestIntegration:
             qp.PauliX(wires=0)
             return qp.expval(SProd(scalar, qp.Hadamard(wires=0)))
 
-        scalar = qnp.array(1.23, requires_grad=True)
+        scalar = jnp.array(1.23)
         grad = qp.grad(circuit)(scalar)
 
-        true_grad = -1 / qnp.sqrt(2)
-        assert qnp.allclose(grad, true_grad)
+        true_grad = -1 / np.sqrt(2)
+        assert np.allclose(grad, true_grad)
 
+    @pytest.mark.jax
     def test_differentiable_measurement_process(self):
         """Test that the gradient can be computed with a SProd op in the measurement process."""
         sprod_op = SProd(100, qp.Hadamard(0))
@@ -985,11 +982,11 @@ class TestIntegration:
             qp.RX(weights[0], wires=0)
             return qp.expval(sprod_op)
 
-        weights = qnp.array([0.1], requires_grad=True)
+        weights = jnp.array([0.1])
         grad = qp.grad(circuit)(weights)
 
-        true_grad = 100 * -qnp.sqrt(2) * qnp.cos(weights[0] / 2) * qnp.sin(weights[0] / 2)
-        assert qnp.allclose(grad, true_grad)
+        true_grad = 100 * -np.sqrt(2) * np.cos(weights[0] / 2) * np.sin(weights[0] / 2)
+        assert np.allclose(grad, true_grad)
 
     @pytest.mark.torch
     @pytest.mark.parametrize("diff_method", ("parameter-shift", "backprop"))
@@ -1014,8 +1011,6 @@ class TestIntegration:
     def test_jax(self, diff_method):
         """Test that interface parameters can be unwrapped to numpy. This will occur when parameter-shift
         is requested for a given interface."""
-
-        from jax import numpy as jnp
 
         dev = qp.device("default.qubit", wires=1)
 

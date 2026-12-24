@@ -18,8 +18,8 @@ Tests for the MERA template.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.templates.tensornetworks.mera import MERA, compute_indices
+import pennylane2 as qp
+from pennylane2.templates.tensornetworks.mera import MERA, compute_indices
 
 
 def circuit0_block(wires):
@@ -219,11 +219,11 @@ class TestIndicesMERA:
                     (0, 1, 2, 3, 4, 5),
                 ),
             ),
-            (("a", "b", "c", "d"), 2, (("b", "a"), ("c", "d"), ("d", "b"), ("a", "c"), ("a", "b"))),
+            ((15, 17, 18, 19), 2, ((17, 15), (18, 19), (19, 17), (15, 18), (15, 17))),
         ],
     )
     def test_indices_output(self, wires, n_block_wires, expected_indices):
-        """Verifies the indices are correct for both integer and string wire labels."""
+        """Verifies the indices for consecutive and nonconsecutive integer wire labels."""
         indices = compute_indices(wires, n_block_wires)
 
         assert indices == expected_indices
@@ -414,6 +414,7 @@ class TestDifferentiability:  # pylint: disable=too-few-public-methods
             )
         ],
     )
+    @pytest.mark.jax
     def test_template_differentiable(
         self, block, n_params_block, wires, n_block_wires, template_weights
     ):
@@ -425,7 +426,9 @@ class TestDifferentiability:  # pylint: disable=too-few-public-methods
             qp.MERA(wires, n_block_wires, block, n_params_block, template_weights)
             return qp.expval(qp.PauliZ(wires=wires[-1]))
 
-        qp.grad(circuit)(qp.numpy.array(template_weights, requires_grad=True))
+        import jax.numpy as jnp
+
+        qp.grad(circuit)(jnp.asarray(template_weights))
 
 
 class TestTemplateOutputs:

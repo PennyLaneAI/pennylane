@@ -20,9 +20,8 @@ from functools import partial
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.typing import Bool, Float, Wire
+import pennylane2 as qp
+from pennylane2.typing import Bool, Float, Wire
 
 
 @pytest.mark.usefixtures("enable_and_disable_capture")
@@ -66,7 +65,6 @@ def test_resources(include_pi):
 
 
 @pytest.mark.system
-@pytest.mark.usefixtures("enable_and_disable_graph_decomp")
 class TestCorrectness:
     """Tests the correctness of the template in a qnode."""
 
@@ -580,30 +578,6 @@ class TestCorrectness:
 
         assert qp.math.allclose(circuit(weight), exp_state, atol=tol)
 
-    def test_custom_wire_labels(self, tol):
-        """Test that template can deal with non-numeric, nonconsecutive wire labels."""
-        weights = np.random.random(size=(1, 1, 2))
-        init_state = qp.math.array([1, 1, 0, 0])
-
-        dev = qp.device("default.qubit", wires=4)
-        dev2 = qp.device("default.qubit", wires=["z", "a", "k", "r"])
-
-        @qp.qnode(dev)
-        def circuit():
-            qp.GateFabric(weights, wires=range(4), init_state=init_state)
-            return qp.expval(qp.Identity(0)), qp.state()
-
-        @qp.qnode(dev2)
-        def circuit2():
-            qp.GateFabric(weights, wires=["z", "a", "k", "r"], init_state=init_state)
-            return qp.expval(qp.Identity("z")), qp.state()
-
-        res1, state1 = circuit()
-        res2, state2 = circuit2()
-
-        assert np.allclose(res1, res2, atol=tol, rtol=0)
-        assert np.allclose(state1, state2, atol=tol, rtol=0)
-
 
 def _get_queue(op, system):
     if system == "decomp_method":
@@ -834,29 +808,6 @@ def circuit_decomposed(weights):
 class TestInterfaces:
     """Tests that the GateFabric template is compatible with all interfaces, including the computation
     of gradients."""
-
-    @pytest.mark.autograd
-    def test_autograd(self, tol):
-        """Tests the autograd interface."""
-
-        weights = pnp.random.random(size=(1, 1, 2), requires_grad=True)
-
-        dev = qp.device("default.qubit", wires=4)
-
-        circuit = qp.QNode(circuit_template, dev)
-        circuit2 = qp.QNode(circuit_decomposed, dev)
-
-        res = circuit(weights)
-        res2 = circuit2(weights)
-        assert qp.math.allclose(res, res2, atol=tol, rtol=0)
-
-        grad_fn = qp.grad(circuit)
-        grads = grad_fn(weights)
-
-        grad_fn2 = qp.grad(circuit2)
-        grads2 = grad_fn2(weights)
-
-        assert qp.math.allclose(grads[0], grads2[0], atol=tol, rtol=0)
 
     @pytest.mark.jax
     def test_jax(self, tol):

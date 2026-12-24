@@ -15,12 +15,12 @@
 Unit tests for the optimization transform ``merge_amplitude_embedding``.
 """
 
+import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.exceptions import DeviceError
-from pennylane.transforms.optimization import merge_amplitude_embedding
+import pennylane2 as qp
+from pennylane2.exceptions import DeviceError
+from pennylane2.transforms.optimization import merge_amplitude_embedding
 
 
 class TestMergeAmplitudeEmbedding:
@@ -65,7 +65,7 @@ class TestMergeAmplitudeEmbedding:
         """Check that AmplitudeEmbedding cannot be applied if the qubit has already been used."""
 
         def qfunc():
-            qp.CNOT(wires=[0.0, 1.0])
+            qp.CNOT(wires=[0, 1])
             qp.AmplitudeEmbedding([0.0, 1.0], wires=1)
 
         transformed_qfunc = merge_amplitude_embedding(qfunc)
@@ -113,23 +113,6 @@ class TestMergeAmplitudeEmbedding:
 
 class TestMergeAmplitudeEmbeddingInterfaces:
     """Test that merging amplitude embedding operations works in all interfaces."""
-
-    @pytest.mark.autograd
-    def test_merge_amplitude_embedding_autograd(self):
-        """Test QNode in autograd interface."""
-
-        def qfunc(amplitude):
-            qp.AmplitudeEmbedding(amplitude, wires=0)
-            qp.AmplitudeEmbedding(amplitude, wires=1)
-            return qp.state()
-
-        dev = qp.device("default.qubit", wires=2)
-        optimized_qfunc = qp.transforms.merge_amplitude_embedding(qfunc)
-        optimized_qnode = qp.QNode(optimized_qfunc, dev)
-
-        amplitude = np.array([0.0, 1.0], requires_grad=True)
-        # Check the state |11> is being generated.
-        assert optimized_qnode(amplitude)[-1] == 1
 
     @pytest.mark.torch
     def test_merge_amplitude_embedding_torch(self):

@@ -18,10 +18,10 @@ import copy
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.exceptions import DeviceError, QuantumFunctionError
-from pennylane.measurements.mutual_info import MutualInfoMP
-from pennylane.wires import Wires
+import pennylane2 as qp
+from pennylane2.exceptions import DeviceError, QuantumFunctionError
+from pennylane2.measurements.mutual_info import MutualInfoMP
+from pennylane2.wires import Wires
 
 
 class TestMutualInfoUnitTests:
@@ -75,9 +75,7 @@ class TestMutualInfoUnitTests:
         assert mapped1.raw_wires == [Wires([1]), Wires([0])]
         qp.assert_equal(mapped1, MutualInfoMP(wires=[Wires([1]), Wires([0])]))
 
-        mapped2 = MutualInfoMP(wires=[Wires(["a", "b"]), Wires(["c"])]).map_wires(
-            {"a": 0, "b": 1, "c": 2}
-        )
+        mapped2 = MutualInfoMP(wires=[Wires([5, 6]), Wires([7])]).map_wires({5: 0, 6: 1, 7: 2})
         assert mapped2.raw_wires == [Wires([0, 1]), Wires([2])]
         qp.assert_equal(mapped2, MutualInfoMP(wires=[Wires([0, 1]), Wires([2])]))
 
@@ -93,7 +91,7 @@ class TestMutualInfoUnitTests:
             qp.mutual_info(wires0=[0], wires1=[0, 1]).process_density_matrix(dm, wires)
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch", "autograd"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     @pytest.mark.parametrize(
         "wires0, wires1, log_base, expected_mutual_info",
         [
@@ -134,7 +132,7 @@ class TestIntegration:
     """Tests for the mutual information functions"""
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     @pytest.mark.parametrize(
         "state, expected",
         [
@@ -174,8 +172,8 @@ class TestIntegration:
     diff_methods = ["backprop", "finite-diff"]
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("device", ["default.qubit", "default.mixed", "lightning.qubit"])
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("device", ["default.qubit", "lightning.qubit"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     @pytest.mark.parametrize("params", np.linspace(0, 2 * np.pi, 8))
     def test_qnode_state(self, device, interface, params):
         """Test that the mutual information works for QNodes by comparing
@@ -200,8 +198,8 @@ class TestIntegration:
         assert np.allclose(actual, expected)
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("device", ["default.qubit", "default.mixed", "lightning.qubit"])
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("device", ["default.qubit", "lightning.qubit"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     @pytest.mark.parametrize(
         "params", list(zip(np.linspace(0, np.pi, 8), np.linspace(0, 2 * np.pi, 8)))
     )
@@ -296,35 +294,6 @@ class TestIntegration:
         expected = qp.math.mutual_info(dm, indices0=[0], indices1=[1])
 
         assert np.allclose(actual, expected)
-
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("param", np.linspace(0, 2 * np.pi, 16))
-    @pytest.mark.parametrize("diff_method", diff_methods)
-    @pytest.mark.parametrize("interface", ["auto", "autograd"])
-    def test_qnode_grad(self, param, diff_method, interface):
-        """Test that the gradient of mutual information works for QNodes
-        with the autograd interface"""
-        dev = qp.device("default.qubit", wires=2)
-
-        @qp.qnode(dev, interface=interface, diff_method=diff_method)
-        def circuit(param):
-            qp.RY(param, wires=0)
-            qp.CNOT(wires=[0, 1])
-            return qp.mutual_info(wires0=[0], wires1=[1])
-
-        if param == 0:
-            # we don't allow gradients to flow through the discontinuity at 0
-            expected = 0
-        else:
-            expected = np.sin(param) * (
-                np.log(np.cos(param / 2) ** 2) - np.log(np.sin(param / 2) ** 2)
-            )
-
-        # higher tolerance for finite-diff method
-        tol = 1e-8 if diff_method == "backprop" else 1e-5
-
-        actual = qp.grad(circuit)(param)
-        assert np.allclose(actual, expected, atol=tol)
 
     @pytest.mark.jax
     @pytest.mark.parametrize("param", np.linspace(0, 2 * np.pi, 16))
@@ -430,8 +399,8 @@ class TestIntegration:
         assert np.allclose(actual, expected, atol=tol)
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("device", ["default.qubit", "default.mixed", "lightning.qubit"])
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("device", ["default.qubit", "lightning.qubit"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     @pytest.mark.parametrize(
         "params", [np.array([0.0, 0.0]), np.array([0.3, 0.4]), np.array([0.6, 0.8])]
     )
@@ -454,28 +423,28 @@ class TestIntegration:
             circuit(params)
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     @pytest.mark.parametrize("params", [np.array([0.0, 0.0]), np.array([0.3, 0.4])])
     def test_custom_wire_labels_works(self, interface, params):
         """Tests that no error is raised when mutual information is measured
         with custom wire labels"""
-        dev = qp.device("default.qubit", wires=["a", "b"])
+        dev = qp.device("default.qubit", wires=[5, 6])
 
         params = qp.math.asarray(params, like=interface)
 
         @qp.qnode(dev, interface=interface)
         def circuit(params):
-            qp.RY(params[0], wires="a")
-            qp.RY(params[1], wires="b")
-            qp.CNOT(wires=["a", "b"])
-            return qp.mutual_info(wires0=["a"], wires1=["b"])
+            qp.RY(params[0], wires=5)
+            qp.RY(params[1], wires=6)
+            qp.CNOT(wires=[5, 6])
+            return qp.mutual_info(wires0=[5], wires1=[6])
 
         @qp.qnode(dev, interface=interface)
         def circuit_expected(params):
-            qp.RY(params[0], wires="a")
-            qp.RY(params[1], wires="b")
-            qp.CNOT(wires=["a", "b"])
-            return qp.density_matrix(wires=["a", "b"])
+            qp.RY(params[0], wires=5)
+            qp.RY(params[1], wires=6)
+            qp.CNOT(wires=[5, 6])
+            return qp.density_matrix(wires=[5, 6])
 
         actual = circuit(params)
 

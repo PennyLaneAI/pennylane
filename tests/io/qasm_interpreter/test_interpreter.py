@@ -1,5 +1,5 @@
 """
-Unit tests for the :mod:`pennylane.io.qasm_interpreter` module.
+Unit tests for the :mod:`pennylane2.io.qasm_interpreter` module.
 """
 
 # pylint: disable=consider-using-with,unspecified-encoding
@@ -11,8 +11,8 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import (
+import pennylane2 as qp
+from pennylane2 import (
     CH,
     CNOT,
     CRX,
@@ -44,24 +44,24 @@ from pennylane import (
     probs,
     qnode,
 )
-from pennylane.core import queuing
-from pennylane.ops import (
+from pennylane2.core import queuing
+from pennylane2.ops import (
     Adjoint,
     Controlled,
     ControlledPhaseShift,
     MeasurementValue,
     MidMeasure,
 )
-from pennylane.ops.op_math.pow import PowOperation
-from pennylane.ops.op_math.pow2 import Pow2
-from pennylane.wires import Wires
+from pennylane2.ops.op_math.pow import PowOperation
+from pennylane2.ops.op_math.pow2 import Pow2
+from pennylane2.wires import Wires
 
 try:
     pytest.importorskip("openqasm3")
 
     from openqasm3.parser import parse
 
-    from pennylane.io.qasm_interpreter import (  # pylint: disable=ungrouped-imports
+    from pennylane2.io.qasm_interpreter import (  # pylint: disable=ungrouped-imports
         Context,
         QasmInterpreter,
         Variable,
@@ -253,8 +253,8 @@ class TestIO:
             )
 
         assert q.queue == [
-            RX(0.1, "q"),
-            RX(0.2, "q"),
+            RX(0.1, 0),
+            RX(0.2, 0),
         ]
 
 
@@ -313,9 +313,9 @@ class TestMeasurementReset:
 
         for i in range(10):
             assert isinstance(q.queue[i], MidMeasure)
-            assert q.queue[i].wires == Wires([f"q[{i}]"])
+            assert q.queue[i].wires == Wires(i)
             assert q.queue[i].reset
-            assert context.vars["a"].val[i].wires == Wires([f"q[{i}]"])
+            assert context.vars["a"].val[i].wires == Wires(i)
 
     def test_post_processing_measurement(self, mocker):
 
@@ -390,11 +390,11 @@ class TestMeasurementReset:
         )
 
         assert isinstance(context["vars"]["c"].val, MeasurementValue)
-        assert context["vars"]["c"].val.wires == Wires(["q0"])
+        assert context["vars"]["c"].val.wires == Wires([0])
         assert isinstance(context["vars"]["d"].val, MeasurementValue)
-        assert context["vars"]["d"].val.wires == Wires(["q0"])
+        assert context["vars"]["d"].val.wires == Wires([0])
         assert isinstance(context["vars"]["e"].val, MeasurementValue)
-        assert context["vars"]["e"].val.wires == Wires(["q0"])
+        assert context["vars"]["e"].val.wires == Wires([0])
 
 
 @pytest.mark.external
@@ -415,26 +415,26 @@ class TestControlFlow:
 
         assert q.queue == [
             # first we have PauliX 5 times in the first loop within the first nested if
-            PauliX("q0"),
-            PauliX("q0"),
-            PauliX("q0"),
-            PauliX("q0"),
-            PauliX("q0"),
+            PauliX(0),
+            PauliX(0),
+            PauliX(0),
+            PauliX(0),
+            PauliX(0),
             # next we have PauliZ from the while loop within the first case of the switch
-            PauliZ("q0"),
+            PauliZ(0),
             # finally we have the repeated pattern XYY four times from the nested for loops at the bottom
-            PauliX("q0"),
-            PauliY("q0"),
-            PauliY("q0"),
-            PauliX("q0"),
-            PauliY("q0"),
-            PauliY("q0"),
-            PauliX("q0"),
-            PauliY("q0"),
-            PauliY("q0"),
-            PauliX("q0"),
-            PauliY("q0"),
-            PauliY("q0"),
+            PauliX(0),
+            PauliY(0),
+            PauliY(0),
+            PauliX(0),
+            PauliY(0),
+            PauliY(0),
+            PauliX(0),
+            PauliY(0),
+            PauliY(0),
+            PauliX(0),
+            PauliY(0),
+            PauliY(0),
         ]
 
     def test_end_in_loop(self):
@@ -445,7 +445,7 @@ class TestControlFlow:
         with queuing.AnnotatedQueue() as q:
             QasmInterpreter().interpret(ast, context={"name": "loop-end", "wire_map": None})
 
-        assert q.queue == [RX(1, "q0")]
+        assert q.queue == [RX(1, 0)]
 
     def test_end_in_measurement_controlled_branch(self):
         # parse the QASM
@@ -471,7 +471,7 @@ class TestControlFlow:
         with queuing.AnnotatedQueue() as q:
             QasmInterpreter().interpret(ast, context={"name": "nested-end", "wire_map": None})
 
-        assert q.queue == [PauliX("q0")]
+        assert q.queue == [PauliX(0)]
 
     def test_loops(self):
 
@@ -482,20 +482,20 @@ class TestControlFlow:
         with queuing.AnnotatedQueue() as q:
             QasmInterpreter().interpret(ast, context={"name": "loops", "wire_map": None})
 
-        assert q.queue == [PauliZ("q0")] + [PauliX("q0") for _ in range(10)] + [
-            RX(phi, wires=["q0"]) for phi in range(4294967296, 4294967306)
-        ] + [RY(phi, wires=["q0"]) for phi in [1.2, -3.4, 0.5, 9.8]] + [
-            RY(phi, wires=["q0"]) for phi in [1.2, -3.4, 0.5, 9.8]
+        assert q.queue == [PauliZ(0)] + [PauliX(0) for _ in range(10)] + [
+            RX(phi, wires=[0]) for phi in range(4294967296, 4294967306)
+        ] + [RY(phi, wires=[0]) for phi in [1.2, -3.4, 0.5, 9.8]] + [
+            RY(phi, wires=[0]) for phi in [1.2, -3.4, 0.5, 9.8]
         ] + [
-            RZ(0.1, wires=["q0"]) for _ in range(6)
+            RZ(0.1, wires=[0]) for _ in range(6)
         ] + [
-            PauliY("q0") for _ in range(6)
+            PauliY(0) for _ in range(6)
         ] + [
-            PauliZ("q0") for _ in range(5)
+            PauliZ(0) for _ in range(5)
         ] + [
-            RX(phi, wires=["q0"]) for phi in range(4294967296, 4294967306)
+            RX(phi, wires=[0]) for phi in range(4294967296, 4294967306)
         ] + [
-            PauliZ("q0")
+            PauliZ(0)
         ]
 
     def test_switch(self):
@@ -507,10 +507,10 @@ class TestControlFlow:
         with queuing.AnnotatedQueue() as q:
             QasmInterpreter().interpret(ast, context={"name": "switch", "wire_map": None})
 
-        assert q.queue == [PauliX("q0"), PauliY("q0"), RX(0.1, wires=["q0"])]
+        assert q.queue == [PauliX(0), PauliY(0), RX(0.1, wires=[0])]
 
     def test_if_else(self, mocker):
-        from pennylane import ops
+        from pennylane2 import ops
 
         # parse the QASM
         ast = parse(open("tests/io/qasm_interpreter/if_else.qasm").read(), permissive=True)
@@ -525,7 +525,7 @@ class TestControlFlow:
         # assertions
         assert cond.call_count == 3
 
-        assert q.queue == [PauliX("q0"), PauliY("q0")]
+        assert q.queue == [PauliX(0), PauliY(0)]
 
     def test_end_statement(self):
         # parse the QASM program
@@ -548,8 +548,8 @@ class TestControlFlow:
             QasmInterpreter().interpret(ast, context={"wire_map": None, "name": "end-early"})
 
         assert q.queue == [
-            CH(wires=["q0", "q1"]),
-            CNOT(wires=["q1", "q0"]),
+            CH(wires=[0, 1]),
+            CNOT(wires=[1, 0]),
         ]
 
 
@@ -585,12 +585,12 @@ class TestSubroutine:
             )
 
         assert q.queue == [
-            PauliY("q[0]"),
-            PauliX("q[0]"),
-            Hadamard("q[0]"),
-            PauliY("p[1]"),
-            PauliX("p[0]"),
-            Hadamard("p[1]"),
+            PauliY(0),
+            PauliX(0),
+            Hadamard(0),
+            PauliY(2),
+            PauliX(1),
+            Hadamard(2),
         ]
 
     def test_repeated_calls(self):
@@ -607,12 +607,12 @@ class TestSubroutine:
             )
 
         assert q.queue == [
-            RX(2, "q0"),
-            RY(0.5, "q0"),
-            RX(2, "q0"),
-            RY(0.5, "q0"),
-            RX(11, "q0"),
-            RY(0.5, "q0"),
+            RX(2, 0),
+            RY(0.5, 0),
+            RX(2, 0),
+            RY(0.5, 0),
+            RX(11, 0),
+            RY(0.5, 0),
         ]
 
     def test_subroutine_not_defined(self):
@@ -645,7 +645,7 @@ class TestSubroutine:
                 ast, context={"name": "standalone-subroutines", "wire_map": None}
             )
 
-        assert q.queue == [Hadamard("q0"), PauliY("q0")]
+        assert q.queue == [Hadamard(0), PauliY(0)]
 
     def test_complex_subroutines(self):
         # parse the QASM
@@ -661,12 +661,12 @@ class TestSubroutine:
             )
 
         assert q.queue == [
-            Hadamard("q0"),
-            PauliY("q0"),
-            Hadamard("q0"),
-            RX(0.1, "q0"),
-            PauliX("p[0]"),
-            PauliY("p[1]"),
+            Hadamard(0),
+            PauliY(0),
+            Hadamard(0),
+            RX(0.1, 0),
+            PauliX(2),
+            PauliY(3),
         ]
         assert context.vars["c"].val == 0
 
@@ -678,7 +678,7 @@ class TestSubroutine:
         with queuing.AnnotatedQueue() as q:
             QasmInterpreter().interpret(ast, context={"name": "subroutines", "wire_map": None})
 
-        assert q.queue[0] == Hadamard("q0")
+        assert q.queue[0] == Hadamard(0)
         assert isinstance(q.queue[1], MidMeasure)
 
 
@@ -782,9 +782,9 @@ class TestExpressions:
             )
 
         assert q.queue == [
-            PauliX("q0") ** 12,
-            PauliX("q0") ** 18,
-            PauliX("q0") ** 24,
+            PauliX(0) ** 12,
+            PauliX(0) ** 18,
+            PauliX(0) ** 24,
         ]
 
     def test_bare_expression(self):
@@ -873,6 +873,25 @@ class TestRegisters:
                 ast, context={"wire_map": None, "name": "qubit-registers-index"}
             )
 
+    def test_increments_next_largest_integer(self):
+        """Test that new wires not in the wire_map get mapped to the next largest integer."""
+
+        ast = parse("""
+        qubit[3] b;
+        qubit a;
+        x b[1];
+        x a;
+        x b[2];
+        """)
+
+        with qp.queuing.AnnotatedQueue() as q:
+            QasmInterpreter().interpret(ast, context={"wire_map": {"b[2]": 1}})
+
+        # ends with b[0]=2, b[1]=3, b[2]=1, a = 4
+        qp.assert_equal(q.queue[0], qp.X(3))
+        qp.assert_equal(q.queue[1], qp.X(4))
+        qp.assert_equal(q.queue[2], qp.X(1))
+
     def test_qubit_registers(self):
         # parse the QASM program
         ast = parse(
@@ -901,19 +920,19 @@ class TestRegisters:
             QasmInterpreter().interpret(ast, context={"wire_map": None, "name": "qubit-registers"})
 
         assert q.queue == [
-            Identity("q[1]"),
-            Hadamard("q[2]"),
-            PauliX("q[2]"),
-            PauliY("q[2]"),
-            PauliZ("q[0]"),
-            S("q[2]"),
-            Adjoint(S("q[2]")),
-            T("q[1]"),
-            Adjoint(T("q[1]")),
-            SX("q[0]"),
-            Controlled(Identity("q[1]"), control_wires=["q[0]"]),
-            Adjoint(Hadamard("q[1]")),
-            T("q[1]") ** 2,
+            Identity(1),
+            Hadamard(2),
+            PauliX(2),
+            PauliY(2),
+            PauliZ(0),
+            S(2),
+            Adjoint(S(2)),
+            T(1),
+            Adjoint(T(1)),
+            SX(0),
+            Controlled(Identity(1), control_wires=[0]),
+            Adjoint(Hadamard(1)),
+            T(1) ** 2,
         ]
 
 
@@ -1105,7 +1124,7 @@ class TestVariables:
         with queuing.AnnotatedQueue() as q:
             QasmInterpreter().interpret(ast, context={"wire_map": None, "name": "updating-vars"})
 
-        assert q.queue == [PauliX("q0"), PauliY("q0"), RX(0.1, wires=["q0"]), PauliY("q0")]
+        assert q.queue == [PauliX(0), PauliY(0), RX(0.1, wires=[0]), PauliY(0)]
 
     def test_uninitialized_var(self):
 
@@ -1227,13 +1246,13 @@ class TestGates:
             QasmInterpreter().interpret(ast, context={"wire_map": None, "name": "custom-gates"})
 
         assert q.queue == [
-            PauliY("q1"),
-            CNOT(wires=["q0", "q1"]),
-            CNOT(wires=["q0", "q1"]),
-            RX(0.7853975, wires=["q1"]),
-            PauliX("q0"),
-            PauliX("p[0]"),
-            PauliY("p[1]"),
+            PauliY(1),
+            CNOT(wires=[0, 1]),
+            CNOT(wires=[0, 1]),
+            RX(0.7853975, wires=[1]),
+            PauliX(0),
+            PauliX(2),
+            PauliY(3),
         ]
 
     def test_nested_modifiers(self):
@@ -1257,12 +1276,12 @@ class TestGates:
         with queuing.AnnotatedQueue() as q:
             QasmInterpreter().interpret(ast, context={"wire_map": None, "name": "nested-modifiers"})
         assert q.queue == [
-            Adjoint(qp.ctrl(PauliX("q1"), ["q0"], control_values=[False])),
-            qp.ctrl(PauliX("q0"), ["q2", "q1"]),
-            Adjoint(qp.ctrl(PauliX("q1"), "q0")),
-            qp.ctrl(PauliX("q0"), "q1") ** 2,
-            qp.pow(qp.adjoint(PauliY("q0")), 2),
-            qp.adjoint(qp.pow(qp.ctrl(PauliY("q1"), "q0"), 2)),
+            Adjoint(qp.ctrl(PauliX(1), [0], control_values=[False])),
+            qp.ctrl(PauliX(0), [2, 1]),
+            Adjoint(qp.ctrl(PauliX(1), 0)),
+            qp.ctrl(PauliX(0), 1) ** 2,
+            qp.pow(qp.adjoint(PauliY(0)), 2),
+            qp.adjoint(qp.pow(qp.ctrl(PauliY(1), 0), 2)),
         ]
 
     def test_integer_wire_maps(self):
@@ -1310,20 +1329,17 @@ class TestGates:
             permissive=True,
         )
 
-        # we would initialize the device like so
-        # device("default.qubit", wires=["0q", "1q", "2q"])
-
         # execute
         with queuing.AnnotatedQueue() as q:
             QasmInterpreter().interpret(
                 ast,
                 context={
                     "name": "single-qubit-gates",
-                    "wire_map": {"q0": "0q", "q1": "1q", "q2": "2q"},
+                    "wire_map": {"q0": 3, "q1": 4, "q2": 5},
                 },
             )
 
-        assert q.queue == [Identity("0q"), Hadamard("2q"), PauliX("1q"), PauliY("2q")]
+        assert q.queue == [Identity(3), Hadamard(5), PauliX(4), PauliY(5)]
 
     def test_updating_variables(self):
         # parse the QASM
@@ -1337,10 +1353,10 @@ class TestGates:
             QasmInterpreter().interpret(ast, context={"wire_map": None, "name": "updating-vars"})
 
         assert q.queue == [
-            PauliX("q0"),
-            PauliY("q0"),
-            RX(0.1, "q0"),
-            PauliY("q0"),
+            PauliX(0),
+            PauliY(0),
+            RX(0.1, 0),
+            PauliY(0),
         ]
 
     def test_mod_with_declared_param(self):
@@ -1362,7 +1378,7 @@ class TestGates:
                 ast, context={"wire_map": None, "name": "parameterized-gate"}
             )
 
-        assert q.queue[0] == PowOperation(RX(0.2, wires=["q0"]), 2)
+        assert q.queue[0] == PowOperation(RX(0.2, wires=[0]), 2)
 
     def test_uninitialized_param(self):
 
@@ -1479,15 +1495,15 @@ class TestGates:
             QasmInterpreter().interpret(ast, context={"wire_map": None, "name": "gates"})
 
         assert q.queue == [
-            PauliX("q0"),
-            CNOT(wires=["q0", "q1"]),
-            qp.ctrl(GlobalPhase(2.0), "q0"),
+            PauliX(0),
+            CNOT(wires=[0, 1]),
+            qp.ctrl(GlobalPhase(2.0), 0),
             GlobalPhase(3.0),
-            RX(0.5, wires=["q0"]),
-            RY(0.2, wires=["q0"]),
-            Adjoint(RX(0.5, wires=["q0"])),
-            Pow2(PauliX(wires=["q0"]), 2),
-            qp.ctrl(PauliX("q0"), "q1"),
+            RX(0.5, wires=[0]),
+            RY(0.2, wires=[0]),
+            Adjoint(RX(0.5, wires=[0])),
+            Pow2(PauliX(wires=[0]), 2),
+            qp.ctrl(PauliX(0), 1),
         ]
 
     def test_interprets_two_qubit_gates(self):
@@ -1511,11 +1527,11 @@ class TestGates:
             QasmInterpreter().interpret(ast, context={"wire_map": None, "name": "two-qubit-gates"})
 
         assert q.queue == [
-            CH(wires=["q0", "q1"]),
-            CNOT(wires=["q1", "q0"]),
-            CY(wires=["q0", "q1"]),
-            CZ(wires=["q1", "q0"]),
-            SWAP(wires=["q0", "q1"]),
+            CH(wires=[0, 1]),
+            CNOT(wires=[1, 0]),
+            CY(wires=[0, 1]),
+            CZ(wires=[1, 0]),
+            SWAP(wires=[0, 1]),
         ]
 
     def test_interprets_parameterized_two_qubit_gates(self):
@@ -1542,13 +1558,13 @@ class TestGates:
             )
 
         assert q.queue == [
-            ControlledPhaseShift(0.4, wires=Wires(["q0", "q1"])),
-            ControlledPhaseShift(0.4, wires=Wires(["q0", "q1"])),
-            CRX(0.2, wires=["q0", "q1"]),
-            CRY(0.1, wires=["q0", "q1"]),
-            CRZ(0.3, wires=Wires(["q1", "q0"])),
-            PhaseShift(0.4, wires=["q0"])
-            @ (Controlled(U3(0.1, 0.2, 0.3, wires=["q1"]), control_wires=["q0"])),
+            ControlledPhaseShift(0.4, wires=Wires([0, 1])),
+            ControlledPhaseShift(0.4, wires=Wires([0, 1])),
+            CRX(0.2, wires=[0, 1]),
+            CRY(0.1, wires=[0, 1]),
+            CRZ(0.3, wires=Wires([1, 0])),
+            PhaseShift(0.4, wires=[0])
+            @ (Controlled(U3(0.1, 0.2, 0.3, wires=[1]), control_wires=[0])),
         ]
 
     def test_interprets_multi_qubit_gates(self):
@@ -1571,7 +1587,7 @@ class TestGates:
                 ast, context={"wire_map": None, "name": "multi-qubit-gates"}
             )
 
-        assert q.queue == [Toffoli(wires=["q0", "q2", "q1"]), CSWAP(wires=["q1", "q2", "q0"])]
+        assert q.queue == [Toffoli(wires=[0, 2, 1]), CSWAP(wires=[1, 2, 0])]
 
     def test_interprets_parameterized_single_qubit_gates(self):
 
@@ -1600,14 +1616,14 @@ class TestGates:
             )
 
         assert q.queue == [
-            RX(0.9, wires=["q0"]),
-            RY(0.8, wires=["q1"]),
-            RZ(1.1, wires=["q2"]),
-            PhaseShift(8, wires=["q0"]),
-            PhaseShift(2.0, wires=["q1"]),
-            U1(3.3, wires=["q0"]),
-            U2(1.0, 2.0, wires=["q1"]),
-            U3(1.0, 2.0, 3.0, wires=["q2"]),
+            RX(0.9, wires=[0]),
+            RY(0.8, wires=[1]),
+            RZ(1.1, wires=[2]),
+            PhaseShift(8, wires=[0]),
+            PhaseShift(2.0, wires=[1]),
+            U1(3.3, wires=[0]),
+            U2(1.0, 2.0, wires=[1]),
+            U3(1.0, 2.0, 3.0, wires=[2]),
         ]
 
     def test_single_qubit_gates(self):
@@ -1642,19 +1658,19 @@ class TestGates:
             )
 
         assert q.queue == [
-            Identity("q0"),
-            Hadamard("q2"),
-            PauliX("q1"),
-            PauliY("q2"),
-            PauliZ("q0"),
-            S("q2"),
-            Adjoint(S("q2")),
-            T("q1"),
-            Adjoint(T("q1")),
-            SX("q0"),
-            Controlled(Identity("q1"), control_wires=["q0"]),
-            Adjoint(Hadamard("q2")),
-            T("q1") ** 2,
+            Identity(0),
+            Hadamard(2),
+            PauliX(1),
+            PauliY(2),
+            PauliZ(0),
+            S(2),
+            Adjoint(S(2)),
+            T(1),
+            Adjoint(T(1)),
+            SX(0),
+            Controlled(Identity(1), control_wires=[0]),
+            Adjoint(Hadamard(2)),
+            T(1) ** 2,
         ]
 
 

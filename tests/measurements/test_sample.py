@@ -16,9 +16,9 @@
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core.operator import Operator
-from pennylane.exceptions import EigvalsUndefinedError, MeasurementShapeError, QuantumFunctionError
+import pennylane2 as qp
+from pennylane2.core.operator import Operator
+from pennylane2.exceptions import EigvalsUndefinedError, MeasurementShapeError, QuantumFunctionError
 
 
 class TestSample:  # pylint: disable=too-many-public-methods
@@ -300,13 +300,7 @@ class TestSample:  # pylint: disable=too-many-public-methods
             (qp.Hermitian(np.diag([1, 2]), 0)),
             (qp.Hermitian(np.diag([1.0, 2.0]), 0)),
             # Tensor product observables
-            (
-                qp.PauliX("c")
-                @ qp.PauliY("a")
-                @ qp.PauliZ(1)
-                @ qp.Hadamard("wire1")
-                @ qp.Identity("b")
-            ),
+            (qp.PauliX(7) @ qp.PauliY(4) @ qp.PauliZ(1) @ qp.Hadamard(8) @ qp.Identity(6)),
             (qp.Projector([0, 1], wires=[0, 1]) @ qp.PauliZ(2)),
             (qp.Hermitian(np.array(np.eye(2)), wires=[0]) @ qp.PauliZ(2)),
             (qp.Projector([0, 1], wires=[0, 1]) @ qp.Hermitian(np.array(np.eye(2)), wires=[2])),
@@ -429,8 +423,11 @@ class TestSample:  # pylint: disable=too-many-public-methods
         )
         assert processed_samples.dtype == np.dtype(dtype)
 
+    @pytest.mark.jax
     def test_sample_allowed_with_parameter_shift(self):
-        """Test that qp.sample doesn't raise an error with parameter-shift and autograd."""
+        """Test that qp.sample supports parameter-shift through qp.jacobian with JAX."""
+        import jax
+
         dev = qp.device("default.qubit")
 
         @qp.set_shots(10)
@@ -439,10 +436,10 @@ class TestSample:  # pylint: disable=too-many-public-methods
             qp.RX(angle, wires=0)
             return qp.sample(qp.PauliX(0))
 
-        angle = qp.numpy.array(0.1)
+        angle = jax.numpy.array(0.1)
         res = qp.jacobian(circuit)(angle)
         assert qp.math.shape(res) == (10,)
-        assert all(r in {-1, 0, 1} for r in np.round(res, 13))
+        assert all(r in {-1, 0, 1} for r in np.round(np.asarray(res), 13))
 
     @pytest.mark.jax
     def test_sample_with_jax_jacobian(self):
@@ -461,7 +458,7 @@ class TestSample:  # pylint: disable=too-many-public-methods
         _ = jax.jacobian(circuit)(angle)
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["autograd", "torch", "jax"])
+    @pytest.mark.parametrize("interface", ["numpy", "torch", "jax"])
     @pytest.mark.parametrize(
         "dtype, obs",
         [
@@ -606,9 +603,10 @@ class TestJAXCompatibility:
 class TestSampleProcessCounts:
     """Tests for the process_counts method in the SampleMP class."""
 
-    def test_process_counts_multiple_wires(self):
+    @pytest.mark.parametrize("wires", [None, (0, 1)])
+    def test_process_counts_multiple_wires(self, wires):
         """Test process_counts method with multiple wires."""
-        sample_mp = qp.sample(wires=[0, 1])
+        sample_mp = qp.sample(wires=wires)
         counts = {"00": 2, "10": 3}
         wire_order = qp.wires.Wires((0, 1))
 

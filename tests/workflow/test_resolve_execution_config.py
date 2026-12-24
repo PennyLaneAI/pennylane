@@ -16,10 +16,10 @@
 
 import pytest
 
-import pennylane as qp
-from pennylane.devices import ExecutionConfig, MCMConfig
-from pennylane.exceptions import QuantumFunctionError
-from pennylane.workflow.resolution import _resolve_execution_config
+import pennylane2 as qp
+from pennylane2.devices import ExecutionConfig, MCMConfig
+from pennylane2.exceptions import QuantumFunctionError
+from pennylane2.workflow.resolution import _resolve_execution_config
 
 
 def test_resolve_execution_config_with_gradient_method():
@@ -34,8 +34,8 @@ def test_resolve_execution_config_with_gradient_method():
     assert resolved_config.gradient_method == "backprop"
 
 
-def test_metric_tensor_lightning_edge_case():
-    """Test resolving an ExecutionConfig with the metric tensor transform on a lightning device."""
+def test_best_method_on_lightning():
+    """Test that lightning.qubit selects adjoint differentiation for an analytic circuit."""
     execution_config = ExecutionConfig(
         gradient_method="best",
     )
@@ -96,6 +96,28 @@ def test_jax_jit_interface():
     expected_mcm_config = MCMConfig(mcm_method="deferred", postselect_mode="fill-shots")
 
     assert resolved_config.mcm_config == expected_mcm_config
+
+
+@pytest.mark.jax
+def test_numpy_interface_retains_jax_jit_mcm_probe():
+    """Forward-only execution still detects JIT when resolving postselection."""
+    import jax
+    import jax.numpy as jnp
+
+    device = qp.device("default.qubit")
+    config = ExecutionConfig(
+        interface=None, gradient_method=None, mcm_config=MCMConfig(mcm_method="deferred")
+    )
+
+    @jax.jit
+    def resolve(angle):
+        tape = qp.tape.QuantumScript([qp.RX(angle, 0)], [qp.expval(qp.Z(0))], shots=100)
+        resolved = _resolve_execution_config(config, device, [tape])
+        assert resolved.interface == qp.math.Interface.NUMPY
+        assert resolved.mcm_config.postselect_mode == "fill-shots"
+        return angle
+
+    assert resolve(jnp.array(0.4)) == jnp.array(0.4)
 
 
 def test_no_device_vjp_if_not_supported():

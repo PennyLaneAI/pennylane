@@ -21,21 +21,23 @@ import numpy as np
 import pytest
 from default_qubit_legacy import DefaultQubitLegacy
 
-import pennylane as qp
-from pennylane.core.qscript import QuantumScript, QuantumScriptBatch
-from pennylane.core.transforms import BoundTransform, CompilePipeline, Transform
-from pennylane.exceptions import TransformError
-from pennylane.tape import QuantumTape
-from pennylane.typing import PostprocessingFn, TensorLike
+import pennylane2 as qp
+from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.queuing import AnnotatedQueue
+from pennylane2.core.transforms import BoundTransform, CompilePipeline, Transform
+from pennylane2.exceptions import TransformError
+from pennylane2.typing import PostprocessingFn, TensorLike
 
 dev = qp.device("default.qubit", wires=2)
 
-with QuantumTape() as tape_circuit:
+with AnnotatedQueue() as tape_queue:
     qp.Hadamard(wires=0)
     qp.CNOT(wires=[0, 1])
     qp.PauliX(wires=0)
     qp.RZ(0.42, wires=1)
     qp.expval(qp.PauliZ(wires=0))
+
+tape_circuit = QuantumScript.from_queue(tape_queue)
 
 
 def qfunc_circuit(a: TensorLike):
@@ -214,21 +216,17 @@ class TestBoundTransform:
             qp.transform(first_valid_transform), args=[0], kwargs={}
         )
 
-        q_transform, args, kwargs, cotransform, is_informative, final_transform = container
+        q_transform, args, kwargs, is_informative = container
 
         assert q_transform is first_valid_transform
         assert args == (0,)
         assert kwargs == {}
-        assert cotransform is None
         assert not is_informative
-        assert not final_transform
 
         assert container.tape_transform is first_valid_transform
         assert container.args == (0,)
         assert not container.kwargs
-        assert container.classical_cotransform is None
         assert not container.is_informative
-        assert not container.is_final_transform
 
     def test_dispatch_container(self):
         """Test that transform containers can be called on objects with their various stored args and kwargs."""
@@ -547,16 +545,18 @@ class TestTransform:  # pylint: disable=too-many-public-methods
 
         assert inspect.signature(qfunc_transformed) == inspect.signature(qfunc_circuit)
 
-        with QuantumTape() as transformed_tape:
+        with AnnotatedQueue() as transformed_queue:
             qfunc_transformed(0.42)
 
+        transformed_tape = QuantumScript.from_queue(transformed_queue)
         assert isinstance(transformed_tape, QuantumScript)
         assert transformed_tape.circuit is not None
         assert len(transformed_tape.circuit) == 4
 
-        with QuantumTape() as tape:
+        with AnnotatedQueue() as queue:
             qfunc_circuit(0.42)
 
+        tape = QuantumScript.from_queue(queue)
         assert isinstance(transformed_tape, QuantumScript)
         assert tape.circuit is not None
         assert len(tape.circuit) == 5
@@ -591,7 +591,6 @@ class TestTransform:  # pylint: disable=too-many-public-methods
         assert isinstance(expand_transform_container, qp.transforms.core.BoundTransform)
         assert expand_transform_container.args == (0,)
         assert expand_transform_container.kwargs == {}
-        assert expand_transform_container.classical_cotransform is None
         assert not expand_transform_container.is_informative
 
         transform_container = qnode_transformed.compile_pipeline.pop(0)
@@ -599,17 +598,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
         assert isinstance(transform_container, qp.transforms.core.BoundTransform)
         assert transform_container.args == (0,)
         assert transform_container.kwargs == {}
-        assert transform_container.classical_cotransform is None
         assert not expand_transform_container.is_informative
-
-    @pytest.mark.parametrize("valid_transform", valid_transforms)
-    def test_dispatcher_signature_classical_cotransform(self, valid_transform):
-        """Test that  valid transforms with non-valid co transform raises a Transform error."""
-
-        with pytest.raises(
-            TransformError, match="The classical co-transform must be a valid Python function."
-        ):
-            qp.transform(valid_transform, classical_cotransform=3)
 
     def test_error_not_callable_transform(self):
         """Test that a non-callable is not a valid transforms."""
@@ -650,7 +639,6 @@ class TestTransform:  # pylint: disable=too-many-public-methods
 
         assert dispatched_transform.tape_transform is first_valid_transform
         assert dispatched_transform.expand_transform is None
-        assert dispatched_transform.classical_cotransform is None
 
     def test_first_positional_arg_a_sequence(self):
         """Test that a BoundTransform is still created when the first positional arg is a sequence."""
@@ -770,7 +758,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
 
     @pytest.mark.parametrize(
         "fn, type_",
-        [(list, list), (tuple, tuple), (qp.numpy.array, qp.numpy.ndarray)],
+        [(list, list), (tuple, tuple)],
     )
     def test_qfunc_transform_multiple_measurements(self, fn, type_):
         """Ensure that return type is preserved with qfunc transforms."""
@@ -869,11 +857,8 @@ class TestTransform:  # pylint: disable=too-many-public-methods
             dispatched_transform = qp.transform(valid_transform, is_informative=True)
             dispatched_transform(dev, index=0)
 
-        with pytest.raises(
-            TransformError, match="Device transform does not support final transforms."
-        ):
-            dispatched_transform = qp.transform(valid_transform, final_transform=True)
-            dispatched_transform(dev, index=0)
+        with pytest.raises(TransformError, match="shadow_state cannot be applied to a device"):
+            qp.shadows.shadow_state(dev, wires=[0])
 
         with pytest.raises(
             TransformError, match="Device transform does not support expand transforms."
@@ -892,11 +877,8 @@ class TestTransform:  # pylint: disable=too-many-public-methods
             dispatched_transform = qp.transform(valid_transform, is_informative=True)
             dispatched_transform(device, index=0)
 
-        with pytest.raises(
-            TransformError, match="Device transform does not support final transforms."
-        ):
-            dispatched_transform = qp.transform(valid_transform, final_transform=True)
-            dispatched_transform(device, index=0)
+        with pytest.raises(TransformError, match="shadow_state cannot be applied to a device"):
+            qp.shadows.shadow_state(device, wires=[0])
 
         with pytest.raises(
             TransformError, match="Device transform does not support expand transforms."

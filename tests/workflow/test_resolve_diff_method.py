@@ -16,10 +16,10 @@
 
 import pytest
 
-import pennylane as qp
-from pennylane.devices import ExecutionConfig
-from pennylane.exceptions import QuantumFunctionError
-from pennylane.workflow import _resolve_diff_method
+import pennylane2 as qp
+from pennylane2.devices import ExecutionConfig
+from pennylane2.exceptions import QuantumFunctionError
+from pennylane2.workflow import _resolve_diff_method
 
 
 def dummyfunc():
@@ -124,7 +124,7 @@ class TestResolveDiffMethod:
 
     def test_transform_dispatcher_as_diff_method(self):
         """Test when diff_method is of type Transform"""
-        dev = qp.device("default.mixed", wires=1)
+        dev = qp.device("default.qubit", wires=1)
         initial_config = ExecutionConfig(gradient_method=qp.gradients.param_shift)
         resolved_config = _resolve_diff_method(initial_config, dev)
         assert resolved_config.gradient_method is qp.gradients.param_shift
@@ -164,64 +164,23 @@ class TestResolveDiffMethod:
         resolved_config = _resolve_diff_method(initial_config, dev)
         assert resolved_config.gradient_method == "device"
 
-    def test_invalid_diff_method(self):
-        """Test that an invalid diff method raises an error."""
-        dev = qp.device("default.qubit", wires=1)
-        initial_config = ExecutionConfig(gradient_method="invalid-method")
-        with pytest.raises(
-            QuantumFunctionError,
-            match="Differentiation method invalid-method not recognized",
-        ):
-            _resolve_diff_method(initial_config, dev)
-
     @pytest.mark.parametrize(
-        "diff_method, mode",
+        "diff_method",
         [
-            ("hadamard", "standard"),
-            ("reversed-hadamard", "reversed"),
-            ("direct-hadamard", "direct"),
-            ("reversed-direct-hadamard", "reversed-direct"),
+            "invalid-method",
+            "spsa",
+            "hadamard",
+            "reversed-hadamard",
+            "direct-hadamard",
+            "reversed-direct-hadamard",
         ],
     )
-    def test_hadamard_methods(self, diff_method, mode):
-        """Test that we can resolve the hadamard methods correctly."""
-
-        dev = qp.device("default.qubit")
+    def test_invalid_diff_method(self, diff_method):
+        """Test that an invalid diff method raises an error."""
+        dev = qp.device("default.qubit", wires=1)
         initial_config = ExecutionConfig(gradient_method=diff_method)
-        processed = _resolve_diff_method(initial_config, dev)
-        assert processed.gradient_method == qp.gradients.hadamard_grad
-        assert processed.gradient_keyword_arguments == {"mode": mode, "device_wires": None}
-
-    def test_hadamard_device_wires(self):
-        """Test that device wires are added to the gradient keyword args."""
-
-        dev = qp.device("default.qubit", wires=("a", "b"))
-        initial_config = ExecutionConfig(gradient_method="hadamard")
-        processed = _resolve_diff_method(initial_config, dev)
-        assert processed.gradient_method == qp.gradients.hadamard_grad
-        assert processed.gradient_keyword_arguments == {
-            "mode": "standard",
-            "device_wires": dev.wires,
-        }
-
-    @pytest.mark.parametrize(
-        "diff_method", ("reversed-hadamard", "direct-hadamard", "reversed-direct-hadamard")
-    )
-    def test_error_if_specific_hadamard_variant_and_mode(self, diff_method):
-
-        dev = qp.device("default.qubit")
-
-        initial_config = ExecutionConfig(
-            gradient_method=diff_method, gradient_keyword_arguments={"mode": "reversed"}
-        )
-        with pytest.raises(ValueError, match="cannot be provided with a 'mode'"):
+        with pytest.raises(
+            QuantumFunctionError,
+            match=f"Differentiation method {diff_method} not recognized",
+        ):
             _resolve_diff_method(initial_config, dev)
-
-    def test_specify_hadamard_and_mode(self):
-        dev = qp.device("default.qubit")
-        initial_config = ExecutionConfig(
-            gradient_method="hadamard", gradient_keyword_arguments={"mode": "reversed"}
-        )
-        processed = _resolve_diff_method(initial_config, dev)
-        assert processed.gradient_method == qp.gradients.hadamard_grad
-        assert processed.gradient_keyword_arguments == {"mode": "reversed", "device_wires": None}

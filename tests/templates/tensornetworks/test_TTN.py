@@ -18,8 +18,8 @@ Tests for the TTN template.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.templates.tensornetworks.ttn import TTN, compute_indices
+import pennylane2 as qp
+from pennylane2.templates.tensornetworks.ttn import TTN, compute_indices
 
 
 def test_flatten_unflatten_methods():
@@ -186,11 +186,11 @@ class TestIndicesTTN:
         [
             ([1, 2, 3, 4], 2, ((1, 2), (3, 4), (2, 4))),
             (range(12), 6, ((0, 1, 2, 3, 4, 5), (6, 7, 8, 9, 10, 11), (3, 4, 5, 9, 10, 11))),
-            (("a", "b", "c", "d"), 2, (("a", "b"), ("c", "d"), ("b", "d"))),
+            ((15, 17, 18, 19), 2, ((15, 17), (18, 19), (17, 19))),
         ],
     )
     def test_indices_output(self, wires, n_block_wires, expected_indices):
-        """Verifies the indices are correct for both integer and string wire labels."""
+        """Verifies the indices for consecutive and nonconsecutive integer wire labels."""
         indices = compute_indices(wires, n_block_wires)
 
         assert indices == expected_indices
@@ -356,6 +356,7 @@ class TestDifferentiability:  # pylint: disable=too-few-public-methods
         ("block", "n_params_block", "wires", "n_block_wires", "template_weights"),
         [(circuit2_block, 2, [0, 1, 2, 3], 2, [[0.1, 0.2], [-0.2, 0.3], [0.3, 0.4]])],
     )
+    @pytest.mark.jax
     def test_template_differentiable(
         self, block, n_params_block, wires, n_block_wires, template_weights
     ):
@@ -367,7 +368,9 @@ class TestDifferentiability:  # pylint: disable=too-few-public-methods
             qp.TTN(wires, n_block_wires, block, n_params_block, template_weights)
             return qp.expval(qp.PauliZ(wires=wires[-1]))
 
-        qp.grad(circuit)(qp.numpy.array(template_weights, requires_grad=True))
+        import jax.numpy as jnp
+
+        qp.grad(circuit)(jnp.asarray(template_weights))
 
 
 class TestTemplateOutputs:

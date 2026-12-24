@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Unit tests for the :mod:`pennylane` :class:`QubitDevice` class.
+Unit tests for the :mod:`pennylane2` :class:`QubitDevice` class.
 """
 
 # pylint: disable=protected-access,redefined-outer-name,too-few-public-methods
@@ -24,21 +24,20 @@ import numpy as np
 import pytest
 from default_qubit_legacy import DefaultQubitLegacy
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.core.measurements import MeasurementProcess
-from pennylane.core.qscript import QuantumScript
-from pennylane.devices import QubitDevice
-from pennylane.exceptions import DeviceError, QuantumFunctionError
-from pennylane.measurements import (
+import pennylane2 as qp
+from pennylane2.core.measurements import MeasurementProcess
+from pennylane2.core.qscript import QuantumScript
+from pennylane2.devices import QubitDevice
+from pennylane2.exceptions import DeviceError, QuantumFunctionError
+from pennylane2.measurements import (
     ExpectationMP,
     ProbabilityMP,
     SampleMP,
     StateMP,
     VarianceMP,
 )
-from pennylane.resource import SpecsResources
-from pennylane.wires import Wires
+from pennylane2.resource import SpecsResources
+from pennylane2.wires import Wires
 
 mock_qubit_device_paulis = ["PauliX", "PauliY", "PauliZ"]
 mock_qubit_device_rotations = ["RX", "RY", "RZ"]
@@ -160,6 +159,26 @@ def _working_get_batch_size(tensor, expected_shape, expected_size):
     return None
 
 
+@pytest.mark.parametrize(
+    "dtype, values, expected",
+    [
+        (np.int32, [2, -3], [[0, 0, 2], [-3, 0, 0]]),
+        (np.float32, [0.5, -2.25], [[0, 0, 0.5], [-2.25, 0, 0]]),
+        (np.complex64, [0.5 + 0.75j, -2.25j], [[0, 0, 0.5 + 0.75j], [-2.25j, 0, 0]]),
+    ],
+)
+def test_scatter_preserves_dtype_and_zero_fills(dtype, values, expected):
+    """Scatter preserves numeric types and places values in an otherwise zero array."""
+    indices = (np.array([0, 1], dtype=np.int32), np.array([2, 0], dtype=np.int64))
+    values = np.array(values, dtype=dtype)
+
+    result = QubitDevice._scatter(indices, values, (2, 3))
+
+    assert result.shape == (2, 3)
+    assert result.dtype == values.dtype
+    np.testing.assert_array_equal(result, np.array(expected, dtype=dtype))
+
+
 def test_notimplemented_circuit_hash(mock_qubit_device):
     """Test that the circuit hash property is not implemented"""
     dev = mock_qubit_device()
@@ -264,10 +283,10 @@ class TestOperations:
         with monkeypatch.context() as m:
             m.setattr(QubitDevice, "apply", lambda self, x, **kwargs: call_history.update(kwargs))
             dev = mock_qubit_device_with_paulis_rotations_and_methods()
-            dev.execute(tape, hash=tape.graph.hash)
+            dev.execute(tape, hash=tape.hash)
 
         assert len(call_history.items()) == 2
-        assert call_history["hash"] == tape.graph.hash
+        assert call_history["hash"] == tape.hash
         assert call_history["rotations"] == []
 
 
@@ -1552,17 +1571,20 @@ class TestResourcesTracker:
         ):
             assert tracked_r == expected_r
 
-    @pytest.mark.autograd
-    def test_tracker_grad(self):
+    @pytest.mark.torch
+    def test_tracker_grad_torch(self):
         """Test that the tracker can track resources through a gradient computation"""
+        import torch
+        from torch.autograd.functional import jacobian as torch_jacobian
+
         dev = DefaultQubitLegacy(wires=1)
 
-        @qp.qnode(dev, diff_method="parameter-shift", shots=100)
+        @qp.qnode(dev, interface="torch", diff_method="parameter-shift", shots=100)
         def circuit(x):
             qp.RX(x, wires=0)  # 2 term parameter shift
             return qp.expval(qp.PauliZ(0))
 
-        x = pnp.array(0.1, requires_grad=True)
+        x = torch.tensor(0.1, requires_grad=True)
         expected_resources = SpecsResources(
             num_wires=1,
             counts={"RX": 1},
@@ -1571,7 +1593,7 @@ class TestResourcesTracker:
         )
 
         with qp.Tracker(dev) as tracker:
-            qp.grad(circuit)(x)
+            torch_jacobian(circuit, x)
 
         assert tracker.totals["executions"] == 3
         assert len(tracker.history["resources"]) == 3

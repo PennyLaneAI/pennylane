@@ -1,7 +1,7 @@
 # This workflow is designed to run unit tests for all interfaces of the PennyLane library on GitHub Actions.
 # It allows for customization of various parameters such as the branch to checkout, the job name prefix and suffix,
 # the PyTest coverage flags, additional PyTest arguments, and the option to run a lightened version of the CI.
-# The workflow includes multiple jobs that run tests for different interfaces such as Torch, Autograd, JAX, and more.
+# The workflow includes multiple jobs that run tests for different interfaces such as Torch and JAX.
 # It also includes a job to upload the coverage report to Codecov.
 # The workflow utilizes matrix strategies to parallelize the test runs and supports skipping specific jobs on a lightened CI run.
 
@@ -39,7 +39,7 @@ on:
         description: PyTest Coverage flags to pass to all jobs
         required: false
         type: string
-        default: --cov-config=.coveragerc --cov=pennylane --cov-append --cov-report=term-missing --cov-report=xml --no-flaky-report --tb=native
+        default: --cov-config=.coveragerc --cov=pennylane2 --cov-append --cov-report=term-missing --cov-report=xml --no-flaky-report --tb=native
       pytest_additional_args:
         description: Additional arguments to pass to pytest
         required: false
@@ -266,40 +266,6 @@ jobs:
       pytest_xml_file_path: '${{ inputs.job_name_prefix }}torch-tests (${{ matrix.python-version }})${{ inputs.job_name_suffix }}.xml'
       pytest_markers: torch and not finite-diff and not param-shift and not catalyst
 
-  autograd-tests:
-    needs:
-      - setup-ci-load
-      - determine_runner
-      - default-dependency-versions
-      - warnings-as-errors-setup
-    strategy:
-      fail-fast: false
-      max-parallel: >-
-        ${{
-           fromJSON(needs.setup-ci-load.outputs.matrix-max-parallel).autograd-tests
-           || fromJSON(needs.setup-ci-load.outputs.matrix-max-parallel).default
-         }}
-      matrix:
-        python-version: >-
-          ${{
-            fromJSON(needs.setup-ci-load.outputs.python-version).autograd-tests
-            || fromJSON(needs.setup-ci-load.outputs.python-version).default
-           }}
-    if: ${{ !contains(fromJSON(needs.setup-ci-load.outputs.jobs-to-skip), 'autograd-tests') }}
-    uses: ./.github/workflows/unit-test.yml
-    with:
-      job_runner_name: ${{ needs.determine_runner.outputs.runner_group }}
-      job_name: ${{ inputs.job_name_prefix }}autograd-tests (${{ matrix.python-version }})${{ inputs.job_name_suffix }}
-      branch: ${{ inputs.branch }}
-      coverage_artifact_name: core-interfaces-coverage-autograd-${{ matrix.python-version }}
-      python_version: ${{ matrix.python-version }}
-      additional_pip_packages: ${{ inputs.additional_python_packages }}
-      additional_pip_packages_post: ${{ needs.default-dependency-versions.outputs.pennylane-lightning-latest }}
-      pytest_coverage_flags: ${{ inputs.pytest_coverage_flags }}
-      pytest_additional_args: ${{ needs.warnings-as-errors-setup.outputs.pytest_warning_args }}
-      pytest_xml_file_path: '${{ inputs.job_name_prefix }}autograd-tests (${{ matrix.python-version }})${{ inputs.job_name_suffix }}.xml'
-      pytest_markers: autograd and not finite-diff and not param-shift and not catalyst
-
   jax-tests:
     needs:
       - setup-ci-load
@@ -481,7 +447,6 @@ jobs:
       pytest_xml_file_path: '${{ inputs.job_name_prefix }}external-libraries-tests (${{ matrix.python-version }})${{ inputs.job_name_suffix }}.xml'
       additional_pip_packages: |
         --group external-libraries
-        mitiq>=0.45.1
         ${{ needs.default-dependency-versions.outputs.jax-version }}
         ${{ needs.default-dependency-versions.outputs.catalyst-nightly }}
         ${{ inputs.additional_python_packages }}
@@ -515,7 +480,8 @@ jobs:
       python_version: ${{ matrix.python-version }}
       pytest_coverage_flags: ${{ inputs.pytest_coverage_flags }}
       pytest_markers: catalyst
-      pytest_additional_args: ${{ needs.warnings-as-errors-setup.outputs.pytest_warning_args }}
+      # Reassign queued tests when workers finish; compilation costs vary widely.
+      pytest_additional_args: --dist=worksteal --durations=20 ${{ needs.warnings-as-errors-setup.outputs.pytest_warning_args }}
       pytest_xml_file_path: '${{ inputs.job_name_prefix }}catalyst-tests (${{ matrix.python-version }})${{ inputs.job_name_suffix }}.xml'
       additional_pip_packages: |
         matplotlib
@@ -657,8 +623,6 @@ jobs:
             shots: None
           - device: default.qubit
             shots: 10000
-          - device: default.mixed
-            shots: None
         python-version: >-
           ${{
             fromJSON(needs.setup-ci-load.outputs.python-version).device-tests
@@ -677,7 +641,7 @@ jobs:
         ${{ !contains(matrix.config.skip_interface, 'torch') && needs.default-dependency-versions.outputs.pytorch-version || '' }}
         ${{ inputs.additional_python_packages }}
       additional_pip_packages_post: ${{ needs.default-dependency-versions.outputs.pennylane-lightning-latest }}
-      pytest_test_directory: pennylane/devices/tests
+      pytest_test_directory: pennylane2/devices/tests
       pytest_coverage_flags: ${{ inputs.pytest_coverage_flags }}
       pytest_additional_args: --device=${{ matrix.config.device }} --shots=${{ matrix.config.shots }} ${{ needs.warnings-as-errors-setup.outputs.pytest_warning_args }}
       pytest_xml_file_path: '${{ inputs.job_name_prefix }}device-tests (${{ matrix.config.device }}, ${{ matrix.config.shots }}, ${{ matrix.python-version }})${{ inputs.job_name_suffix }}.xml'
@@ -687,7 +651,6 @@ jobs:
     needs:
       - determine_runner
       - torch-tests
-      - autograd-tests
       - jax-tests
       - capture-jax-tests
       - core-tests
@@ -747,7 +710,6 @@ jobs:
       - setup-ci-load
       - determine_runner
       - torch-tests
-      - autograd-tests
       - jax-tests
       - capture-jax-tests
       - core-tests

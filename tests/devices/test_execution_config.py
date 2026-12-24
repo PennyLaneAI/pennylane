@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Unit tests for the :class:`~pennylane.devices.ExecutionConfig` class.
+Unit tests for the :class:`~pennylane2.devices.ExecutionConfig` class.
 """
 
 from copy import copy, deepcopy
@@ -20,15 +20,15 @@ from dataclasses import replace
 
 import pytest
 
-from pennylane.devices.execution_config import (
+from pennylane2.devices.execution_config import (
     MCM_METHOD,
     POSTSELECT_MODE,
     ExecutionConfig,
     FrozenMapping,
     MCMConfig,
 )
-from pennylane.gradients import param_shift
-from pennylane.math import Interface
+from pennylane2.gradients import param_shift
+from pennylane2.math import Interface
 
 
 class TestFrozenMapping:
@@ -115,10 +115,11 @@ class TestExecutionConfig:
         assert config.mcm_config.postselect_mode == "fill-shots"
         assert config.mcm_config is mcm  # Should be the same instance
 
-    def test_invalid_interface(self):
+    @pytest.mark.parametrize("interface", ["nonsense", "autograd"])
+    def test_invalid_interface(self, interface):
         """Tests that unknown frameworks raise a ValueError."""
-        with pytest.raises(ValueError, match="'nonsense' is not a valid Interface."):
-            _ = ExecutionConfig(interface="nonsense")
+        with pytest.raises(ValueError, match=f"'{interface}' is not a valid Interface."):
+            _ = ExecutionConfig(interface=interface)
 
     @pytest.mark.parametrize("option", (True, False, None))
     def test_valid_grad_on_execution(self, option):
@@ -320,7 +321,7 @@ class TestMCMConfig:
         config = MCMConfig(postselect_mode=postselect_mode)
         assert config.postselect_mode == postselect_mode
 
-    _INVALID_MCM_METHODS = ["foo", 123, True, "None", "none"]
+    _INVALID_MCM_METHODS = ["foo", "tree-traversal", 123, True, "None", "none"]
 
     @pytest.mark.parametrize(
         "mcm_method",

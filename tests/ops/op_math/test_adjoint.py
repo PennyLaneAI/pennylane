@@ -17,15 +17,15 @@
 
 import pickle
 
+import jax.numpy as jnp
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as np
-from pennylane.core.operator.base import Operator
-from pennylane.gradients import parameter_frequencies
-from pennylane.ops.functions import single_qubit_zyz_angles
-from pennylane.ops.op_math.adjoint import Adjoint, AdjointOperation, adjoint
+import pennylane2 as qp
+from pennylane2.core.operator.base import Operator
+from pennylane2.gradients import parameter_frequencies
+from pennylane2.ops.functions import single_qubit_zyz_angles
+from pennylane2.ops.op_math.adjoint import Adjoint, AdjointOperation, adjoint
 
 
 class PlainOperator(qp.operation.Operator):
@@ -103,7 +103,7 @@ class TestInitialization:
 
     def test_nonparametric_ops(self):
         """Test adjoint initialization for a non parameteric operation."""
-        base = qp.PauliX("a")
+        base = qp.PauliX(5)
 
         op = Adjoint(base)
 
@@ -115,12 +115,12 @@ class TestInitialization:
         assert op.parameters == []
         assert op.data == ()
 
-        assert op.wires == qp.wires.Wires("a")
+        assert op.wires == qp.wires.Wires(5)
 
     def test_parametric_ops(self):
         """Test adjoint initialization for a standard parametric operation."""
         params = [1.2345, 2.3456, 3.4567]
-        base = qp.Rot(*params, wires="b")
+        base = qp.Rot(*params, wires=7)
 
         op = Adjoint(base)
 
@@ -132,7 +132,7 @@ class TestInitialization:
         assert qp.math.allclose(params, op.parameters)
         assert qp.math.allclose(params, op.data)
 
-        assert op.wires == qp.wires.Wires("b")
+        assert op.wires == qp.wires.Wires(7)
 
     def test_template_base(self, seed):
         """Test adjoint initialization for a template."""
@@ -161,7 +161,7 @@ class TestProperties:
         """Test that Adjoint data is read-only."""
         x = np.array(1.234)
 
-        base = qp.RX(x, wires="a")
+        base = qp.RX(x, wires=5)
         adj = Adjoint(base)
 
         assert adj.data == (x,)
@@ -341,7 +341,7 @@ class TestMiscMethods:
 
     def test_label(self):
         """Test that the label method for the adjoint class adds a † to the end."""
-        base = qp.Rot(1.2345, 2.3456, 3.4567, wires="b")
+        base = qp.Rot(1.2345, 2.3456, 3.4567, wires=7)
         op = Adjoint(base)
         assert op.label(decimals=2) == "Rot\n(1.23,\n2.35,\n3.46)†"
 
@@ -424,26 +424,10 @@ class TestAdjointOperation:
         for angle1, angle2 in zip(angles, reversed(base_angles)):
             assert angle1 == -angle2
 
-    @pytest.mark.parametrize(
-        "base, basis",
-        (
-            (qp.RX(1.234, wires=0), "X"),
-            (qp.PauliY("a"), "Y"),
-            (qp.PhaseShift(4.56, wires="b"), "Z"),
-            (qp.SX(-1), "X"),
-        ),
-    )
-    def test_basis_property(self, base, basis):
-        op = Adjoint(base)
-        with pytest.warns(
-            qp.exceptions.PennyLaneDeprecationWarning, match="Operation.basis is deprecated"
-        ):
-            assert op.basis == basis
-
     def test_control_wires(self):
         """Test the control_wires of an adjoint are the same as the base op."""
-        op = Adjoint(qp.CNOT(wires=("a", "b")))
-        assert op.control_wires == qp.wires.Wires("a")
+        op = Adjoint(qp.CNOT(wires=(5, 7)))
+        assert op.control_wires == qp.wires.Wires(5)
 
 
 class TestAdjointOperationDiffInfo:
@@ -482,7 +466,7 @@ class TestQueueing:
         """Test queuing and metadata when both Adjoint and base defined inside a recording context."""
 
         with qp.queuing.AnnotatedQueue() as q:
-            base = qp.Rot(1.2345, 2.3456, 3.4567, wires="b")
+            base = qp.Rot(1.2345, 2.3456, 3.4567, wires=7)
             _ = Adjoint(base)
 
         assert base not in q
@@ -491,7 +475,7 @@ class TestQueueing:
     def test_queuing_base_defined_outside(self):
         """Test that base isn't added to queue if it's defined outside the recording context."""
 
-        base = qp.Rot(1.2345, 2.3456, 3.4567, wires="b")
+        base = qp.Rot(1.2345, 2.3456, 3.4567, wires=7)
         with qp.queuing.AnnotatedQueue() as q:
             op = Adjoint(base)
 
@@ -503,7 +487,7 @@ class TestQueueing:
         base defined inside a recording context."""
 
         with qp.queuing.AnnotatedQueue() as q:
-            base = qp.Hermitian(np.eye(4), wires=[0, "x"])
+            base = qp.Hermitian(np.eye(4), wires=[0, 10])
             _ = Adjoint(base)
 
         assert base not in q
@@ -513,7 +497,7 @@ class TestQueueing:
         """Test that a Hermitian base isn't added to queue if it's
         defined outside the recording context."""
 
-        base = qp.Hermitian(np.eye(4), wires=[0, "x"])
+        base = qp.Hermitian(np.eye(4), wires=[0, 10])
         with qp.queuing.AnnotatedQueue() as q:
             op = Adjoint(base)
 
@@ -526,7 +510,7 @@ class TestMatrix:
 
     def test_batching_support(self):
         """Test that adjoint matrix has batching support."""
-        x = qp.numpy.array([0.1, 0.2, 0.3])
+        x = np.array([0.1, 0.2, 0.3])
         base = qp.RX(x, wires=0)
         op = Adjoint(base)
         mat = op.matrix()
@@ -546,15 +530,9 @@ class TestMatrix:
         assert qp.math.allclose(expected, mat)
         assert qp.math.get_interface(mat) == interface
 
-    @pytest.mark.autograd
-    def test_matrix_autograd(self):
-        """Test the matrix of an Adjoint operator with an autograd parameter."""
-        self.check_matrix(np.array(1.2345), "autograd")
-
     @pytest.mark.jax
     def test_matrix_jax(self):
         """Test the matrix of an adjoint operator with a jax parameter."""
-        import jax.numpy as jnp
 
         self.check_matrix(jnp.array(1.2345), "jax")
 
@@ -597,7 +575,7 @@ def test_sparse_matrix():
     op = Adjoint(base)
 
     base_sparse_mat = base.sparse_matrix()
-    base_conj_T = qp.numpy.conj(qp.numpy.transpose(base_sparse_mat))
+    base_conj_T = np.conj(np.transpose(base_sparse_mat))
     op_sparse_mat = op.sparse_matrix()
 
     assert isinstance(op_sparse_mat, csr_matrix)
@@ -716,13 +694,14 @@ class TestIntegration:
     @pytest.mark.parametrize(
         "diff_method", ("parameter-shift", "finite-diff", "adjoint", "backprop")
     )
+    @pytest.mark.jax
     def test_gradient_adj_rx(self, diff_method):
         @qp.qnode(qp.device("default.qubit", wires=1), diff_method=diff_method)
         def circuit(x):
             Adjoint(qp.RX(x, wires=0))
             return qp.expval(qp.PauliY(0))
 
-        x = np.array(1.2345, requires_grad=True)
+        x = jnp.array(1.2345)
 
         res = circuit(x)
         expected = np.sin(x)
@@ -742,7 +721,7 @@ class TestIntegration:
             Adjoint(qp.RX(x, wires=0))
             return qp.expval(qp.PauliY(0))
 
-        x = qp.numpy.array([1.234, 2.34, 3.456])
+        x = qp.math.asarray([1.234, 2.34, 3.456], like="numpy")
         res = circuit(x)
 
         expected = np.sin(x)
@@ -775,7 +754,7 @@ def test_error_on_None():
 class TestAdjointConstructorPreconstructedOp:
     """Test providing an already initialized operator to the transform."""
 
-    @pytest.mark.parametrize("base", (qp.IsingXX(1.23, wires=("c", "d")), qp.QFT(wires=(0, 1, 2))))
+    @pytest.mark.parametrize("base", (qp.IsingXX(1.23, wires=(8, 9)), qp.QFT(wires=(0, 1, 2))))
     def test_single_op(self, base):
         """Test passing a single preconstructed op in a queuing context."""
         with qp.queuing.AnnotatedQueue() as q:
@@ -815,12 +794,12 @@ class TestAdjointConstructorDifferentCallableTypes:
         """Test the adjoint transform on a single operation."""
 
         with qp.queuing.AnnotatedQueue() as q:
-            out = adjoint(qp.RX)(1.234, wires="a")
+            out = adjoint(qp.RX)(1.234, wires=5)
 
         tape = qp.tape.QuantumScript.from_queue(q)
         assert out is tape[0]
         assert isinstance(out, Adjoint)
-        qp.assert_equal(out.base, qp.RX(1.234, "a"))
+        qp.assert_equal(out.base, qp.RX(1.234, 5))
 
     def test_adjoint_template(self):
         """Test the adjoint transform on a template."""
@@ -863,7 +842,7 @@ class TestAdjointConstructorDifferentCallableTypes:
         """Test the adjoint transform on an adjoint transform."""
         x = 4.321
         with qp.queuing.AnnotatedQueue() as q:
-            out = adjoint(adjoint(qp.RX))(x, wires="b")
+            out = adjoint(adjoint(qp.RX))(x, wires=7)
 
         tape = qp.tape.QuantumScript.from_queue(q)
         assert out is tape[0]
@@ -871,7 +850,7 @@ class TestAdjointConstructorDifferentCallableTypes:
         assert isinstance(out.base, Adjoint)
         assert out.base.base.__class__ is qp.RX
         assert out.data == (x,)
-        assert out.wires == qp.wires.Wires("b")
+        assert out.wires == qp.wires.Wires(7)
 
 
 class TestAdjointConstructorOutsideofQueuing:
@@ -908,7 +887,7 @@ class TestAdjointConstructorOutsideofQueuing:
             qp.S(wire)
             qp.SX(wire)
 
-        wire = 1.234
+        wire = 11
         out = adjoint(func)(wire)
 
         assert len(out) == 2
@@ -932,23 +911,6 @@ class TestAdjointConstructorIntegration:
         expected = np.array([0, -1j])
 
         assert np.allclose(res, expected)
-
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("diff_method", ("backprop", "adjoint", "parameter-shift"))
-    def test_gradient_autograd(self, diff_method):
-        """Test gradients through the adjoint transform with autograd."""
-        import autograd
-
-        @qp.qnode(qp.device("default.qubit", wires=1), diff_method=diff_method)
-        def circ(x):
-            adjoint(qp.RX)(x, wires=0)
-            return qp.expval(qp.PauliY(0))
-
-        x = autograd.numpy.array(0.234)
-        expected_res = np.sin(x)
-        expected_grad = np.cos(x)
-        assert qp.math.allclose(circ(x), expected_res)
-        assert qp.math.allclose(autograd.grad(circ)(x), expected_grad)
 
     @pytest.mark.jax
     @pytest.mark.parametrize("diff_method", ("backprop", "adjoint", "parameter-shift"))

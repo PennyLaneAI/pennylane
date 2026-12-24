@@ -15,12 +15,12 @@
 
 import pytest
 
-import pennylane as qp
-from pennylane import I, X, Y, Z
-from pennylane.bose import BoseSentence, BoseWord, christiansen_mapping
-from pennylane.ops import SProd
-from pennylane.pauli import PauliSentence, PauliWord
-from pennylane.pauli.conversion import pauli_sentence
+import pennylane2 as qp
+from pennylane2 import I, X, Y, Z
+from pennylane2.bose import BoseSentence, BoseWord, christiansen_mapping
+from pennylane2.ops import SProd
+from pennylane2.pauli import PauliSentence, PauliWord
+from pennylane2.pauli.conversion import pauli_sentence
 
 BOSE_WORDS_AND_OPS = [
     (
@@ -109,12 +109,12 @@ WIRE_MAP_FOR_BOSE_WORDS = [
         ],
     ),
     (
-        {0: "b", 1: "a"},
+        {0: 6, 1: 5},
         [
-            qp.s_prod(-0.25j, qp.prod(Y("b"), X("a"))),
-            qp.s_prod(-0.25 + 0j, qp.prod(Y("b"), Y("a"))),
-            qp.s_prod(0.25 + 0j, qp.prod(X("b"), X("a"))),
-            qp.s_prod(-0.25j, qp.prod(X("b"), Y("a"))),
+            qp.s_prod(-0.25j, qp.prod(Y(6), X(5))),
+            qp.s_prod(-0.25 + 0j, qp.prod(Y(6), Y(5))),
+            qp.s_prod(0.25 + 0j, qp.prod(X(6), X(5))),
+            qp.s_prod(-0.25j, qp.prod(X(6), Y(5))),
         ],
     ),
 ]
@@ -271,14 +271,14 @@ WIRE_MAP_FOR_BOSE_SENTENCE = [
         ],
     ),
     (
-        {0: "b", 1: "a"},
+        {0: 6, 1: 5},
         [
-            qp.s_prod(-0.25j, qp.prod(Y("b"), X("a"))),
-            qp.s_prod((0.25 + 0j), qp.prod(Y("b"), Y("a"))),
-            qp.s_prod((0.25 + 0j), qp.prod(X("b"), X("a"))),
-            qp.s_prod(0.25j, qp.prod(X("b"), Y("a"))),
-            qp.s_prod((0.5 + 0j), I("b")),
-            qp.s_prod((-0.5 + 0j), Z("b")),
+            qp.s_prod(-0.25j, qp.prod(Y(6), X(5))),
+            qp.s_prod((0.25 + 0j), qp.prod(Y(6), Y(5))),
+            qp.s_prod((0.25 + 0j), qp.prod(X(6), X(5))),
+            qp.s_prod(0.25j, qp.prod(X(6), Y(5))),
+            qp.s_prod((0.5 + 0j), I(6)),
+            qp.s_prod((-0.5 + 0j), Z(6)),
         ],
     ),
 ]

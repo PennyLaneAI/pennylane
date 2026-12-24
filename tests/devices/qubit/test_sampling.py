@@ -18,11 +18,11 @@ from random import shuffle
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core.shots import Shots
-from pennylane.devices.qubit import measure_with_samples, sample_state, simulate
-from pennylane.devices.qubit.sampling import sample_probs
-from pennylane.devices.qubit.simulate import _FlexShots
+import pennylane2 as qp
+from pennylane2.core.shots import Shots
+from pennylane2.devices.qubit import measure_with_samples, sample_state, simulate
+from pennylane2.devices.qubit.sampling import sample_probs
+from pennylane2.devices.qubit.simulate import _FlexShots
 
 two_qubit_state = np.array([[0, 1j], [-1, 0]], dtype=np.complex128) / np.sqrt(2)
 APPROX_ATOL = 0.01
@@ -613,7 +613,7 @@ class TestInvalidStateSamples:
             qp.var(qp.PauliZ(0)),
         ],
     )
-    @pytest.mark.parametrize("interface", ["numpy", "autograd", "torch", "jax"])
+    @pytest.mark.parametrize("interface", ["numpy", "torch", "jax"])
     @pytest.mark.parametrize("shots", [0, [0, 0]])
     def test_nan_float_result(self, mp, interface, shots):
         """Test that the result of circuits with 0 probability postselections is NaN with the
@@ -640,7 +640,7 @@ class TestInvalidStateSamples:
     @pytest.mark.parametrize(
         "mp", [qp.sample(wires=0), qp.sample(op=qp.PauliZ(0)), qp.sample(wires=[0, 1])]
     )
-    @pytest.mark.parametrize("interface", ["numpy", "autograd", "torch", "jax"])
+    @pytest.mark.parametrize("interface", ["numpy", "torch", "jax"])
     @pytest.mark.parametrize("shots", [0, [0, 0]])
     def test_nan_samples(self, mp, interface, shots):
         """Test that the result of circuits with 0 probability postselections is NaN with the
@@ -662,7 +662,7 @@ class TestInvalidStateSamples:
                 assert qp.math.shape(r) == (shots[i],) if mp.obs else (shots[i], len(mp.wires))
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["numpy", "autograd", "torch", "jax"])
+    @pytest.mark.parametrize("interface", ["numpy", "torch", "jax"])
     @pytest.mark.parametrize("shots", [0, [0, 0]])
     def test_nan_classical_shadows(self, interface, shots):
         """Test that classical_shadows returns an empty array when the state has
@@ -689,7 +689,7 @@ class TestInvalidStateSamples:
 
     @pytest.mark.all_interfaces
     @pytest.mark.parametrize("H", [qp.PauliZ(0), [qp.PauliZ(0), qp.PauliX(1)]])
-    @pytest.mark.parametrize("interface", ["numpy", "autograd", "torch", "jax"])
+    @pytest.mark.parametrize("interface", ["numpy", "torch", "jax"])
     @pytest.mark.parametrize("shots", [0, [0, 0]])
     def test_nan_shadow_expval(self, H, interface, shots):
         """Test that shadow_expval returns an empty array when the state has

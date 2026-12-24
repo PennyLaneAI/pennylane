@@ -11,13 +11,14 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Tests for pennylane/labs/dla/cartan.py functionality"""
+"""Tests for pennylane2/labs/dla/cartan.py functionality"""
 
+import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import X, Y, Z
-from pennylane.liealg import (
+import pennylane2 as qp
+from pennylane2 import X, Y, Z
+from pennylane2.liealg import (
     cartan_decomp,
     check_cartan_decomp,
     check_commutation_relation,
@@ -96,13 +97,13 @@ class TestCheckFunctions:
             _ = check_cartan_decomp(m0, k0_m)
 
         with pytest.raises(TypeError, match=r"All inputs `k`, `m`"):
-            _ = check_cartan_decomp(m0, qp.numpy.array(k0_m))
+            _ = check_cartan_decomp(m0, np.array(k0_m))
 
         with pytest.raises(TypeError, match=r"All inputs `k`, `m`"):
             _ = check_cartan_decomp(m0_m, k0)
 
         with pytest.raises(TypeError, match=r"All inputs `k`, `m`"):
-            _ = check_cartan_decomp(qp.numpy.array(m0_m), k0)
+            _ = check_cartan_decomp(np.array(m0_m), k0)
 
     def test_check_commutation_relation_mixed_inputs_raises_TypeError(self):
         """Test that mixing operators and matrices raises an error in check_cartan_decomp"""

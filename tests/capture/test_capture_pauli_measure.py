@@ -15,28 +15,32 @@
 
 # pylint: disable=wrong-import-order,wrong-import-position
 
+from itertools import product
 
 import pytest
 
-import pennylane as qp
-from pennylane.ops import MeasurementValue, PauliMeasure
-from pennylane.wires import Wires
+import pennylane2 as qp
+from pennylane2.ops import MeasurementValue, PauliMeasure
+from pennylane2.wires import Wires
 
 jax = pytest.importorskip("jax")
 
 import jax.numpy as jnp
 
-from pennylane.testing import plxpr_to_tape  # pylint: disable=ungrouped-imports
+from pennylane2.testing import plxpr_to_tape  # pylint: disable=ungrouped-imports
 
 pytestmark = [pytest.mark.capture, pytest.mark.jax]
 
 
-@pytest.mark.parametrize("postselect", [None, 0, 1])
-@pytest.mark.parametrize("pauli_word", ["XY", "Z"])
 class TestPauliMeasure:
-    """Tests that the Pauli product measurement can be capture."""
+    """Tests for capturing Pauli product measurements."""
 
     @pytest.mark.unit
+    @pytest.mark.parametrize("postselect", [None, 0, 1])
+    @pytest.mark.parametrize(
+        "pauli_word",
+        ["I", "X", "Y", "Z", *(a + b for a, b in product("IXYZ", repeat=2)), "IXYZ"],
+    )
     def test_pauli_measure(self, pauli_word, postselect):
         """Tests that a basic qp.pauli_measure can be captured."""
 
@@ -55,9 +59,18 @@ class TestPauliMeasure:
             assert invar.aval == jax.core.ShapedArray((), expected_dtype)
         assert len(outvars) == 1
         assert outvars[0].aval == jax.core.ShapedArray((), expected_dtype)
-        assert set(jaxpr.eqns[-1].params.keys()) == {"pauli_word", "postselect"}
+        assert jaxpr.eqns[-1].params == {"pauli_word": pauli_word, "postselect": postselect}
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("pauli_word", ["A", "IXA", "xZ"])
+    def test_invalid_pauli_word(self, pauli_word):
+        """Test that invalid Pauli words are rejected."""
+        with pytest.raises(ValueError, match="Allowed characters are X, Y, Z, and I"):
+            _ = qp.pauli_measure(pauli_word, wires=range(len(pauli_word)))
 
     @pytest.mark.integration
+    @pytest.mark.parametrize("postselect", [None, 0, 1])
+    @pytest.mark.parametrize("pauli_word", ["XY", "Z"])
     def test_pauli_measure_bind(self, pauli_word, postselect):
         """Tests the pauli_measure primitive can be converted back."""
 

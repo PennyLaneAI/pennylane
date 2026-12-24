@@ -18,15 +18,14 @@ Unit tests for the ArbitraryStatePreparation template.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.core.operator import abstractify
-from pennylane.templates.state_preparations.mottonen import (
+import pennylane2 as qp
+from pennylane2.core.operator import abstractify
+from pennylane2.decomposition_rules.templates.state_preparations.mottonen import mottonen_decomp
+from pennylane2.templates.state_preparations.mottonen import (
     _get_alpha_y,
     _get_alpha_z,
     compute_theta,
     gray_code,
-    mottonen_decomp,
 )
 
 
@@ -277,7 +276,7 @@ class TestDecomposition:
 
         dev = qp.device("default.qubit", wires=n_wires)
 
-        @qp.qnode(dev, interface="autograd")
+        @qp.qnode(dev, interface="numpy")
         def circuit(state_vector):
             qp.MottonenStatePreparation(state_vector, wires=range(n_wires))
             return qp.expval(qp.PauliX(wires=0))
@@ -288,29 +287,6 @@ class TestDecomposition:
         tape = spy.call_args[0][0][0]
 
         assert qp.resource.resources_from_tape(tape).quantum_operations["CNOT"] == n_CNOT
-
-    def test_custom_wire_labels(self, tol):
-        """Test that template can deal with non-numeric, nonconsecutive wire labels."""
-        state = np.array([1 / 2, 1 / 2, 0, 1 / 2, 0, 1 / 2, 0, 0])
-
-        dev = qp.device("default.qubit", wires=3)
-        dev2 = qp.device("default.qubit", wires=["z", "a", "k"])
-
-        @qp.qnode(dev)
-        def circuit():
-            qp.MottonenStatePreparation(state, wires=range(3))
-            return qp.expval(qp.Identity(0)), qp.state()
-
-        @qp.qnode(dev2)
-        def circuit2():
-            qp.MottonenStatePreparation(state, wires=["z", "a", "k"])
-            return qp.expval(qp.Identity("z")), qp.state()
-
-        res1, state1 = circuit()
-        res2, state2 = circuit2()
-
-        assert np.allclose(res1, res2, atol=tol, rtol=0)
-        assert np.allclose(state1, state2, atol=tol, rtol=0)
 
     def test_decomposition_includes_global_phase(self):
         """Test that the decomposition includes the correct global phase."""
@@ -364,12 +340,11 @@ class TestDecomposition:
         qp.assert_equal(q[10], qp.GlobalPhase(-np.pi / 8))
 
     @pytest.mark.capture
-    @pytest.mark.usefixtures("enable_graph_decomposition")
     def test_decomposition_capture(self):
         """Tests that the new decomposition works with capture."""
         from jax import numpy as jnp
 
-        from pennylane.tape.plxpr_conversion import CollectOpsandMeas
+        from pennylane2.tape.plxpr_conversion import CollectOpsandMeas
 
         state = jnp.array([0, 0, 0, 1j])
 
@@ -451,10 +426,11 @@ class TestGradient:  # pylint: disable=too-few-public-methods
     @pytest.mark.parametrize(
         "state_vector",
         [
-            pnp.array([0.70710678, 0.70710678], requires_grad=True),
-            pnp.array([0.70710678, 0.70710678j], requires_grad=True),
+            np.array([0.70710678, 0.70710678]),
+            np.array([0.70710678, 0.70710678j]),
         ],
     )
+    @pytest.mark.jax
     def test_gradient_evaluated(self, state_vector):
         """Test that the gradient is successfully calculated for a simple example. This test only
         checks that the gradient is calculated without an error."""
@@ -465,7 +441,9 @@ class TestGradient:  # pylint: disable=too-few-public-methods
             qp.MottonenStatePreparation(state_vector, wires=range(1))
             return qp.expval(qp.PauliZ(0))
 
-        qp.grad(circuit)(state_vector)
+        import jax.numpy as jnp
+
+        qp.grad(circuit)(jnp.asarray(state_vector))
 
 
 @pytest.mark.parametrize(

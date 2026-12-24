@@ -18,9 +18,8 @@ Tests for the UCCSD template.
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.testing import assert_decomposable
+import pennylane2 as qp
+from pennylane2.testing import assert_decomposable
 
 test_data_decomposition = [
     (
@@ -308,41 +307,6 @@ class TestDecomposition:
         )
         assert_decomposable(op)
 
-    def test_custom_wire_labels(self, tol):
-        """Test that template can deal with non-numeric, nonconsecutive wire labels."""
-
-        weights = [0.1, 0.2]
-        dev = qp.device("default.qubit", wires=4)
-        dev2 = qp.device("default.qubit", wires=["z", "a", "k", "e"])
-
-        @qp.qnode(dev)
-        def circuit():
-            qp.UCCSD(
-                weights,
-                wires=range(4),
-                s_wires=[[0, 1]],
-                d_wires=[[[0, 1], [2, 3]]],
-                init_state=np.array([0, 1, 0, 1]),
-            )
-            return qp.expval(qp.Identity(0)), qp.state()
-
-        @qp.qnode(dev2)
-        def circuit2():
-            qp.UCCSD(
-                weights,
-                wires=["z", "a", "k", "e"],
-                s_wires=[["z", "a"]],
-                d_wires=[[["z", "a"], ["k", "e"]]],
-                init_state=np.array([0, 1, 0, 1]),
-            )
-            return qp.expval(qp.Identity("z")), qp.state()
-
-        res1, state1 = circuit()
-        res2, state2 = circuit2()
-
-        assert np.allclose(res1, res2, atol=tol, rtol=0)
-        assert np.allclose(state1, state2, atol=tol, rtol=0)
-
 
 @pytest.mark.parametrize(
     ("weights", "s_wires", "d_wires", "init_state", "n_repeats", "msg_match"),
@@ -531,51 +495,6 @@ class TestInterfaces:
         res = circuit(weights, n_repeats=2)
         res2 = circuit2(weights, n_repeats=2)
         assert qp.math.allclose(res, res2, atol=tol, rtol=0)
-
-    @pytest.mark.autograd
-    def test_autograd(self, tol):
-        """Tests the autograd interface."""
-
-        weights = pnp.array(np.random.random(size=(2,)), requires_grad=True)
-
-        dev = qp.device("default.qubit", wires=4)
-
-        circuit = qp.QNode(circuit_template, dev)
-        circuit2 = qp.QNode(circuit_decomposed, dev)
-
-        res = circuit(weights)
-        res2 = circuit2(weights)
-        assert qp.math.allclose(res, res2, atol=tol, rtol=0)
-
-        grad_fn = qp.grad(circuit)
-        grads = grad_fn(weights)
-
-        grad_fn2 = qp.grad(circuit2)
-        grads2 = grad_fn2(weights)
-
-        assert np.allclose(grads, grads2, atol=tol, rtol=0)
-
-        # Test with n_repeats=2
-        weights = pnp.array(
-            np.random.random(
-                size=(
-                    2,
-                    2,
-                )
-            ),
-            requires_grad=True,
-        )
-        res = circuit(weights, n_repeats=2)
-        res2 = circuit2(weights, n_repeats=2)
-        assert qp.math.allclose(res, res2, atol=tol, rtol=0)
-
-        grad_fn = qp.grad(circuit)
-        grads = grad_fn(weights, n_repeats=2)
-
-        grad_fn2 = qp.grad(circuit2)
-        grads2 = grad_fn2(weights, n_repeats=2)
-
-        assert np.allclose(grads, grads2, atol=tol, rtol=0)
 
     @pytest.mark.jax
     @pytest.mark.slow

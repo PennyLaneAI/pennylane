@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Unit tests for :mod:`pennylane.operation`.
+Unit tests for :mod:`pennylane2.operation`.
 """
 
 # pylint: disable=too-few-public-methods
@@ -23,34 +23,23 @@ import numpy as np
 import pytest
 from gate_data import CNOT, I, Toffoli, X
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.core.operator import Operation, Operator, Operator1, Operator2, StatePrepBase
-from pennylane.exceptions import PennyLaneDeprecationWarning
-from pennylane.gradients import parameter_frequencies
-from pennylane.operation import (
+import pennylane2 as qp
+from pennylane2.core.operator import Operation, Operator, Operator1, Operator2, StatePrepBase
+from pennylane2.exceptions import PennyLaneDeprecationWarning
+from pennylane2.gradients import parameter_frequencies
+from pennylane2.operation import (
     _UNSET_BATCH_SIZE,
     operation_derivative,
 )
-from pennylane.ops import Prod, SProd, Sum
-from pennylane.ops.op_math.pow import PowOperation
-from pennylane.ops.op_math.pow2 import Pow2
-from pennylane.typing import TensorLike
-from pennylane.wires import Wires, WiresLike
+from pennylane2.ops import Prod, SProd, Sum
+from pennylane2.ops.op_math.pow import PowOperation
+from pennylane2.ops.op_math.pow2 import Pow2
+from pennylane2.typing import TensorLike
+from pennylane2.wires import Wires, WiresLike
 
 Toffoli_broadcasted = np.tensordot([0.1, -4.2j], Toffoli, axes=0)
 CNOT_broadcasted = np.tensordot([1.4], CNOT, axes=0)
-I_broadcasted = I[pnp.newaxis]
-
-
-def test_basis_deprecation():
-    """Test that Operation.basis is deprecated."""
-
-    class MyOp(Operation):
-        pass
-
-    with pytest.warns(PennyLaneDeprecationWarning, match="Operation.basis is deprecated"):
-        assert MyOp(0).basis is None
+I_broadcasted = I[np.newaxis]
 
 
 def test_operator2_isinstance_operator_operation():
@@ -316,8 +305,8 @@ class TestOperatorConstruction:
             num_wires = 1
             num_params = 1
 
-        op = DummyOp(1.234, "a")
-        assert op.wires[0] == "a"
+        op = DummyOp(1.234, 7)
+        assert op.wires[0] == 7
         assert op.data == (1.234,)
 
     def test_no_wires(self):
@@ -490,23 +479,6 @@ class TestBroadcasting:
         assert op.ndim_params == (0, 2)
         assert op.batch_size == exp_batch_size
 
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("params, exp_batch_size", broadcasted_params_test_data)
-    def test_broadcasted_params_autograd(self, params, exp_batch_size):
-        r"""Test that initialization of an operator with broadcasted parameters
-        works and sets the ``batch_size`` correctly with Autograd parameters."""
-
-        class DummyOp(qp.operation.Operator):
-            r"""Dummy custom operator that declares ndim_params as a class property"""
-
-            ndim_params = (0, 2)
-            num_wires = 1
-
-        params = tuple(pnp.array(p, requires_grad=True) for p in params)
-        op = DummyOp(*params, wires=0)
-        assert op.ndim_params == (0, 2)
-        assert op.batch_size == exp_batch_size
-
     @pytest.mark.jax
     @pytest.mark.parametrize("params, exp_batch_size", broadcasted_params_test_data)
     def test_broadcasted_params_jax(self, params, exp_batch_size):
@@ -583,7 +555,7 @@ class TestHasReprProperties:
         """Test has_matrix with a concrete operation (StronglyEntanglingLayers)
         that does not have a matrix defined."""
 
-        rng = qp.numpy.random.default_rng(seed=seed)
+        rng = np.random.default_rng(seed=seed)
         shape = qp.StronglyEntanglingLayers.shape(n_layers=2, n_wires=2)
         params = rng.random(shape)
         op = qp.StronglyEntanglingLayers(params, wires=range(2))
@@ -641,7 +613,7 @@ class TestHasReprProperties:
         class SomeRandomName(qp.operation.Operator):
             pass
 
-        @qp.register_resources({qp.X: 1})
+        @qp.register_resources({qp.X: 1}, name="decomp")
         def decomp(x, wires):
             qp.RX(x, wires)
 
@@ -659,12 +631,12 @@ class TestHasReprProperties:
                 return {"num_wires": len(self.wires)}
 
         @qp.register_condition(lambda num_wires: num_wires == 1)
-        @qp.register_resources({qp.RX: 1})
+        @qp.register_resources({qp.RX: 1}, name="decomp1")
         def decomp1(x, wires):
             qp.RX(x, wires)
 
         @qp.register_condition(lambda num_wires: num_wires == 2)
-        @qp.register_resources({qp.CRX: 1})
+        @qp.register_resources({qp.CRX: 1}, name="decomp2")
         def decomp2(x, wires):
             qp.CRX(x, wires)
 
@@ -1043,24 +1015,24 @@ class TestObservableConstruction:
     def test_repr(self):
         """Test the string representation of an observable with and without a return type."""
 
-        m = qp.expval(qp.PauliZ(wires=["a"]) @ qp.PauliZ(wires=["b"]))
-        expected = "expval(Z('a') @ Z('b'))"
+        m = qp.expval(qp.PauliZ(wires=[6]) @ qp.PauliZ(wires=[7]))
+        expected = "expval(Z(6) @ Z(7))"
         assert str(m) == expected
 
-        m = qp.probs(wires=["a"])
-        expected = "probs(wires=['a'])"
+        m = qp.probs(wires=[6])
+        expected = "probs(wires=[6])"
         assert str(m) == expected
 
-        m = qp.probs(op=qp.PauliZ(wires=["a"]))
-        expected = "probs(Z('a'))"
+        m = qp.probs(op=qp.PauliZ(wires=[6]))
+        expected = "probs(Z(6))"
         assert str(m) == expected
 
-        m = qp.PauliZ(wires=["a"]) @ qp.PauliZ(wires=["b"])
-        expected = "Z('a') @ Z('b')"
+        m = qp.PauliZ(wires=[6]) @ qp.PauliZ(wires=[7])
+        expected = "Z(6) @ Z(7)"
         assert str(m) == expected
 
-        m = qp.PauliZ(wires=["a"])
-        expected = "Z('a')"
+        m = qp.PauliZ(wires=[6])
+        expected = "Z(6)"
         assert str(m) == expected
 
     def test_raises_if_no_wire_is_given(self):
@@ -1114,7 +1086,7 @@ class TestOperatorIntegration:  # pylint: disable=too-many-public-methods
 
     def test_sum_scalar_tensor(self):
         """Test the __sum__ dunder method with a scalar tensor."""
-        scalar = pnp.array(5)
+        scalar = np.array(5)
         sum_op = qp.RX(1.23, 0) + scalar
         assert sum_op[1].scalar is scalar
 
@@ -1174,7 +1146,7 @@ class TestOperatorIntegration:  # pylint: disable=too-many-public-methods
 
     def test_mul_scalar_tensor(self):
         """Test the __mul__ dunder method with a scalar tensor."""
-        scalar = pnp.array(5)
+        scalar = np.array(5)
         prod_op = qp.RX(1.23, 0) * scalar
         assert isinstance(prod_op, SProd)
         assert prod_op.scalar is scalar
@@ -1209,7 +1181,7 @@ class TestOperatorIntegration:  # pylint: disable=too-many-public-methods
 
     def test_divide_with_scalar_tensor(self):
         """Test the __truediv__ dunder method with a scalar tensor."""
-        scalar = pnp.array(5)
+        scalar = np.array(5)
         prod_op = qp.RX(1.23, 0) / scalar
         assert isinstance(prod_op, SProd)
         assert prod_op.scalar == 1 / scalar
@@ -1329,11 +1301,11 @@ class TestDefaultRepresentations:
         class OpWithACustomName98786(qp.operation.Operator):
             pass
 
-        @qp.register_resources({qp.RX: 1})
+        @qp.register_resources({qp.RX: 1}, name="decomp1")
         def decomp1(x, wires):
             qp.RX(x, wires)
 
-        @qp.register_resources({qp.RZ: 1})
+        @qp.register_resources({qp.RZ: 1}, name="decomp2")
         def decomp2(x, wires):
             qp.RZ(x, wires)
 
@@ -1362,12 +1334,12 @@ class TestDefaultRepresentations:
                 return {"num_wires": len(self.wires)}
 
         @qp.register_condition(lambda num_wires: num_wires == 1)
-        @qp.register_resources({qp.RX: 1})
+        @qp.register_resources({qp.RX: 1}, name="decomp1")
         def decomp1(x, wires):
             qp.RX(x, wires)
 
         @qp.register_condition(lambda num_wires: num_wires == 2)
-        @qp.register_resources({qp.CRX: 1})
+        @qp.register_resources({qp.CRX: 1}, name="decomp2")
         def decomp2(x, wires):
             qp.CRX(x, wires)
 
@@ -1594,24 +1566,6 @@ class TestStatePrepBase:
         assert self.DefaultPrep([1], 0).label() == "|Ψ⟩"
 
 
-class TestCriteria:
-    doubleExcitation = qp.DoubleExcitation(0.1, wires=[0, 1, 2, 3])
-    rx = qp.RX(qp.numpy.array(0.3, requires_grad=True), wires=1)
-    stiff_rx = qp.RX(0.3, wires=1)
-    cnot = qp.CNOT(wires=[1, 0])
-    rot = qp.Rot(*qp.numpy.array([0.1, -0.7, 0.2], requires_grad=True), wires=0)
-    stiff_rot = qp.Rot(0.1, -0.7, 0.2, wires=0)
-    exp = qp.expval(qp.PauliZ(0))
-
-    def test_is_trainable(self):
-        """Test is_trainable criterion."""
-        assert qp.operation.is_trainable(self.rx)
-        assert not qp.operation.is_trainable(self.stiff_rx)
-        assert qp.operation.is_trainable(self.rot)
-        assert not qp.operation.is_trainable(self.stiff_rot)
-        assert not qp.operation.is_trainable(self.cnot)
-
-
 class MultiRot(Operator2):
     """MultiRot class used for testing purposes."""
 
@@ -1782,11 +1736,11 @@ class TestNewOpMath:
                 (1, qp.PauliX(0)),
                 (1.1, qp.PauliX(0)),
                 (1 + 2j, qp.PauliX(0)),
-                (qp.numpy.array([3, 4j]), qp.PauliX(0)),
+                (np.array([3, 4j]), qp.PauliX(0)),
                 (1, X2(0)),
                 (1.1, X2(0)),
                 (1 + 2j, X2(0)),
-                (qp.numpy.array([3, 4j]), X2(0)),
+                (np.array([3, 4j]), X2(0)),
             ],
         )
         def test_div(self, scalar, base):
@@ -1973,12 +1927,12 @@ def test_docstring_example_of_operator_class(tol):
                 do_flip=self.hyperparameters["do_flip"],
             )
 
-    dev = qp.device("default.qubit", wires=["q1", "q2", "q3"])
+    dev = qp.device("default.qubit", wires=[0, 1, 2])
 
     @qp.qnode(dev)
     def circuit(angle):
-        FlipAndRotate(angle, wire_rot="q1", wire_flip="q1")
-        return qp.expval(qp.PauliZ("q1"))
+        FlipAndRotate(angle, wire_rot=0, wire_flip=0)
+        return qp.expval(qp.PauliZ(0))
 
     a = np.array(3.14)
     res = circuit(a)
@@ -2008,16 +1962,16 @@ def test_get_attr():
 
     attr_name = "non_existent_attr"
     with pytest.raises(
-        AttributeError, match=f"module 'pennylane.operation' has no attribute '{attr_name}'"
+        AttributeError, match=f"module 'pennylane2.operation' has no attribute '{attr_name}'"
     ):
         _ = qp.operation.non_existent_attr  # error is raised if non-existent attribute accessed
 
     with pytest.raises(ImportError, match=f"cannot import name '{attr_name}'"):
-        from pennylane.operation import (  # pylint: disable=unused-import
+        from pennylane2.operation import (  # pylint: disable=unused-import
             non_existent_attr,
         )  # error is raised if non-existent attribute imported
 
-    from pennylane.operation import StatePrep
+    from pennylane2.operation import StatePrep
 
     assert (
         StatePrep is qp.operation.StatePrepBase

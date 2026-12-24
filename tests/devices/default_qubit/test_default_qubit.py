@@ -21,9 +21,9 @@ from unittest import mock
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.devices import DefaultQubit, ExecutionConfig
-from pennylane.exceptions import DeviceError
+import pennylane2 as qp
+from pennylane2.devices import DefaultQubit, ExecutionConfig
+from pennylane2.exceptions import DeviceError
 
 max_workers_list = [
     None,
@@ -211,31 +211,6 @@ class TestBasicCircuit:
 
         assert np.allclose(result[0], -np.sin(phi))
         assert np.allclose(result[1], np.cos(phi))
-
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("max_workers", max_workers_list)
-    def test_autograd_results_and_backprop(self, max_workers):
-        """Tests execution and gradients with autograd"""
-        phi = qp.numpy.array(-0.52)
-
-        dev = DefaultQubit(max_workers=max_workers)
-
-        def f(x):
-            qs = qp.tape.QuantumScript(
-                [qp.RX(x, wires=0)], [qp.expval(qp.PauliY(0)), qp.expval(qp.PauliZ(0))]
-            )
-            return qp.numpy.array(dev.execute(qs))
-
-        result = f(phi)
-        expected = np.array([-np.sin(phi), np.cos(phi)])
-        assert qp.math.allclose(result, expected)
-
-        if max_workers is not None:
-            return
-
-        g = qp.jacobian(f)(phi)
-        expected = np.array([-np.cos(phi), -np.sin(phi)])
-        assert qp.math.allclose(g, expected)
 
     @pytest.mark.jax
     @pytest.mark.parametrize("use_jit", (True, False))
@@ -501,45 +476,6 @@ class TestSampleMeasurements:
             assert shot_res[2].shape == (s, 2)
 
     @pytest.mark.parametrize("max_workers", max_workers_list)
-    def test_custom_wire_labels(self, max_workers):
-        """Test that custom wire labels works as expected"""
-        x, y = np.array(0.732), np.array(0.488)
-        qs = qp.tape.QuantumScript(
-            [qp.RX(x, wires="b"), qp.CNOT(wires=["b", "a"]), qp.RY(y, wires="a")],
-            [
-                qp.expval(qp.PauliZ("b")),
-                qp.probs(wires=["a", "b"]),
-                qp.sample(wires=["b", "a"]),
-            ],
-            shots=10000,
-        )
-
-        dev = DefaultQubit(max_workers=max_workers)
-        result = dev.execute(qs)
-
-        assert isinstance(result, tuple)
-        assert len(result) == 3
-
-        assert all(isinstance(res, (float, np.ndarray)) for res in result)
-
-        assert result[0].shape == ()
-        assert np.allclose(result[0], np.cos(x), atol=0.1)
-
-        assert result[1].shape == (4,)
-        assert np.allclose(
-            result[1],
-            [
-                np.cos(x / 2) ** 2 * np.cos(y / 2) ** 2,
-                np.sin(x / 2) ** 2 * np.sin(y / 2) ** 2,
-                np.cos(x / 2) ** 2 * np.sin(y / 2) ** 2,
-                np.sin(x / 2) ** 2 * np.cos(y / 2) ** 2,
-            ],
-            atol=0.1,
-        )
-
-        assert result[2].shape == (10000, 2)
-
-    @pytest.mark.parametrize("max_workers", max_workers_list)
     def test_batch_tapes(self, max_workers):
         """Test that a batch of tapes with sampling works as expected"""
         x = np.array(0.732)
@@ -600,16 +536,16 @@ class TestExecutingBatches:
     def f(dev, phi):
         """A function that executes a batch of scripts on DefaultQubit without preprocessing."""
         ops = [
-            qp.PauliX("a"),
-            qp.PauliX("b"),
-            qp.ctrl(qp.RX(phi, "target"), ("a", "b", -3), control_values=[1, 1, 0]),
+            qp.PauliX(8),
+            qp.PauliX(9),
+            qp.ctrl(qp.RX(phi, 12), (8, 9, 3), control_values=[1, 1, 0]),
         ]
 
         qs1 = qp.tape.QuantumScript(
             ops,
             [
-                qp.expval(qp.sum(qp.PauliY("target"), qp.PauliZ("b"))),
-                qp.expval(qp.s_prod(3, qp.PauliZ("target"))),
+                qp.expval(qp.sum(qp.PauliY(12), qp.PauliZ(9))),
+                qp.expval(qp.s_prod(3, qp.PauliZ(12))),
             ],
         )
 
@@ -621,16 +557,16 @@ class TestExecutingBatches:
     def f_hashable(phi):
         """A function that executes a batch of scripts on DefaultQubit without preprocessing."""
         ops = [
-            qp.PauliX("a"),
-            qp.PauliX("b"),
-            qp.ctrl(qp.RX(phi, "target"), ("a", "b", -3), control_values=[1, 1, 0]),
+            qp.PauliX(8),
+            qp.PauliX(9),
+            qp.ctrl(qp.RX(phi, 12), (8, 9, 3), control_values=[1, 1, 0]),
         ]
 
         qs1 = qp.tape.QuantumScript(
             ops,
             [
-                qp.expval(qp.sum(qp.PauliY("target"), qp.PauliZ("b"))),
-                qp.expval(qp.s_prod(3, qp.PauliZ("target"))),
+                qp.expval(qp.sum(qp.PauliY(12), qp.PauliZ(9))),
+                qp.expval(qp.s_prod(3, qp.PauliZ(12))),
             ],
         )
 
@@ -667,29 +603,6 @@ class TestExecutingBatches:
         expected = self.expected(phi)
 
         self.nested_compare(results, expected)
-
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("max_workers", max_workers_list)
-    def test_autograd(self, max_workers):
-        """Test batches can be executed and have backprop derivatives in autograd."""
-        dev = DefaultQubit(max_workers=max_workers)
-
-        phi = qp.numpy.array(-0.629)
-        results = self.f(dev, phi)
-        expected = self.expected(phi)
-
-        self.nested_compare(results, expected)
-
-        if max_workers is not None:
-            return
-
-        g0 = qp.jacobian(lambda x: qp.numpy.array(self.f(dev, x)[0]))(phi)
-        g0_expected = qp.jacobian(lambda x: qp.numpy.array(self.expected(x)[0]))(phi)
-        assert qp.math.allclose(g0, g0_expected)
-
-        g1 = qp.jacobian(lambda x: qp.numpy.array(self.f(dev, x)[1]))(phi)
-        g1_expected = qp.jacobian(lambda x: qp.numpy.array(self.expected(x)[1]))(phi)
-        assert qp.math.allclose(g1, g1_expected)
 
     @pytest.mark.jax
     @pytest.mark.parametrize("use_jit", (True, False))
@@ -783,20 +696,6 @@ class TestSumOfTermsDifferentiability:
         cosines = qp.math.cos(phase)
         sines = qp.math.sin(phase)
         return 2.5 * qp.math.prod(cosines) + 6.2 * qp.math.prod(sines)
-
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("style", ("sum", "hermitian"))
-    def test_autograd_backprop(self, style):
-        """Test that backpropagation derivatives work in autograd with hamiltonians and large sums."""
-        dev = DefaultQubit()
-        x = qp.numpy.array(0.52)
-        out = self.f(dev, x, style=style)
-        expected_out = self.expected(x)
-        assert qp.math.allclose(out, expected_out)
-
-        g = qp.grad(self.f)(dev, x, style=style)
-        expected_g = qp.grad(self.expected)(x)
-        assert qp.math.allclose(g, expected_g)
 
     @pytest.mark.jax
     @pytest.mark.parametrize("use_jit", (True, False))
@@ -1595,11 +1494,17 @@ class TestClassicalShadows:
 
         ops = [qp.Hadamard(0), qp.Hadamard(1)]
         meas = [qp.shadow_expval(qp.PauliX(0) @ qp.PauliX(1), seed=seed)]
-        qs = qp.tape.QuantumScript(ops, meas, shots=10000)
+        shots = 10000
+        qs = qp.tape.QuantumScript(ops, meas, shots=shots)
         res = dev.execute(qs)
 
         assert res.shape == ()
-        assert np.allclose(res, 1.0, rtol=0.05)
+
+        # Both bases must be X. A matching snapshot contributes 9, all others zero.
+        match_prob = (1 / 3) ** 2
+        snapshot_var = 9**2 * match_prob * (1 - match_prob)
+        std_error = np.sqrt(snapshot_var / shots)
+        assert np.allclose(res, 1.0, atol=3 * std_error, rtol=0)
 
     @pytest.mark.parametrize("n_qubits", [1, 2, 3])
     @pytest.mark.parametrize("max_workers", max_workers_list)
@@ -1721,7 +1626,6 @@ def test_projector_dynamic_type(max_workers, n_wires):
     "interface",
     [
         "numpy",
-        pytest.param("autograd", marks=pytest.mark.autograd),
         pytest.param("torch", marks=pytest.mark.torch),
         pytest.param("jax", marks=pytest.mark.jax),
     ],
@@ -1881,30 +1785,28 @@ class TestPostselection:
             res = circ_postselect(param)
 
         if not isinstance(shots, tuple):
-            assert qp.math.get_interface(res) == interface if interface != "autograd" else "numpy"
+            assert qp.math.get_interface(res) == interface
             assert qp.math.shape(res) == expected_shape
 
         else:
             assert isinstance(res, tuple)
             for r in res:
-                assert qp.math.get_interface(r) == interface if interface != "autograd" else "numpy"
+                assert qp.math.get_interface(r) == interface
                 assert qp.math.shape(r) == expected_shape
 
     @pytest.mark.parametrize(
-        "mp, autograd_interface, is_nan",
+        "mp, is_nan",
         [
-            (qp.expval(qp.PauliZ(0)), "autograd", True),
-            (qp.var(qp.PauliZ(0)), "autograd", True),
-            (qp.probs(wires=[0, 1]), "autograd", True),
-            (qp.density_matrix(wires=0), "autograd", True),
-            (qp.purity(0), "numpy", True),
-            (qp.vn_entropy(0), "numpy", False),
-            (qp.mutual_info(0, 1), "numpy", False),
+            (qp.expval(qp.PauliZ(0)), True),
+            (qp.var(qp.PauliZ(0)), True),
+            (qp.probs(wires=[0, 1]), True),
+            (qp.density_matrix(wires=0), True),
+            (qp.purity(0), True),
+            (qp.vn_entropy(0), False),
+            (qp.mutual_info(0, 1), False),
         ],
     )
-    def test_postselection_invalid_analytic(
-        self, mp, autograd_interface, is_nan, interface, use_jit
-    ):
+    def test_postselection_invalid_analytic(self, mp, is_nan, interface, use_jit):
         """Test that the results of a qnode are nan values of the correct shape if the state
         that we are postselecting has a zero probability of occurring."""
 
@@ -1926,10 +1828,7 @@ class TestPostselection:
             return qp.apply(mp)
 
         res = circ()
-        if interface == "autograd":
-            assert qp.math.get_interface(res) == autograd_interface
-        else:
-            assert qp.math.get_interface(res) == interface
+        assert qp.math.get_interface(res) == interface
 
         assert qp.math.shape(res) == mp.shape(dev, qp.measurements.Shots(None))
         if is_nan:
@@ -2018,14 +1917,14 @@ class TestPostselection:
 
         if not isinstance(shots, tuple):
             assert qp.math.shape(res) == expected_shape
-            assert qp.math.get_interface(res) == interface if interface != "autograd" else "numpy"
+            assert qp.math.get_interface(res) == interface
             if not 0 in expected_shape:  # No nan values if array is empty
                 assert qp.math.all(qp.math.isnan(res))
         else:
             assert isinstance(res, tuple)
             for r in res:
                 assert qp.math.shape(r) == expected_shape
-                assert qp.math.get_interface(r) == interface if interface != "autograd" else "numpy"
+                assert qp.math.get_interface(r) == interface
                 if not 0 in expected_shape:  # No nan values if array is empty
                     assert qp.math.all(qp.math.isnan(r))
 

@@ -18,12 +18,11 @@ from collections.abc import Sequence
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane import numpy as pnp
-from pennylane.core.measurements import MeasurementProcess
-from pennylane.core.queuing import AnnotatedQueue
-from pennylane.exceptions import QuantumFunctionError
-from pennylane.measurements import ProbabilityMP
+import pennylane2 as qp
+from pennylane2.core.measurements import MeasurementProcess
+from pennylane2.core.queuing import AnnotatedQueue
+from pennylane2.exceptions import QuantumFunctionError
+from pennylane2.measurements import ProbabilityMP
 
 
 @pytest.fixture(name="init_state")
@@ -60,7 +59,7 @@ class TestProbs:  # pylint: disable=too-many-public-methods
         res = qp.probs(wires=0)
         assert res.numeric_type is float
 
-    @pytest.mark.parametrize("wires", [[0], [2, 1], ["a", "c", 3]])
+    @pytest.mark.parametrize("wires", [[0], [2, 1], [6, 7, 3]])
     @pytest.mark.parametrize("shots", [None, 10])
     def test_shape(self, wires, shots):
         """Test that the shape is correct."""
@@ -197,7 +196,7 @@ class TestProbs:  # pylint: disable=too-many-public-methods
         assert qp.math.allclose(subset_probs, expected)
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch", "autograd"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_process_density_matrix_basic(self, interface):
         """Test that process_density_matrix returns correct probabilities from a density matrix."""
         dm = qp.math.array([[0.5, 0], [0, 0.5]], like=interface)
@@ -208,7 +207,7 @@ class TestProbs:  # pylint: disable=too-many-public-methods
         assert qp.math.allclose(calculated_probs, expected)
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch", "autograd"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     @pytest.mark.parametrize(
         "subset_wires, expected",
         [
@@ -231,7 +230,7 @@ class TestProbs:  # pylint: disable=too-many-public-methods
         assert qp.math.allclose(subset_probs, expected)
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch", "autograd"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     @pytest.mark.parametrize(
         "subset_wires, expected",
         [
@@ -271,7 +270,7 @@ class TestProbs:  # pylint: disable=too-many-public-methods
         ), f"Value mismatch: expected {expected.tolist()}, got {subset_probs.tolist()}"
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch", "autograd"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     @pytest.mark.parametrize(
         "subset_wires",
         [[3, 1, 0]],
@@ -338,7 +337,7 @@ class TestProbs:  # pylint: disable=too-many-public-methods
     @pytest.mark.parametrize("shots", (None, 500))
     @pytest.mark.parametrize("obs", ([0, 1], qp.PauliZ(0) @ qp.PauliZ(1)))
     @pytest.mark.parametrize("params", (np.pi / 2, [np.pi / 2, np.pi / 2, np.pi / 2]))
-    def test_integration_jax(self, tol_stochastic, shots, obs, params, seed):
+    def test_integration_jax(self, tol, shots, obs, params, seed):
         """Test the probability is correct for a known state preparation when jitted with JAX."""
         jax = pytest.importorskip("jax")
 
@@ -363,7 +362,8 @@ class TestProbs:  # pylint: disable=too-many-public-methods
 
         res = jax.jit(circuit)(params)
         expected = np.array([0.5, 0.5, 0, 0])
-        assert np.allclose(res, expected, atol=tol_stochastic, rtol=0)
+        atol = tol if shots is None else 3 * np.sqrt(expected * (1 - expected) / shots)
+        assert np.allclose(res, expected, atol=atol, rtol=0)
 
     @pytest.mark.parametrize("shots", [100, [1, 10, 100]])
     def test_integration_analytic_false(self, tol, shots):
@@ -504,10 +504,13 @@ class TestProbs:  # pylint: disable=too-many-public-methods
         expected = [[1.0, 0.0], [0.5, 0.5]]
         assert np.allclose(res, expected, atol=0.1, rtol=0.1)
 
-    @pytest.mark.autograd
+    @pytest.mark.torch
     def test_numerical_analytic_diff_agree(self, tol):
         """Test that the finite difference and parameter shift rule
         provide the same Jacobian."""
+        import torch
+        from torch.autograd.functional import jacobian as torch_jacobian
+
         w = 4
         dev = qp.device("default.qubit", wires=w)
 
@@ -523,12 +526,14 @@ class TestProbs:  # pylint: disable=too-many-public-methods
 
             return qp.probs(wires=[1, 3])
 
-        params = pnp.array([0.543, -0.765, -0.3], requires_grad=True)
+        params = tuple(
+            torch.tensor(x, dtype=torch.float64, requires_grad=True) for x in [0.543, -0.765, -0.3]
+        )
 
         circuit_F = qp.QNode(circuit, dev, diff_method="finite-diff")
         circuit_A = qp.QNode(circuit, dev, diff_method="parameter-shift")
-        res_F = qp.jacobian(circuit_F)(*params)
-        res_A = qp.jacobian(circuit_A)(*params)
+        res_F = torch_jacobian(circuit_F, params)
+        res_A = torch_jacobian(circuit_A, params)
 
         # Both jacobians should be of shape (2**prob.wires, num_params)
         assert isinstance(res_F, tuple) and len(res_F) == 3
@@ -537,7 +542,10 @@ class TestProbs:  # pylint: disable=too-many-public-methods
         assert all(_r.shape == (2**2,) for _r in res_A)
 
         # Check that they agree up to numeric tolerance
-        assert all(np.allclose(_rF, _rA, atol=tol, rtol=0) for _rF, _rA in zip(res_F, res_A))
+        assert all(
+            np.allclose(_rF.detach().numpy(), _rA.detach().numpy(), atol=tol, rtol=0)
+            for _rF, _rA in zip(res_F, res_A)
+        )
 
     @pytest.mark.parametrize("hermitian", [1 / np.sqrt(2) * np.array([[1, 1], [1, -1]])])
     def test_prob_generalize_param_one_qubit(self, hermitian, tol):
@@ -875,6 +883,7 @@ class TestProbs:  # pylint: disable=too-many-public-methods
     @pytest.mark.parametrize(
         "wires, expected",
         [
+            (None, [0.1, 0.0, 0.0, 0.1, 0.2, 0.2, 0.1, 0.3]),
             (
                 (0, 1, 2),
                 [0.1, 0.2, 0.0, 0.1, 0.0, 0.2, 0.1, 0.3],

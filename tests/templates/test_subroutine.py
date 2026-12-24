@@ -23,18 +23,20 @@ from functools import partial
 import numpy as np
 import pytest
 
-import pennylane as qp
-from pennylane.core.operator import abstractify
-from pennylane.ops import CNOT, Adjoint, PauliX
-from pennylane.ops.op_math.adjoint2 import Adjoint2
-from pennylane.templates import Subroutine, SubroutineOp, subroutine_resource_rep
-from pennylane.templates.core import (
-    CollectedSubroutine,
-    _make_signature_key,
+import pennylane2 as qp
+from pennylane2.core.operator import abstractify
+from pennylane2.decomposition import (
     adjoint_subroutine_resource_rep,
     change_op_basis_subroutine_resource_rep,
+    subroutine_resource_rep,
 )
-from pennylane.typing import AbstractArray, AbstractWires, Float, Wire
+from pennylane2.decomposition.gate_sets import ROTATIONS_PLUS_CNOT
+from pennylane2.decomposition.resources import _make_signature_key
+from pennylane2.ops import CNOT, Adjoint, PauliX
+from pennylane2.ops.op_math.adjoint2 import Adjoint2
+from pennylane2.templates import Subroutine, SubroutineOp
+from pennylane2.templates.core import CollectedSubroutine
+from pennylane2.typing import AbstractArray, AbstractWires, Float, Wire
 
 
 class TestInitialization:
@@ -50,9 +52,9 @@ class TestInitialization:
         assert S.name == "Simple"
         assert S.signature == inspect.signature(Simple)
 
-        a, k = S.setup_inputs("a", wires="b")
+        a, k = S.setup_inputs("a", wires=7)
         assert a == ("a",)
-        assert k == {"wires": "b"}
+        assert k == {"wires": 7}
 
         assert S.static_argnames == tuple()
         assert S.wire_argnames == ("wires",)
@@ -100,9 +102,9 @@ class TestInitialization:
             "y",
         )
 
-        a, k = S.setup_inputs(0.5, 1.2, "a", [1, 2, 3])
+        a, k = S.setup_inputs(0.5, 1.2, 7, [1, 2, 3])
         assert a == (0.5, 1.2)
-        assert k == {"wires": "a", "z": (1, 2, 3)}
+        assert k == {"wires": 7, "z": (1, 2, 3)}
 
     def test_string_static_argnames_static_argnums(self):
         """Test that if a string is provided to static argnums or static argnames, it's wrapped in a tuple."""
@@ -224,6 +226,17 @@ def test_fallback_creating_resources_AbstractArray():
     assert resources == expected
 
 
+def test_explicit_resources_accept_abstract_wires():
+    """Resource functions receive an abstract wire register without expanding it."""
+
+    @partial(Subroutine, compute_resources=lambda wires: {qp.RX: len(wires)})
+    def layer(wires):
+        for wire in wires:
+            qp.RX(0.2, wire)
+
+    assert layer.compute_resources(Wire[3]) == {qp.RX: 3}
+
+
 def test_fallback_resources_error():
     """Test that if an error occurs when using the resources fallback, we get a more informative error."""
 
@@ -240,7 +253,7 @@ def test_fallback_resources_error():
 class TestSubroutineOp:
 
     op1 = generate_subroutine_op_example(
-        0.5, 0.6, qp.wires.Wires((0, "a")), qp.wires.Wires(("a", 1)), ("XY", "YZ")
+        0.5, 0.6, qp.wires.Wires((0, 6)), qp.wires.Wires((6, 1)), ("XY", "YZ")
     )
 
     def test_no_primitive_bind_call(self):
@@ -265,12 +278,12 @@ class TestSubroutineOp:
 
         assert (
             repr(self.op1)
-            == "<Example1(x=0.5, y=0.6, reg1=[0, 'a'], reg2=['a', 1], pauli_words=('XY', 'YZ'))>"
+            == "<Example1(x=0.5, y=0.6, reg1=[0, 6], reg2=[6, 1], pauli_words=('XY', 'YZ'))>"
         )
 
     def test_set_wires(self):
         """Test that the wires for a subroutineop are set."""
-        assert self.op1.wires == qp.wires.Wires([0, "a", 1])
+        assert self.op1.wires == qp.wires.Wires([0, 6, 1])
 
     def test_set_data(self):
         """Test that data can automatically be extracted."""
@@ -292,7 +305,7 @@ class TestSubroutineOp:
     def test_map_wires(self):
         """Test that map_wires can handle multiple registers."""
 
-        new_op = self.op1.map_wires({0: 3, "a": 4})
+        new_op = self.op1.map_wires({0: 3, 6: 4})
         assert new_op.wires == qp.wires.Wires([3, 4, 1])
         decomp = new_op.decomposition()
         qp.assert_equal(decomp[0], qp.PauliRot(0.5, "XY", (3, 4)))
@@ -307,10 +320,9 @@ class TestSubroutineOp:
         decomp2 = self.op1.decomposition()  # no queuing context
 
         for d in [q.queue, decomp, decomp2]:
-            qp.assert_equal(d[0], qp.PauliRot(0.5, "XY", (0, "a")))
-            qp.assert_equal(d[1], qp.PauliRot(0.6, "YZ", ("a", 1)))
+            qp.assert_equal(d[0], qp.PauliRot(0.5, "XY", (0, 6)))
+            qp.assert_equal(d[1], qp.PauliRot(0.6, "YZ", (6, 1)))
 
-    @pytest.mark.usefixtures("enable_and_disable_graph_decomp")
     def test_decompose_integration(self):
         """Test that SubroutineOp can be used with the decompose transform in a basic use case."""
 
@@ -319,8 +331,8 @@ class TestSubroutineOp:
         # pylint: disable-next=protected-access
         [new_tape], _ = qp.transforms._tape_decompose(tape, gate_set={qp.PauliRot})
 
-        qp.assert_equal(new_tape[0], qp.PauliRot(0.5, "XY", (0, "a")))
-        qp.assert_equal(new_tape[1], qp.PauliRot(0.6, "YZ", ("a", 1)))
+        qp.assert_equal(new_tape[0], qp.PauliRot(0.5, "XY", (0, 6)))
+        qp.assert_equal(new_tape[1], qp.PauliRot(0.6, "YZ", (6, 1)))
 
 
 class TestSubroutineCall:
@@ -558,6 +570,7 @@ class TestTapePLIntegration:
         assert qp.math.allclose(res1, qp.math.cos(x))
         assert qp.math.allclose(res2, qp.math.cos(y))
 
+    @pytest.mark.jax
     def test_subroutine_gradient(self):
         """Test that SubroutineOp can be handled by gradients (namely parameter shift.)"""
 
@@ -571,17 +584,20 @@ class TestTapePLIntegration:
             Tester(x, y, wires=(0, 1))
             return qp.expval(qp.Z(0)), qp.expval(qp.Z(1))
 
-        g0 = qp.grad(lambda x, y: c(x, y)[0])(qp.numpy.array(0.5), 1.2)
+        import jax.numpy as jnp
+
+        g0 = qp.grad(lambda x, y: c(x, y)[0])(jnp.array(0.5), 1.2)
         assert qp.math.allclose(g0, -qp.math.sin(0.5))
 
-    def test_mcm_integration(self):
+    def test_mcm_integration(self, seed):
         """Test that subroutines can return the results of mid circuit measurements."""
 
         @qp.templates.Subroutine
         def MCMTester(wires):
             return [qp.measure(wires=w, reset=True) for w in wires]
 
-        @qp.qnode(qp.device("default.qubit", wires=2), mcm_method="tree-traversal")
+        @qp.set_shots(5000)
+        @qp.qnode(qp.device("default.qubit", wires=2, seed=seed), mcm_method="one-shot")
         def c(x):
             qp.X(0)
             m1, m2 = MCMTester((0, 1))
@@ -590,7 +606,7 @@ class TestTapePLIntegration:
             return qp.expval(qp.Z(0)), qp.expval(qp.Z(1))
 
         r1, r2 = c(0.5)
-        assert qp.math.allclose(r1, qp.math.cos(0.5))
+        assert qp.math.allclose(r1, qp.math.cos(0.5), atol=0.05)
         assert qp.math.allclose(r2, 1)
 
     def test_drawing(self):
@@ -613,7 +629,6 @@ class TestTapePLIntegration:
         assert out2 == "0: ─╭Tester─┤  <Z>\n1: ─╰Tester─┤  <Z>"
 
 
-@pytest.mark.usefixtures("enable_graph_decomposition")
 class TestGraphDecomposition:
 
     def test_resource_keys(self):
@@ -625,7 +640,7 @@ class TestGraphDecomposition:
         """Test that the resource_params creates the signature key properly."""
 
         op1 = generate_subroutine_op_example(
-            0.5, 0.6, qp.wires.Wires((0, "a")), qp.wires.Wires(("a", 1)), ("XY", "YZ")
+            0.5, 0.6, qp.wires.Wires((0, 6)), qp.wires.Wires((6, 1)), ("XY", "YZ")
         )
         rp = op1.resource_params
         assert list(rp.keys()) == ["subroutine", "signature_key"]
@@ -651,7 +666,7 @@ class TestGraphDecomposition:
 
         x = {"a": AbstractArray((3,), float)}
         rr = change_op_basis_subroutine_resource_rep(
-            partial(f, "X", AbstractArray((), dtype=int), x=x, reg2=AbstractArray((2,), dtype=int)),
+            partial(f, "X", Wire[1], x=x, reg2=Wire[2]),
             abstractify(qp.PauliX),
         )
         assert isinstance(rr, qp.decomposition.CompressedResourceOp)
@@ -668,9 +683,9 @@ class TestGraphDecomposition:
             "signature_key": _make_signature_key(
                 f,
                 "X",
-                AbstractArray((), dtype=int),
+                Wire[1],
                 x=x,
-                reg2=AbstractArray((2,), dtype=int),
+                reg2=Wire[2],
             ),
         }
 
@@ -684,9 +699,9 @@ class TestGraphDecomposition:
                 "signature_key": _make_signature_key(
                     f,
                     "X",
-                    AbstractArray((), dtype=int),
+                    Wire[1],
                     x=x,
-                    reg2=AbstractArray((2,), dtype=int),
+                    reg2=Wire[2],
                 ),
             },
         }
@@ -955,7 +970,8 @@ class TestGraphDecomposition:
 
         op = qp.adjoint(RXLayer.operator(np.array([1, 2, 3]), (1, 2, 3)))
         tape = qp.tape.QuantumScript([op])
-        new_tape = qp.transforms._tape_decompose(tape)[0][0]  # pylint: disable=protected-access
+        # pylint: disable-next=protected-access
+        new_tape = qp.transforms._tape_decompose(tape, gate_set={qp.RX})[0][0]
         qp.assert_equal(new_tape[0], qp.RX(-3, 3))
         qp.assert_equal(new_tape[1], qp.RX(-2, 2))
         qp.assert_equal(new_tape[2], qp.RX(-1, 1))
@@ -974,7 +990,9 @@ class TestGraphDecomposition:
         op = qp.ctrl(RXLayer.operator(np.array([1, 2, 3]), (1, 2, 3)), (4, 5))
         tape = qp.tape.QuantumScript([op])
         # pylint: disable-next=protected-access
-        new_tape = qp.transforms._tape_decompose(tape, max_expansion=1)[0][0]
+        new_tape = qp.transforms._tape_decompose(
+            tape, gate_set=ROTATIONS_PLUS_CNOT, max_expansion=1
+        )[0][0]
         qp.assert_equal(new_tape[0], qp.ctrl(qp.RX(1, 1), (4, 5)))
         qp.assert_equal(new_tape[1], qp.ctrl(qp.RX(2, 2), (4, 5)))
         qp.assert_equal(new_tape[2], qp.ctrl(qp.RX(3, 3), (4, 5)))
@@ -1012,18 +1030,14 @@ class TestGraphDecomposition:
             def resource_params(self):
                 return {}
 
-        rx_rr = subroutine_resource_rep(
-            RXLayer, AbstractArray((3,), float), AbstractArray((3,), dtype=int)
-        )
-        ry_rr = subroutine_resource_rep(
-            RYLayer, AbstractArray((3,), float), AbstractArray((3,), dtype=int)
-        )
+        rx_rr = subroutine_resource_rep(RXLayer, AbstractArray((3,), float), Wire[3])
+        ry_rr = subroutine_resource_rep(RYLayer, AbstractArray((3,), float), Wire[3])
 
-        @qp.decomposition.register_resources({rx_rr: 1})
+        @qp.decomposition.register_resources({rx_rr: 1}, name="rx_decomp")
         def rx_decomp(wires):
             RXLayer(np.array([0.0, 1.0, 2.0]), wires)
 
-        @qp.decomposition.register_resources({ry_rr: 1})
+        @qp.decomposition.register_resources({ry_rr: 1}, name="ry_decomp")
         def ry_decomp(wires):
             RYLayer(np.array([0.0, 1.0, 2.0]), wires)
 
