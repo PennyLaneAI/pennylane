@@ -2410,7 +2410,7 @@ Internal changes ⚙️
 
 * A ``qp.analyze`` test that uses ``autograph=True`` now forces program capture on with
   ``capture=True``, because Catalyst no longer supports AutoGraph without program capture.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10847) <https://github.com/PennyLaneAI/pennylane/pull/10847>`__
 
 * The documentation tests now install their dependencies with ``uv``, run the ``pennylane2``
   examples in parallel with ``pytest-xdist``, keeping each file on one worker, and report the
