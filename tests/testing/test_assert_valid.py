@@ -203,6 +203,21 @@ class TestDecompositionErrors:
             assert_valid(BadDecompositionWireMap(wires=0), skip_pickle=True)
         assert_valid(BadDecompositionWireMap(wires=0), skip_pickle=True, skip_wire_mapping=True)
 
+    def test_decomposition_with_dynamic_wire(self):
+        """Validation resolves fresh work wires before comparing and mapping decompositions."""
+
+        class DummyOp(Operator):
+            @staticmethod
+            def compute_decomposition(wires):
+                work = qp.allocation.DynamicWire()
+                return [
+                    qp.allocation.Allocate(work),
+                    qp.CNOT([work, wires[0]]),
+                    qp.allocation.Deallocate(work),
+                ]
+
+        assert_valid(DummyOp(wires=0), skip_pickle=True)
+
     def test_mapped_op_without_decomposition(self):
         """Test that the wire-mapped decompositions are not compared if ``map_wires`` returns
         an operator that has no decomposition."""

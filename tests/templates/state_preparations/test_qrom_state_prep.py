@@ -122,9 +122,25 @@ class TestQROMStatePreparation:
 
         assert np.allclose(state, output, atol=0.05)
 
-    @pytest.mark.usefixtures("enable_and_disable_capture")
     def test_decomposition(self):
         """Test that the correct gates are added in the decomposition"""
+
+        wires = qp.registers({"work": 3, "precision": 3, "state": 2})
+
+        decomposition = qp.QROMStatePreparation.compute_decomposition(
+            np.array([1 / 2, 1j / 2, -1 / 2, -1j / 2]),
+            wires=range(8),
+            input_wires=wires["state"],
+            work_wires=wires["work"],
+            precision_wires=wires["precision"],
+        )
+
+        for gate in decomposition:
+            assert gate.name in ["SelectSwap", "Adjoint(SelectSwap)", "CRY", "C(GlobalPhase)"]
+
+    @pytest.mark.usefixtures("enable_and_disable_capture")
+    def test_decomposition_rule(self):
+        """Validate the registered QROM decomposition rule with and without capture."""
 
         wires = qp.registers({"work": 3, "precision": 3, "state": 2})
 
