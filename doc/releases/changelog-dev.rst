@@ -2416,7 +2416,7 @@ Internal changes ⚙️
 * Removed the runtime Catalyst minimum-version check. The minimum version is now enforced
   by the dependency constraint in ``pyproject.toml``.
   `(#10790) <https://github.com/PennyLaneAI/pennylane/pull/10790>`__
-  
+
 * Unit-test, GPU-test, documentation-test, and Read the Docs check jobs report the final
   PennyLane, Catalyst, and Lightning package versions in a dedicated log step.
   `(#10810) <https://github.com/PennyLaneAI/pennylane/pull/10810>`__
@@ -2441,6 +2441,10 @@ Internal changes ⚙️
   them when installing the PennyLane branch under test. The editable-install metadata test now
   isolates its PennyLane mock.
   `(#10547) <https://github.com/PennyLaneAI/pennylane/pull/10547>`__
+
+* CI now resolves Catalyst and Lightning dependencies against the PennyLane branch under test.
+  This prevents CI from installing a ``pennylane2`` release candidate from TestPyPI and its dependencies.
+  `(#10793) <https://github.com/PennyLaneAI/pennylane/pull/10793>`__
 
 * Removed ``tomli`` from the ``docs`` dependency group. It was only needed for Python 3.10, and
   PennyLane now uses the standard library ``tomllib``.
@@ -3032,7 +3036,7 @@ Documentation 📝
 
 Bug fixes 🐛
 ~~~~~~~~~~~~
-  
+
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
 
