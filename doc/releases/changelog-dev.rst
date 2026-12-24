@@ -163,6 +163,12 @@ New features since last release
       >>> qp.analyze(circuit, level="user")(1.1).resources.quantum_operations["T"]
       31
 
+* The new :func:`~.transforms.push_single_qubit_cliffords` transform is a frontend for Catalyst's
+  ``push-single-qubit-cliffords`` pass. After conversion to Pauli-based computation, it moves
+  single-qubit Clifford and Pauli PPRs towards the end of the circuit, fuses them, and absorbs them
+  into terminal measurements.
+  `(#10845) <https://github.com/PennyLaneAI/pennylane/pull/10845>`__
+
 * Added a decomposition of ``Adjoint(TemporaryAND)`` to PPMs (:func:`~.pauli_measure`)
   and a :class:`~.CZ` gate, as an alternative to the existing decomposition using
   :func:`qp.measure` with an explicit basis change.
