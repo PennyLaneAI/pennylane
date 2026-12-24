@@ -181,7 +181,7 @@ class TestAnalyze:  # pylint: disable=too-many-public-methods
         """Test that analyze counts the resources inside a loop with a number of iterations that
         is not known at compile time symbolically."""
 
-        @qp.qjit(autograph=True, capture="global")
+        @qp.qjit(autograph=True)
         @qp.qnode(qp.device("null.qubit", wires=1))
         def circuit(n):
             qp.Hadamard(0)
