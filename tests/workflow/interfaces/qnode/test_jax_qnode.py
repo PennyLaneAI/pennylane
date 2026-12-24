@@ -855,11 +855,6 @@ class TestQubitIntegration:
     def test_chained_qnodes(self, dev_name, diff_method, grad_on_execution, device_vjp, seed):
         """Test that the gradient of chained QNodes works without error"""
 
-        # pylint: disable-next=too-few-public-methods
-        class Template(qp.templates.StronglyEntanglingLayers):
-            def decomposition(self):
-                return [qp.templates.StronglyEntanglingLayers(*self.parameters, self.wires)]
-
         @qnode(
             get_device(dev_name, wires=2, seed=seed),
             interface="jax",
@@ -868,7 +863,7 @@ class TestQubitIntegration:
             device_vjp=device_vjp,
         )
         def circuit1(weights):
-            Template(weights, wires=[0, 1])
+            qp.templates.StronglyEntanglingLayers(weights, wires=[0, 1])
             return qp.expval(qp.PauliZ(0))
 
         @qnode(
@@ -880,7 +875,7 @@ class TestQubitIntegration:
         )
         def circuit2(data, weights):
             qp.templates.AngleEmbedding(jax.numpy.stack([data, 0.7]), wires=[0, 1])
-            Template(weights, wires=[0, 1])
+            qp.templates.StronglyEntanglingLayers(weights, wires=[0, 1])
             return qp.expval(qp.PauliX(0))
 
         def cost(weights):

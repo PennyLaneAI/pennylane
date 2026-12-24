@@ -285,6 +285,7 @@ class TestDecomposition:
 
         op = qp.s_prod(1j, qp.X(0))
         assert op.has_decomposition
+        qp.testing.assert_decomposable(op)
         decomp = op.decomposition()
 
         assert len(decomp) == 2
@@ -310,6 +311,7 @@ class TestDecomposition:
         def f(coeff):
             op = qp.s_prod(coeff, qp.X(0))
             assert not op.has_decomposition
+            assert not qp.list_decomps(op).applicable_to(op)
             with pytest.raises(DecompositionUndefinedError):
                 op.decomposition()
 
@@ -320,6 +322,7 @@ class TestDecomposition:
 
         op = qp.s_prod(2, qp.X(0))
         assert not op.has_decomposition
+        assert not qp.list_decomps(op).applicable_to(op)
         with pytest.raises(DecompositionUndefinedError):
             op.decomposition()
 

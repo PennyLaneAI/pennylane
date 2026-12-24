@@ -138,6 +138,24 @@ class TestQROMStatePreparation:
         for gate in decomposition:
             assert gate.name in ["SelectSwap", "Adjoint(SelectSwap)", "CRY", "C(GlobalPhase)"]
 
+    @pytest.mark.usefixtures("enable_and_disable_capture")
+    def test_decomposition_rule(self):
+        """Validate the registered QROM decomposition rule with and without capture."""
+
+        wires = qp.registers({"work": 3, "precision": 3, "state": 2})
+
+        op = qp.QROMStatePreparation(
+            np.array([1 / 2, 1j / 2, -1 / 2, -1j / 2]),
+            wires=wires["state"],
+            work_wires=wires["work"],
+            precision_wires=wires["precision"],
+        )
+
+        [rule] = qp.list_decomps(op)
+        qp.testing.assert_valid_decomp_rule(op, rule)
+        for gate in qp.testing.decomp_rule_to_tape(op, rule).operations:
+            assert gate.name in ["SelectSwap", "Adjoint(SelectSwap)", "CRY", "C(GlobalPhase)"]
+
     @pytest.mark.jax
     def test_interface_jax(self):
         """Test QROMStatePreparation works with jax"""

@@ -18,6 +18,8 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript
+from pennylane2.decomposition.gate_sets import ROTATIONS_PLUS_CNOT
+from pennylane2.devices.preprocess import decompose
 from pennylane2.devices.qubit import adjoint_jacobian, adjoint_jvp, adjoint_vjp
 
 
@@ -63,8 +65,7 @@ class TestAdjointJacobian:
             trainable_params=[1, 2, 3],
         )
 
-        qs_valid, _ = qp.devices.preprocess.decompose(qs, adjoint_ops)
-        qs = qs_valid[0]
+        [qs], _ = decompose(qs, adjoint_ops, target_gates=ROTATIONS_PLUS_CNOT)
 
         qs.trainable_params = {1, 2, 3}
 
@@ -100,8 +101,7 @@ class TestAdjointJacobian:
 
         qs = QuantumScript(ops, measurements, trainable_params=list(range(1, 1 + op.num_params)))
 
-        qs_valid, _ = qp.devices.preprocess.decompose(qs, adjoint_ops)
-        qs_valid = qs_valid[0]
+        [qs_valid], _ = decompose(qs, adjoint_ops, target_gates=ROTATIONS_PLUS_CNOT)
 
         qs_valid.trainable_params = set(range(1, 1 + op.num_params))
 
@@ -123,8 +123,7 @@ class TestAdjointJacobian:
             [qp.RX(params[0], wires=0), qp.RX(params[1], wires=1), qp.RX(params[2], wires=2)],
             [qp.expval(qp.PauliZ(idx)) for idx in range(3)],
         )
-        qs_valid, _ = qp.devices.preprocess.decompose(qs, adjoint_ops)
-        qs_valid = qs_valid[0]
+        [qs_valid], _ = decompose(qs, adjoint_ops, target_gates=ROTATIONS_PLUS_CNOT)
 
         # circuit jacobians
         jacobian = adjoint_jacobian(qs_valid)
@@ -157,8 +156,7 @@ class TestAdjointJacobian:
             [MyOp(p, w) for p, w in zip(params, [0, 1, 2])],
             [qp.expval(qp.PauliZ(idx)) for idx in range(3)],
         )
-        qs_valid, _ = qp.devices.preprocess.decompose(qs, adjoint_ops)
-        qs_valid = qs_valid[0]
+        [qs_valid], _ = decompose(qs, adjoint_ops, target_gates=ROTATIONS_PLUS_CNOT)
 
         # circuit jacobians
         jacobian = adjoint_jacobian(qs_valid)
@@ -178,8 +176,7 @@ class TestAdjointJacobian:
             trainable_params=[1, 2, 3],
         )
 
-        qs_valid, _ = qp.devices.preprocess.decompose(qs, adjoint_ops)
-        qs_valid = qs_valid[0]
+        [qs_valid], _ = decompose(qs, adjoint_ops, target_gates=ROTATIONS_PLUS_CNOT)
 
         qs_valid.trainable_params = {1, 2, 3}
 
@@ -208,8 +205,7 @@ class TestAdjointJacobian:
             trainable_params=[2, 3, 4],
         )
 
-        qs_valid, _ = qp.devices.preprocess.decompose(qs, adjoint_ops)
-        qs_valid = qs_valid[0]
+        [qs_valid], _ = decompose(qs, adjoint_ops, target_gates=ROTATIONS_PLUS_CNOT)
 
         qs_valid.trainable_params = {2, 3, 4}
 
@@ -238,8 +234,7 @@ class TestAdjointJacobian:
             trainable_params=[0, 1, 2],
         )
 
-        qs_valid, _ = qp.devices.preprocess.decompose(qs, adjoint_ops)
-        qs_valid = qs_valid[0]
+        [qs_valid], _ = decompose(qs, adjoint_ops, target_gates=ROTATIONS_PLUS_CNOT)
 
         qs_valid.trainable_params = {0, 1, 2}
 
@@ -269,8 +264,7 @@ class TestAdjointJacobian:
             trainable_params=[0, 1, 2],
         )
 
-        qs_valid, _ = qp.devices.preprocess.decompose(qs, adjoint_ops)
-        qs_valid = qs_valid[0]
+        [qs_valid], _ = decompose(qs, adjoint_ops, target_gates=ROTATIONS_PLUS_CNOT)
 
         res = adjoint_jacobian(qs_valid)
 

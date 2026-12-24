@@ -77,6 +77,7 @@ if TYPE_CHECKING:
 
 # Base gate set for DefaultQubit
 _BASE_DQ_GATE_SET = {
+    "BlockEncode",
     "CNOT",
     "CRX",
     "CRY",

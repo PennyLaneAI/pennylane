@@ -104,6 +104,17 @@ class QROMStatePreparation(Operation):
         state while the angles are loaded, and cleaned up again when unloading them.
     """
 
+    resource_keys = {"num_input_wires", "num_precision_wires", "num_work_wires"}
+
+    @property
+    def resource_params(self) -> dict:
+        """Register sizes used by the QROM lookups and controlled rotations."""
+        return {
+            "num_input_wires": len(self.hyperparameters["input_wires"]),
+            "num_precision_wires": len(self.hyperparameters["precision_wires"]),
+            "num_work_wires": len(self.hyperparameters["work_wires"]),
+        }
+
     def __init__(self, state_vector, wires, precision_wires, work_wires=None):
 
         n_amplitudes = math.shape(state_vector)[0]

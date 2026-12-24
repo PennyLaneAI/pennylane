@@ -17,6 +17,7 @@
 from . import (
     approx_time_evolution,
     commuting_evolution,
+    qdrift,
     trotter,
     trotter_cdf,
     trotter_cgf,

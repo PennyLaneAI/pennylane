@@ -182,6 +182,14 @@ class QDrift(Operation):
 
     """
 
+    resource_keys = {"ops", "n"}
+
+    @property
+    def resource_params(self) -> dict:
+        """Hamiltonian terms and number of samples used in the resource estimate."""
+        _, ops = _extract_hamiltonian_coeffs_and_ops(self.hyperparameters["base"])
+        return {"ops": tuple(ops), "n": self.hyperparameters["n"]}
+
     @classmethod
     def _primitive_bind_call(cls, *args, **kwargs):
         return cls._primitive.bind(*args, **kwargs)

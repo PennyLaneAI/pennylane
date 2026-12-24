@@ -22,7 +22,7 @@ from collections.abc import Callable, Generator, Iterable, Sequence
 
 from pennylane2.allocation import Allocate, Deallocate
 from pennylane2.core import queuing
-from pennylane2.core.operator import Operator
+from pennylane2.core.operator import Operator, Operator1
 from pennylane2.decomposition import DecompositionGraph, GateSet, gate_sets
 from pennylane2.decomposition.decomposition_graph import DecompGraphSolution
 from pennylane2.decomposition.utils import _get_decomp_args
@@ -623,7 +623,7 @@ def _operator_decomposition_gen(  # pylint: disable=too-many-arguments,too-many-
             )
             yield op
 
-        elif op.has_decomposition:
+        elif isinstance(op, Operator1) and op.has_decomposition:
             decomp = op.decomposition()
 
         elif strict:

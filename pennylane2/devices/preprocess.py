@@ -297,14 +297,14 @@ def decompose(  # pylint: disable=too-many-arguments
         skip_initial_state_prep (bool): If ``True``, the first operator will not be decomposed if
             it inherits from :class:`~.StatePrepBase`. Defaults to ``True``.
         decomposer (Callable): an optional fallback callable that takes an operator and
-            implements its decomposition when no graph rule is selected. If ``None``,
-            uses ``op.decomposition()``.
+            implements its decomposition when no graph rule is selected. By default, only
+            legacy operators fall back to ``op.decomposition()``.
         device_wires (Wires): The device wires. If provided along with ``target_gates``,
             will be used to infer available work wires.
         num_work_wires (int): Number of work wires available for graph-based decomposition.
             If ``device_wires`` are given, they take precedence over ``num_work_wires``.
         target_gates (set or dict): The target gate set for graph-based decomposition.
-            If omitted, the transform uses recursive operator or custom decompositions.
+            Supply this set to expand :class:`~.Operator2` instances without a custom decomposer.
             See :func:`~pennylane2.transforms._tape_decompose` for more details.
         fixed_decomps (dict): Fixed decomposition rules for graph-based decomposition.
             See :func:`~pennylane2.transforms._tape_decompose` for more details.
@@ -336,10 +336,11 @@ def decompose(  # pylint: disable=too-many-arguments
     **Example:**
 
     >>> import pennylane2 as qp
+    >>> gates = {"CNOT", "RX", "RZ", "GlobalPhase"}
     >>> def stopping_condition(obj):
-    ...     return obj.name in {"CNOT", "RX", "RZ", "GlobalPhase"}
+    ...     return obj.name in gates
     >>> tape = qp.tape.QuantumScript([qp.IsingXX(1.2, wires=(0,1))], [qp.expval(qp.Z(0))])
-    >>> batch, fn = decompose(tape, stopping_condition)
+    >>> batch, fn = decompose(tape, stopping_condition, target_gates=gates)
     >>> batch[0].circuit
     [CNOT(wires=[0, 1]),
     RX(1.2, wires=[0]),
@@ -348,19 +349,19 @@ def decompose(  # pylint: disable=too-many-arguments
 
     If an operator cannot be decomposed into a supported operation, an error is raised:
 
-    >>> decompose(tape, lambda obj: obj.name == "S")  # doctest: +SKIP
+    >>> decompose(tape, lambda obj: obj.name == "S")
     Traceback (most recent call last):
     ...
-    pennylane2.exceptions.DeviceError: Operator RZ(1.5707963267948966, wires=[1]) not supported with device and does not provide a decomposition.
+    pennylane2.exceptions.DeviceError: Operator IsingXX(1.2, wires=[0, 1]) not supported with device and does not provide a decomposition.
 
     The ``skip_initial_state_prep`` specifies whether the device supports state prep operations
     at the beginning of the circuit.
 
     >>> tape = qp.tape.QuantumScript([qp.BasisState([1], wires=0), qp.BasisState([1], wires=1)])
-    >>> batch, fn = decompose(tape, stopping_condition)
+    >>> batch, fn = decompose(tape, stopping_condition, target_gates=gates)
     >>> batch[0].circuit
     [BasisState([1], wires=[0]), RX(3.141592653589793, wires=[1]), GlobalPhase(-1.5707963267948966)]
-    >>> batch, fn = decompose(tape, stopping_condition, skip_initial_state_prep=False)
+    >>> batch, fn = decompose(tape, stopping_condition, target_gates=gates, skip_initial_state_prep=False)
     >>> batch[0].circuit
     [RX(3.141592653589793, wires=[0]), GlobalPhase(-1.5707963267948966), RX(3.141592653589793, wires=[1]), GlobalPhase(-1.5707963267948966)]
 

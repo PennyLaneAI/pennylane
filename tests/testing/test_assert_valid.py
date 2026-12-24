@@ -203,6 +203,21 @@ class TestDecompositionErrors:
             assert_valid(BadDecompositionWireMap(wires=0), skip_pickle=True)
         assert_valid(BadDecompositionWireMap(wires=0), skip_pickle=True, skip_wire_mapping=True)
 
+    def test_decomposition_with_dynamic_wire(self):
+        """Validation resolves fresh work wires before comparing and mapping decompositions."""
+
+        class DummyOp(Operator):
+            @staticmethod
+            def compute_decomposition(wires):
+                work = qp.allocation.DynamicWire()
+                return [
+                    qp.allocation.Allocate(work),
+                    qp.CNOT([work, wires[0]]),
+                    qp.allocation.Deallocate(work),
+                ]
+
+        assert_valid(DummyOp(wires=0), skip_pickle=True)
+
     def test_mapped_op_without_decomposition(self):
         """Test that the wire-mapped decompositions are not compared if ``map_wires`` returns
         an operator that has no decomposition."""
@@ -612,7 +627,7 @@ def test_data_is_tuple():
 
 
 class SingleRZ(Operator2):
-    """A fully-featured ``Operator2`` defining a matrix, a decomposition,
+    """A fully-featured ``Operator2`` defining a matrix,
     eigenvalues, diagonalizing gates, and a generator.
     """
 
@@ -632,10 +647,6 @@ class SingleRZ(Operator2):
                 [0, qp.math.exp(0.5j * phi)],
             ]
         )
-
-    @staticmethod
-    def compute_decomposition(phi, wires):
-        return [qp.RZ(phi, wires=wires[0])]
 
     @staticmethod
     def compute_eigvals(phi, wires=None):
@@ -675,25 +686,11 @@ class TestOperator2AssertValid:
         with pytest.raises(AssertionError, match=r"is not equal to dimension in ndim_params"):
             assert_valid(BadDims(np.array([0.1, 0.2, 0.3]), wires=[0, 1]), skip_pickle=True)
 
-    def test_check_decomposition(self):
-        """``_check_decomposition`` fails if ``compute_decomposition`` does not return a list."""
-
-        if qp.capture.enabled():
-            pytest.skip("this is not expected to work when capture is enabled.")
-
-        class BadDecomp(Operator2):
-            dynamic_argnames = ("phi",)
-            wire_argnames = ("wires",)
-
-            def __init__(self, phi, wires):
-                super().__init__(phi, wires=wires)
-
-            @staticmethod
-            def compute_decomposition(phi, wires):
-                qp.RX(phi, wires=wires[0])  # queues but returns ``None``
-
-        with pytest.raises(AssertionError, match=r"op.decomposition must return a list"):
-            assert_valid(BadDecomp(1.2, wires=0), skip_pickle=True)
+    def test_skips_legacy_decomposition(self, mocker):
+        """Operator2 validation skips the legacy decomposition interface."""
+        legacy_check = mocker.patch("pennylane2.testing.operators._check_decomposition_legacy")
+        assert_valid(SingleRZ(np.array(0.5), wires=0), skip_differentiation=True)
+        legacy_check.assert_not_called()
 
     def test_check_matrix(self):
         """``_check_matrix`` fails if the matrix does not have the expected shape."""
@@ -715,28 +712,16 @@ class TestOperator2AssertValid:
             assert_valid(BadMatrix(1.0, wires=[0, 1]), skip_pickle=True)
 
     def test_check_matrix_matches_decomposition(self):
-        """``_check_matrix_matches_decomp`` fails if the matrix and decomposition disagree."""
+        """Validation rejects a registered rule that implements the wrong matrix."""
 
-        if qp.capture.enabled():
-            pytest.skip("this is not expected to work when capture is enabled.")
+        @qp.register_resources({qp.RX: 1}, name="wrong_axis")
+        def wrong_axis(phi, wires):
+            qp.RX(phi, wires=wires)
 
-        class MatDecompMismatch(Operator2):
-            wire_argnames = ("wires",)
-            static_argnames = ("phi",)
-
-            def __init__(self, wires, phi):
-                super().__init__(wires=wires, phi=phi)
-
-            @staticmethod
-            def compute_matrix(wires, phi):
-                return np.eye(2)
-
-            @staticmethod
-            def compute_decomposition(wires, phi):
-                return [qp.RX(phi, wires[0])]
-
-        with pytest.raises(AssertionError, match=r"The decomposition does not match op.matrix"):
-            assert_valid(MatDecompMismatch(wires=0, phi=1.0), skip_pickle=True)
+        with qp.decomposition.local_decomps():
+            qp.add_decomps(SingleRZ, wrong_axis)
+            with pytest.raises(AssertionError, match="must produce the same matrix"):
+                assert_valid(SingleRZ(np.array(0.5), wires=0), skip_differentiation=True)
 
     def test_check_sparse_matrix(self):
         """``_check_sparse_matrix`` fails if the sparse matrix does not have the expected shape."""

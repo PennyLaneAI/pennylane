@@ -20,6 +20,7 @@ from . import (
     mottonen,
     multiplexer_state_prep,
     partial_unary,
+    qrom_state_prep,
     state_prep_mps,
     sum_of_slaters,
     superposition,
