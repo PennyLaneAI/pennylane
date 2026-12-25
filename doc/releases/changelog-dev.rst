@@ -3044,7 +3044,7 @@ Bug fixes 🐛
   
 * Fixed negative gate counts when estimating resources for higher-order ``TrotterCDF``
   with a single fragment, including controlled operations.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10856) <https://github.com/PennyLaneAI/pennylane/pull/10856>`__
 
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
