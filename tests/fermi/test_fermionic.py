@@ -215,6 +215,14 @@ class TestFermiWord:
         assert np.allclose(mat.toarray(), expected_mat)
         assert isinstance(mat, sparse.csr_matrix)
 
+    @pytest.mark.parametrize("n_orbitals, dim", [(None, 1), (1, 2), (2, 4)])
+    def test_to_mat_identity(self, n_orbitals, dim):
+        """Test that the identity FermiWord is converted to an identity matrix."""
+        assert np.allclose(FermiWord({}).to_mat(n_orbitals=n_orbitals), np.eye(dim))
+        assert np.allclose(
+            FermiWord({}).to_mat(n_orbitals=n_orbitals, format="csr").toarray(), np.eye(dim)
+        )
+
     def test_to_mat_error(self):
         """Test that an error is raised if the requested matrix dimension is smaller than the
         dimension inferred from the largest orbital index.
@@ -818,6 +826,15 @@ class TestFermiSentence:
 
         mat = fs7.to_mat(format="csr")
         assert np.allclose(mat.toarray(), expected_mat)
+
+    @pytest.mark.parametrize("n_orbitals, dim", [(None, 1), (1, 2), (2, 4)])
+    def test_to_mat_identity(self, n_orbitals, dim):
+        """Test that a multiple of the identity is converted to a matrix."""
+        fs = FermiSentence({FermiWord({}): 2.0})
+        assert np.allclose(fs.to_mat(n_orbitals=n_orbitals), 2 * np.eye(dim))
+        assert np.allclose(
+            fs.to_mat(n_orbitals=n_orbitals, format="csr").toarray(), 2 * np.eye(dim)
+        )
 
     def test_to_mat_error(self):
         """Test that an error is raised if the requested matrix dimension is smaller than the

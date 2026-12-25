@@ -3042,6 +3042,9 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed ``FermiWord.to_mat`` and ``FermiSentence.to_mat`` raising an error for the identity.
+  `(#10840) <https://github.com/PennyLaneAI/pennylane/pull/10840>`__
+
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
 
