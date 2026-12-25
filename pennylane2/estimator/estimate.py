@@ -20,7 +20,7 @@ from functools import singledispatch, wraps
 from pennylane2.core.measurements import MeasurementProcess
 from pennylane2.core.operator import Operation, Operator
 from pennylane2.core.queuing import AnnotatedQueue, QueuingManager
-from pennylane2.estimator.ops import X
+from pennylane2.estimator.ops import Identity, X
 from pennylane2.estimator.ops.op_math.symbolic import (
     Adjoint,
     Controlled,
@@ -496,6 +496,9 @@ def _get_symbolic_resource_decomposition(
             target_resource_params=base_op_resource_params,
             **symbolic_resource_params,
         )
+
+    if symbolic_op_type is Pow and symbolic_resource_params["pow_z"] == 0:
+        return [GateCount(Identity.resource_rep())]
 
     default_symbolic_method = getattr(ResourceOperator, decomp_method_name)
     base_op_symbolic_method = getattr(base_cmpr_op.op_type, decomp_method_name)
