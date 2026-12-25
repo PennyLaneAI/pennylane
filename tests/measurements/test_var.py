@@ -249,3 +249,48 @@ class TestVar:
         atol = 1.0e-7 if interface == "torch" else 1.0e-8
 
         assert qp.math.allclose(var, expected, atol=atol), f"Expected {expected}, got {var}"
+
+    @pytest.mark.parametrize("shots", [None, 100])
+    @pytest.mark.parametrize("obs", [qp.Identity(), 2.0 * qp.Identity()])
+    @pytest.mark.parametrize("phi", [0.5, np.array([0.1, 1.2, 2.3])])
+    def test_observable_without_wires(self, phi, obs, shots):
+        """Test that the variance of a multiple of the identity without wires is 0 (#10803)."""
+
+        @qp.qnode(qp.device("default.qubit", wires=1), shots=shots)
+        def circuit(phi):
+            qp.RX(phi, 0)
+            return qp.var(obs)
+
+        res = circuit(phi)
+        assert qp.math.shape(res) == qp.math.shape(phi)
+        assert qp.math.allclose(res, 0.0)
+
+    @pytest.mark.parametrize("batch", [(), (3,)])
+    def test_process_methods_without_wires(self, batch):
+        """Test that the results for an observable without wires are 0, and have the same shape as
+        for an observable with wires (#10803)."""
+        wire_order = qp.wires.Wires([0])
+        state = np.broadcast_to(np.array([0.6, 0.8]), batch + (2,))
+        density_matrix = np.broadcast_to(np.eye(2) / 2, batch + (2, 2))
+        samples = np.broadcast_to(np.array([[0], [1], [1], [0], [1], [0]]), batch + (6, 1))
+
+        def results(obs):
+            mp = qp.var(obs)
+            return [
+                mp.process_state(state, wire_order),
+                mp.process_density_matrix(density_matrix, wire_order),
+                mp.process_samples(samples, wire_order),
+                mp.process_samples(samples, wire_order, bin_size=2),
+                mp.process_samples(samples, wire_order, shot_range=(0, 4), bin_size=2),
+                mp.process_counts({"0": 40, "1": 60}, wire_order),
+            ]
+
+        for actual, reference in zip(results(qp.Identity()), results(qp.Z(0)), strict=True):
+            assert np.shape(actual) == np.shape(reference)
+            assert np.allclose(actual, 0.0)
+
+    def test_eigvals_without_wires_raises(self):
+        """Test that eigenvalues without wires are not mistaken for a multiple of the identity."""
+        mp = VarianceMP(eigvals=[1.0, -1.0])
+        with pytest.raises(ValueError, match="Cannot set an empty list of wires"):
+            mp.process_state(np.array([0.6, 0.8]), qp.wires.Wires([0]))
