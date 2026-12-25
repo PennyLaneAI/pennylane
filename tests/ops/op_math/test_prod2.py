@@ -331,7 +331,7 @@ class TestSorting:  # pylint: disable=too-few-public-methods
             qp.assert_equal(expected, actual)
 
 
-class TestTerms:  # pylint: disable=too-few-public-methods
+class TestTerms:
     """Tests for ``Prod2.terms``."""
 
     def test_terms_with_sum_and_scalar_factors(self):
@@ -354,6 +354,16 @@ class TestTerms:  # pylint: disable=too-few-public-methods
             assert np.allclose(
                 qp.matrix(actual, wire_order=[0, 1]), qp.matrix(expected, wire_order=[0, 1])
             )
+
+    @pytest.mark.parametrize("prod_class", [Prod, lambda *factors: Prod2(factors)])
+    def test_terms_keeps_factors_without_wires(self, prod_class):
+        """Test that ``terms`` does not drop factors that act on no wires (#10798)."""
+        op = prod_class(qp.exp(qp.Identity(), 2.0), qp.Z(0))
+
+        coeffs, ops = op.terms()
+
+        actual = sum(c * qp.matrix(o, wire_order=[0]) for c, o in zip(coeffs, ops, strict=True))
+        assert np.allclose(actual, np.exp(2.0) * qp.matrix(qp.Z(0)))
 
 
 class TestSimplify:
@@ -381,6 +391,24 @@ class TestSimplify:
         legacy = Prod(*factors).simplify()
         assert np.allclose(
             qp.matrix(simplified, wire_order=[0, 1]), qp.matrix(legacy, wire_order=[0, 1])
+        )
+
+    @pytest.mark.parametrize("prod_class", [Prod, lambda *factors: Prod2(factors)])
+    @pytest.mark.parametrize(
+        "make_factors",
+        [
+            lambda: (qp.GlobalPhase(0.7), qp.RX(0.2, 0), qp.Hadamard(1)),
+            lambda: (qp.RX(0.2, 0), qp.GlobalPhase(0.7), qp.Hadamard(1)),
+            lambda: (qp.GlobalPhase(0.7), qp.exp(qp.Identity(), 2.0), qp.RX(0.2, 0)),
+            lambda: (qp.GlobalPhase(0.7), qp.RX(0.2, 0), qp.GlobalPhase(0.7)),
+        ],
+    )
+    def test_simplify_keeps_factors_without_wires(self, make_factors, prod_class):
+        """Test that ``simplify`` does not drop factors that act on no wires (#10798)."""
+        op = prod_class(*make_factors())
+
+        assert np.allclose(
+            qp.matrix(op.simplify(), wire_order=[0, 1]), qp.matrix(op, wire_order=[0, 1])
         )
 
     def test_simplify_cancels_powers(self):
