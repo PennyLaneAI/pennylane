@@ -3042,6 +3042,12 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed ``Prod.terms()`` and ``Prod2.terms()`` raising an ``IndexError`` when all factors simplify
+  to the identity, and fixed ``_ProductFactorsGrouping.add()`` crashing on a scaled wireless
+  ``Identity`` (e.g., ``qp.s_prod(-0.5, qp.Identity())``) or flushing non-Pauli factors on a
+  scaled ``Identity``.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
 
