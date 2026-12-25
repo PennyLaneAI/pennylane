@@ -3042,6 +3042,9 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Require ``typing_extensions>=4.10`` so ``TypeIs`` is available when importing PennyLane.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
 
@@ -3508,6 +3511,7 @@ Anton Naim Ibrahim,
 Mudit Pandey,
 Andrija Paurevic,
 Francesco Pernice Botta,
+Pruthviraj70,
 David D.W. Ren,
 Jay Soni,
 Jaume Villasante,
