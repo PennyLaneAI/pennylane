@@ -3042,6 +3042,11 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed :func:`~.transforms.merge_rotations` truncating float angles when they were merged with
+  integer angles. For example, ``RX(1)`` followed by ``RX(0.5)`` is now merged into ``RX(1.5)``
+  instead of ``RX(1)``.
+  `(#10836) <https://github.com/PennyLaneAI/pennylane/pull/10836>`__
+
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
 
