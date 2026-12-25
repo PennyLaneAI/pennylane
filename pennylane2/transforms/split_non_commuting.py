@@ -751,7 +751,7 @@ def _split_all_multi_term_obs_mps(tape: qp.core.qscript.QuantumScript):
                 # Otherwise, add this new measurement to the list of single-term measurements.
                 else:
                     single_term_obs_mps[sm] = ([mp_idx], [c])
-        elif isinstance(obs, qp.Identity):
+        elif isinstance(mp, ExpectationMP) and isinstance(obs, qp.Identity):
             offset += 1
         else:
             if isinstance(obs, (SProd, Prod)):
