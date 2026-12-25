@@ -3043,7 +3043,7 @@ Bug fixes 🐛
 ~~~~~~~~~~~~
   
 * Require ``typing_extensions>=4.10`` so ``TypeIs`` is available when importing PennyLane.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10855) <https://github.com/PennyLaneAI/pennylane/pull/10855>`__
 
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
