@@ -3053,6 +3053,10 @@ Bug fixes 🐛
   calls ``np.set_printoptions(suppress=True)`` on import.
   `(#10774) <https://github.com/PennyLaneAI/pennylane/pull/10774>`__
 
+* :func:`~.var` of an observable without wires, such as ``qp.Identity()``, now returns zero
+  instead of raising an unrelated error.
+  `(#10860) <https://github.com/PennyLaneAI/pennylane/pull/10860>`__
+
 * Fixed ``num-iters`` hint handling for :func:`~.for_loop` and :func:`~.while_loop`.
   Stacked hints consistently use outer-hint precedence across spelling variants, empty or
   unrelated hints preserve existing estimates, and nonfinite values raise a clear ``ValueError``.
