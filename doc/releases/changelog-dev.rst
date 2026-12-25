@@ -2941,6 +2941,10 @@ Internal changes ⚙️
 * Improved coverage of testing operators and their decomposition rules with capture enabled.
   `(#10019) <https://github.com/PennyLaneAI/pennylane/pull/10019>`__
 
+* The shared classical shadow in ``test_shadow_class.py`` now uses 20,000 shots,
+  so two tests no longer fail by chance.
+  `(#10858) <https://github.com/PennyLaneAI/pennylane/pull/10858>`__
+
 * Added ``post_device_pipeline`` to ``QNode``, representing user passes that are intended to run after
   device specific transformations, if ``qjit``-ed. ``update_pipelines`` updates ``QNode`` with input compile and post-device pipelines.
   `(#10336) <https://github.com/PennyLaneAI/pennylane/pull/10336>`__
