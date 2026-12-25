@@ -2946,6 +2946,10 @@ Internal changes ⚙️
   `(#10336) <https://github.com/PennyLaneAI/pennylane/pull/10336>`__
   `(#10285) <https://github.com/PennyLaneAI/pennylane/pull/10285>`__
 
+* ``TestLinearCombination.test_pauli_rep`` now prunes a copy of its expected value,
+  so its cases no longer depend on the order in which they run.
+  `(#10857) <https://github.com/PennyLaneAI/pennylane/pull/10857>`__
+
 Documentation 📝
 ~~~~~~~~~~~~~~~~
 
