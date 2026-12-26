@@ -476,3 +476,120 @@ class TestTranspile:
             qp.transforms.transpile(
                 circuit, coupling_map=[(0, 1), (1, 3), (3, 2), (2, 0)], device=dev
             )
+
+
+class TestTranspileCallableProcessingFn:
+    """Tests that transpile applied to a callable preserves wire-order post-processing.
+
+    Regression tests for https://github.com/PennyLaneAI/pennylane/issues/10783
+    """
+
+    @pytest.mark.parametrize("wires", ([0, 1, 2], [2, 0, 1], [0, 1, 2, 3]))
+    def test_callable_state_matches_reference(self, wires):
+        """Callable form of transpile should match the untransformed circuit for qml.state()."""
+        dev = qp.device("default.qubit", wires=wires)
+        coupling_map = [(0, 1), (1, 2)] if 3 not in wires else [(0, 1), (1, 2), (2, 3)]
+
+        def circuit():
+            qp.RX(0.7, 0)
+            qp.RY(1.1, 2)
+            qp.CNOT([0, 2])
+            return qp.state()
+
+        psi_ref = qp.math.asarray(qp.QNode(circuit, dev)())
+        psi_callable = qp.math.asarray(
+            qp.QNode(transpile(circuit, coupling_map=coupling_map), dev)()
+        )
+        fidelity = abs(qp.math.vdot(psi_ref, psi_callable)) ** 2
+        assert qp.math.allclose(fidelity, 1.0)
+
+    @pytest.mark.parametrize("wires", ([0, 1, 2], [2, 0, 1], [0, 1, 2, 3]))
+    def test_callable_probs_matches_reference(self, wires):
+        """Callable form of transpile should match the untransformed circuit for qml.probs()."""
+        dev = qp.device("default.qubit", wires=wires)
+        coupling_map = [(0, 1), (1, 2)] if 3 not in wires else [(0, 1), (1, 2), (2, 3)]
+
+        def circuit():
+            qp.RX(0.7, 0)
+            qp.RY(1.1, 2)
+            qp.CNOT([0, 2])
+            return qp.probs()
+
+        probs_ref = qp.math.asarray(qp.QNode(circuit, dev)())
+        probs_callable = qp.math.asarray(
+            qp.QNode(transpile(circuit, coupling_map=coupling_map), dev)()
+        )
+        assert qp.math.allclose(probs_ref, probs_callable)
+
+    def test_callable_matches_qnode_transform_path(self):
+        """Callable and QNode application paths of transpile should agree on state()."""
+        dev = qp.device("default.qubit", wires=[0, 1, 2])
+        coupling_map = [(0, 1), (1, 2)]
+
+        def circuit():
+            qp.RX(0.7, 0)
+            qp.RY(1.1, 2)
+            qp.CNOT([0, 2])
+            return qp.state()
+
+        psi_callable = qp.math.asarray(
+            qp.QNode(transpile(circuit, coupling_map=coupling_map), dev)()
+        )
+        psi_qnode = qp.math.asarray(transpile(qp.QNode(circuit, dev), coupling_map=coupling_map)())
+        assert qp.math.allclose(psi_callable, psi_qnode)
+
+    def test_nested_callable_transpile(self):
+        """Nested quantum functions under transpile(callable) should still be correct."""
+        dev = qp.device("default.qubit", wires=[0, 1, 2])
+        coupling_map = [(0, 1), (1, 2)]
+
+        def ansatz():
+            qp.RX(0.7, 0)
+            qp.RY(1.1, 2)
+            qp.CNOT([0, 2])
+
+        def circuit():
+            ansatz()
+            return qp.state()
+
+        psi_ref = qp.math.asarray(qp.QNode(circuit, dev)())
+        psi_callable = qp.math.asarray(
+            qp.QNode(transpile(circuit, coupling_map=coupling_map), dev)()
+        )
+        fidelity = abs(qp.math.vdot(psi_ref, psi_callable)) ** 2
+        assert qp.math.allclose(fidelity, 1.0)
+
+    def test_decorator_form_state(self):
+        """Decorator form of transpile on a callable should preserve state wire order."""
+        dev = qp.device("default.qubit", wires=[0, 1, 2])
+
+        def circuit():
+            qp.RX(0.7, 0)
+            qp.RY(1.1, 2)
+            qp.CNOT([0, 2])
+            return qp.state()
+
+        @transpile(coupling_map=[(0, 1), (1, 2)])
+        def transpiled():
+            return circuit()
+
+        psi_ref = qp.math.asarray(qp.QNode(circuit, dev)())
+        psi_callable = qp.math.asarray(qp.QNode(transpiled, dev)())
+        fidelity = abs(qp.math.vdot(psi_ref, psi_callable)) ** 2
+        assert qp.math.allclose(fidelity, 1.0)
+
+    def test_qnode_path_not_double_processed(self):
+        """Transforming a QNode must still match the reference (no double transposition)."""
+        dev = qp.device("default.qubit", wires=[0, 1, 2])
+        coupling_map = [(0, 1), (1, 2)]
+
+        def circuit():
+            qp.RX(0.7, 0)
+            qp.RY(1.1, 2)
+            qp.CNOT([0, 2])
+            return qp.state()
+
+        psi_ref = qp.math.asarray(qp.QNode(circuit, dev)())
+        psi_qnode = qp.math.asarray(transpile(qp.QNode(circuit, dev), coupling_map=coupling_map)())
+        fidelity = abs(qp.math.vdot(psi_ref, psi_qnode)) ** 2
+        assert qp.math.allclose(fidelity, 1.0)
