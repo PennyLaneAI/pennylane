@@ -16,6 +16,7 @@ r"""Resource operators for symbolic operations."""
 from collections.abc import Iterable
 from functools import singledispatch
 
+import pennylane2.estimator as qre
 from pennylane2.estimator.resource_operator import (
     CompressedResourceOp,
     GateCount,
@@ -542,6 +543,9 @@ class Pow(ResourceOperator):
         # NOTE: This method is not called by the estimate function.
         # The logic is instead implemented in `pennylane2.estimator.estimate._get_resource_decomposition`
         # and `pennylane2.estimator.estimate._update_counts_from_compressed_res_op`.
+        if pow_z == 0:
+            return [GateCount(resource_rep(qre.Identity))]
+
         base_class, base_params = (base_cmpr_op.op_type, base_cmpr_op.params)
         base_params.update(
             (key, value)

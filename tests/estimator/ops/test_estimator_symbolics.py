@@ -529,6 +529,34 @@ class TestPow:
         assert qre.estimate(pow_op) == pow_res
         assert (qre.estimate(pow_pow_op)) == pow_res
 
+    @pytest.mark.parametrize(
+        "base_op",
+        (
+            qre.RX(),
+            qre.RY(),
+            qre.RZ(),
+            qre.Rot(),
+            qre.PhaseShift(),
+            qre.MultiRZ(3),
+            qre.PauliRot("XY"),
+            qre.CRX(),
+            qre.CRY(),
+            qre.CRZ(),
+            qre.CRot(),
+            qre.ControlledPhaseShift(),
+            qre.QFT(3),
+            qre.Pow(qre.RX(), 3),
+        ),
+    )
+    def test_zero_power(self, base_op):
+        """Test that an operator raised to the power 0 is an identity and requires no gates."""
+        pow_op = qre.Pow(base_op, 0)
+        identity = resource_rep(qre.Identity)
+
+        assert pow_op.resource_decomp(**pow_op.resource_params) == [GateCount(identity)]
+        assert qre.estimate(pow_op, gate_set={"Identity"}).gate_types == {identity: 1}
+        assert not qre.estimate(pow_op).gate_counts
+
     def test_tracking_name(self):
         """Test that the name of the operator is tracked correctly."""
         assert qre.Pow.tracking_name(qre.T.resource_rep(), 1) == "Pow(T, 1)"

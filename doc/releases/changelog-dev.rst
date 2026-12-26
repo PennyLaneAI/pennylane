@@ -3042,6 +3042,10 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed :func:`~.estimator.estimate` counting a full rotation for a rotation operator raised to the
+  power 0. An operator raised to the power 0 is an identity and requires no gates.
+  `(#10848) <https://github.com/PennyLaneAI/pennylane/pull/10848>`__
+
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
 
