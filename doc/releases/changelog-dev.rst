@@ -3080,6 +3080,10 @@ Bug fixes 🐛
   when the measurement uses all device wires implicitly.
   `(#10677) <https://github.com/PennyLaneAI/pennylane/pull/10677>`__
 
+* Fixed :class:`~.TTN` and :class:`~.MERA` so that a pytree flatten/unflatten round trip no longer
+  adds a leading axis to the template weights, which broke the decomposition of the restored operation.
+  `(#10678) <https://github.com/PennyLaneAI/pennylane/pull/10678>`__
+
 * Fixed a bug where :func:`~pennylane.backline.decode` returned a wrong correction, with no error,
   from coprocessor functions that do not take bit-packed syndromes, such as Catalyst's built-in
   Steane decoders. ``decode`` now sends the syndrome's bytes as they are, unless the coprocessor
