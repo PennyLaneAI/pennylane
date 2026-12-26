@@ -3470,6 +3470,11 @@ Bug fixes 🐛
   argument, matching ``numpy.delete``.
   `(#10742) <https://github.com/PennyLaneAI/pennylane/pull/10742>`__
 
+* :func:`~pennylane2.poly_to_angles` with ``angle_solver="root-finding"`` now raises a descriptive
+  ``ValueError`` for polynomials it cannot handle, instead of returning incorrect angles or failing
+  with an "inhomogeneous shape" error.
+  `(#XXXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXXX>`__
+
 Contributors ✍️
 ~~~~~~~~~~~~~~~
 
