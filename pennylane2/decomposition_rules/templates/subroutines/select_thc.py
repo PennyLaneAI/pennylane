@@ -148,11 +148,11 @@ def _apply_loaded_rotation(psi_down, angle_wires, beth, pairs, gradient_wires, w
         beth (int): bits of precision per Givens angle
         pairs (Sequence[int]): the Givens pairs of this batch, in application order
         gradient_wires (Sequence[int]): the ``beth + 1`` wires of the phase gradient register
-        work_wires (Sequence[int]): at least ``beth`` zeroed wires. The first ``beth`` are the
-            scratch of :class:`~.SemiAdder`.
+        work_wires (Sequence[int]): at least ``beth`` zeroed wires. Up to the first ``beth + 2``
+            are the scratch of :class:`~.SemiAdder`, which its ``semi_adder_ppm`` rule needs.
 
     """
-    adder_work = work_wires[:beth]
+    adder_work = work_wires[: beth + 2]
 
     for slot, p in enumerate(pairs):
         bits = angle_wires[slot * beth : (slot + 1) * beth]
@@ -214,6 +214,7 @@ def _select_basis_resources(  # pylint: disable=too-many-arguments
             resources[X] += 2
     num_pairs = sum(len(batch) for batch in batches)
     if num_pairs:
+        adder = SemiAdder(Wire[beth], gradient_wires, Wire[min(len(work_wires), beth + 2)])
         resources.update(
             {
                 Hadamard: 6 * num_pairs,
@@ -222,7 +223,7 @@ def _select_basis_resources(  # pylint: disable=too-many-arguments
                 S: 2 * num_pairs,
                 Z: 2 * num_pairs,
                 ctrl(MultiX([1] * beth, Wire[beth]), control=Wire[1]): 4 * num_pairs,
-                adjoint(SemiAdder(Wire[beth], gradient_wires, Wire[beth])): 2 * num_pairs,
+                adjoint(adder): 2 * num_pairs,
             }
         )
     return resources

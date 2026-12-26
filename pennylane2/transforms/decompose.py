@@ -59,11 +59,9 @@ def _decompose_setup_inputs(
 
     Returns:
         tuple[tuple, dict]: positional and keyword arguments forwarded to
-        the Catalyst pass under capture.
+            the Catalyst pass under capture.
 
     """
-    if gate_set is None:
-        raise TypeError("The gate_set argument is required.")
 
     if isinstance(gate_set, (type, str)):
         gate_set = {gate_set}

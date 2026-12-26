@@ -237,6 +237,22 @@ def test_compute_contiguous_register_index(M, N):
             assert s == mu + nu * (nu + 1) // 2
 
 
+@pytest.mark.parametrize(("M", "N"), [(3, 2), (5, 2)])
+def test_compute_contiguous_register_adder_work_wires(M, N):
+    """Test that each ``SemiAdder`` of ``_compute_contiguous_register`` gets one more work wire
+    than its output, as its ``semi_adder_ppm`` rule needs."""
+    n = qp.alias_sampling_thc_wires(M, N, aleph=1)["mu_wires"]
+    n_d = int(np.ceil(np.log2(N // 2 + M * (M + 1) // 2))) + 1
+    work_wires = list(range(2 * n, 2 * n + 2 * n_d + 5))
+    with qp.queuing.AnnotatedQueue() as q:
+        _compute_contiguous_register(M, N, list(range(n)), list(range(n, 2 * n)), work_wires)
+
+    adders = [op for op in q.queue if isinstance(op, qp.SemiAdder)]
+    assert len(adders) == 2
+    for adder in adders:
+        assert len(adder.work_wires) == len(adder.y_wires) + 1
+
+
 class TestAliasSamplingTHC:
     """Test the full alias-sampling PREPARE routine."""
 
