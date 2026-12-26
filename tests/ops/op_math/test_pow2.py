@@ -140,6 +140,9 @@ def test_has_sparse_matrix():
     # base has a sparse matrix but z is not an integer
     assert not pow(SX2(0), z=0.5).has_sparse_matrix
 
+    # base has a sparse matrix but z is negative
+    assert not pow(SX2(0), z=-1).has_sparse_matrix
+
     # base does not have a sparse matrix
     assert not pow(RX2(0.5, wires=0), z=2).has_sparse_matrix
 
@@ -169,6 +172,10 @@ def test_compute_sparse_matrix():
     # a non-integer power raises SparseMatrixUndefinedError
     with pytest.raises(SparseMatrixUndefinedError):
         pow(SX2(0), z=0.5).sparse_matrix()
+
+    # a negative integer power raises SparseMatrixUndefinedError
+    with pytest.raises(SparseMatrixUndefinedError):
+        pow(SX2(0), z=-1).sparse_matrix()
 
 
 def test_has_decomposition():
