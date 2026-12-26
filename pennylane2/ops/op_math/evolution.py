@@ -115,7 +115,7 @@ class Evolution(Exp):
         return Evolution(new_base, self.param)
 
     def pow(self, z):
-        return Evolution(self.base, self.param * z)
+        return [Evolution(self.base, self.param * z)]
 
     @property
     def has_generator(self):

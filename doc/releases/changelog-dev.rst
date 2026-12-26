@@ -3042,6 +3042,10 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed ``qp.pow(op, z, lazy=False)`` raising a ``TypeError`` for ``Exp`` and ``Evolution``, because
+  their ``pow`` methods returned an operator instead of a list of operators.
+  `(#10839) <https://github.com/PennyLaneAI/pennylane/pull/10839>`__
+
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
 
