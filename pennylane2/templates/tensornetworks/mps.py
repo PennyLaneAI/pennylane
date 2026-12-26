@@ -227,6 +227,18 @@ class MPS(Operation):
         else:
             super().__init__(self._weights, wires=wires)
 
+    def map_wires(self, wire_map: dict):
+        # pylint: disable=protected-access
+        new_op = super().map_wires(wire_map)
+        new_op._hyperparameters = {
+            **self._hyperparameters,
+            "ind_gates": tuple(
+                tuple(wire_map.get(w, w) for w in block_wires)
+                for block_wires in self._hyperparameters["ind_gates"]
+            ),
+        }
+        return new_op
+
     @property
     def num_params(self):
         """int: Number of trainable parameters that the operator depends on."""

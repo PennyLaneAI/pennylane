@@ -3071,6 +3071,10 @@ Bug fixes 🐛
   full output-register size, including products with zero and products that overflow the signed range.
   `(#10696) <https://github.com/PennyLaneAI/pennylane/pull/10696>`__
 
+* :class:`~.MPS`, :class:`~.TTN` and :class:`~.MERA` now decompose onto the mapped wires after
+  calling ``map_wires``, instead of onto their original wire labels.
+  `(#10815) <https://github.com/PennyLaneAI/pennylane/pull/10815>`__
+
 * With program capture, the static arguments of a QNode (``static_argnums``) are no longer traced
   when transforms are applied to the QNode, so compile-time operator arguments can be passed
   through them, for example with ``qp.qjit(static_argnums=...)`` and :func:`~.transforms.decompose`.

@@ -462,3 +462,40 @@ class TestTemplateOutputs:
         jit_circuit = jax.jit(circuit)
 
         assert qp.math.allclose(circuit(), jit_circuit())
+
+
+def test_map_wires():
+    """Test that the decomposition of a mapped TTN acts on the mapped wires."""
+
+    def block(weights, wires, **_):
+        qp.RY(weights[0], wires[0])
+        qp.CNOT(wires)
+
+    labels = ["a", "b", "c", "d"]
+    weights = np.ones((3, 2))
+    op = qp.TTN(labels, 2, block, 2, weights)
+    original_ind_gates = op.hyperparameters["ind_gates"]
+    original_gate_wires = [g.wires for g in op.decomposition()]
+
+    wire_map = dict(zip(labels, range(4)))
+    mapped = op.map_wires(wire_map)
+
+    assert mapped.wires == qp.wires.Wires([0, 1, 2, 3])
+    assert mapped.hyperparameters["ind_gates"] == tuple(
+        tuple(wire_map[w] for w in blk) for blk in original_ind_gates
+    )
+    assert mapped.hyperparameters["block"] is block
+    mapped_gates = mapped.decomposition()
+    assert [g.wires for g in mapped_gates] == [
+        qp.wires.Wires([wire_map[w] for w in wires]) for wires in original_gate_wires
+    ]
+    assert {w for g in mapped_gates for w in g.wires} <= set(mapped.wires)
+
+    assert op.hyperparameters["ind_gates"] == original_ind_gates
+    assert [g.wires for g in op.decomposition()] == original_gate_wires
+
+    partial = op.map_wires({"a": 0})
+    assert partial.hyperparameters["ind_gates"] == tuple(
+        tuple(0 if w == "a" else w for w in blk) for blk in original_ind_gates
+    )
+    assert {w for g in partial.decomposition() for w in g.wires} == {0, "b", "c", "d"}
