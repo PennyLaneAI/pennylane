@@ -38,6 +38,7 @@ from .preprocess import (
     measurements_from_samples,
     validate_device_wires,
     validate_measurements,
+    validate_observables,
 )
 
 
@@ -118,6 +119,22 @@ def supports_operation(op: Operator) -> bool:
     return getattr(op, "name", None) in operations
 
 
+def supports_observable(obs: Operator) -> bool:
+    """This function used by preprocessing determines whether an observable
+    is natively supported by the device.
+
+    The reference device measures in the computational basis and does not apply the
+    diagonalizing gates of observables. An observable is therefore supported only if it
+    requires no diagonalizing gates. This conservative check accepts observables that are
+    already diagonal in the computational basis, such as ``PauliZ``, ``Identity``,
+    products of ``PauliZ``, and basis-state ``Projector``. Observables such as
+    ``Hermitian(X.matrix(), wires=0)`` are rejected instead of silently producing
+    incorrect results.
+
+    """
+    return obs.has_diagonalizing_gates and not obs.diagonalizing_gates()
+
+
 # Derivative entry points are optional for devices without native differentiation.
 @simulator_tracking  # update device.tracker with some relevant information
 @single_tape_support  # add support for device.execute(tape) in addition to device.execute((tape,))
@@ -137,6 +154,11 @@ class ReferenceQubit(Device):  # pylint: disable=abstract-method
             seed-like parameter matching that of ``seed`` for ``numpy.random.default_rng``. This is an optional
             keyword argument added to follow recommend NumPy best practices. Other devices do not need
             this parameter if it does not make sense for them.
+
+    The device measures observables in the computational basis and does not apply their
+    diagonalizing gates. Observables that are not diagonal in the computational basis,
+    such as ``Hermitian(X.matrix(), wires=0)``, are rejected during preprocessing instead
+    of returning incorrect expectation values and variances.
 
     """
 
@@ -159,6 +181,7 @@ class ReferenceQubit(Device):  # pylint: disable=abstract-method
         program.add_transform(defer_measurements, allow_postselect=False)
         program.add_transform(split_non_commuting)
         program.add_transform(diagonalize_measurements)
+        program.add_transform(validate_observables, supports_observable, name="reference.qubit")
         program.add_transform(measurements_from_samples)
         program.add_transform(
             decompose,
