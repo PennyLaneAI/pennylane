@@ -352,7 +352,7 @@ class Controlled2(SymbolicOp2, is_baseclass=True):  # pylint: disable=too-many-p
         mask = control_indices == control_int
 
         # Tile the base eigenvalues across the whole space using advanced indexing
-        tiled_base = base_eigvals[target_indices]
+        tiled_base = base_eigvals[..., target_indices]
 
         # Select between base eigenvalues and 1s based on the mask
         ones_array = math.ones(total_dim, dtype=base_eigvals.dtype)

@@ -415,6 +415,17 @@ class TestControlled2:
         op2 = qp.ctrl(qp.SWAP([0, 1]), control=[2, 3, 4], control_values=control_values)
         _check_eigendecomposition(op2)
 
+    @pytest.mark.parametrize("control_values", [[0, 1], [1, 1]])
+    @pytest.mark.parametrize("batch_size", [2, 4])
+    def test_batched_controlled_spectrum(self, control_values, batch_size):
+        """Each controlled phase must use the corresponding member of the batch."""
+        angles = np.arange(1, batch_size + 1) * 0.3
+        op = qp.ctrl(qp.GlobalPhase(angles), control=[0, 1], control_values=control_values)
+        expected = np.ones((batch_size, 4), dtype=complex)
+        expected[:, 2 * control_values[0] + control_values[1]] = np.exp(-1j * angles)
+        assert op.eigvals().shape == expected.shape
+        assert np.allclose(op.eigvals(), expected)
+
 
 class TestControlledOp2:
     """Tests the ControlledOp2 class."""

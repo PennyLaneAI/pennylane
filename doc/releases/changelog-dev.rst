@@ -3042,6 +3042,10 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed ``Controlled2.compute_eigvals`` indexing the batch axis instead of the target
+  spectrum for broadcasted base operators.
+  `(#10868) <https://github.com/PennyLaneAI/pennylane/pull/10868>`__
+
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
 
