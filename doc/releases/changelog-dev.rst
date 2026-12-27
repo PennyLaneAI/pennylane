@@ -3044,7 +3044,7 @@ Bug fixes 🐛
   
 * Fixed sample-based measurements mixing different shot bins and broadcast batches
   when using ``bin_size`` in ``process_samples``.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10869) <https://github.com/PennyLaneAI/pennylane/pull/10869>`__
 
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
