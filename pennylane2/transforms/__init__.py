@@ -53,6 +53,7 @@ These compilation passes decompose or manipulate quantum circuits in the
     ~transforms.ppm_compilation
     ~transforms.to_ppr
     ~transforms.commute_ppr
+    ~transforms.push_single_qubit_cliffords
     ~transforms.ppr_to_ppm
     ~transforms.merge_ppr_ppm
     ~transforms.reduce_t_depth
@@ -295,6 +296,7 @@ from .sign_expand import sign_expand
 from .split_non_commuting import split_non_commuting
 from .split_to_single_terms import split_to_single_terms
 from .combine_global_phases import combine_global_phases
+from .push_single_qubit_cliffords import push_single_qubit_cliffords
 from .resolve_dynamic_wires import resolve_dynamic_wires
 
 from .optimization import (
