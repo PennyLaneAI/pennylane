@@ -850,10 +850,10 @@ class QuantumScript:  # pylint: disable=too-many-public-methods
         )
 
         # copy cached properties when relevant
-        if not update.get("operations"):
+        if update.get("operations") is None:
             # batch size may change if operations were updated
             new_qscript._batch_size = self._batch_size
-        if not update.get("measurements"):
+        if update.get("measurements") is None:
             # obs may change if measurements were updated
             new_qscript._obs_sharing_wires = self._obs_sharing_wires
             new_qscript._obs_sharing_wires_id = self._obs_sharing_wires_id
