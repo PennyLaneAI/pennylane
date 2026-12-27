@@ -15,6 +15,7 @@
 
 from functools import partial
 
+import pennylane2 as qp
 from pennylane2.core.operator import Operator
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.math import is_tracer
@@ -27,8 +28,6 @@ from pennylane2.ops.qubit.attributes import (
 from pennylane2.transforms import transform
 from pennylane2.typing import PostprocessingFn, TensorLike
 from pennylane2.wires import Wires
-
-from .optimization_utils import find_next_gate
 
 
 def _check_equality(items1: TensorLike | Wires, items2: TensorLike | Wires) -> bool:
@@ -110,15 +109,28 @@ def _can_cancel(op1, op2):
 
 def _try_to_cancel_with_next(current_gate, list_copy):
     cancelled = False
-    next_gate_idx = find_next_gate(current_gate.wires, list_copy)
-    # If no next gate is found: can not cancel
-    if next_gate_idx is None:
-        return list_copy, cancelled
-    # Otherwise, get the next gate
-    next_gate = list_copy[next_gate_idx]
-    if _can_cancel(current_gate, next_gate):
-        list_copy.pop(next_gate_idx)
-        cancelled = True
+
+    for next_gate_idx, next_gate in enumerate(list_copy):
+        if any(is_tracer(w) for w in next_gate.wires):
+            break
+
+        # Always check for an inverse before checking commutation.
+        if _can_cancel(current_gate, next_gate):
+            list_copy.pop(next_gate_idx)
+            cancelled = True
+            break
+
+        if _num_shared_wires(current_gate.wires, next_gate.wires) == 0:
+            continue
+
+        # Only allow CNOTs to commute past other CNOTs.
+        if isinstance(current_gate, qp.CNOT) and isinstance(next_gate, qp.CNOT):
+            if qp.is_commuting(current_gate, next_gate):
+                continue
+
+        # An overlapping non-commuting gate is a blocker.
+        break
+
     return list_copy, cancelled
 
 
