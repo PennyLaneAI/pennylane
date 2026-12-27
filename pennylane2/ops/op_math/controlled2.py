@@ -24,12 +24,16 @@ import pennylane2 as qp
 from pennylane2 import math
 from pennylane2.capture.op_eqns import pop_op_eqns
 from pennylane2.core.operator import Operator, abstractify
-from pennylane2.core.operator.operator2 import _to_symbolic_array, operator_p  # tach-ignore
+from pennylane2.core.operator.operator2 import (  # tach-ignore
+    GradMethod,
+    _to_symbolic_array,
+    operator_p,
+)
 from pennylane2.core.queuing import remove_from_program
 from pennylane2.decomposition import CompressedResourceOp, controlled_resource_rep, list_decomps
 from pennylane2.decomposition.resources import AbstractOperatorLike, resolve_work_wire_type
 from pennylane2.decomposition.utils import to_name
-from pennylane2.exceptions import SparseMatrixUndefinedError
+from pennylane2.exceptions import ParameterFrequenciesUndefinedError, SparseMatrixUndefinedError
 from pennylane2.typing import AbstractArray, AbstractWires, Bool, Wire
 from pennylane2.wires import Wires, WiresLike, validate_no_wire_overlaps
 
@@ -257,7 +261,24 @@ class Controlled2(SymbolicOp2, is_baseclass=True):  # pylint: disable=too-many-p
     @property
     @override
     def grad_method(self):
-        return self.base.grad_method
+        if self.num_params == 0 or self.base.grad_method is None:
+            return None
+        if self.base.grad_method == GradMethod.FINITE_DIFF:
+            return self.base.grad_method
+        if self.grad_recipe != [None] * self.num_params or (
+            self.has_generator and self.num_params == 1
+        ):
+            return GradMethod.ANALYTIC
+
+        # pylint: disable-next=import-outside-toplevel
+        from pennylane2.gradients import parameter_frequencies
+
+        try:
+            _ = parameter_frequencies(self)
+            return GradMethod.ANALYTIC
+        except ParameterFrequenciesUndefinedError:
+            # pylint: disable-next=using-constant-test
+            return None if self.has_decomposition else GradMethod.FINITE_DIFF
 
     @property
     def work_wire_type(self):

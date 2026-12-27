@@ -28,6 +28,7 @@ from pennylane2.gradients.parameter_shift import (
     _evaluate_gradient,
     _get_operation_recipe,
     _make_zero_rep,
+    _param_shift_stopping_condition,
     _put_zeros_in_pdA2_involutory,
 )
 
@@ -4235,3 +4236,124 @@ class TestJaxArgnums:
         for row, expected_row in zip(res, res_expected, strict=True):
             for block, expected in zip(row, expected_row, strict=True):
                 assert np.allclose(block, expected)
+
+
+class TestControlledParameterShift:
+    """Tests parameter-shift differentiation on controlled operators without generators."""
+
+    @pytest.mark.parametrize(
+        "op_fn, params, wires",
+        [
+            (lambda p: qp.ctrl(qp.Rot(*p, wires=0), control=1), [0.1, 0.2, 0.3], 2),
+            (lambda p: qp.ctrl(qp.U3(*p, wires=0), control=1), [0.1, 0.2, 0.3], 2),
+            (lambda p: qp.ctrl(qp.U2(*p, wires=0), control=1), [0.1, 0.2], 2),
+            (lambda p: qp.ctrl(qp.PSWAP(p[0], wires=[0, 1]), control=2), [0.4], 3),
+        ],
+    )
+    def test_controlled_ops_match_backprop(self, op_fn, params, wires, tol):
+        """Test parameter-shift matches backprop for controlled gates without generators."""
+        dev = qp.device("default.qubit", wires=wires)
+        x = jnp.array(params)
+
+        @qp.qnode(dev, diff_method="parameter-shift")
+        def ps_circuit(angles):
+            for wire in range(1, wires):
+                qp.Hadamard(wire)
+            op_fn(angles)
+            return qp.expval(qp.Z(0))
+
+        @qp.qnode(dev, diff_method="backprop")
+        def bp_circuit(angles):
+            for wire in range(1, wires):
+                qp.Hadamard(wire)
+            op_fn(angles)
+            return qp.expval(qp.Z(0))
+
+        assert np.allclose(
+            jax.jacobian(ps_circuit)(x), jax.jacobian(bp_circuit)(x), atol=tol, rtol=0
+        )
+
+    def test_multi_control_rot_with_control_values(self, tol):
+        """Test parameter-shift matches backprop for multi-controlled Rot with control_values."""
+        dev = qp.device("default.qubit", wires=3)
+        x = jnp.array([0.1, 0.2, 0.3])
+
+        def make_qnode(diff_method):
+            @qp.qnode(dev, diff_method=diff_method)
+            def circuit(angles):
+                qp.Hadamard(1)
+                qp.Hadamard(2)
+                qp.ctrl(qp.Rot(*angles, wires=0), control=[1, 2], control_values=[0, 1])
+                return qp.expval(qp.Z(0))
+
+            return circuit
+
+        ps_jac = jax.jacobian(make_qnode("parameter-shift"))(x)
+        bp_jac = jax.jacobian(make_qnode("backprop"))(x)
+        assert np.allclose(ps_jac, bp_jac, atol=tol, rtol=0)
+
+    def test_nested_controlled_rot(self, tol):
+        """Test parameter-shift matches backprop for nested C(C(Rot))."""
+        dev = qp.device("default.qubit", wires=3)
+        x = jnp.array([0.1, 0.2, 0.3])
+
+        def make_qnode(diff_method):
+            @qp.qnode(dev, diff_method=diff_method)
+            def circuit(angles):
+                qp.Hadamard(1)
+                qp.Hadamard(2)
+                qp.ctrl(qp.ctrl(qp.Rot(*angles, wires=0), control=1), control=2)
+                return qp.expval(qp.Z(0))
+
+            return circuit
+
+        ps_jac = jax.jacobian(make_qnode("parameter-shift"))(x)
+        bp_jac = jax.jacobian(make_qnode("backprop"))(x)
+        assert np.allclose(ps_jac, bp_jac, atol=tol, rtol=0)
+
+    def test_mixed_trainable_nontrainable_rot(self, tol):
+        """Test parameter-shift on C(Rot) with mixed trainable and non-trainable parameters."""
+        dev = qp.device("default.qubit", wires=2)
+        phi = 0.1
+        theta = jnp.array(0.2)
+        omega = 0.3
+
+        def make_qnode(diff_method):
+            @qp.qnode(dev, diff_method=diff_method)
+            def circuit(a, b, c):
+                qp.Hadamard(1)
+                qp.ctrl(qp.Rot(a, b, c, wires=0), control=1)
+                return qp.expval(qp.Z(0))
+
+            return circuit
+
+        ps_grad = jax.grad(make_qnode("parameter-shift"), argnums=1)(phi, theta, omega)
+        bp_grad = jax.grad(make_qnode("backprop"), argnums=1)(phi, theta, omega)
+        assert np.allclose(ps_grad, bp_grad, atol=tol, rtol=0)
+
+    def test_finite_diff_controlled_rot(self, tol):
+        """Test finite-diff differentiation still matches backprop for C(Rot)."""
+        dev = qp.device("default.qubit", wires=2)
+        x = jnp.array([0.1, 0.2, 0.3])
+
+        def make_qnode(diff_method):
+            @qp.qnode(dev, diff_method=diff_method)
+            def circuit(angles):
+                qp.Hadamard(1)
+                qp.ctrl(qp.Rot(*angles, wires=0), control=1)
+                return qp.expval(qp.Z(0))
+
+            return circuit
+
+        fd_jac = jax.jacobian(make_qnode("finite-diff"))(x)
+        bp_jac = jax.jacobian(make_qnode("backprop"))(x)
+        assert np.allclose(fd_jac, bp_jac, atol=tol, rtol=0)
+
+    def test_stopping_condition_controlled_rx(self, monkeypatch):
+        """Test _param_shift_stopping_condition stays True for C(RX) with trainable params."""
+        monkeypatch.setattr(qp.math, "requires_grad", lambda _: True)
+        x = jnp.array(0.5)
+        assert _param_shift_stopping_condition(qp.ctrl(qp.RX(x, wires=0), control=1)) is True
+        assert (
+            _param_shift_stopping_condition(qp.ctrl(qp.Rot(x, x, x, wires=0), control=1)) is False
+        )
