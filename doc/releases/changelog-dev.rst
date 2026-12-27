@@ -1055,7 +1055,7 @@ Improvements 🛠
 
 * The :func:`~.pauli.binary_to_pauli` docstring now correctly lists ``ValueError`` for
   odd-length vectors and vectors with nonbinary entries.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10865) <https://github.com/PennyLaneAI/pennylane/pull/10865>`__
 
 * The new :func:`~.decomposition_rules.make_aqft_to_phase_gradient_decomp` creates a decomposition
   rule for :class:`~.AQFT` that exploits the static angles of its controlled phases. Following
