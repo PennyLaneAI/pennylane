@@ -45,15 +45,18 @@ def _measure_masked_x(work_wire, targets, bit_mask):
     num_targets = len(bit_mask)
 
     def measure_width(width):
-        return pauli_measure("X" * (width + 1), [work_wire, *selected[:width]])
+        # Use the same uniformly random-bit model as the QROM resource estimate.
+        @hint({"branch-prob": builtin_math.comb(num_targets, width) / 2**num_targets})
+        def measure():
+            return pauli_measure("X" * (width + 1), [work_wire, *selected[:width]])
+
+        return measure
 
     return cond(
         weight == 0,
-        partial(measure_width, 0),
-        partial(measure_width, num_targets),
-        elifs=tuple(
-            (weight == width, partial(measure_width, width)) for width in range(1, num_targets)
-        ),
+        measure_width(0),
+        measure_width(num_targets),
+        elifs=tuple((weight == width, measure_width(width)) for width in range(1, num_targets)),
     )()
 
 
