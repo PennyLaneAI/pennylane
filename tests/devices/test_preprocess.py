@@ -1001,6 +1001,39 @@ class TestMeasurementsFromCountsOrSamples:
         assert len(sample_res) == len(sample_expected)
         assert set(np.array(sample_res)) == set(sample_expected)
 
+    @pytest.mark.parametrize("shots", [10, (10, 20)])
+    @pytest.mark.parametrize(
+        "meas_transform", (measurements_from_counts, measurements_from_samples)
+    )
+    def test_broadcasting(self, meas_transform, shots):
+        """Test that parameter broadcasting is supported, with and without partitioned shots."""
+
+        # RX(0) and RX(pi) give deterministic outcomes
+        tape = qp.tape.QuantumScript(
+            [qp.RX(np.array([0.0, np.pi]), 0)],
+            measurements=[
+                qp.expval(qp.Z(0)),
+                qp.var(qp.Z(0)),
+                qp.probs(wires=[0]),
+                qp.sample(wires=[0]),
+                qp.counts(wires=[0]),
+            ],
+            shots=shots,
+        )
+        (new_tape,), fn = meas_transform(tape)
+        res = fn(qp.execute((new_tape,), device=qp.device("default.qubit", wires=1)))
+
+        results = res if tape.shots.has_partitioned_shots else [res]
+        for (expval, var, probs, samples, counts), num_shots in zip(results, tape.shots):
+            assert np.allclose(expval, [1, -1])
+            assert np.allclose(var, [0, 0])
+            assert np.allclose(probs, [[1, 0], [0, 1]])
+            # the counts transform drops the trailing wire axis for a single wire
+            assert np.shape(samples)[:2] == (2, num_shots)
+            assert np.all(samples[0] == 0)
+            assert np.all(samples[1] == 1)
+            assert counts == [{"0": num_shots}, {"1": num_shots}]
+
     @pytest.mark.parametrize("shots", [None, 10])
     @pytest.mark.parametrize(
         "meas_transform", (measurements_from_counts, measurements_from_samples)

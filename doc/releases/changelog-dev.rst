@@ -3470,6 +3470,10 @@ Bug fixes 🐛
   argument, matching ``numpy.delete``.
   `(#10742) <https://github.com/PennyLaneAI/pennylane/pull/10742>`__
 
+* Fixed ``measurements_from_counts`` raising an ``AttributeError`` for tapes with parameter
+  broadcasting.
+  `(#XXXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXXX>`__
+
 Contributors ✍️
 ~~~~~~~~~~~~~~~
 
