@@ -3472,7 +3472,7 @@ Bug fixes 🐛
 
 * Fixed :func:`~pennylane2.spin.kitaev` raising an error, or building wrong bonds, for open
   lattices that are one cell wide.
-  `(#XXXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXXX>`__
+  `(#10862) <https://github.com/PennyLaneAI/pennylane/pull/10862>`__
 
 Contributors ✍️
 ~~~~~~~~~~~~~~~
