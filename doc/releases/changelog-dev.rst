@@ -3472,7 +3472,7 @@ Bug fixes 🐛
 
 * Fixed ``measurements_from_counts`` raising an ``AttributeError`` for tapes with parameter
   broadcasting.
-  `(#XXXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXXX>`__
+  `(#10863) <https://github.com/PennyLaneAI/pennylane/pull/10863>`__
 
 Contributors ✍️
 ~~~~~~~~~~~~~~~
