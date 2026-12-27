@@ -429,7 +429,9 @@ def _copy_and_shift_params(tape, indices, shifts, multipliers, cast=False):
 
     ops = all_ops[: len(tape.operations)]
     meas = all_ops[len(tape.operations) :]
-    return QuantumScript(ops=ops, measurements=meas, shots=tape.shots)
+    return QuantumScript(
+        ops=ops, measurements=meas, shots=tape.shots, trainable_params=tape.trainable_params
+    )
 
 
 def generate_shifted_tapes(tape, index, shifts, multipliers=None, broadcast=False):

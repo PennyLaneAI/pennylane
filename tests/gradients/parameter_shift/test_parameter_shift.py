@@ -3879,6 +3879,26 @@ class TestQnodeJax:
         assert np.allclose(res[0], res_expected[0], atol=tol)
         assert np.allclose(res[1], res_expected[1], atol=tol)
 
+    @pytest.mark.parametrize(
+        "obs",
+        [0.7 * qp.PauliZ(0), qp.PauliZ(0) + 0.7 * qp.PauliX(0), 0.7 * qp.PauliZ(0) @ qp.PauliZ(1)],
+    )
+    def test_second_derivative_observable_with_coefficient(self, obs):
+        """Test second derivatives when the observable has a non-trainable coefficient."""
+        dev = qp.device("default.qubit")
+
+        def circuit(x):
+            qp.RY(x, wires=0)
+            return qp.expval(obs)
+
+        x = jnp.array(1.1)
+        res, expected = (
+            jax.grad(jax.grad(qp.QNode(circuit, dev, diff_method=method, max_diff=2)))(x)
+            for method in ("parameter-shift", "backprop")
+        )
+
+        assert np.allclose(res, expected)
+
 
 @pytest.mark.jax
 class TestQnodeJaxJit:

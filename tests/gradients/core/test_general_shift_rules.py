@@ -431,6 +431,17 @@ class TestGenerateShiftedTapes:
         assert res[0].get_parameters(trainable_only=False) == [0.2 * 1.0 + 0.3, 2.0, 3.0, 4.0]
         assert res[1].get_parameters(trainable_only=False) == [0.5 * 1.0 + 0.6, 2.0, 3.0, 4.0]
 
+    @pytest.mark.parametrize("broadcast", [False, True])
+    def test_trainable_params_are_kept(self, broadcast):
+        """Test that the shifted tapes have the same trainable parameters as the input tape."""
+        tape = qp.tape.QuantumScript(
+            [qp.RX(1.0, wires=0)], [qp.expval(0.5 * qp.PauliZ(0))], trainable_params=[0]
+        )
+
+        res = generate_shifted_tapes(tape, 0, [0.1, -0.1], broadcast=broadcast)
+
+        assert all(new_tape.trainable_params == [0] for new_tape in res)
+
 
 class TestGenerateMultishiftedTapes:
     """Tests for the generate_multishifted_tapes function"""
