@@ -3472,7 +3472,7 @@ Bug fixes 🐛
 
 * Fixed non-unitary diagonalizing gates, and incorrect expectation values, for Hermitian
   :class:`~.ops.op_math.Prod` observables with overlapping wires and degenerate eigenvalues.
-  `(#XXXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXXX>`__
+  `(#10864) <https://github.com/PennyLaneAI/pennylane/pull/10864>`__
 
 Contributors ✍️
 ~~~~~~~~~~~~~~~
