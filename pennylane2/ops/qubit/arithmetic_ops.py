@@ -444,7 +444,7 @@ class IntegerComparator(Operation):
         base_label: str | None = None,
         cache: dict | None = None,
     ):
-        return base_label or f">={self.value}" if self.geq else f"<{self.value}"
+        return base_label or (f">={self.value}" if self.geq else f"<{self.value}")
 
     @staticmethod
     def compute_matrix(  # pylint: disable=arguments-differ,unused-argument
