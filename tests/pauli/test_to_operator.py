@@ -13,10 +13,20 @@
 # limitations under the License.
 """Tests for constructing operators from Pauli representations."""
 
+from enum import IntEnum
+
+import numpy as np
 import pytest
 
 import pennylane2 as qp
+from pennylane2.exceptions import WireError
+from pennylane2.ops._pauli_conversion import _cached_factor
 from pennylane2.pauli import PauliSentence, PauliWord, to_operator
+from pennylane2.wires import Wires
+
+
+class _IntWire(IntEnum):
+    THREE = 3
 
 
 @pytest.mark.parametrize("value", [1, {}, qp.X(0)])
@@ -77,3 +87,121 @@ def test_capture_after_cache_warmup():
 
         assert len(closed.jaxpr.eqns) == 1
         qp.testing.assert_eqn_matches_op(closed.jaxpr.eqns[0], qp.X)
+
+
+@pytest.mark.parametrize("pauli", ["I", "X", "Y", "Z"])
+@pytest.mark.parametrize(
+    ("alt_wire", "int_wire"),
+    [
+        (True, 1),
+        (False, 0),
+        (np.int64(3), 3),
+        (_IntWire.THREE, 3),
+    ],
+)
+def test_cached_factor_distinguishes_wire_types(pauli, alt_wire, int_wire):
+    """Cached Pauli factors do not leak wire label types across equal-valued keys."""
+    expected_alt_wire = Wires(alt_wire)[0]
+    try:
+        _cached_factor.cache_clear()
+        op_alt_first = _cached_factor(pauli, alt_wire)
+        op_int_second = _cached_factor(pauli, int_wire)
+        assert type(op_alt_first.wires[0]) is type(expected_alt_wire)
+        assert op_alt_first.wires[0] == alt_wire
+        assert type(op_int_second.wires[0]) is type(int_wire)
+        assert op_int_second.wires[0] == int_wire
+
+        _cached_factor.cache_clear()
+        op_int_first = _cached_factor(pauli, int_wire)
+        op_alt_second = _cached_factor(pauli, alt_wire)
+        assert type(op_int_first.wires[0]) is type(int_wire)
+        assert op_int_first.wires[0] == int_wire
+        assert type(op_alt_second.wires[0]) is type(expected_alt_wire)
+        assert op_alt_second.wires[0] == alt_wire
+    finally:
+        _cached_factor.cache_clear()
+
+
+@pytest.mark.parametrize("pauli", ["X", "Y", "Z"])
+@pytest.mark.parametrize(
+    "as_sentence",
+    [
+        pytest.param(False, id="PauliWord"),
+        pytest.param(True, id="PauliSentence"),
+    ],
+)
+@pytest.mark.parametrize(
+    ("alt_wire", "int_wire"),
+    [
+        (True, 1),
+        (False, 0),
+        (np.int64(3), 3),
+        (_IntWire.THREE, 3),
+    ],
+)
+def test_to_operator_distinguishes_wire_types(pauli, as_sentence, alt_wire, int_wire):
+    """to_operator preserves wire label types for equal-valued PauliWord and PauliSentence wires."""
+    expected_alt_wire = Wires(alt_wire)[0]
+
+    def _wrap(wire):
+        word = PauliWord({wire: pauli})
+        return PauliSentence({word: 2.0}) if as_sentence else word
+
+    try:
+        _cached_factor.cache_clear()
+        op_alt_first = to_operator(_wrap(alt_wire))
+        op_int_second = to_operator(_wrap(int_wire))
+        assert type(op_alt_first.wires[0]) is type(expected_alt_wire)
+        assert op_alt_first.wires[0] == alt_wire
+        assert type(op_int_second.wires[0]) is type(int_wire)
+        assert op_int_second.wires[0] == int_wire
+
+        _cached_factor.cache_clear()
+        op_int_first = to_operator(_wrap(int_wire))
+        op_alt_second = to_operator(_wrap(alt_wire))
+        assert type(op_int_first.wires[0]) is type(int_wire)
+        assert op_int_first.wires[0] == int_wire
+        assert type(op_alt_second.wires[0]) is type(expected_alt_wire)
+        assert op_alt_second.wires[0] == alt_wire
+    finally:
+        _cached_factor.cache_clear()
+
+
+@pytest.mark.parametrize(
+    ("alt_wire", "int_wire"),
+    [
+        (True, 1),
+        (False, 0),
+        (np.int64(3), 3),
+        (_IntWire.THREE, 3),
+    ],
+)
+def test_to_operator_empty_word_preserves_identity_wire_types(alt_wire, int_wire):
+    """Empty PauliWord conversions preserve identity wire label types in both call orders."""
+    expected_alt_wire = Wires(alt_wire)[0]
+    try:
+        _cached_factor.cache_clear()
+        op_alt = to_operator(PauliWord({}), identity_wires=[alt_wire])
+        op_int = to_operator(PauliWord({}), identity_wires=[int_wire])
+        assert type(op_alt.wires[0]) is type(expected_alt_wire)
+        assert op_alt.wires[0] == alt_wire
+        assert type(op_int.wires[0]) is type(int_wire)
+        assert op_int.wires[0] == int_wire
+    finally:
+        _cached_factor.cache_clear()
+
+
+@pytest.mark.parametrize("bad_wire", [3.0, np.float64(3.0), complex(3, 0)])
+def test_to_operator_rejected_wires_do_not_poison_cache(bad_wire):
+    """Rejected non-integer wires raise WireError without polluting subsequent int conversions."""
+    expected_wire = 3
+    try:
+        _cached_factor.cache_clear()
+        with pytest.raises(WireError):
+            to_operator(PauliWord({bad_wire: "Z"}))
+
+        op = to_operator(PauliWord({expected_wire: "Z"}))
+        assert op.wires[0].__class__ is int
+        assert op.wires[0] == expected_wire
+    finally:
+        _cached_factor.cache_clear()

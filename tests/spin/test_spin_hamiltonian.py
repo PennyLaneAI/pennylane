@@ -21,6 +21,7 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2 import I, X, Y, Z
+from pennylane2.ops._pauli_conversion import _cached_factor
 from pennylane2.spin import (
     Lattice,
     emery,
@@ -1489,3 +1490,27 @@ def test_spin_hamiltonian_error():
         match="Custom edges need to be defined and should have an operator defined as a `str`",
     ):
         spin_hamiltonian(lattice=lattice)
+
+
+def test_fermi_hubbard_bravyi_kitaev_does_not_leak_wire_types_to_heisenberg():
+    """Regression test for issue #10788: fermi_hubbard with bravyi_kitaev must not leak wire
+    label types into a subsequent heisenberg Hamiltonian via _cached_factor."""
+    expected_ham = (
+        1.0 * (Z(0) @ Z(1))
+        + 1.0 * (Z(1) @ Z(2))
+        + 1.0 * (Z(2) @ Z(3))
+        + 1.0 * (X(0) @ X(1))
+        + 1.0 * (X(1) @ X(2))
+        + 1.0 * (X(2) @ X(3))
+        + 1.0 * (Y(0) @ Y(1))
+        + 1.0 * (Y(1) @ Y(2))
+        + 1.0 * (Y(2) @ Y(3))
+    )
+    try:
+        _cached_factor.cache_clear()
+        fermi_hubbard("chain", [2], mapping="bravyi_kitaev")
+        heisenberg_ham = heisenberg("chain", [4])
+        assert all(w.__class__ is int for op in heisenberg_ham.operands for w in op.wires)
+        qp.assert_equal(heisenberg_ham, expected_ham)
+    finally:
+        _cached_factor.cache_clear()

@@ -16,6 +16,7 @@
 # pylint: disable=too-few-public-methods
 
 import math
+from enum import IntEnum
 from functools import reduce
 
 import numpy as np
@@ -34,6 +35,12 @@ from pennylane2.transforms.decompositions.clifford_t_transform import (
     clifford_t_decomposition,
 )
 from pennylane2.transforms.optimization.optimization_utils import _fuse_global_phases
+from pennylane2.wires import Wires
+
+
+class _IntWire(IntEnum):
+    THREE = 3
+
 
 _SKIP_GATES = (qp.Barrier, qp.Snapshot)
 _CLIFFORD_PHASE_GATES = _CLIFFORD_T_GATES + _SKIP_GATES
@@ -769,3 +776,35 @@ class TestCatalyst:
         decomp_cir = clifford_t_decomposition(qnode_cir, method="sk")
         with pytest.raises(RuntimeError, match=r"Solovay-Kitaev decomposition"):
             _ = qp.qjit(decomp_cir, capture=False)()
+
+
+@pytest.mark.parametrize(
+    ("alt_wire", "int_wire"),
+    [
+        (True, 1),
+        (False, 0),
+        (np.int64(3), 3),
+        (_IntWire.THREE, 3),
+    ],
+)
+def test_map_wires_cache_distinguishes_wire_types(alt_wire, int_wire):
+    """Cached _map_wires calls do not leak wire label types across equal-valued keys."""
+    expected_alt_wire = Wires(alt_wire)[0]
+    try:
+        _map_wires.cache_clear()
+        op_alt_first = _map_wires(qp.H(0), alt_wire)
+        op_int_second = _map_wires(qp.H(0), int_wire)
+        assert type(op_alt_first.wires[0]) is type(expected_alt_wire)
+        assert op_alt_first.wires[0] == alt_wire
+        assert type(op_int_second.wires[0]) is type(int_wire)
+        assert op_int_second.wires[0] == int_wire
+
+        _map_wires.cache_clear()
+        op_int_first = _map_wires(qp.H(0), int_wire)
+        op_alt_second = _map_wires(qp.H(0), alt_wire)
+        assert type(op_int_first.wires[0]) is type(int_wire)
+        assert op_int_first.wires[0] == int_wire
+        assert type(op_alt_second.wires[0]) is type(expected_alt_wire)
+        assert op_alt_second.wires[0] == alt_wire
+    finally:
+        _map_wires.cache_clear()
