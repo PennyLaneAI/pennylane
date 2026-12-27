@@ -601,31 +601,7 @@ class TestCatalystControlFlow:
 
 
 class TestCatalystGrad:
-    """Test ``qp.qjit`` with Catalyst's grad operations"""
-
-    @pytest.mark.parametrize("argnums", (None, 0))
-    @pytest.mark.parametrize("g_fn", (qp.grad, qp.jacobian))
-    def test_lazy_dispatch_grad(self, g_fn, argnums):
-        """Test that grad is lazily dispatched to the catalyst version at runtime."""
-
-        def f(x):
-            return x**2
-
-        g = qp.qjit(g_fn(f, argnums=argnums))(0.5)
-        assert qp.math.allclose(g, 1.0)
-        assert qp.math.get_interface(g) == "jax"
-
-    @pytest.mark.parametrize("argnums", (None, 0))
-    def test_lazy_dispatch_value_and_grad(self, argnums):
-        """Test that value_and_grad is lazily dispatched to the catalyst version at runtime."""
-
-        def f(x):
-            return x**2
-
-        r, g = qp.qjit(qp.value_and_grad(f, argnums=argnums))(0.5)
-        assert qp.math.allclose(r, 0.25)
-        assert qp.math.allclose(g, 1.0)
-        assert qp.math.get_interface(g) == "jax"
+    """Test differentiation of captured programs with ``qp.qjit``."""
 
     def test_grad_classical_preprocessing(self):
         """Test the grad transformation with classical preprocessing."""

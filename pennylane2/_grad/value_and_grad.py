@@ -22,7 +22,6 @@ import jax
 from jax.tree_util import tree_flatten, tree_leaves, tree_unflatten
 
 from pennylane2 import capture
-from pennylane2.compiler import compiler
 from pennylane2.exceptions import CompileError
 
 from .grad import _args_and_argnums, _setup_h, _setup_method, _ShapedArray
@@ -231,13 +230,6 @@ class value_and_grad:  # pylint: disable=too-few-public-methods
         self.__name__ = f"<value_and_grad: {fn_name}>"
 
     def __call__(self, *args, **kwargs):
-        if active_jit := compiler.active_compiler():
-            available_eps = compiler.AvailableCompilers.names_entrypoints
-            ops_loader = available_eps[active_jit]["ops"].load()
-            return ops_loader.value_and_grad(
-                self._func, method=self._method, h=self._h, argnums=self._argnums
-            )(*args, **kwargs)
-
         if capture.enabled():
             g = _capture_value_and_grad(
                 self._func, argnums=self._argnums, method=self._method, h=self._h
