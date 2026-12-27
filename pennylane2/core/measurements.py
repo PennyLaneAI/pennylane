@@ -410,7 +410,10 @@ class MeasurementProcess(ABC, metaclass=ABCCaptureMeta):
         Returns:
             .MeasurementProcess: A measurement process with a simplified observable.
         """
-        return self if self.obs is None else self.__class__(obs=self.obs.simplify())
+        if self.obs is None:
+            return self
+        data, metadata = self._flatten()
+        return self._unflatten((self.obs.simplify(), *data[1:]), metadata)
 
     def map_wires(self, wire_map: dict):
         """Returns a copy of the current measurement process with its wires changed according to
