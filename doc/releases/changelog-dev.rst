@@ -3045,7 +3045,7 @@ Bug fixes 🐛
 * Fixed second derivatives with ``diff_method="parameter-shift"`` raising an error when the
   observable has a coefficient, such as ``0.5 * qp.Z(0)``. The shifted circuits now keep the
   trainable parameters of the original circuit.
-  `(#XXXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXXX>`__
+  `(#10866) <https://github.com/PennyLaneAI/pennylane/pull/10866>`__
 
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
