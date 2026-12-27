@@ -21,6 +21,7 @@ import pytest
 import pennylane as qp
 from pennylane.labs.tcdq.expval_functions import (
     CircuitConfig,
+    _build_custom_phase_fn,
     _build_gate_phase_fn,
     _memory_budget_bytes,
     _parse_generator_dict,
@@ -280,15 +281,16 @@ class TestIQPExpval:
     def test_build_expval_func_with_phase_layer(self):
         """Test expectation values when a phase layer is supplied."""
 
-        def compute_phase(params, z):
+        def single_phase(params, z):
             hamming = jnp.mean(jnp.abs(z))
             hamming_powers = jnp.array([hamming**t for t in range(4)])
             return jnp.sum(params * hamming_powers)
 
+        compute_phase = jax.vmap(single_phase, in_axes=(None, 0))
         bitstrings = jnp.array([[0, 0], [0, 1], [1, 0], [1, 1]])
         phase_params = jnp.array([0.11, 0.7, 3.0, 1.0])
 
-        phases = jax.vmap(compute_phase, in_axes=(None, 0))(phase_params, bitstrings)
+        phases = compute_phase(phase_params, bitstrings)
         diagonal = jnp.exp(1j * phases).flatten()
 
         generators_pl = [[0], [1], [0, 1]]
@@ -366,6 +368,37 @@ class TestIQPExpval:
 
         np.testing.assert_allclose(estimate(params, **overrides), expected)
         np.testing.assert_allclose(estimate(params), defaults)
+
+
+@pytest.mark.parametrize("dims", [None, [2, 3]])
+def test_batched_custom_phase_matches_vmapped_function(dims):
+    """A batched phase layer and a wrapped single-sample layer give the same values and gradients."""
+    samples = jnp.array([[0, 0], [0, 1], [1, 0]])
+    shifts = jnp.array([[1, 0], [1, 1]])
+    params = jnp.array([0.25, -0.75])
+
+    def batched(weights, batch):
+        assert batch.shape == samples.shape
+        return jnp.sin(batch @ weights)
+
+    def single(weights, sample):
+        return jnp.sin(jnp.dot(sample, weights))
+
+    actual = _build_custom_phase_fn(batched, dims)
+    expected = _build_custom_phase_fn(jax.vmap(single, in_axes=(None, 0)), dims)
+    values = jax.jit(actual)(params, samples, shifts)
+    assert values.shape == (len(shifts), len(samples))
+    np.testing.assert_allclose(values, expected(params, samples, shifts))
+    np.testing.assert_allclose(
+        jax.jacrev(actual)(params, samples, shifts), jax.jacrev(expected)(params, samples, shifts)
+    )
+
+
+def test_custom_phase_rejects_scalar_output():
+    """A scalar phase would silently broadcast across samples for a single observable."""
+    phase = _build_custom_phase_fn(lambda p, samples: p * jnp.sum(samples))
+    with pytest.raises(ValueError, match="one phase per sample.*jax.vmap"):
+        phase(1.0, jnp.array([[0, 0], [1, 0], [1, 1]]), jnp.array([[1, 0]]))
 
 
 def test_gate_phase_fn_matches_direct_phase_differences():

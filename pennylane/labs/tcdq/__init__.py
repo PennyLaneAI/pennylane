@@ -63,19 +63,23 @@ to create gates: :func:`~create_local_gates`, :func:`~create_lattice_gates`, or
     # All one- and two-qubit gates
     gates = create_local_gates(n_qubits, max_weight=2)
 
-TCDQ also allows for user-defined diagonal layers beyond those constructed by Pauli-:math:`Z`
-generators. This is achieved by defining a phase function in JAX that maps a bitstring to a real
-phase defining the entries of the diagonal unitary.
+To add a custom diagonal layer, define a JAX function that takes parameters and a batch of
+bitstrings of shape ``(n_samples, n_qubits)``. It must return a real array of shape
+``(n_samples,)``, with each phase computed independently from the corresponding bitstring
+and the shared parameters. TCDQ handles vectorization over observables.
 
 .. code-block:: python
 
     import jax
     import jax.numpy as jnp
 
-    # A one-hidden-layer network mapping a bitstring to a real phase
-    def phase_fn(phase_fn_params, z):
+    # A one-hidden-layer network returning one phase per bitstring
+    def phase_fn(phase_fn_params, samples):
         weights, readout = phase_fn_params
-        return jnp.dot(readout, jnp.tanh(weights @ z))
+        return jnp.tanh(samples @ weights.T) @ readout
+
+If you already have a function ``single_phase_fn(params, bitstring)`` that returns a scalar,
+use ``phase_fn = jax.vmap(single_phase_fn, in_axes=(None, 0))`` to apply it to a batch.
 
 We then create a :class:`~CircuitConfig` object to store the circuit structure. This is used to build expectation value
 estimators below.
@@ -312,9 +316,10 @@ Heisenberg–Weyl operators specified by a pair ``(l_vecs, m_vecs)`` of integer 
         key=jax.random.PRNGKey(2),
     )
 
-Phase functions and sparse initial states work as in the qubit case, with bitstrings replaced by
-dit-strings. Note that the expectation values are complex, so the estimator returns a real–imaginary
-covariance matrix for each observable.
+Phase functions receive dit-strings of shape ``(n_samples, n_qudits)`` and return one real
+phase per row, with shape ``(n_samples,)``. Sparse initial states work as in the qubit case,
+with bitstrings replaced by dit-strings. The expectation values are complex, so the estimator
+returns a real–imaginary covariance matrix for each observable.
 
 For distribution matching, :func:`~build_mmd_loss_hw` accepts a Heisenberg–Weyl expectation
 value function and uses a heat kernel on either a cycle graph, which preserves adjacency between

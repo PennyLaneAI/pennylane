@@ -1541,6 +1541,11 @@ Labs: a place for unified and rapid prototyping of research software 🧪
   the peak memory usage during the phase difference computation.
   `(#10337) <https://github.com/PennyLaneAI/pennylane/pull/10337>`__
 
+* Custom ``phase_fn`` functions in TCDQ's ``CircuitConfig`` and ``QuditCircuitConfig`` now take
+  a batch of samples and return one real phase per sample. Wrap existing single-sample
+  functions with ``jax.vmap(fn, in_axes=(None, 0))``.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 

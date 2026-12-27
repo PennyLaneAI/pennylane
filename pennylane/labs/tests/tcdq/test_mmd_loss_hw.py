@@ -99,9 +99,10 @@ def _qudit_circuit_probs(gates, params, n_qudits, d, phase_fn=None, phase_params
     for k, z in enumerate(all_states):
         z_arr = np.array(z)
         phase = sum(params[pidx] * _qudit_phi_g_z(g, z_arr, dims) for g, pidx in flat_gates)
-        if phase_fn is not None:
-            phase += float(phase_fn(phase_params, jnp.array(z_arr)))
         gammas[k] = np.exp(1j * phase)
+
+    if phase_fn is not None:
+        gammas *= np.exp(1j * np.asarray(phase_fn(phase_params, jnp.array(all_states))))
 
     probs = np.zeros(n_states)
     for i, x in enumerate(all_states):
@@ -964,14 +965,14 @@ class TestQuditMMDLossPhaseLayer:
     N_SAMPLES = 200
 
     @staticmethod
-    def _phase_fn(_params, z):
+    def _phase_fn(_params, samples):
         """Non-trivial diagonal phase layer f(z), independent of trainable params."""
-        return 2.0 * jnp.cos(2.0 * jnp.pi * jnp.sum(z.astype(jnp.float64)) / 3.0)
+        return 2.0 * jnp.cos(2.0 * jnp.pi * jnp.sum(samples, axis=1) / 3.0)
 
     @staticmethod
-    def _zero_phase_fn(_params, z):
+    def _zero_phase_fn(_params, samples):
         """Phase layer that is identically zero, i.e. a no-op."""
-        return 0.0 * jnp.sum(z.astype(jnp.float64))
+        return jnp.zeros(samples.shape[0])
 
     @staticmethod
     def _make_config(phase_fn):
@@ -1110,8 +1111,8 @@ class TestArbitraryExpvalCallable:
     def test_array_expval_kwargs_are_traced(self):
         """An array kwarg such as ``phase_fn_params`` must be traced and differentiable."""
 
-        def phase_fn(xi, z):
-            return jnp.sum(xi) * jnp.cos(2.0 * jnp.pi * jnp.sum(z.astype(jnp.float64)) / 3.0)
+        def phase_fn(xi, samples):
+            return jnp.sum(xi) * jnp.cos(2.0 * jnp.pi * jnp.sum(samples, axis=1) / 3.0)
 
         config = QuditCircuitConfig(
             dims=3,

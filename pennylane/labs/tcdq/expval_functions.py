@@ -69,9 +69,11 @@ class CircuitConfig:  # pylint: disable=too-many-instance-attributes
             state :math:`H^{\\otimes n}|0\\rangle`.
         init_state_amps (ArrayLike | None): Complex array of shape ``(N,)`` with
             the amplitudes corresponding to ``init_state_elems``.
-        phase_fn (Callable | None): Optional custom phase function
-            ``phase_fn(params, bitstring)`` applied as an extra diagonal layer.
-            Defaults to ``None``.
+        phase_fn (Callable | None): Optional diagonal layer. The function
+            ``phase_fn(params, samples)`` takes a batch of bitstrings of shape
+            ``(n_samples, n_qubits)`` and returns a real array of shape ``(n_samples,)``.
+            Each phase must depend only on the corresponding bitstring and ``params``.
+            To adapt a single-sample function, use ``jax.vmap(fn, in_axes=(None, 0))``.
         max_memory (float): Upper bound, in gigabytes (1 GB = 1024**3 bytes), on
             the temporary memory used by the phase-difference computation. The gates are
             processed in blocks whose size is derived from this budget together with the
@@ -109,7 +111,7 @@ class CircuitConfig:  # pylint: disable=too-many-instance-attributes
     init_state_elems: ArrayLike | None = None
     #: Amplitudes for the custom initial state, or ``None``.
     init_state_amps: ArrayLike | None = None
-    #: Optional custom phase function applied as an extra diagonal layer.
+    #: Optional function returning one real phase per bitstring in a batch.
     phase_fn: Callable | None = None
     #: Upper bound, in gigabytes, on the temporary memory used by the phase-difference computation.
     max_memory: float = 1.0
@@ -285,16 +287,31 @@ def _build_gate_phase_fn(
     return gate_phase_fn
 
 
-def _build_custom_phase_fn(phase_fn: Callable | None) -> Callable | None:
-    """Vectorize the optional phase difference over samples and observable bit flips."""
+def _build_custom_phase_fn(
+    phase_fn: Callable | None, dims: ArrayLike | None = None
+) -> Callable | None:
+    """Map batched phase differences over qubit bit flips or qudit shifts.
+
+    The callback handles the sample axis. Mapping over shifts gives an array
+    of shape ``(n_observables, n_samples)``.
+    """
     if phase_fn is None:
         return None
 
-    def compute_phase(params, sample, bitflips):
-        return phase_fn(params, sample) - phase_fn(params, (sample + bitflips) % 2)
+    dims_j = None if dims is None else jnp.asarray(dims)
 
-    per_sample = jax.vmap(compute_phase, in_axes=(None, 0, None))
-    return jax.vmap(per_sample, in_axes=(None, None, 0))
+    def compute_phase(params, samples, shift):
+        phases = phase_fn(params, samples)
+        if jnp.shape(phases) != (samples.shape[0],):
+            raise ValueError(
+                f"phase_fn must return one phase per sample with shape ({samples.shape[0]},), "
+                f"got {jnp.shape(phases)}. Wrap a single-sample function with "
+                "jax.vmap(fn, in_axes=(None, 0))."
+            )
+        shifted = (samples + shift) % 2 if dims_j is None else (samples - shift) % dims_j
+        return phases - phase_fn(params, shifted)
+
+    return jax.vmap(compute_phase, in_axes=(None, None, 0))
 
 
 def _compute_samples(key: ArrayLike, n_samples: int, n_qubits: int) -> jnp.ndarray:

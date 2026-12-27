@@ -25,7 +25,6 @@ import pytest
 from scipy.linalg import expm
 
 import pennylane as qp
-from pennylane.labs.tcdq import qudit_expval_functions
 from pennylane.labs.tcdq.qudit_expval_functions import (
     _BYTES_PER_GB,
     QuditCircuitConfig,
@@ -889,7 +888,7 @@ class TestQuditExpvalBatchedEdgeCases:
         params = jnp.array([0.37])
         estimate = build_qudit_expval_func(config)
         expected, expected_cov = build_qudit_expval_func(replace(config, **overrides))(params)
-        phase_matrix = mocker.spy(qudit_expval_functions, "_obs_phase_matrix")
+        phase_matrix = mocker.spy(qp.labs.tcdq.qudit_expval_functions, "_obs_phase_matrix")
 
         defaults, default_cov = estimate(params)
         phase_matrix.assert_not_called()
@@ -1539,17 +1538,17 @@ class TestQuditExpvalWithPhaseLayer:
     """Test batched Monte Carlo with a custom phase layer against brute-force reference."""
 
     @staticmethod
-    def _phase_fn(params, z):
-        """Polynomial in normalised mean of z: f(params, z) = sum_t params[t] * (mean(z)/d)^t."""
-        x = jnp.mean(z.astype(jnp.float32)) / 3.0
-        powers = jnp.array([x**t for t in range(len(params))])
-        return jnp.sum(params * powers)
+    def _phase_fn(params, samples):
+        """Evaluate a polynomial in the normalized mean of each dit-string."""
+        x = jnp.mean(samples.astype(jnp.float32), axis=1) / 3.0
+        powers = x[:, None] ** jnp.arange(len(params))
+        return powers @ params
 
     @staticmethod
     def _build_phase_diag(phase_fn, phase_params, d, n):
         """Evaluate phase_fn at every z in Z_d^n to build the diagonal vector."""
         all_states = list(itertools.product(range(d), repeat=n))
-        return np.array([float(phase_fn(phase_params, jnp.array(z))) for z in all_states])
+        return np.asarray(phase_fn(phase_params, jnp.array(all_states)))
 
     def test_phase_layer_default_state(self):
         """Phase layer with default |0> input, d=3, nonzero l, nontrivial params."""
@@ -1715,8 +1714,8 @@ class TestQuditPhaseBlocking:
         amps = rng.normal(size=3) + 1j * rng.normal(size=3)
         amps = amps / np.linalg.norm(amps)
 
-        def phase_fn(p, z):
-            return jnp.sum(p[:n_qudits] * z.astype(jnp.float32)) + p[-1]
+        def phase_fn(p, samples):
+            return samples @ p[:n_qudits] + p[-1]
 
         common = {
             "dims": dims,

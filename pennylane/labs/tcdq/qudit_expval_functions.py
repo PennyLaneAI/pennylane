@@ -40,6 +40,8 @@ import jax.numpy as jnp
 import numpy as np
 from jax.typing import ArrayLike
 
+from .expval_functions import _build_custom_phase_fn
+
 _REAL_DTYPE = jnp.float32
 _COMPLEX_DTYPE = jnp.complex64
 _INDEX_DTYPE = jnp.int32
@@ -104,10 +106,11 @@ class QuditCircuitConfig:  # pylint: disable=too-many-instance-attributes
         init_state_amps (ArrayLike | None): Complex amplitudes of shape ``(N,)``
             for the custom initial state. Must be provided together with
             ``init_state_elems``.
-        phase_fn (Callable | None): Optional phase layer with trainable parameters. The phase layer
-            :math:`D'(\mathbf{\xi})` is given by a ``Callable`` with signature ``(params: ArrayLike, z: ArrayLike) -> scalar``
-            where ``z`` is a dit-string of shape ``(n_qudits, )`` with entries in :math:`\{0, \dots, d-1\}` and
-            ``params`` has shape matching :math:`\mathbf{\xi}`.
+        phase_fn (Callable | None): Optional diagonal layer :math:`D'(\mathbf{\xi})`. The function
+            ``phase_fn(params, samples)`` takes a batch of dit-strings of shape
+            ``(n_samples, n_qudits)`` and returns a real array of shape ``(n_samples,)``.
+            Each phase must depend only on the corresponding dit-string and ``params``.
+            To adapt a single-sample function, use ``jax.vmap(fn, in_axes=(None, 0))``.
         max_memory (float | None): Upper bound, in gigabytes (1 GB = 1024**3 bytes), on the
             temporary memory used by the phase-difference computation. If ``None`` (default),
             memory is unbounded.
@@ -146,7 +149,7 @@ class QuditCircuitConfig:  # pylint: disable=too-many-instance-attributes
     init_state_elems: ArrayLike | None = None
     #: Amplitudes for the custom initial state, or ``None``.
     init_state_amps: ArrayLike | None = None
-    #: Learnable phase layer
+    #: Optional function returning one real phase per dit-string in a batch.
     phase_fn: Callable | None = None
     #: Memory budget in GB for the blocked phase-difference computation, or ``None`` for unbounded.
     max_memory: float | None = None
@@ -498,20 +501,6 @@ def _build_gate_phase_fn(
         return accumulated
 
     return gate_phase_fn
-
-
-def _build_custom_phase_fn(phase_fn: Callable | None, dims: ArrayLike) -> Callable | None:
-    """Vectorize the optional phase difference over samples and observable shifts."""
-    if phase_fn is None:
-        return None
-
-    dims_j = jnp.asarray(dims)
-
-    def compute_phase(params, sample, l_vec):
-        return phase_fn(params, sample) - phase_fn(params, (sample - l_vec) % dims_j)
-
-    per_sample = jax.vmap(compute_phase, in_axes=(None, 0, None))
-    return jax.vmap(per_sample, in_axes=(None, None, 0))
 
 
 def _initial_state_correction(
