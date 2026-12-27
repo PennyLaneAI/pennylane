@@ -3555,6 +3555,14 @@ class TestSimplify:
         assert u2_not_simplified.data == (0.1, 0.2)
         assert np.allclose(u2_not_simplified.matrix(), u2.matrix())
 
+    @pytest.mark.parametrize("delta", [-np.pi / 2, 3 * np.pi / 2])
+    def test_simplify_controlled_u2(self, delta):
+        """The sign of the target rotation is observable on a superposed control."""
+        op = qp.U2(np.pi / 2, delta, wires=1)
+        controlled = qp.ctrl(op, control=0)
+        assert np.allclose(controlled.simplify().matrix(), controlled.matrix())
+        assert np.allclose(op.simplify().matrix(), op.matrix())
+
     def test_simplify_u3(self):
         """Simplify u3 operations with different parameters."""
 
