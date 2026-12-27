@@ -3470,6 +3470,10 @@ Bug fixes 🐛
   argument, matching ``numpy.delete``.
   `(#10742) <https://github.com/PennyLaneAI/pennylane/pull/10742>`__
 
+* Fixed non-unitary diagonalizing gates, and incorrect expectation values, for Hermitian
+  :class:`~.ops.op_math.Prod` observables with overlapping wires and degenerate eigenvalues.
+  `(#XXXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXXX>`__
+
 Contributors ✍️
 ~~~~~~~~~~~~~~~
 

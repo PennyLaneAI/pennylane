@@ -296,10 +296,15 @@ class CompositeOp2(Operator2, is_baseclass=True):
             dict[str, array]: dictionary containing the eigenvalues and the
                 eigenvectors of the operator.
         """
-        eigen_func = math.linalg.eigh if self.is_verified_hermitian else math.linalg.eig
-
         if self not in self._eigs:
             mat = self.matrix()
+            # ``is_verified_hermitian`` is not exhaustive, so also check the matrix. ``eig`` does not
+            # return orthogonal eigenvectors for a degenerate Hermitian matrix.
+            is_hermitian = self.is_verified_hermitian or (
+                not math.is_tracer(mat)
+                and math.allclose(mat, math.conj(math.swapaxes(mat, -1, -2)))
+            )
+            eigen_func = math.linalg.eigh if is_hermitian else math.linalg.eig
             w, U = eigen_func(mat)
             self._eigs[self] = {"eigvec": U, "eigval": w}
 

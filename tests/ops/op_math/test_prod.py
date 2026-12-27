@@ -1315,6 +1315,24 @@ class TestWrapperFunc:
 class TestIntegration:
     """Integration tests for the Prod class."""
 
+    def test_expval_hermitian_nested_prod_overlapping_wires(self):
+        """Test that a Hermitian product not verified to be Hermitian, with a degenerate
+        spectrum, has unitary diagonalizing gates and the correct expectation value."""
+        inner = qp.prod(qp.X(1), qp.Hadamard(0))
+        obs = qp.prod(qp.Z(0), qp.Z(0), inner)
+
+        gates = qp.tape.QuantumScript(obs.diagonalizing_gates())
+        U = qp.matrix(gates, wire_order=[0, 1])
+        assert np.allclose(U @ U.conj().T, np.eye(4))
+
+        @qp.qnode(qp.device("default.qubit", wires=2))
+        def circuit(o):
+            qp.RY(np.pi / 2, 0)
+            qp.RY(np.pi / 8, 1)
+            return qp.expval(o)
+
+        assert np.allclose(circuit(obs), circuit(inner))
+
     def test_measurement_process_expval(self):
         """Test Prod class instance in expval measurement process."""
         dev = qp.device("default.qubit", wires=2)
