@@ -356,6 +356,185 @@ class TestTerms:  # pylint: disable=too-few-public-methods
             )
 
 
+class TestProdTermsIdentityCancellation:
+    """Tests for ``Prod.terms()`` and ``Prod2.terms()`` when factors cancel to identity (#10802)."""
+
+    @pytest.mark.parametrize(
+        "op, expected_coeffs, expected_ops",
+        [
+            (
+                qp.prod(qp.Identity(), qp.pow(qp.Hadamard(0), 0)),
+                [1.0],
+                [qp.Identity(0)],
+            ),
+            (
+                Prod(qp.Identity(), qp.pow(qp.Hadamard(0), 0)),
+                [1.0],
+                [qp.Identity(0)],
+            ),
+            (
+                qp.prod(qp.Identity(), qp.Identity()),
+                [1.0],
+                [qp.Identity()],
+            ),
+            (
+                qp.prod(qp.s_prod(2.0, qp.Identity()), qp.s_prod(-3.0, qp.Identity())),
+                [-6.0],
+                [qp.Identity()],
+            ),
+            (
+                qp.prod(qp.Hadamard(0), qp.Hadamard(0)),
+                [1.0],
+                [qp.Identity(0)],
+            ),
+            (
+                qp.prod(qp.s_prod(1j, qp.Hadamard(0)), qp.s_prod(-2.5, qp.Hadamard(0))),
+                [-2.5j],
+                [qp.Identity(0)],
+            ),
+            (
+                qp.prod(qp.RX(0.5, 0), qp.RX(-0.5, 0), qp.RY(0.3, 1), qp.RY(-0.3, 1)),
+                [1.0],
+                [qp.Identity([0, 1])],
+            ),
+            (
+                qp.prod(qp.s_prod(-0.5, qp.Identity()), qp.pow(qp.Hadamard(0), 0)),
+                [-0.5],
+                [qp.Identity(0)],
+            ),
+            (
+                qp.prod(qp.RX(0.5, 0), qp.s_prod(-0.5, qp.Identity()), qp.RX(-0.5, 0)),
+                [-0.5],
+                [qp.Identity(0)],
+            ),
+            (
+                qp.prod(qp.X(0), qp.X(0)),
+                [1.0],
+                [qp.Identity()],
+            ),
+        ],
+    )
+    def test_terms_all_factors_cancel_to_identity(self, op, expected_coeffs, expected_ops):
+        """Test that ``terms()`` returns Identity when all factors cancel."""
+        coeffs, ops = op.terms()
+        assert coeffs == expected_coeffs
+        assert len(ops) == len(expected_ops)
+        for actual_op, expected_op in zip(ops, expected_ops, strict=True):
+            qp.assert_equal(actual_op, expected_op)
+
+        if op.wires:
+            reconstructed = sum(
+                c * qp.matrix(o, wire_order=op.wires) for c, o in zip(coeffs, ops, strict=True)
+            )
+            assert np.allclose(reconstructed, qp.matrix(op, wire_order=op.wires))
+
+    def test_terms_partial_cancellation_with_sum(self):
+        """Test ``Prod(op, Sum(...))`` where one distributed term cancels to identity."""
+        op = qp.prod(qp.RX(0.5, 0), qp.sum(qp.RX(-0.5, 0), qp.RY(0.3, 1)))
+        coeffs, ops = op.terms()
+
+        assert len(coeffs) == len(ops) == 2
+        assert any(isinstance(o, qp.Identity) for o in ops)
+
+        reconstructed = sum(
+            c * qp.matrix(o, wire_order=op.wires) for c, o in zip(coeffs, ops, strict=True)
+        )
+        assert np.allclose(reconstructed, qp.matrix(op, wire_order=op.wires))
+
+    def test_terms_all_sum_terms_cancel_to_identity(self):
+        """Test ``Prod(op, Sum(...))`` where all distributed terms cancel to identity."""
+        op = qp.prod(
+            qp.Hadamard(0),
+            qp.sum(qp.s_prod(2.0, qp.Hadamard(0)), qp.s_prod(3.0, qp.Hadamard(0))),
+        )
+        coeffs, ops = op.terms()
+        reconstructed = sum(
+            c * qp.matrix(o, wire_order=op.wires) for c, o in zip(coeffs, ops, strict=True)
+        )
+        assert np.allclose(reconstructed, 5.0 * np.eye(2))
+        assert np.allclose(reconstructed, qp.matrix(op, wire_order=op.wires))
+
+    @pytest.mark.parametrize(
+        "op",
+        [
+            qp.prod(qp.s_prod(0.0, qp.Hadamard(0)), qp.Hadamard(0)),
+            qp.prod(qp.s_prod(0.0, qp.Identity()), qp.pow(qp.Hadamard(0), 0)),
+        ],
+    )
+    def test_terms_zero_scalar_identity_cancellation(self, op):
+        """Test that a zero-scaled product canceling to identity returns a zero-weighted term."""
+        coeffs, ops = op.terms()
+        reconstructed = sum(
+            c * qp.matrix(o, wire_order=op.wires) for c, o in zip(coeffs, ops, strict=True)
+        )
+        assert np.allclose(reconstructed, np.zeros((2, 2)))
+
+    def test_simplify_pow_of_prod_with_scaled_identity(self):
+        """Regression test for ``qp.simplify(qp.pow(qp.prod(H(0), -0.5 * I()), 3))``."""
+        op = qp.pow(qp.prod(qp.Hadamard(0), qp.s_prod(-0.5, qp.Identity())), 3)
+        simplified = qp.simplify(op)
+        qp.assert_equal(simplified, qp.s_prod(-0.125, qp.Hadamard(0)))
+        assert np.allclose(
+            qp.matrix(simplified, wire_order=[0]),
+            qp.matrix(op, wire_order=[0]),
+        )
+
+    def test_simplify_scaled_identity_preserves_rotation_cancellation(self):
+        """Test that a scaled identity does not prevent canceling adjacent rotations."""
+        op = qp.prod(qp.RX(0.5, 0), qp.s_prod(-0.5, qp.Identity(0)), qp.RX(-0.5, 0))
+        simplified = qp.simplify(op)
+        qp.assert_equal(simplified, qp.s_prod(-0.5, qp.Identity(0)))
+
+    @pytest.mark.parametrize(
+        "op",
+        [
+            qp.prod(qp.Identity(), qp.pow(qp.Hadamard(0), 0)),
+            Prod(qp.Identity(), qp.pow(qp.Hadamard(0), 0)),
+        ],
+    )
+    def test_terms_identity_cancellation_does_not_queue(self, op):
+        """Test that constructing the fallback Identity in ``terms()`` does not pollute queues."""
+        with qp.queuing.AnnotatedQueue() as q:
+            coeffs, ops = op.terms()
+        assert q.queue == []
+        assert coeffs == [1.0]
+        qp.assert_equal(ops[0], qp.Identity(0))
+
+    def test_qnode_measurement_and_splitting_with_identity_canceling_prod(self):
+        """End-to-end test measuring an identity-canceling Prod alongside other observables."""
+        dev = qp.device("default.qubit", wires=1)
+        obs = qp.prod(qp.s_prod(2.5, qp.Identity()), qp.pow(qp.Hadamard(0), 0))
+
+        @qp.qnode(dev)
+        def circuit():
+            qp.RX(0.7, wires=0)
+            return qp.expval(obs), qp.expval(qp.Z(0))
+
+        res_obs, res_z = circuit()
+        assert np.allclose(res_obs, 2.5)
+        assert np.allclose(res_z, np.cos(0.7))
+
+        tape = qp.tape.QuantumScript(
+            [qp.RX(0.7, 0)], [qp.expval(obs), qp.expval(qp.Z(0)), qp.expval(qp.X(0))]
+        )
+        tapes, fn = qp.transforms.split_non_commuting(tape)
+        split_obs, split_z, split_x = fn(qp.execute(tapes, dev))
+        assert np.allclose(split_obs, 2.5)
+        assert np.allclose(split_z, np.cos(0.7))
+        assert np.allclose(split_x, 0.0)
+
+    @pytest.mark.jax
+    def test_terms_identity_cancellation_jax_coeff(self):
+        """Test that JAX scalar coefficients are preserved when factors cancel to identity."""
+        import jax.numpy as jnp
+
+        op = qp.prod(qp.s_prod(jnp.array(2.0), qp.Hadamard(0)), qp.Hadamard(0))
+        coeffs, ops = op.terms()
+        assert len(coeffs) == len(ops) == 1
+        assert np.allclose(coeffs[0], 2.0)
+        qp.assert_equal(ops[0], qp.Identity(0))
+
+
 class TestSimplify:
     """Tests for ``Prod2.simplify`` when the Pauli representation cannot be used."""
 

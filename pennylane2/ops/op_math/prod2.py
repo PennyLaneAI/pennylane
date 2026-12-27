@@ -287,9 +287,15 @@ class Prod2(CompositeOp2):
             global_phase, factors = self._simplify_factors(factors=self.operands)
             factors = list(itertools.product(*factors))
 
-            factors = [
-                Prod2(factor).simplify() if len(factor) > 1 else factor[0] for factor in factors
-            ]
+            simplified_factors = []
+            for factor in factors:
+                if len(factor) == 0:
+                    simplified_factors.append(qp.Identity(self.wires))
+                elif len(factor) == 1:
+                    simplified_factors.append(factor[0])
+                else:
+                    simplified_factors.append(Prod2(factor).simplify())
+            factors = simplified_factors
 
         # harvest coeffs and ops
         coeffs = []
@@ -433,7 +439,9 @@ class _ProductFactorsGrouping:
             if isinstance(factor, SProd):
                 self.global_phase *= factor.scalar
                 factor = factor.base
-            if isinstance(factor, (qp.Identity, qp.X, qp.Y, qp.Z)):
+            if isinstance(factor, qp.Identity):
+                return
+            if isinstance(factor, (qp.X, qp.Y, qp.Z)):
                 self._add_pauli_factor(factor=factor, wires=wires)
                 self._remove_non_pauli_factors(wires=wires)
             else:
