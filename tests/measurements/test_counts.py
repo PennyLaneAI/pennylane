@@ -393,6 +393,18 @@ class TestProcessSamples:
         assert result2["10"] == 0
         assert result2["11"] == 0
 
+    @pytest.mark.parametrize("broadcast", [False, True])
+    def test_consecutive_count_bins(self, broadcast):
+        """Counts group adjacent shots for both raw wires and observables."""
+        samples = np.array([[0, 0], [0, 0], [1, 0], [1, 0], [1, 1], [0, 1]])
+        if broadcast:
+            samples = np.stack([samples, 1 - samples])
+        for mp in (qp.counts(wires=[0, 1]), qp.counts(qp.Z(0))):
+            expected = [
+                mp.process_samples(group, [0, 1]) for group in np.split(samples, 3, axis=-2)
+            ]
+            assert mp.process_samples(samples, [0, 1], bin_size=2) == expected
+
     def test_counts_binsize(self):
         counts = qp.counts(wires=0)
         samples = np.zeros((10, 2))

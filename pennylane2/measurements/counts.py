@@ -112,20 +112,19 @@ class CountsMP(SampleMeasurement):
     ):
         dummy_mp = CountsMP(obs=self.obs or self.mv, wires=self._wires)
         # cant use `self` due to eigvals differences
+        # Keep the shot axis intact until each bin can be passed to _samples_to_counts.
         samples = process_raw_samples(
-            dummy_mp, samples, wire_order, shot_range=shot_range, bin_size=bin_size
+            dummy_mp, samples, wire_order, shot_range=shot_range, bin_size=None
         )
         if bin_size is None:
             return self._samples_to_counts(samples)
 
-        num_wires = len(self.wires) if self.wires else len(wire_order)
-        samples = (
-            samples.reshape((num_wires, -1)).T.reshape(-1, bin_size, num_wires)
-            if self.obs is None and not isinstance(self.mv, MeasurementValue)
-            else samples.reshape((-1, bin_size))
-        )
-
-        return [self._samples_to_counts(bin_sample) for bin_sample in samples]
+        raw_wires = self.obs is None and not isinstance(self.mv, MeasurementValue)
+        shot_axis = -2 if raw_wires else -1
+        trailing_shape = samples.shape[-1:] if raw_wires else ()
+        bins = samples.reshape((*samples.shape[:shot_axis], -1, bin_size, *trailing_shape))
+        bins = math.moveaxis(bins, shot_axis - 1, 0)
+        return [self._samples_to_counts(bin_sample) for bin_sample in bins]
 
     def _samples_to_counts(self, samples):
         """Groups the samples into a dictionary showing number of occurrences for

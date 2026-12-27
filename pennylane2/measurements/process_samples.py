@@ -68,7 +68,10 @@ def process_raw_samples(  # pylint: disable=too-many-arguments
     if mp.obs is None and not isinstance(mp.mv, MeasurementValue) and mp._eigvals is None:
         # if no observable was provided then return the raw samples
         samples = samples.astype(dtype) if dtype is not None else samples
-        return samples if bin_size is None else samples.T.reshape(num_wires, bin_size, -1)
+        if bin_size is None:
+            return samples
+        bins = samples.reshape((*samples.shape[:-2], -1, bin_size, num_wires))
+        return math.swapaxes(bins, -1, -3)
 
     # If we're sampling observables
     try:
@@ -96,4 +99,7 @@ def process_raw_samples(  # pylint: disable=too-many-arguments
             samples = eigvals[indices]
 
     samples = samples.astype(dtype) if dtype is not None else samples
-    return samples if bin_size is None else samples.reshape((bin_size, -1))
+    if bin_size is None:
+        return samples
+    bins = samples.reshape((*samples.shape[:-1], -1, bin_size))
+    return math.swapaxes(bins, -1, -2)
