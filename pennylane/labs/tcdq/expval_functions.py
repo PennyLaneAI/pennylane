@@ -116,7 +116,7 @@ class CircuitConfig:  # pylint: disable=too-many-instance-attributes
 
 
 def _parse_generator_dict(circuit_def: dict[int, list[list[int]]], n_qubits: int):
-    """Convert a gate dictionary into a binary generator matrix and parameter map.
+    """Convert a gate dictionary into padded qubit indices and a parameter map.
 
     Args:
         circuit_def (dict[int, list[list[int]]]): Dictionary mapping parameter indices to
@@ -185,7 +185,17 @@ def _parity_signs(parity: jnp.ndarray) -> jnp.ndarray:
 
 
 def _memory_budget_bytes(max_memory: float) -> int:
-    """Convert a ``max_memory`` budget to an integer number of bytes."""
+    """Validate a ``max_memory`` budget and convert it to an integer number of bytes."""
+    if (
+        isinstance(max_memory, bool)
+        or not isinstance(max_memory, (int, float, np.integer, np.floating))
+        or not math.isfinite(max_memory)
+        or max_memory <= 0
+    ):
+        raise ValueError(
+            "CircuitConfig.max_memory must be a positive, finite number of gigabytes, "
+            f"got {max_memory!r}."
+        )
     return int(max_memory * _BYTES_PER_GB)
 
 
@@ -205,6 +215,7 @@ def _phase_differences(  # pylint: disable=too-many-arguments
     param_map: jnp.ndarray,
     block_size: int,
 ) -> jnp.ndarray:
+    """Sum gate contributions in blocks using transposed, sentinel-padded inputs."""
 
     n_gates, max_weight = gate_indices.shape
 
@@ -246,6 +257,46 @@ def _phase_differences(  # pylint: disable=too-many-arguments
     return 2 * total
 
 
+def _build_gate_phase_fn(
+    config: CircuitConfig,
+) -> Callable[[ArrayLike, jnp.ndarray, jnp.ndarray], jnp.ndarray]:
+    """Build a gate phase evaluator for the configured circuit and memory budget.
+
+    The evaluator takes gate parameters, samples of shape ``(n_samples, n_qubits)``
+    and bit flips of shape ``(n_observables, n_qubits)``. It returns phase differences
+    of shape ``(n_observables, n_samples)`` before any custom phase layer.
+    """
+    max_memory_bytes = _memory_budget_bytes(config.max_memory)
+    gate_indices, param_map = _parse_generator_dict(config.gates, config.n_qubits)
+
+    def gate_phase_fn(
+        gates_params: ArrayLike, samples: jnp.ndarray, bitflips: jnp.ndarray
+    ) -> jnp.ndarray:
+        block_size = _phase_block_size(max_memory_bytes, samples.shape[0], bitflips.shape[0])
+        return _phase_differences(
+            jnp.asarray(gates_params).astype(_REAL_DTYPE),
+            _pad_sentinel_row(samples.T),
+            _pad_sentinel_row(bitflips.T),
+            gate_indices,
+            param_map,
+            block_size,
+        )
+
+    return gate_phase_fn
+
+
+def _build_custom_phase_fn(phase_fn: Callable | None) -> Callable | None:
+    """Vectorize the optional phase difference over samples and observable bit flips."""
+    if phase_fn is None:
+        return None
+
+    def compute_phase(params, sample, bitflips):
+        return phase_fn(params, sample) - phase_fn(params, (sample + bitflips) % 2)
+
+    per_sample = jax.vmap(compute_phase, in_axes=(None, 0, None))
+    return jax.vmap(per_sample, in_axes=(None, None, 0))
+
+
 def _compute_samples(key: ArrayLike, n_samples: int, n_qubits: int) -> jnp.ndarray:
     """Generate the random bitstrings used by the Monte Carlo estimator."""
     n_bytes = (n_qubits + 7) // 8
@@ -254,7 +305,9 @@ def _compute_samples(key: ArrayLike, n_samples: int, n_qubits: int) -> jnp.ndarr
     return unpacked_bits[:, :n_qubits]
 
 
-def _prep_observables(observables_int: ArrayLike) -> tuple[jnp.ndarray, jnp.ndarray, jnp.ndarray]:
+def _prep_observables(
+    observables_int: ArrayLike,
+) -> tuple[jnp.ndarray, jnp.ndarray, jnp.ndarray, jnp.ndarray]:
     """Precompute masks and phase factors for integer-encoded Pauli observables."""
     obs_arr = jnp.asarray(observables_int, dtype=jnp.int32)
 
@@ -274,74 +327,60 @@ def _prep_observables(observables_int: ArrayLike) -> tuple[jnp.ndarray, jnp.ndar
     return bitflips, mask_XY, y_real, y_imag
 
 
-def _core_expval_execution(  # pylint: disable=too-many-arguments
-    gates_params: ArrayLike,
-    phase_fn_params: ArrayLike | None,
+def _pauli_contribution(
+    phases: jnp.ndarray,
     samples: jnp.ndarray,
-    obs_data: tuple[jnp.ndarray, jnp.ndarray, jnp.ndarray],
-    init_state_elems: ArrayLike | None,
-    init_state_amps: ArrayLike | None,
-    gate_indices: jnp.ndarray,
-    param_map: jnp.ndarray,
-    vmapped_phase_func: Callable | None,
-    max_memory: float,
+    mask_XY: jnp.ndarray,
+    y_real: jnp.ndarray,
+    y_imag: jnp.ndarray,
 ) -> tuple[jnp.ndarray, jnp.ndarray]:
-    """Evaluate the Monte Carlo integrand and return expectation values and variances."""
-    bitflips, mask_XY, y_real, y_imag = obs_data
-    block_size = _phase_block_size(
-        _memory_budget_bytes(max_memory), samples.shape[0], bitflips.shape[0]
-    )
-
-    samples_t = _pad_sentinel_row(samples.T)
-    bitflips_t = _pad_sentinel_row(bitflips.T)
-
-    gates_params = jnp.asarray(gates_params)
-    gates_params = gates_params.astype(_REAL_DTYPE)
-    E = _phase_differences(gates_params, samples_t, bitflips_t, gate_indices, param_map, block_size)
-
-    if vmapped_phase_func is not None:
-        E = E + vmapped_phase_func(phase_fn_params, samples, bitflips).astype(_REAL_DTYPE)
-
-    cos_E = jnp.cos(E)
-    sin_E = jnp.sin(E)
-
+    """Apply the X/Y parity sign and Y phase to each observable and sample."""
+    cos_phase = jnp.cos(phases)
+    sin_phase = jnp.sin(phases)
     sign_flip = _parity_signs(_parity_dot(mask_XY, samples))
-    phase_re = sign_flip * (y_real * cos_E - y_imag * sin_E)
-    phase_im = sign_flip * (y_real * sin_E + y_imag * cos_E)
+    phase_re = sign_flip * (y_real * cos_phase - y_imag * sin_phase)
+    phase_im = sign_flip * (y_real * sin_phase + y_imag * cos_phase)
+    return phase_re, phase_im
 
-    if init_state_elems is None or init_state_amps is None:
-        integrand = phase_re
-    else:
-        state_elems = jnp.asarray(init_state_elems).astype(jnp.uint8)
-        amps = jnp.asarray(init_state_amps).astype(_COMPLEX_DTYPE)
 
-        g_signs = _parity_signs(_parity_dot(state_elems, samples))
-        w_signs = _parity_signs(_parity_dot(bitflips, state_elems))
+def _initial_state_correction(
+    samples: jnp.ndarray,
+    bitflips: jnp.ndarray,
+    init_state_elems: ArrayLike,
+    init_state_amps: ArrayLike,
+) -> tuple[jnp.ndarray, jnp.ndarray]:
+    """Return the real and imaginary parts of the sparse initial-state correction."""
+    state_elems = jnp.asarray(init_state_elems).astype(jnp.uint8)
+    amps = jnp.asarray(init_state_amps).astype(_COMPLEX_DTYPE)
 
-        amps_re = jnp.real(amps)
-        amps_im = jnp.imag(amps)
+    g_signs = _parity_signs(_parity_dot(state_elems, samples))
+    w_signs = _parity_signs(_parity_dot(bitflips, state_elems))
 
-        stacked = jnp.concatenate(
-            [amps_re[:, jnp.newaxis] * g_signs, amps_im[:, jnp.newaxis] * g_signs], axis=1
-        )
+    amps_re = jnp.real(amps)
+    amps_im = jnp.imag(amps)
 
-        overlap = jax.lax.dot_general(w_signs, stacked, (((1,), (0,)), ((), ())))
+    # Contract both parts of the shifted amplitudes in a single matrix product.
+    stacked = jnp.concatenate(
+        [amps_re[:, jnp.newaxis] * g_signs, amps_im[:, jnp.newaxis] * g_signs], axis=1
+    )
+    overlap = jax.lax.dot_general(w_signs, stacked, (((1,), (0,)), ((), ())))
 
-        n_samples = samples.shape[0]
-        overlap_re = overlap[:, :n_samples]
-        overlap_im = overlap[:, n_samples:]
+    n_samples = samples.shape[0]
+    overlap_re = overlap[:, :n_samples]
+    overlap_im = overlap[:, n_samples:]
 
-        col_re = amps_re @ g_signs
-        col_im = amps_im @ g_signs
+    col_re = amps_re @ g_signs
+    col_im = amps_im @ g_signs
 
-        h_re = overlap_re * col_re + overlap_im * col_im
-        h_im = overlap_re * col_im - overlap_im * col_re
+    h_re = overlap_re * col_re + overlap_im * col_im
+    h_im = overlap_re * col_im - overlap_im * col_re
+    return h_re, h_im
 
-        integrand = phase_re * h_re - phase_im * h_im
 
+def _mc_statistics(integrand: jnp.ndarray) -> tuple[jnp.ndarray, jnp.ndarray]:
+    """Return the Monte Carlo mean and estimated variance of the mean per observable."""
     expvals = jnp.mean(integrand, axis=1)
-    variances = jnp.var(integrand, axis=-1, ddof=1) / samples.shape[0]
-
+    variances = jnp.var(integrand, axis=1, ddof=1) / integrand.shape[1]
     return expvals, variances
 
 
@@ -353,8 +392,8 @@ def build_expval_func(
     Returns a pure function that estimates the expectation value of each Pauli
     observable specified in ``config.observables`` or passed at call time.
 
-    The returned function captures precomputed data from ``config`` (generator
-    matrices, default samples, preprocessed observables) so that repeated
+    The returned function captures precomputed data from ``config`` (gate
+    indices, default samples, preprocessed observables) so that repeated
     evaluations with different parameters are fast.
 
     Args:
@@ -404,34 +443,32 @@ def build_expval_func(
         :class:`~pennylane.labs.tcdq.CircuitConfig`,
         `IQPopt: Fast optimization of instantaneous quantum polynomial circuits in JAX <https://arxiv.org/abs/2501.04776>`_
     """
-    max_memory = config.max_memory
-    if (
-        isinstance(max_memory, bool)
-        or not isinstance(max_memory, (int, float, np.integer, np.floating))
-        or not math.isfinite(max_memory)
-        or max_memory <= 0
-    ):
-        raise ValueError(
-            "CircuitConfig.max_memory must be a positive, finite number of gigabytes, "
-            f"got {max_memory!r}."
-        )
-
-    gate_indices, param_map = _parse_generator_dict(config.gates, config.n_qubits)
-
-    vmapped_phase_func = None
-    if config.phase_fn is not None:
-
-        def compute_phase(p_params, sample, b_flips):
-            return config.phase_fn(p_params, sample) - config.phase_fn(
-                p_params, (sample + b_flips) % 2
-            )
-
-        vmapped_phase_func = jax.vmap(
-            jax.vmap(compute_phase, in_axes=(None, 0, None)), in_axes=(None, None, 0)
-        )
-
+    gate_phase_fn = _build_gate_phase_fn(config)
+    custom_phase_fn = _build_custom_phase_fn(config.phase_fn)
     default_samples = _compute_samples(config.key, config.n_samples, config.n_qubits)
     default_obs_data = None if config.observables is None else _prep_observables(config.observables)
+
+    def _resolve_inputs(observables, key, n_samples, init_state_elems, init_state_amps):
+        """Resolve runtime overrides, reusing the cached samples and observables when possible."""
+        samples = default_samples
+        if key is not None or n_samples is not None:
+            samples = _compute_samples(
+                config.key if key is None else key,
+                config.n_samples if n_samples is None else n_samples,
+                config.n_qubits,
+            )
+
+        obs_data = default_obs_data if observables is None else _prep_observables(observables)
+        if obs_data is None:
+            raise ValueError(
+                "No observables specified. Provide them in CircuitConfig "
+                "or pass at call time via the observables argument."
+            )
+
+        elems = config.init_state_elems if init_state_elems is None else init_state_elems
+        amps = config.init_state_amps if init_state_amps is None else init_state_amps
+        state = (elems, amps) if elems is not None and amps is not None else None
+        return samples, obs_data, state
 
     def expval_execution(  # pylint: disable=too-many-arguments
         gates_params: ArrayLike,
@@ -444,7 +481,7 @@ def build_expval_func(
     ) -> tuple[jnp.ndarray, jnp.ndarray]:
         """Execute the estimator with optional runtime overrides.
 
-        This closure captures the precomputed matrices and defaults from the
+        This closure captures the precomputed gate data and defaults from the
         CircuitConfig, while allowing dynamic injection of new parameters,
         observables, or sampling configurations at execution time.
 
@@ -467,37 +504,22 @@ def build_expval_func(
             tuple[jnp.ndarray, jnp.ndarray]: Estimated expectation values and
             the estimated variances of those estimators.
         """
-        if key is not None or n_samples is not None:
-            _key = key if key is not None else config.key
-            _n = n_samples if n_samples is not None else config.n_samples
-            samples = _compute_samples(_key, _n, config.n_qubits)
-        else:
-            samples = default_samples
-
-        if observables is not None:
-            obs_data = _prep_observables(observables)
-        elif default_obs_data is not None:
-            obs_data = default_obs_data
-        else:
-            raise ValueError(
-                "No observables specified. Provide them in CircuitConfig "
-                "or pass at call time via the observables argument."
-            )
-
-        state_elems = config.init_state_elems if init_state_elems is None else init_state_elems
-        state_amps = config.init_state_amps if init_state_amps is None else init_state_amps
-
-        return _core_expval_execution(
-            gates_params,
-            phase_fn_params,
-            samples,
-            obs_data,
-            state_elems,
-            state_amps,
-            gate_indices,
-            param_map,
-            vmapped_phase_func,
-            config.max_memory,
+        samples, obs_data, state = _resolve_inputs(
+            observables, key, n_samples, init_state_elems, init_state_amps
         )
+        bitflips, mask_XY, y_real, y_imag = obs_data
+
+        phases = gate_phase_fn(gates_params, samples, bitflips)
+        if custom_phase_fn is not None:
+            phases += custom_phase_fn(phase_fn_params, samples, bitflips).astype(_REAL_DTYPE)
+
+        phase_re, phase_im = _pauli_contribution(phases, samples, mask_XY, y_real, y_imag)
+        if state is None:
+            integrand = phase_re
+        else:
+            h_re, h_im = _initial_state_correction(samples, bitflips, *state)
+            integrand = phase_re * h_re - phase_im * h_im
+
+        return _mc_statistics(integrand)
 
     return expval_execution

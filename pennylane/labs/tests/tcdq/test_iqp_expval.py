@@ -13,12 +13,15 @@
 # limitations under the License.
 """Regression tests for the qubit IQP expectation-value estimator."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
 import pennylane as qp
 from pennylane.labs.tcdq.expval_functions import (
     CircuitConfig,
+    _build_gate_phase_fn,
     _memory_budget_bytes,
     _parse_generator_dict,
     _phase_block_size,
@@ -339,6 +342,52 @@ class TestIQPExpval:
 
         atol = 3.5 / np.sqrt(50000)
         assert np.allclose(exact_val, approx_val, atol=atol)
+
+    def test_runtime_overrides_match_configured_defaults(self):
+        """Runtime inputs can override individual defaults without changing later calls."""
+        config = CircuitConfig(
+            gates={0: [[0], [0, 1]]},
+            n_qubits=2,
+            key=jax.random.PRNGKey(3),
+            n_samples=16,
+            observables=[[3, 0]],
+            init_state_elems=[[0, 0], [1, 1]],
+            init_state_amps=[1.0, 0.0],
+        )
+        overrides = {
+            "observables": [[1, 2], [3, 3]],
+            "n_samples": 31,
+            "init_state_amps": jnp.array([0.6, 0.8j]),
+        }
+        params = jnp.array([0.37])
+        estimate = build_expval_func(config)
+        defaults = estimate(params)
+        expected = build_expval_func(replace(config, **overrides))(params)
+
+        np.testing.assert_allclose(estimate(params, **overrides), expected)
+        np.testing.assert_allclose(estimate(params), defaults)
+
+
+def test_gate_phase_fn_matches_direct_phase_differences():
+    """Compare the gate evaluator and its Jacobian with explicit phases for shared gates."""
+    config = CircuitConfig(gates={0: [[0], [0, 1]], 1: [[1]]}, n_qubits=2)
+    gate_phase_fn = _build_gate_phase_fn(config)
+    samples = jnp.array([[0, 0], [0, 1], [1, 0]], dtype=jnp.uint8)
+    bitflips = jnp.array([[1, 0], [1, 1]], dtype=jnp.uint8)
+    params = jnp.array([0.25, -0.75])
+
+    def coefficients(bits):
+        """Coefficients of the two parameters in the diagonal phase."""
+        spins = 1 - 2 * bits.astype(jnp.float32)
+        z0, z1 = spins[..., 0], spins[..., 1]
+        return jnp.stack([z0 + z0 * z1, z1], axis=-1)
+
+    shifted = samples[None, :, :] ^ bitflips[:, None, :]
+    expected_jacobian = coefficients(samples) - coefficients(shifted)
+    np.testing.assert_allclose(gate_phase_fn(params, samples, bitflips), expected_jacobian @ params)
+    np.testing.assert_allclose(
+        jax.jacrev(gate_phase_fn)(params, samples, bitflips), expected_jacobian
+    )
 
 
 @pytest.mark.parametrize(

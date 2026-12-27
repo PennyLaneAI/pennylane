@@ -324,8 +324,23 @@ def _qudit_phase_block_size(max_memory_bytes: int, omega: int, n_samples: int, n
     return max(1, max_memory_bytes // _qudit_phase_bytes_per_gate(omega, n_samples, n_obs))
 
 
+class _PreparedObservables(NamedTuple):
+    """Sample-independent representations of the Heisenberg–Weyl observables."""
+
+    l_vecs: jnp.ndarray
+    l_f: jnp.ndarray
+    m_f: jnp.ndarray
+
+
+def _prep_observables(observables: tuple[ArrayLike, ArrayLike]) -> _PreparedObservables:
+    """Keep integer shifts for the phase layer and float vectors for contractions."""
+    l_vecs = jnp.asarray(observables[0], dtype=_INDEX_DTYPE)
+    m_vecs = jnp.asarray(observables[1], dtype=_INDEX_DTYPE)
+    return _PreparedObservables(l_vecs, l_vecs.astype(_REAL_DTYPE), m_vecs.astype(_REAL_DTYPE))
+
+
 def _obs_phase_matrix(
-    samples: jnp.ndarray, m_f: jnp.ndarray, l_f: jnp.ndarray, dims: ArrayLike
+    samples: jnp.ndarray, obs: _PreparedObservables, dims: ArrayLike
 ) -> jnp.ndarray:
     """Compute the observable phase matrix.
 
@@ -333,20 +348,10 @@ def _obs_phase_matrix(
     """
     s_f = samples.astype(_REAL_DTYPE)
     inv_d = (1.0 / jnp.asarray(dims, dtype=_REAL_DTYPE))[jnp.newaxis, :]  # (1, n_qudits)
-    m_scaled = m_f * inv_d  # (n_obs, n_qudits)
+    m_scaled = obs.m_f * inv_d  # (n_obs, n_qudits)
     return jnp.exp(
-        1j * jnp.pi * (2 * m_scaled @ s_f.T - jnp.sum(m_scaled * l_f, axis=1, keepdims=True))
+        1j * jnp.pi * (2 * m_scaled @ s_f.T - jnp.sum(m_scaled * obs.l_f, axis=1, keepdims=True))
     ).astype(_COMPLEX_DTYPE)
-
-
-class _PrecomputedObsData(NamedTuple):
-    """Bundled precomputed observable data from the factory."""
-
-    l_vecs: jnp.ndarray
-    n_obs: int
-    l_f: jnp.ndarray
-    m_f: jnp.ndarray
-    obs_phase_matrix: jnp.ndarray
 
 
 def _group_block_contribution(  # pylint: disable=too-many-arguments
@@ -448,50 +453,68 @@ def _group_phase_diffs(  # pylint: disable=too-many-arguments
     return total
 
 
-def _accumulate_phase_diffs(  # pylint: disable=too-many-arguments
-    gates_params: ArrayLike,
-    gate_groups: list[SparseGateGroup],
-    samples: jnp.ndarray,
-    l_vecs: jnp.ndarray,
-    dims: ArrayLike,
-    max_memory_bytes: int | None,
-    vmapped_phase_func: Callable | None,
-    phase_fn_params: ArrayLike | None,
-) -> jnp.ndarray:
-    """Assemble the accumulated phase-difference matrix from all weight groups."""
-    n_samples = samples.shape[0]
-    n_obs = l_vecs.shape[0]
-    theta = jnp.asarray(gates_params).astype(_REAL_DTYPE)
-    theta_ext = jnp.concatenate([theta, jnp.zeros((1,), dtype=_REAL_DTYPE)])
-    samples_t = samples.astype(_REAL_DTYPE).T  # (n_qudits, n_samples)
-    l_t = jnp.asarray(l_vecs).astype(_REAL_DTYPE).T  # (n_qudits, n_obs)
+def _build_gate_phase_fn(
+    config: QuditCircuitConfig, dims: np.ndarray
+) -> Callable[[ArrayLike, jnp.ndarray, jnp.ndarray], jnp.ndarray]:
+    """Build a gate phase evaluator for the configured circuit and memory budget.
+
+    The evaluator takes gate parameters, samples of shape ``(n_samples, n_qudits)``
+    and shifts of shape ``(n_obs, n_qudits)``. It returns phase differences
+    of shape ``(n_obs, n_samples)`` before any custom phase layer.
+    """
+    gate_groups = _parse_qudit_gate_dict(config.gates, config.n_qudits, dims)
+    max_memory_bytes = _memory_budget_bytes(config.max_memory)
     dims_f = jnp.asarray(dims, dtype=_REAL_DTYPE)
 
-    accumulated = jnp.zeros((n_obs, n_samples), dtype=_REAL_DTYPE)
-    for group in gate_groups:
-        if max_memory_bytes is None:
-            accumulated = accumulated + _group_block_contribution(
-                theta_ext,
-                samples_t,
-                l_t,
-                dims_f,
-                jnp.asarray(group.supports, dtype=_INDEX_DTYPE),
-                jnp.asarray(group.powers, dtype=_INDEX_DTYPE),
-                jnp.asarray(group.param_indices, dtype=_INDEX_DTYPE),
-            )
-        else:
-            block_size = _qudit_phase_block_size(max_memory_bytes, group.omega, n_samples, n_obs)
-            accumulated = accumulated + _group_phase_diffs(
-                theta_ext, samples_t, l_t, dims_f, group, block_size
-            )
+    def gate_phase_fn(
+        gates_params: ArrayLike, samples: jnp.ndarray, l_vecs: jnp.ndarray
+    ) -> jnp.ndarray:
+        n_samples = samples.shape[0]
+        n_obs = l_vecs.shape[0]
+        theta = jnp.asarray(gates_params).astype(_REAL_DTYPE)
+        theta_ext = jnp.concatenate([theta, jnp.zeros((1,), dtype=_REAL_DTYPE)])
+        samples_t = samples.astype(_REAL_DTYPE).T
+        l_t = l_vecs.astype(_REAL_DTYPE).T
 
-    if vmapped_phase_func is not None:
-        accumulated += vmapped_phase_func(phase_fn_params, samples, l_vecs).astype(_REAL_DTYPE)
+        accumulated = jnp.zeros((n_obs, n_samples), dtype=_REAL_DTYPE)
+        for group in gate_groups:
+            if max_memory_bytes is None:
+                accumulated += _group_block_contribution(
+                    theta_ext,
+                    samples_t,
+                    l_t,
+                    dims_f,
+                    jnp.asarray(group.supports, dtype=_INDEX_DTYPE),
+                    jnp.asarray(group.powers, dtype=_INDEX_DTYPE),
+                    group.param_indices,
+                )
+            else:
+                block_size = _qudit_phase_block_size(
+                    max_memory_bytes, group.omega, n_samples, n_obs
+                )
+                accumulated += _group_phase_diffs(
+                    theta_ext, samples_t, l_t, dims_f, group, block_size
+                )
+        return accumulated
 
-    return accumulated
+    return gate_phase_fn
 
 
-def _compute_initial_state_correction(
+def _build_custom_phase_fn(phase_fn: Callable | None, dims: ArrayLike) -> Callable | None:
+    """Vectorize the optional phase difference over samples and observable shifts."""
+    if phase_fn is None:
+        return None
+
+    dims_j = jnp.asarray(dims)
+
+    def compute_phase(params, sample, l_vec):
+        return phase_fn(params, sample) - phase_fn(params, (sample - l_vec) % dims_j)
+
+    per_sample = jax.vmap(compute_phase, in_axes=(None, 0, None))
+    return jax.vmap(per_sample, in_axes=(None, None, 0))
+
+
+def _initial_state_correction(
     samples: jnp.ndarray,
     l_f: jnp.ndarray,
     state_elems: ArrayLike,
@@ -521,14 +544,13 @@ def _compute_initial_state_correction(
     return psi_tilde_1 * psi_tilde_2[jnp.newaxis, :]
 
 
-def _compute_mc_statistics(
-    integrand: jnp.ndarray, n_samples: int
-) -> tuple[jnp.ndarray, jnp.ndarray]:
+def _mc_statistics(integrand: jnp.ndarray) -> tuple[jnp.ndarray, jnp.ndarray]:
     """Compute the Monte Carlo mean and covariance from the integrand.
 
     Returns ``(expvals, cov)`` where ``cov`` is the per-observable covariance
     matrix of the mean estimator, shape ``(n_obs, 2, 2)``.
     """
+    n_samples = integrand.shape[1]
     expvals = jnp.mean(integrand, axis=1)
 
     re = jnp.real(integrand)
@@ -555,8 +577,8 @@ def build_qudit_expval_func(config: QuditCircuitConfig) -> Callable:
     :math:`\\langle O(\\mathbf{l}, \\mathbf{m}) \\rangle` for each
     observable by averaging over randomly sampled dit-strings.
 
-    The returned function captures precomputed data from ``config`` (generator
-    matrices, default samples, preprocessed observables) so that repeated
+    The returned function captures precomputed data from ``config`` (gate
+    groups, default samples, preprocessed observables) so that repeated
     evaluations with different parameters are fast.
 
     Args:
@@ -617,39 +639,41 @@ def build_qudit_expval_func(config: QuditCircuitConfig) -> Callable:
     """
     n = config.n_qudits
     dims = _dims_to_numpy(config.dims, n)
-    gate_groups = _parse_qudit_gate_dict(config.gates, n, dims)
-    max_memory_bytes = _memory_budget_bytes(config.max_memory)
+    gate_phase_fn = _build_gate_phase_fn(config, dims)
+    custom_phase_fn = _build_custom_phase_fn(config.phase_fn, dims)
     default_samples = _compute_qudit_samples(config.key, config.n_samples, n, dims)
+    default_obs = None if config.observables is None else _prep_observables(config.observables)
+    default_obs_phase = (
+        None if default_obs is None else _obs_phase_matrix(default_samples, default_obs, dims)
+    )
 
-    vmapped_phase_func = None
-    if config.phase_fn is not None:
-        dims_j = jnp.asarray(dims)
-
-        def compute_phase_diff(p_params, sample, l_vec):
-            return config.phase_fn(p_params, sample) - config.phase_fn(
-                p_params, (sample - l_vec) % dims_j
+    def _resolve_inputs(observables, key, n_samples, init_state_elems, init_state_amps):
+        """Resolve runtime overrides and reuse the phase matrix only for the default inputs."""
+        obs = default_obs if observables is None else _prep_observables(observables)
+        if obs is None:
+            raise ValueError(
+                "No observables specified. Provide them in QuditCircuitConfig "
+                "or pass at call time via the observables argument."
             )
 
-        vmapped_phase_func = jax.vmap(
-            jax.vmap(compute_phase_diff, in_axes=(None, 0, None)),
-            in_axes=(None, None, 0),
-        )
+        samples = default_samples
+        resample = key is not None or n_samples is not None
+        if resample:
+            samples = _compute_qudit_samples(
+                config.key if key is None else key,
+                config.n_samples if n_samples is None else n_samples,
+                n,
+                dims,
+            )
 
-    if config.observables is not None:
-        l_vecs = jnp.array(config.observables[0], dtype=_INDEX_DTYPE)
-        m_vecs = jnp.array(config.observables[1], dtype=_INDEX_DTYPE)
-        l_f = l_vecs.astype(_REAL_DTYPE)
-        m_f = m_vecs.astype(_REAL_DTYPE)
-        n_obs = l_vecs.shape[0]
-        defaults = _PrecomputedObsData(
-            l_vecs=l_vecs,
-            n_obs=n_obs,
-            l_f=l_f,
-            m_f=m_f,
-            obs_phase_matrix=_obs_phase_matrix(default_samples, m_f, l_f, dims),
-        )
-    else:
-        defaults = None
+        obs_phase = default_obs_phase
+        if resample or observables is not None:
+            obs_phase = _obs_phase_matrix(samples, obs, dims)
+
+        elems = config.init_state_elems if init_state_elems is None else init_state_elems
+        amps = config.init_state_amps if init_state_amps is None else init_state_amps
+        state = (elems, amps) if elems is not None and amps is not None else None
+        return samples, obs, obs_phase, state
 
     def qudit_expval_batched(  # pylint: disable=too-many-arguments
         gates_params: ArrayLike,
@@ -686,53 +710,18 @@ def build_qudit_expval_func(config: QuditCircuitConfig) -> Callable:
             ``(n_obs,)``, and ``cov`` stores the real-imaginary covariance matrices
             of the mean estimator, shape ``(n_obs, 2, 2)``.
         """
-        if observables is not None:
-            l_vecs = jnp.array(observables[0], dtype=_INDEX_DTYPE)
-            l_f = l_vecs.astype(_REAL_DTYPE)
-            m_f = jnp.array(observables[1], dtype=_INDEX_DTYPE).astype(_REAL_DTYPE)
-        elif defaults is not None:
-            l_vecs, l_f, m_f = defaults.l_vecs, defaults.l_f, defaults.m_f
-        else:
-            raise ValueError(
-                "No observables specified. Provide them in QuditCircuitConfig "
-                "or pass at call time via the observables argument."
-            )
-
-        if key is not None or n_samples is not None:
-            _key = key if key is not None else config.key
-            _n = n_samples if n_samples is not None else config.n_samples
-            samples = _compute_qudit_samples(_key, _n, n, dims)
-        else:
-            _n = config.n_samples
-            samples = default_samples
-
-        use_cached = (
-            key is None and n_samples is None and observables is None and defaults is not None
-        )
-        if use_cached:
-            obs_pm = defaults.obs_phase_matrix
-        else:
-            obs_pm = _obs_phase_matrix(samples, m_f, l_f, dims)
-
-        accumulated_phase_diffs = _accumulate_phase_diffs(
-            gates_params,
-            gate_groups,
-            samples,
-            l_vecs,
-            dims,
-            max_memory_bytes,
-            vmapped_phase_func,
-            phase_fn_params,
+        samples, obs, obs_phase, state = _resolve_inputs(
+            observables, key, n_samples, init_state_elems, init_state_amps
         )
 
-        state_elems = config.init_state_elems if init_state_elems is None else init_state_elems
-        state_amps = config.init_state_amps if init_state_amps is None else init_state_amps
+        phases = gate_phase_fn(gates_params, samples, obs.l_vecs)
+        if custom_phase_fn is not None:
+            phases += custom_phase_fn(phase_fn_params, samples, obs.l_vecs).astype(_REAL_DTYPE)
 
-        integrand = obs_pm * jnp.exp(1j * accumulated_phase_diffs).astype(_COMPLEX_DTYPE)
-        if state_elems is not None and state_amps is not None:
-            H = _compute_initial_state_correction(samples, l_f, state_elems, state_amps, dims)
-            integrand = integrand * H
+        integrand = obs_phase * jnp.exp(1j * phases).astype(_COMPLEX_DTYPE)
+        if state is not None:
+            integrand *= _initial_state_correction(samples, obs.l_f, *state, dims)
 
-        return _compute_mc_statistics(integrand, _n)
+        return _mc_statistics(integrand)
 
     return qudit_expval_batched

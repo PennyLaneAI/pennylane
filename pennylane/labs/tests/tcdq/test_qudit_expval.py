@@ -17,6 +17,7 @@
 
 
 import itertools
+from dataclasses import replace
 from functools import reduce
 
 import numpy as np
@@ -24,9 +25,11 @@ import pytest
 from scipy.linalg import expm
 
 import pennylane as qp
+from pennylane.labs.tcdq import qudit_expval_functions
 from pennylane.labs.tcdq.qudit_expval_functions import (
     _BYTES_PER_GB,
     QuditCircuitConfig,
+    _build_gate_phase_fn,
     _dims_to_numpy,
     _parse_qudit_gate_dict,
     _qudit_phase_block_size,
@@ -387,6 +390,34 @@ def test_parse_qudit_gate_dict_rejects_dense_vectors():
     """A dense length-n_qudits list is no longer a valid gate."""
     with pytest.raises(TypeError, match="dict mapping qudit index"):
         _parse_qudit_gate_dict({0: [[1, 0, 2]]}, 3, _dims_to_numpy(3, 3))
+
+
+def test_gate_phase_fn_matches_direct_phase_differences():
+    """Check phases and their Jacobian for shared gates on qudits of different dimensions."""
+    dims = np.array([3, 4])
+    config = QuditCircuitConfig(
+        dims=dims, n_qudits=2, gates={0: [{0: 1}, {0: 1, 1: 2}], 1: [{1: 2}]}
+    )
+    gate_phase_fn = _build_gate_phase_fn(config, dims)
+    samples = jnp.array([[0, 0], [1, 2], [2, 3]])
+    shifts = jnp.array([[1, 0], [2, 3]])
+    params = jnp.array([0.25, -0.75])
+
+    def coefficients(states):
+        """Evaluate the diagonal generators directly at each dit-string."""
+        angles = 2 * np.pi * np.asarray(states) * [1, 2] / dims
+        factors = np.sqrt(2) * np.cos(angles + np.pi / 4)
+        first, second = factors[..., 0], factors[..., 1]
+        return np.stack([first + first * second, second], axis=-1)
+
+    shifted = (samples[None, :, :] - shifts[:, None, :]) % dims
+    expected_jacobian = coefficients(samples) - coefficients(shifted)
+    np.testing.assert_allclose(
+        gate_phase_fn(params, samples, shifts), expected_jacobian @ params, atol=1e-5
+    )
+    np.testing.assert_allclose(
+        jax.jacrev(gate_phase_fn)(params, samples, shifts), expected_jacobian, atol=1e-5
+    )
 
 
 @pytest.mark.parametrize("bad_index", [3, 7, -4])
@@ -836,6 +867,40 @@ class TestQuditExpvalBatchedEdgeCases:
 
         np.testing.assert_allclose(mc_vals, mc_vals_nojit, atol=1e-6)
         np.testing.assert_allclose(mc_cov, mc_cov_nojit, atol=1e-6)
+
+    @pytest.mark.parametrize(
+        "overrides",
+        [
+            {"key": jax.random.PRNGKey(7)},
+            {"n_samples": 31},
+            {"observables": ([[1, 2]], [[2, 1]])},
+        ],
+    )
+    def test_observable_phase_cache(self, overrides, mocker):
+        """Overriding samples or observables refreshes the phase matrix only for that call."""
+        config = QuditCircuitConfig(
+            dims=[3, 4],
+            n_qudits=2,
+            gates={0: [{0: 1, 1: 2}]},
+            key=jax.random.PRNGKey(3),
+            n_samples=16,
+            observables=([[1, 2]], [[1, 3]]),
+        )
+        params = jnp.array([0.37])
+        estimate = build_qudit_expval_func(config)
+        expected, expected_cov = build_qudit_expval_func(replace(config, **overrides))(params)
+        phase_matrix = mocker.spy(qudit_expval_functions, "_obs_phase_matrix")
+
+        defaults, default_cov = estimate(params)
+        phase_matrix.assert_not_called()
+        actual, cov = estimate(params, **overrides)
+        np.testing.assert_allclose(actual, expected)
+        np.testing.assert_allclose(cov, expected_cov)
+
+        restored, restored_cov = estimate(params)
+        phase_matrix.assert_called_once()
+        np.testing.assert_allclose(restored, defaults)
+        np.testing.assert_allclose(restored_cov, default_cov)
 
     def test_observables_override_matches_exact(self):
         """Overridden observables should match the exact brute-force computation."""
