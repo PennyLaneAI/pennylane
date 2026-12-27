@@ -19,6 +19,7 @@ import numpy as np
 from pennylane2 import allocation, capture, compiler, control_flow, math, ops, templates
 from pennylane2.decomposition import (
     DecompCollection,
+    DecompositionRule,
     add_decomps,
     register_condition,
     register_resources,
@@ -40,12 +41,12 @@ def wrap_with_alloc(base_rule, num_work_wires, work_wire_type, name=""):
     decomposition rule that uses dynamic work wire allocation instead."""
 
     def _resource_fn(wires, control_values, *_, **__):
-        return base_rule._compute_resources(  # pylint: disable=protected-access
+        return base_rule.compute_resources(
             wires,
             control_values,
             Wire[num_work_wires],
             work_wire_type=work_wire_type,
-        )
+        ).gate_counts
 
     def _condition_fn(wires, control_values, work_wires, work_wire_type):
         # The allocation-based rules are only considered if the operator does not
@@ -59,19 +60,20 @@ def wrap_with_alloc(base_rule, num_work_wires, work_wire_type, name=""):
             work_wire_type=work_wire_type,
         )
 
-    @register_condition(_condition_fn)
-    @register_resources(
-        _resource_fn,
-        work_wires={work_wire_type: num_work_wires},
-        exact=base_rule.exact_resources,
-        name=name or f"use_allocation({base_rule.name})",
-    )
     def _impl(wires, control_values, *_, **__):
         state = "zero" if work_wire_type == "zeroed" else "any"
         with allocation.allocate(num_work_wires, state, restored=True) as work_wires:
             # pylint: disable-next=protected-access
             base_rule._impl(wires, control_values, work_wires, work_wire_type=work_wire_type)
 
+    _impl = DecompositionRule(
+        None if base_rule.resource_only else _impl,
+        resources=_resource_fn,
+        work_wires={work_wire_type: num_work_wires},
+        conditions=_condition_fn,
+        exact_resources=base_rule.exact_resources,
+        name=name or f"use_allocation({base_rule.name})",
+    )
     return _impl
 
 

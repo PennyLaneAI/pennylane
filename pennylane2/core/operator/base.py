@@ -1197,7 +1197,10 @@ class Operator(abc.ABC, metaclass=ABCCaptureMeta):
         r"""Bool: Whether or not the Operator returns a defined decomposition."""
         # if compute_decomposition or decomposition overwritten and property
         # not overwritten, set as class property during __init_subclass__
-        return any(rule.is_applicable(**self.resource_params) for rule in qp.list_decomps(self))
+        return any(
+            not rule.resource_only and rule.is_applicable(**self.resource_params)
+            for rule in qp.list_decomps(self)
+        )
 
     def decomposition(self) -> list["Operator"]:
         r"""Representation of the operator as a product of other operators.
@@ -1217,7 +1220,7 @@ class Operator(abc.ABC, metaclass=ABCCaptureMeta):
             )
 
         for decomp in qp.list_decomps(self):
-            if decomp.is_applicable(**self.resource_params):
+            if not decomp.resource_only and decomp.is_applicable(**self.resource_params):
                 with AnnotatedQueue() as q:
                     decomp(*self.data, wires=self.wires, **self.hyperparameters)
                 if QueuingManager.recording():

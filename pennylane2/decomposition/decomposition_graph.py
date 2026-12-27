@@ -518,7 +518,7 @@ class DecompositionGraph:  # pylint: disable=too-many-instance-attributes,too-fe
         # If the decomposition rule is not applicable to the given operator node, we do not
         # try to explore it, but we still add it to the graph because later we may need to
         # inspect the graph to check which decomposition rules were considered but excluded.
-        if not rule.is_applicable(**_get_kwargs(op_node.op)):
+        if rule.resource_only or not rule.is_applicable(**_get_kwargs(op_node.op)):
             d_node = _DecompositionNode(
                 rule,
                 Resources({}),

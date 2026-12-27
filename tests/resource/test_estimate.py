@@ -57,6 +57,146 @@ def h_with_x(wires, **_):
 class TestEstimate:  # pylint: disable=too-many-public-methods
     """Test qp.estimate()"""
 
+    @pytest.mark.parametrize("anonymous", [False, True])
+    def test_callable_resource_only_rule(self, anonymous):
+        """Named and anonymous resource functions support Catalyst resource estimation."""
+
+        def resources(phi, wires):
+            del phi, wires
+            return {qp.SX: 1}
+
+        estimate = (lambda phi, wires: {qp.SX: 1}) if anonymous else resources
+        with qp.decomposition.local_decomps():
+            qp.add_decomps(qp.RZ, qp.decomposition.DecompositionRule(resources=estimate))
+
+            @qp.qjit(capture=True)
+            @qp.qnode(qp.device("lightning.qubit", wires=2))
+            def circuit():
+                qp.RZ(1.2, 0)
+                return qp.expval(qp.Z(0))
+
+            result = qp.estimate(circuit, target={qp.SX})()
+
+        assert result.resources.quantum_operations == {"SX": 1}
+
+    @pytest.mark.parametrize("rx_count", [0, 3])
+    def test_resource_only_rules_accumulate(self, rx_count):
+        """Estimation combines resource-only declarations across operations and repetitions."""
+
+        @qp.qjit(capture=True)
+        @qp.qnode(qp.device("null.qubit", wires=2))
+        def circuit(phi):
+            qp.RX(phi, 0)
+            qp.CZ([0, 1])
+            qp.RX(2 * phi, 1)
+            return qp.probs()
+
+        with qp.decomposition.local_decomps():
+            qp.add_decomps(qp.RX, qp.decomposition.DecompositionRule(resources={qp.T: rx_count}))
+            qp.add_decomps(qp.CZ, qp.decomposition.DecompositionRule(resources={qp.T: 5}))
+            estimate = qp.estimate(circuit, target={qp.T})
+            assert estimate(0.5).resources.quantum_operations == {"T": 2 * rx_count + 5}
+            assert estimate(1.2).resources.quantum_operations == {"T": 2 * rx_count + 5}
+
+    @pytest.mark.parametrize("num_wires, count", [(2, 2), (3, 7)])
+    def test_resource_only_conditions(self, num_wires, count):
+        """Estimation excludes cheaper rules whose constructor conditions are not met."""
+        two_wires = qp.decomposition.DecompositionRule(
+            resources=lambda wires: {qp.SX: len(wires)},
+            conditions=lambda wires: len(wires) == 2,
+            name="two_wires",
+        )
+        three_wires = qp.decomposition.DecompositionRule(
+            resources=lambda wires: {qp.SX: 2 * len(wires) + 1},
+            conditions=[lambda wires: len(wires) > 2, lambda wires: len(wires) < 4],
+            name="three_wires",
+        )
+
+        @qp.qjit(capture=True)
+        @qp.qnode(qp.device("null.qubit", wires=num_wires))
+        def circuit(phi):
+            qp.RX(phi, 0)
+            qp.QFT(wires=range(num_wires))
+            return qp.probs()
+
+        with qp.decomposition.local_decomps():
+            qp.add_decomps(qp.QFT, two_wires, three_wires)
+            result = qp.estimate(circuit, target={qp.SX, qp.RX})(0.5)
+
+        assert result.resources.quantum_operations == {"SX": count, "RX": 1}
+
+    @pytest.mark.parametrize("modifier", ["adjoint", "controlled"])
+    def test_resource_only_symbolic_wrappers(self, modifier):
+        """Resource-only declarations remain usable for generated symbolic rules."""
+        rule = qp.decomposition.DecompositionRule(resources={qp.X: 3}, name="estimate")
+
+        @qp.qjit(capture=True)
+        @qp.qnode(qp.device("null.qubit", wires=3))
+        def circuit(phi):
+            qp.RX(phi, 0)
+            if modifier == "adjoint":
+                qp.adjoint(qp.QFT)(wires=[0, 1])
+            else:
+                qp.ctrl(qp.QFT, control=2)(wires=[0, 1])
+            return qp.probs()
+
+        with qp.decomposition.local_decomps():
+            qp.add_decomps(qp.QFT, rule)
+            result = qp.estimate(circuit, target={qp.X, qp.CNOT, qp.RX})(0.5)
+
+        # Controlled-X resources include an average PauliX per gate for control-value flips.
+        expected = (
+            {"PauliX": 3, "RX": 1} if modifier == "adjoint" else {"CNOT": 3, "PauliX": 3, "RX": 1}
+        )
+        assert result.resources.quantum_operations == expected
+
+    def test_resource_only_rule(self):
+        """Catalyst estimation uses declared resources without tracing an implementation."""
+        rule = qp.decomposition.DecompositionRule(
+            resources={qp.H: 2, qp.CZ: 1}, name="estimate_cnot"
+        )
+
+        @qp.qnode(qp.device("null.qubit", wires=2))
+        def circuit(phi):
+            qp.RX(phi, 0)
+            qp.CNOT([0, 1])
+            return qp.probs()
+
+        with qp.decomposition.local_decomps():
+            qp.add_decomps(qp.CNOT, rule)
+            compiled = qp.qjit(
+                qp.decompose(circuit, gate_set={qp.H, qp.CZ, qp.RX}, fixed_decomps={qp.CNOT: rule}),
+                capture=True,
+            )
+            result = qp.estimate(compiled, target="user")(0.5)
+        assert result.resources.quantum_operations == {"Hadamard": 2, "CZ": 1, "RX": 1}
+
+    @pytest.mark.parametrize("selection", ["fixed", "excluded"])
+    def test_resource_only_rule_selection(self, selection):
+        """Named pipeline selections apply to resource-only rules during estimation."""
+        cheap = qp.decomposition.DecompositionRule(resources={qp.SX: 2}, name="cheap")
+        expensive = qp.decomposition.DecompositionRule(resources={qp.SX: 5}, name="expensive")
+
+        @qp.qnode(qp.device("null.qubit", wires=2))
+        def circuit(phi):
+            qp.RX(phi, 0)
+            qp.CNOT([0, 1])
+            return qp.probs()
+
+        rule_kwargs = (
+            {"fixed_decomps": {qp.CNOT: "expensive"}}
+            if selection == "fixed"
+            else {"exclude_decomps": {qp.CNOT: ["cheap"]}}
+        )
+        with qp.decomposition.local_decomps():
+            qp.add_decomps(qp.CNOT, cheap, expensive)
+            compiled = qp.qjit(
+                qp.decompose(circuit, gate_set={qp.SX, qp.RX}, **rule_kwargs), capture=True
+            )
+            result = qp.estimate(compiled, target="user")(0.5)
+
+        assert result.resources.quantum_operations == {"SX": 5, "RX": 1}
+
     @pytest.fixture
     def qnode(self):
         """Fixture for a QNode with gates that cancel and a gate outside the target gate set."""

@@ -654,6 +654,21 @@ class TestDecompGraphConstruction:
 class TestDecompGraphSolver:
     """Unit tests for solving the decomposition graph."""
 
+    def test_graph_skips_resource_only(self):
+        """Executable graph solutions cannot choose cheaper resource-only rules."""
+        resource_rule = qp.decomposition.DecompositionRule(resources={}, name="estimate")
+
+        @qp.register_resources({qp.X: 1})
+        def implementation(wires, *_, **__):
+            qp.X(wires[0])
+
+        op = NonParametricOp(wires=[0])
+        with qp.decomposition.local_decomps():
+            qp.add_decomps(NonParametricOp, resource_rule, implementation)
+            solution = DecompositionGraph([op], gate_set={qp.X}).solve()
+        assert solution.decomposition(op) is implementation
+        assert solution.resource_estimate(op).gate_counts == {abstractify(qp.X): 1}
+
     def test_weighted_graph_solve(self):
         """Tests solving a simple graph for the optimal decompositions with weighted gates."""
 

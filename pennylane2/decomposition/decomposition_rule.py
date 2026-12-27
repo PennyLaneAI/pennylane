@@ -16,12 +16,13 @@
 
 from __future__ import annotations
 
+import ast
 import inspect
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from functools import update_wrapper
-from textwrap import dedent
+from textwrap import dedent, indent
 from typing import overload
 
 from pennylane2.core import QueuingManager
@@ -35,7 +36,7 @@ from .resources import (
     CompressedResourceOp,
     Resources,
 )
-from .utils import _get_decomp_args
+from .utils import _get_decomp_args, to_name
 
 
 @dataclass(frozen=True)
@@ -361,50 +362,138 @@ def register_resources(
     return _decorator(qfunc) if qfunc else _decorator
 
 
-class DecompositionRule:  # pylint: disable=too-many-instance-attributes
-    """Represents a decomposition rule for an operator."""
+def _determine_name(name, func, resources):
+    if name:
+        return name
+    if func:
+        return func.__name__.lstrip("_")
+    if resources and callable(resources):
+        return resources.__name__.lstrip("_")
+    return "no-name"
+
+
+def _get_callable_source(func: Callable) -> str | None:
+    """Retrieve callable source, omitting decorators and surrounding lambda assignments."""
+    try:
+        source = dedent(inspect.getsource(func)).strip()
+        parsed = ast.parse(source)
+    except (OSError, TypeError, SyntaxError):
+        return None
+    if getattr(func, "__name__", None) == "<lambda>":
+        lambdas = [node for node in ast.walk(parsed) if isinstance(node, ast.Lambda)]
+        return ast.get_source_segment(source, lambdas[0]) if len(lambdas) == 1 else None
+    if isinstance(parsed.body[0], (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+        return "\n".join(source.splitlines()[parsed.body[0].lineno - 1 :])
+    return source
+
+
+def _format_callable(func: Callable, label: str | None = None) -> str:
+    """Format source or a callable name and signature without calling the function."""
+    if (source := _get_callable_source(func)) is not None:
+        return f"{label}:\n{indent(source, '    ')}" if label is not None else source
+    name = getattr(func, "__name__", type(func).__name__)
+    try:
+        signature = str(inspect.signature(func))
+    except (TypeError, ValueError):
+        signature = "(...)"
+    description = f"{name}{signature} [source unavailable]"
+    return f"{label}: {description}" if label is not None else description
+
+
+class DecompositionRule:  # pylint: disable=too-many-arguments
+    """Represents a decomposition rule, optionally containing only a resource declaration.
+
+    Args:
+        func (Callable | None): the implementation of the decomposition rule
+        resources (Callable | dict | None): the resources used by the decomposition rule.
+            Either a dictionary mapping operator types to their counts, or a function
+            that produces said dictionary.
+        work_wires (Callable | dict | None ): the number of work wires needed by
+            the decomposition, if any.
+        conditions (Callable, Sequence[Callable], None): Any functions returning
+            booleans determining whether or not the rule is applicable based on the
+            abstract arguments
+        exact_resources (bool): whether or not the resources exactly match those
+            produced by the implementation. Used for validation and testing.
+        name (str | None): A label for the rule.
+
+    """
 
     def __init__(
         self,
-        func: Callable,
+        func: Callable | None = None,
         resources: Callable | dict | None = None,
         work_wires: Callable | dict | None = None,
+        conditions: Callable | Sequence[Callable] | None = None,
         exact_resources: bool = True,
         name: str | None = None,
     ):
 
-        update_wrapper(self, func)
+        if func:
+            update_wrapper(self, func)
+        elif resources and callable(resources):
+            update_wrapper(self, resources)
         self._impl = func
 
-        try:
-            self._source = inspect.getsource(func)
-        except OSError:  # pragma: no cover
-            # OSError is raised if the source code cannot be retrieved
-            self._source = "Unable to retrieve source code."  # pragma: no cover
+        self.name = _determine_name(name, func, resources)
 
-        self.name = func.__name__.lstrip("_") if name is None else name
+        self._compute_resources: dict | Callable | None = resources
 
-        if isinstance(resources, dict):
-
-            def resource_fn(*_, **__):
-                return resources
-
-            self._compute_resources = resource_fn
+        if isinstance(conditions, Callable):
+            self._conditions = [conditions]
+        elif isinstance(conditions, Sequence):
+            self._conditions = list(conditions)
+        elif conditions is None:
+            self._conditions = []
         else:
-            self._compute_resources = resources
-
-        self._conditions = []
+            raise ValueError(
+                f"Accepted inputs types for conditions are Callable, Sequence[Callable], or None. Got {conditions}"
+            )
         self._work_wire_spec = work_wires or {}
         self.exact_resources = exact_resources
 
+    @property
+    def resource_only(self) -> bool:
+        """Whether the rule has no decomposition implementation."""
+        return self._impl is None
+
     def __call__(self, *args, **kwargs):
+        if self._impl is None:
+            raise NotImplementedError(f"Decomposition rule {self.name} has no implementation.")
         return self._impl(*args, **kwargs)
 
-    def __str__(self):
-        return dedent(self._source).strip()
+    def __str__(self) -> str:
+        """Describe the current declarations and implementation without evaluating them."""
+        sections = [repr(self), self.format_resources()]
+        if self._conditions:
+            conditions = "\n\n".join(_format_callable(condition) for condition in self._conditions)
+            sections.append(f"Conditions:\n{indent(conditions, '    ')}")
+        if callable(self._work_wire_spec):
+            sections.append(_format_callable(self._work_wire_spec, "Work wires"))
+        elif self._work_wire_spec:
+            sections.append(f"Work wires: {self._work_wire_spec}")
+        if self._impl is None:
+            sections.append("Implementation: not provided")
+        else:
+            sections.append(_format_callable(self._impl, "Implementation"))
+        return "\n".join(sections)
+
+    def format_resources(self, label: str = "Resources") -> str:
+        """Describe the current resource declaration without evaluating it."""
+        if self._compute_resources is None:
+            return f"{label}: not declared"
+        accuracy = "exact" if self.exact_resources else "estimated"
+        label = f"{label} ({accuracy})"
+        if isinstance(self._compute_resources, dict):
+            counts = ", ".join(
+                f"{to_name(op) if isinstance(op, type) else repr(op)}: {count}"
+                for op, count in self._compute_resources.items()
+            )
+            return f"{label}: {{{counts}}}"
+        return _format_callable(self._compute_resources, label)
 
     def __repr__(self):
-        return f"DecompositionRule(name={self.name})"
+        return f"<DecompositionRule(name={self.name})>"
 
     @property
     def name(self) -> str:
@@ -422,7 +511,11 @@ class DecompositionRule:  # pylint: disable=too-many-instance-attributes
         """Computes the resources required to implement this decomposition rule."""
         if self._compute_resources is None:
             raise NotImplementedError("No resource estimation found for this decomposition rule.")
-        raw_gate_counts = self._compute_resources(*args, **kwargs)
+
+        if isinstance(self._compute_resources, dict):
+            raw_gate_counts = self._compute_resources
+        else:
+            raw_gate_counts = self._compute_resources(*args, **kwargs)
         assert isinstance(raw_gate_counts, dict), "Resource function must return a dictionary."
         gate_counter = Counter()
         for op, count in raw_gate_counts.items():
@@ -443,7 +536,7 @@ class DecompositionRule:  # pylint: disable=too-many-instance-attributes
         return Resources(dict(gate_counter))
 
     def is_applicable(self, *args, **kwargs) -> bool:
-        """Checks whether this decomposition rule is applicable."""
+        """Check the rule's conditions, independently of implementation availability."""
         return all(condition(*args, **kwargs) for condition in self._conditions)
 
     def get_work_wire_spec(self, *args, **kwargs) -> WorkWireSpec:
@@ -458,20 +551,32 @@ class DecompositionRule:  # pylint: disable=too-many-instance-attributes
 
     def set_resources(self, resources: Callable | dict, exact_resources: bool = True) -> None:
         """Sets the resources for this decomposition rule."""
-
-        if isinstance(resources, dict):
-
-            def resource_fn(*_, **__):
-                return resources
-
-            self._compute_resources = resource_fn
-        else:
-            self._compute_resources = resources
+        self._compute_resources = resources
         self.exact_resources = exact_resources
 
     def set_work_wire_spec(self, work_wires: Callable | dict) -> None:
         """Sets the work wire usage of this decomposition rule."""
         self._work_wire_spec = work_wires
+
+    def set_implementation(self, func: Callable) -> None:
+        """Set an implementation for a DecompositionRule."""
+        update_wrapper(self, func)
+        self._impl = func
+
+
+class _WrappedDecompositionRule(DecompositionRule):
+    """A generated rule that includes its current base rule and resource declarations."""
+
+    def __init__(self, base_rule: DecompositionRule, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._base_rule = base_rule
+
+    def __str__(self) -> str:
+        return f"{super().__str__()}\nBase rule:\n{indent(str(self._base_rule), '    ')}"
+
+    def format_resources(self, label: str = "Resources") -> str:
+        base_resources = indent(self._base_rule.format_resources("Base resources"), "    ")
+        return f"{super().format_resources(label)}\n{base_resources}"
 
 
 class DecompCollection:
@@ -485,7 +590,9 @@ class DecompCollection:
     Individual rules can be accessed by integer index or by string name. The collection supports
     :func:`len`, iteration, membership checks (by name or by :class:`~.DecompositionRule`
     instance), :meth:`copy`, :meth:`append`, :meth:`extend`, ``+``, and ``+=``.  Duplicate names
-    within a collection are rejected with a ``ValueError``.
+    within a collection are rejected with a ``ValueError``, except for ``"no-name"``. An incoming
+    rule with that name is renamed to ``"no-name-{i}"``, using the first available integer starting
+    at one.
 
     ``rules - names`` returns a copy of ``rules`` without the named rules. The remaining rules
     keep their order. Unknown names have no effect.
@@ -522,9 +629,9 @@ class DecompCollection:
     Access rules by index or by name:
 
     >>> decomps[0]
-    DecompositionRule(name=to_rx_cz)
+    <DecompositionRule(name=to_rx_cz)>
     >>> decomps["to_paulirot"]
-    DecompositionRule(name=to_paulirot)
+    <DecompositionRule(name=to_paulirot)>
 
     Check membership:
 
@@ -536,6 +643,14 @@ class DecompCollection:
     >>> [rule.name for rule in decomps]
     ['to_rx_cz', 'to_rz_ry', 'to_h_crz', 'to_paulirot']
 
+    Rules without explicit names receive distinct names when added to the same collection:
+
+    >>> first = DecompositionRule(resources={qp.X: 1})
+    >>> second = DecompositionRule(resources={qp.H: 1})
+    >>> estimates = DecompCollection([first, second])
+    >>> [rule.name for rule in estimates]
+    ['no-name', 'no-name-1']
+
     """
 
     _decomps: dict[str, DecompositionRule]
@@ -543,16 +658,13 @@ class DecompCollection:
     def __init__(
         self, decomps: dict[str, DecompositionRule] | Sequence[DecompositionRule] | None = None
     ) -> None:
-        decomps = decomps or {}
-        if not isinstance(decomps, dict):
-            names = [rule.name for rule in decomps]
-            if dup := next((r for i, r in enumerate(names) if r in names[i + 1 :]), None):
-                raise ValueError(
-                    "Decomposition rules in the same collection must have unique names. "
-                    f"Found multiple decompositions with the same name: '{dup}'."
-                )
-            decomps = {rule.name: rule for rule in decomps}
-        self._decomps = decomps.copy()
+        self._no_name_index = 1
+        if isinstance(decomps, dict):
+            self._decomps = decomps.copy()
+        else:
+            self._decomps = {}
+            if decomps is not None:
+                self.extend(decomps)
 
     def __getitem__(self, arg: int | str) -> DecompositionRule:
         if isinstance(arg, int):
@@ -609,16 +721,19 @@ class DecompCollection:
 
     def append(self, rule: DecompositionRule):
         """Add a decomposition rule to the collection."""
-        if rule.name in self._decomps and rule is not self._decomps[rule.name]:
-            raise ValueError(f"A decomposition of the name: {rule.name} already exists!")
+        if rule.name in self and rule is not self[rule.name]:
+            if rule.name != "no-name":
+                raise ValueError(f"A decomposition of the name: {rule.name} already exists!")
+            while f"no-name-{self._no_name_index}" in self:
+                self._no_name_index += 1
+            rule.name = f"no-name-{self._no_name_index}"
+            self._no_name_index += 1
         self._decomps[rule.name] = rule
 
     def extend(self, rules: DecompCollection | Sequence[DecompositionRule]):
         """Add a sequence of decomposition rules to the collection."""
-        if dup := next((r.name for r in rules if r.name in self and r is not self[r.name]), None):
-            raise ValueError(f"A decomposition of the name: {dup} already exists!")
-        decomps = rules if isinstance(rules, DecompCollection) else DecompCollection(rules)
-        self._decomps |= decomps._decomps  # pylint: disable=protected-access
+        for rule in rules:
+            self.append(rule)
 
     def __add__(self, other: DecompCollection | Sequence[DecompositionRule]) -> DecompCollection:
         return DecompCollection(list(self) + list(other))

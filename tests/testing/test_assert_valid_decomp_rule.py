@@ -26,7 +26,7 @@ import pennylane2 as qp
 from pennylane2.core.operator import Operator
 from pennylane2.testing import assert_decomposable, assert_valid_decomp_rule, decomp_rule_to_tape
 from pennylane2.typing import Wire
-from tests.core.operator.operator2_utils import OneWireDynOp
+from tests.core.operator.operator2_utils import NonParametricOp, OneWireDynOp
 
 
 @qp.register_resources({qp.H: 2, qp.CZ: 1}, name="cnot_to_cz")
@@ -110,6 +110,11 @@ class TestDecompRuleToTape:
 
 class TestAssertValidDecompositionRule:
     """Tests for assert_valid_decomp_rule."""
+
+    def test_resource_only_rule_skipped(self):
+        """Resource-only declarations are skipped without validating an implementation."""
+        rule = qp.decomposition.DecompositionRule(resources={qp.X: 1}, name="estimate")
+        assert_valid_decomp_rule(NonParametricOp(wires=[0]), rule)
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     def test_keyword_only_rule(self):
@@ -422,6 +427,15 @@ class TestAssertDecomposable:
         """Test that an error is raised if no rules are registered for the operator."""
         with pytest.raises(AssertionError, match="No decomposition rules are registered"):
             assert_decomposable(MyOneWireOp(0))
+
+    def test_resource_only_rules_rejected(self):
+        """Resource declarations alone do not make an operator decomposable."""
+        rule = qp.decomposition.DecompositionRule(resources={qp.X: 1}, name="estimate")
+        op = NonParametricOp(wires=[0])
+        with qp.decomposition.local_decomps():
+            qp.add_decomps(NonParametricOp, rule)
+            with pytest.raises(AssertionError, match="None of the decomposition rules"):
+                assert_decomposable(op)
 
     def test_no_applicable_rules(self):
         """Test that an error is raised if none of the registered rules are applicable."""
