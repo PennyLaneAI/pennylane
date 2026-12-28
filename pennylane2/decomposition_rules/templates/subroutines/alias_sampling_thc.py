@@ -124,14 +124,15 @@ def _compute_contiguous_register(M, N, mu_wires, nu_wires, work_wires):
     r"""Compute the contiguous address ``s = mu + nu (nu + 1) / 2`` into ``work_wires``.
 
     Uses ``nu (nu + 1) / 2 = (nu^2 + nu) / 2`` via ``OutSquare`` (``nu^2``) followed by
-    ``SemiAdder`` (``+ nu``), a right shift by one bit (division by two, implemented
-    with SWAPs), and a final ``SemiAdder`` (``+ mu``). The result lands on the first
-    ``n_d`` work wires.
+    ``SemiAdder`` (``+ nu``), and a final ``SemiAdder`` (``+ mu``) onto the register without
+    its always-zero least significant bit, which divides by two without any gates. The result
+    lands on the first ``n_d - 1`` work wires. Each ``SemiAdder`` gets one more work wire than
+    its output, as its ``semi_adder_ppm`` rule needs.
     """
     n_d = _num_address_wires(M, N)
     OutSquare(nu_wires, work_wires[:n_d], work_wires[n_d : 2 * n_d], output_wires_zeroed=True)
-    SemiAdder(nu_wires, work_wires[:n_d], work_wires[n_d : 2 * n_d - 1])
-    SemiAdder(mu_wires, work_wires[: n_d - 1], work_wires[n_d : 2 * n_d - 2])
+    SemiAdder(nu_wires, work_wires[:n_d], work_wires[n_d : 2 * n_d + 1])
+    SemiAdder(mu_wires, work_wires[: n_d - 1], work_wires[n_d : 2 * n_d])
 
 
 def _cswap_pair(flag, left, right, work_wires):
@@ -198,8 +199,8 @@ def _alias_sampling_thc_standard_resources(  # pylint: disable=too-many-argument
         work_wires=Wire[n_qrom_work],
     )
     out_sq = OutSquare(Wire[n], Wire[n_d], Wire[n_d], output_wires_zeroed=True)
-    adder_0 = SemiAdder(Wire[n], Wire[n_d], Wire[n_d - 1])
-    adder_1 = SemiAdder(Wire[n], Wire[n_d - 1], Wire[n_d - 2])
+    adder_0 = SemiAdder(Wire[n], Wire[n_d], Wire[n_d + 1])
+    adder_1 = SemiAdder(Wire[n], Wire[n_d - 1], Wire[n_d])
 
     # The comparator does not restore its work wires, so the keep-value swaps only get the
     # tail of the pool; the symmetrization swaps run after the adjoint comparator and get

@@ -19,6 +19,7 @@ import pytest
 import pennylane2 as qp
 from pennylane2.decomposition.gate_sets import ROTATIONS_PLUS_CNOT
 from pennylane2.decomposition_rules.templates.subroutines.select_thc import (
+    _apply_loaded_rotation,
     _build_qrom_givens_data,
     _cascade_angles,
     _LoadedGivens,
@@ -386,9 +387,12 @@ class TestSelectTHCOperator:
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize("n_half, num_batches", [(1, 1), (2, 1), (4, 2)])
-    def test_basis_and_swap_resources(self, n_half, num_batches):
-        """Test that each captured sandwich preserves its basis, target and declared resources."""
+    @pytest.mark.parametrize("extra_work", [0, 2, 4])
+    def test_basis_and_swap_resources(self, n_half, num_batches, extra_work):
+        """Test that each captured sandwich preserves its basis, target and declared resources,
+        also with more work wires than required, which the additions partially use."""
         sizes = select_thc_wires(3, 2 * n_half, 2, num_batches)
+        sizes["work_wires"] += extra_work
         wires = qp.registers(sizes)
         op = qp.SelectTHC(
             _static_matrix(np.ones((3, n_half))),
@@ -719,6 +723,27 @@ class TestPhaseGradientRotation:
         )
         names = [gate.name for gate in decomposed.operations]
         assert {name: names.count(name) for name in expected} == expected
+
+    @pytest.mark.parametrize("num_work, num_adder_work", [(3, 3), (5, 5), (7, 5)])
+    def test_adder_work_wires(self, num_work, num_adder_work):
+        """Test that the additions take up to ``beth + 2`` work wires, as the ``semi_adder_ppm``
+        rule of ``SemiAdder`` needs."""
+        beth = 3
+        with qp.queuing.AnnotatedQueue() as q:
+            _apply_loaded_rotation(
+                [0, 1], [2, 3, 4], beth, [0], [5, 6, 7, 8], list(range(9, 9 + num_work))
+            )
+        tape = qp.tape.QuantumScript.from_queue(q)
+        gate_set = {"PPR_4", "C(MultiX)", "SemiAdder", "Adjoint(SemiAdder)"}
+        # pylint: disable-next=protected-access
+        tape = qp.transforms._tape_decompose(tape, gate_set=gate_set)[0][0]
+
+        ops = tape.operations
+        adders = [op for op in ops if isinstance(op, qp.SemiAdder)]
+        adders += [op.base for op in ops if isinstance(getattr(op, "base", None), qp.SemiAdder)]
+        assert len(adders) == 2
+        for adder in adders:
+            assert adder.work_wires == qp.wires.Wires(range(9, 9 + num_adder_work))
 
 
 class TestSelectTHCInvariants:

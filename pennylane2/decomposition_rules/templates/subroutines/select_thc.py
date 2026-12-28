@@ -208,7 +208,7 @@ def _LoadedGivens(
     ``SingleExcitation`` at :math:`\theta = 2\pi - 2\pi (2k + 1) / 2^{\mathrm{beth}}`. The
     :math:`2\pi` comes from leaving out a :math:`Z` correction on each wire, and
     ``_build_qrom_givens_data`` stores the angles with it undone. ``work_wires`` are the
-    ``beth`` zeroed wires of the :class:`~.SemiAdder`.
+    zeroed wires of the :class:`~.SemiAdder`, at least ``beth`` of them.
     """
     change_op_basis(
         PPR_4(1, "XX", wires=wires),
@@ -267,8 +267,8 @@ def _apply_loaded_rotation(psi_down, angle_wires, beth, pairs, gradient_wires, w
         beth (int): bits of precision per Givens angle
         pairs (Sequence[int]): the Givens pairs of this batch, in application order
         gradient_wires (Sequence[int]): the ``beth + 1`` wires of the phase gradient register
-        work_wires (Sequence[int]): at least ``beth`` zeroed wires. The first ``beth`` are the
-            scratch of :class:`~.SemiAdder`.
+        work_wires (Sequence[int]): at least ``beth`` zeroed wires. Up to the first ``beth + 2``
+            are the scratch of :class:`~.SemiAdder`, which its ``semi_adder_ppm`` rule needs.
 
     """
     for slot, p in enumerate(pairs):
@@ -276,7 +276,7 @@ def _apply_loaded_rotation(psi_down, angle_wires, beth, pairs, gradient_wires, w
             [psi_down[p], psi_down[p + 1]],
             angle_wires[slot * beth : (slot + 1) * beth],
             gradient_wires,
-            work_wires[:beth],
+            work_wires[: beth + 2],
         )
 
 
@@ -321,7 +321,8 @@ def _select_basis_resources(  # pylint: disable=too-many-arguments
             resources[X] += 2
     num_pairs = sum(len(batch) for batch in batches)
     if num_pairs:
-        resources[_LoadedGivens(Wire[2], Wire[beth], gradient_wires, Wire[beth])] += num_pairs
+        adder_work = Wire[min(len(work_wires), beth + 2)]
+        resources[_LoadedGivens(Wire[2], Wire[beth], gradient_wires, adder_work)] += num_pairs
     return resources
 
 

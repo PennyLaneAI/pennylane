@@ -941,6 +941,7 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
   `(#10588) <https://github.com/PennyLaneAI/pennylane/pull/10588>`__
   `(#10726) <https://github.com/PennyLaneAI/pennylane/pull/10726>`__
   `(#10826) <https://github.com/PennyLaneAI/pennylane/pull/10826>`__
+  `(#10827) <https://github.com/PennyLaneAI/pennylane/pull/10827>`__
 
 * Added :class:`~.OneBodyBlockEncoding`, a block-encoding of a real symmetric one-body operator
   :math:`\hat O`, normalized as :math:`\hat O / \lambda` with :math:`\lambda = \sum_p |\mu_p|`,
@@ -2408,6 +2409,10 @@ Deprecations 👋
 
 Internal changes ⚙️
 ~~~~~~~~~~~~~~~~~~~
+
+* Consolidated the decomposition transform tests into one module with separate coverage for
+  the Catalyst frontend :func:`~.transforms.decompose` and the tape transform ``_tape_decompose``.
+  `(#10838) <https://github.com/PennyLaneAI/pennylane/pull/10838>`__
 
 * A ``qp.analyze`` test that uses ``autograph=True`` now forces program capture on with
   ``capture=True``, because Catalyst no longer supports AutoGraph without program capture.
