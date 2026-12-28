@@ -1069,6 +1069,41 @@ class TestSimplify:
         simplified_op = prod_op.simplify()
         qp.assert_equal(simplified_op, final_op)
 
+    @pytest.mark.parametrize("prod_class", (qp.prod, Prod))
+    @pytest.mark.parametrize(
+        "factors",
+        [
+            (qp.X(0), qp.GlobalPhase(np.pi)),
+            (qp.H(0), qp.GlobalPhase(0.4), qp.GlobalPhase(0.9)),
+            (qp.X(0), qp.s_prod(2, qp.GlobalPhase(0.5))),
+            (qp.X(0), qp.X(0), qp.GlobalPhase(0.7)),
+            (qp.X(0), qp.GlobalPhase(np.array([0.1, 0.2]))),
+        ],
+    )
+    def test_global_phase_is_kept(self, factors, prod_class):
+        """Test that simplify and terms keep the scalar of GlobalPhase factors."""
+        op = prod_class(*factors)
+        expected = qp.matrix(op, wire_order=[0])
+
+        assert qp.math.allclose(qp.matrix(op.simplify(), wire_order=[0]), expected)
+
+        coeffs, ops = op.terms()
+        from_terms = sum(
+            qp.math.reshape(c, (-1, 1, 1)) * qp.matrix(o, wire_order=[0])
+            for c, o in zip(coeffs, ops, strict=True)
+        )
+        assert qp.math.allclose(from_terms, expected)
+
+    @pytest.mark.jax
+    def test_simplify_traced_global_phase(self):
+        """Test that a product with a traced GlobalPhase can be simplified."""
+        import jax
+
+        def mat(phi):
+            return qp.matrix(qp.prod(qp.X(0), qp.GlobalPhase(phi)).simplify(), wire_order=[0])
+
+        assert qp.math.allclose(jax.jit(mat)(0.3), np.exp(-0.3j) * qp.matrix(qp.X(0)))
+
     def test_simplify_method_with_identity(self):
         """Test that the simplify method of a product of an operator with an identity returns
         the operator."""

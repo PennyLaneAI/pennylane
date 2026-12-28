@@ -1059,3 +1059,14 @@ class TestShotDistribution:
 
         assert tapes[1].measurements[0] == qp.expval(qp.Z(0))
         assert tapes[1].shots.total_shots == 80
+
+
+@pytest.mark.parametrize("grouping_strategy", ("default", "qwc", "wires", None))
+def test_global_phase_in_prod_is_kept(grouping_strategy):
+    """Test that a GlobalPhase factor of a Prod observable is kept as a coefficient."""
+    obs = qp.prod(qp.X(0), qp.GlobalPhase(np.pi))
+    tape = qp.tape.QuantumScript([qp.H(0)], [qp.expval(qp.Z(1)), qp.expval(obs)], shots=100)
+    tapes, fn = split_non_commuting(tape, grouping_strategy=grouping_strategy)
+
+    res = fn(qp.device("default.qubit", wires=2).execute(tapes))
+    assert qp.math.allclose(res, [1.0, -1.0])

@@ -35,7 +35,7 @@ from pennylane2.typing import TensorLike
 from pennylane2.wires import Wires
 
 from .composite import CompositeOp, handle_recursion_error
-from .prod2 import Prod2, _ProductFactorsGrouping, _swappable_ops
+from .prod2 import Prod2, _is_one, _ProductFactorsGrouping, _swappable_ops
 from .sprod import SProd
 from .sum import Sum
 
@@ -420,11 +420,11 @@ class Prod(CompositeOp):
                 op = qp.Identity(self.wires)
             else:
                 op = factor[0] if len(factor) == 1 else Prod(*factor)
-            return op if global_phase == 1 else qp.s_prod(global_phase, op)
+            return op if _is_one(global_phase) else qp.s_prod(global_phase, op)
 
         factors = [Prod(*factor).simplify() if len(factor) > 1 else factor[0] for factor in factors]
         op = Sum(*factors).simplify()
-        return op if global_phase == 1 else qp.s_prod(global_phase, op).simplify()
+        return op if _is_one(global_phase) else qp.s_prod(global_phase, op).simplify()
 
     @classmethod
     def _sort(cls, op_list, wire_map: dict = None) -> list[Operator]:
@@ -482,6 +482,8 @@ class Prod(CompositeOp):
         with qp.QueuingManager.stop_recording():
             global_phase, factors = self._simplify_factors(factors=self.operands)
             factors = list(itertools.product(*factors))
+            if factors == [()]:
+                return [global_phase], [qp.Identity(self.wires)]
 
             factors = [
                 Prod(*factor).simplify() if len(factor) > 1 else factor[0] for factor in factors

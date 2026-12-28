@@ -286,6 +286,8 @@ class Prod2(CompositeOp2):
         with qp.QueuingManager.stop_recording(), capture.pause():
             global_phase, factors = self._simplify_factors(factors=self.operands)
             factors = list(itertools.product(*factors))
+            if factors == [()]:
+                return [global_phase], [qp.Identity(self.wires)]
 
             factors = [
                 Prod2(factor).simplify() if len(factor) > 1 else factor[0] for factor in factors
@@ -324,11 +326,11 @@ class Prod2(CompositeOp2):
                 op = qp.Identity(self.wires)
             else:
                 op = factor[0] if len(factor) == 1 else Prod2(factor)
-            return op if global_phase == 1 else qp.s_prod(global_phase, op)
+            return op if _is_one(global_phase) else qp.s_prod(global_phase, op)
 
         factors = [Prod2(factor).simplify() if len(factor) > 1 else factor[0] for factor in factors]
         op = Sum(*factors).simplify()
-        return op if global_phase == 1 else qp.s_prod(global_phase, op).simplify()
+        return op if _is_one(global_phase) else qp.s_prod(global_phase, op).simplify()
 
 
 @abstractify.register(Prod2)
@@ -377,6 +379,11 @@ def _multi_temporary_and_all_ones(
 def _prod2_to_name(op: Prod2):
     """Prod2.name is Prod for device dispatch. Need to keep Prod2 decomp registry unique."""
     return "Prod2"
+
+
+def _is_one(scalar) -> bool:
+    """Whether a scalar, which may be batched, is known to be 1. A traced scalar never is."""
+    return not math.is_tracer(scalar) and bool(math.all(scalar == 1))
 
 
 class _ProductFactorsGrouping:
@@ -433,7 +440,9 @@ class _ProductFactorsGrouping:
             if isinstance(factor, SProd):
                 self.global_phase *= factor.scalar
                 factor = factor.base
-            if isinstance(factor, (qp.Identity, qp.X, qp.Y, qp.Z)):
+            if isinstance(factor, qp.GlobalPhase):
+                self.global_phase *= qp.math.exp(-1j * factor.data[0])
+            elif isinstance(factor, (qp.Identity, qp.X, qp.Y, qp.Z)):
                 self._add_pauli_factor(factor=factor, wires=wires)
                 self._remove_non_pauli_factors(wires=wires)
             else:

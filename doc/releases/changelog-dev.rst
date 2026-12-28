@@ -3042,6 +3042,10 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed the ``simplify`` and ``terms`` methods of products dropping :class:`~.GlobalPhase` factors,
+  which gave wrong finite-shot expectation values in circuits with several measurements.
+  `(#NUMERO_PR) <https://github.com/PennyLaneAI/pennylane/pull/NUMERO_PR>`__
+
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
 
