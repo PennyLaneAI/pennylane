@@ -21,12 +21,13 @@ from functools import partial, reduce
 import scipy
 
 import pennylane2 as qp
-from pennylane2 import transform
-from pennylane2.core.operator import Operator1, abstractify
+from pennylane2.core.operator import Operator1
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
-from pennylane2.decomposition.inspection import _decomp_contains_mcm
+from pennylane2.core.transforms import transform
 from pennylane2.exceptions import DecompositionUndefinedError, TransformError
 from pennylane2.typing import PostprocessingFn, TensorLike
+
+from .matrix import _decompose_for_matrix
 
 
 def eigvals(op: qp.operation.Operator, k=1, which="SA") -> TensorLike:
@@ -126,18 +127,15 @@ def eigvals(op: qp.operation.Operator, k=1, which="SA") -> TensorLike:
     # TODO: make `eigvals` take a `wire_order` argument to mimic `matrix`
     try:
         return op.eigvals()
-    except qp.operation.EigvalsUndefinedError:
+    except qp.operation.EigvalsUndefinedError as exc:
         if isinstance(op, Operator1):
             return eigvals(QuantumScript(op.decomposition()), k=k, which=which)
 
-        params = abstractify(op).arguments
-        for rule in qp.list_decomps(op).applicable_to(op):
-            if rule.get_work_wire_spec(**params).total or _decomp_contains_mcm(rule, params):
-                continue
-            return eigvals(qp.tape.make_qscript(rule)(**op.arguments), k=k, which=which)
-        raise DecompositionUndefinedError(
-            f"No applicable decomposition rule for {op.name}."
-        ) from None
+        tape = _decompose_for_matrix(op)
+        if tape is None:
+            message = f"No applicable decomposition rule for {op.name}."
+            raise DecompositionUndefinedError(message) from exc
+        return eigvals(tape, k=k, which=which)
 
 
 @partial(transform, is_informative=True)

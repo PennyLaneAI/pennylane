@@ -375,10 +375,12 @@ class DecompositionRule:  # pylint: disable=too-many-instance-attributes
 
         update_wrapper(self, func)
         self._impl = func
+
+        parameters = inspect.signature(func).parameters.values()
         self._positional_only = tuple(
-            p.name
-            for p in inspect.signature(func).parameters.values()
-            if p.kind == inspect.Parameter.POSITIONAL_ONLY
+            parameter.name
+            for parameter in parameters
+            if parameter.kind == inspect.Parameter.POSITIONAL_ONLY
         )
 
         try:

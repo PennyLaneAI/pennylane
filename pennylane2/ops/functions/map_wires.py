@@ -18,16 +18,18 @@ This module contains the qp.map_wires function.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import overload
+from typing import TYPE_CHECKING, overload
 
 import pennylane2 as qp
-from pennylane2 import transform
 from pennylane2.core.measurements import MeasurementProcess
 from pennylane2.core.operator import Operator
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import QueuingManager
+from pennylane2.core.transforms import transform
 from pennylane2.typing import PostprocessingFn
-from pennylane2.workflow import QNode
+
+if TYPE_CHECKING:
+    from pennylane2.workflow import QNode
 
 
 @overload
