@@ -17,6 +17,7 @@ Tests for the IQPEmbedding template.
 
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 
 import pennylane2 as qp
 from pennylane2.testing import assert_decomposable
@@ -51,7 +52,7 @@ class TestDecomposition:
         features = list(range(n_wires))
 
         op = qp.IQPEmbedding(features, wires=range(n_wires))
-        tape = qp.tape.QuantumScript(op.decomposition())
+        tape = qp.tape.QuantumScript(rule_ops(op))
 
         j = 0
         for i, gate in enumerate(tape.operations):
@@ -69,7 +70,7 @@ class TestDecomposition:
 
         op = qp.IQPEmbedding(features, wires=range(n_wires))
         assert op.batch_size == 3
-        tape = qp.tape.QuantumScript(op.decomposition())
+        tape = qp.tape.QuantumScript(rule_ops(op))
 
         j = 0
         for i, gate in enumerate(tape.operations):
@@ -89,7 +90,7 @@ class TestDecomposition:
         expected_wires = self.QUEUES[1][2] + self.QUEUES[1][2]
 
         op = qp.IQPEmbedding(features, wires=range(3), n_repeats=2)
-        tape = qp.tape.QuantumScript(op.decomposition())
+        tape = qp.tape.QuantumScript(rule_ops(op))
 
         for i, gate in enumerate(tape.operations):
             assert gate.name == expected_names[i]
@@ -114,7 +115,7 @@ class TestDecomposition:
         expected_wires = [[0], [0], [1], [1], [2], [2], *pattern]
 
         op = qp.IQPEmbedding(features, wires=range(3), pattern=pattern)
-        tape = qp.tape.QuantumScript(op.decomposition())
+        tape = qp.tape.QuantumScript(rule_ops(op))
 
         for i, gate in enumerate(tape.operations):
             assert gate.name == expected_names[i]
@@ -129,7 +130,7 @@ class TestDecomposition:
         assert mapped.wires.labels == (7, 5, 6)
         assert qp.math.allclose(mapped.arguments["pattern"], ((0, 2), (1, 2)))
 
-        tape = qp.tape.QuantumScript(mapped.decomposition())
+        tape = qp.tape.QuantumScript(rule_ops(mapped))
         multi_rz_wires = [gate.wires.labels for gate in tape.operations if gate.name == "MultiRZ"]
         assert multi_rz_wires == [(7, 6), (5, 6)]
 
@@ -137,7 +138,7 @@ class TestDecomposition:
         """A custom pattern addresses positions in wires, not wire labels."""
 
         op = qp.IQPEmbedding([1.0, 2.0, 3.0], wires=[7, 5, 6], pattern=[[0, 2]])
-        tape = qp.tape.QuantumScript(op.decomposition())
+        tape = qp.tape.QuantumScript(rule_ops(op))
         multi_rz_wires = [gate.wires.labels for gate in tape.operations if gate.name == "MultiRZ"]
         assert multi_rz_wires == [(7, 6)]
 

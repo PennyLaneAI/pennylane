@@ -23,7 +23,6 @@ import pennylane2 as qp
 from pennylane2 import capture, math
 from pennylane2.capture.op_eqns import pop_op_eqns
 from pennylane2.core import Operator
-from pennylane2.core.apply import apply
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition.resources import (
     AbstractOperatorLike,
@@ -33,7 +32,6 @@ from pennylane2.decomposition.resources import (
 from pennylane2.decomposition.utils import to_name
 from pennylane2.exceptions import (
     AdjointUndefinedError,
-    DecompositionUndefinedError,
     PowUndefinedError,
     SparseMatrixUndefinedError,
 )
@@ -56,8 +54,6 @@ class Pow2(SymbolicOp2):
 
     >>> from pennylane2.ops.op_math import Pow2
     >>> sqrt_x = Pow2(qp.X(0), 0.5)
-    >>> Pow2.compute_decomposition(qp.X(0), 0.5)
-    [SX(0)]
     >>> qp.matrix(sqrt_x)
     array([[0.5+0.5j, 0.5-0.5j],
            [0.5-0.5j, 0.5+0.5j]])
@@ -158,36 +154,6 @@ class Pow2(SymbolicOp2):
             base_matrix = base.compute_sparse_matrix(**base.arguments)
             return (base_matrix**z).asformat(format)
         raise SparseMatrixUndefinedError
-
-    @property
-    @override
-    def has_decomposition(self):  # pylint: disable=arguments-differ,invalid-overridden-method
-        if isinstance(self.z, int) and self.z > 0:
-            return True
-        try:
-            self.base.pow(self.z)
-        except PowUndefinedError:
-            return False
-        except Exception as e:
-            # some pow methods cant handle a batched z
-            if math.ndim(self.z) != 0:
-                return False
-            raise e
-        return True
-
-    @staticmethod
-    @override
-    def compute_decomposition(base, z):  # pylint: disable=arguments-differ
-        try:
-            return base.pow(z)
-        except PowUndefinedError as e:
-            if isinstance(z, int) and z > 0:
-                return [apply(base) for _ in range(z)]
-            # TODO: consider: what if z is an int and less than 0?
-            # do we want Pow(base, -1) to be a "more fundamental" op
-            raise DecompositionUndefinedError from e
-        except Exception as e:
-            raise DecompositionUndefinedError from e
 
     @property
     @override

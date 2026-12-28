@@ -20,6 +20,7 @@ import pickle
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 
 import pennylane2 as qp
 from pennylane2.core.operator.base import Operator
@@ -644,8 +645,8 @@ class TestDecompositionExpand:
     def test_decomp(self):
         """Test decomposition when base has decomposition but no custom adjoint."""
         base = qp.SX(0)
-        base_decomp = base.decomposition()
-        decomp = Adjoint(base).decomposition()
+        base_decomp = rule_ops(base, "to_rx")
+        decomp = rule_ops(qp.adjoint(base))
 
         for adj_op, base_op in zip(decomp, reversed(base_decomp)):
             assert isinstance(adj_op, Adjoint)
@@ -656,8 +657,8 @@ class TestDecompositionExpand:
         """Test expansion when base has decomposition but no custom adjoint."""
 
         base = qp.SX(0)
-        base_tape = qp.tape.QuantumScript(base.decomposition())
-        tape = qp.tape.QuantumScript(Adjoint(base).decomposition())
+        base_tape = qp.tape.QuantumScript(rule_ops(base, "to_rx"))
+        tape = qp.tape.QuantumScript(rule_ops(qp.adjoint(base)))
 
         for base_op, adj_op in zip(reversed(base_tape), tape):
             assert isinstance(adj_op, Adjoint)

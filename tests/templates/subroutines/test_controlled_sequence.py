@@ -17,6 +17,7 @@ Unit tests for the ControlledSequence subroutine.
 
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 
 import pennylane2 as qp
 from pennylane2.wires import Wires
@@ -130,21 +131,17 @@ class TestMethods:
 
     @pytest.mark.parametrize("control", [[], [0], [0, 1, 2]])
     def test_decomposition(self, control):
-        """Test the returned and queued operations from the registered decomposition."""
+        """Check the gate order and powers queued by the registered rule."""
         op = qp.ControlledSequence(qp.RX(0.25, wires=3), control=control)
 
-        with qp.queuing.AnnotatedQueue() as queue:
-            decomp = op.decomposition()
+        decomp = rule_ops(op, "controlled_powers")
         expected_decomp = [
             qp.ctrl(qp.RX(0.25 * 2 ** (len(control) - 1 - j), wires=3), control=wire)
             for j, wire in enumerate(control)
         ]
 
-        queued_ops = queue.queue
-        for operations in (decomp, queued_ops):
-            assert len(operations) == len(expected_decomp)
-            for actual, expected in zip(operations, expected_decomp):
-                qp.assert_equal(actual, expected)
+        for actual, expected in zip(decomp, expected_decomp, strict=True):
+            qp.assert_equal(actual, expected)
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize("control", [[], 0, [0, 1], [0, 1, 2]])

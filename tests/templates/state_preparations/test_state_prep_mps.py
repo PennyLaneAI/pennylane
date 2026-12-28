@@ -17,12 +17,12 @@ Tests for the MPSPrep template.
 
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 
 import pennylane2 as qp
 from pennylane2.decomposition_rules.templates.state_preparations.state_prep_mps import (
     mps_prep_standard,
 )
-from pennylane2.exceptions import DecompositionUndefinedError
 from pennylane2.templates.state_preparations.state_prep_mps import (
     _validate_mps_shape,
     right_canonicalize_mps,
@@ -523,8 +523,10 @@ class TestMPSPrep:
         dev = qp.device("default.qubit")
 
         qs = qp.tape.QuantumScript(
-            qp.MPSPrep.compute_decomposition(
-                mps, wires=wires["state"], work_wires=wires["work"], right_canonicalize=True
+            rule_ops(
+                qp.MPSPrep(
+                    mps, wires=wires["state"], work_wires=wires["work"], right_canonicalize=True
+                )
             ),
             [qp.state()],
         )
@@ -697,7 +699,7 @@ class TestMPSPrep:
             np.array([[1.0, 0.0], [0.0, 1.0]]),
         ]
 
-        ops = qp.MPSPrep.compute_decomposition(mps, wires=range(2, 6), work_wires=[0, 1])
+        ops = rule_ops(qp.MPSPrep(mps, wires=range(2, 6), work_wires=[0, 1]))
 
         for ind, op in enumerate(ops):
             assert op.wires == qp.wires.Wires([2 + ind] + [0, 1])
@@ -727,8 +729,7 @@ class TestMPSPrep:
         ]
 
         op = qp.MPSPrep(mps, wires=range(2, 5), work_wires=work_wires)
-        with pytest.raises(DecompositionUndefinedError, match="No applicable decomposition rule"):
-            op.decomposition()
+        assert not qp.list_decomps(op).applicable_to(op)
 
     def test_right_canonical(self):
         """Checks that the function `right_canonicalize_mps` generates MPS in the correct format"""
@@ -789,8 +790,10 @@ class TestMPSPrep:
         dev = qp.device("default.qubit")
 
         qs = qp.tape.QuantumScript(
-            qp.MPSPrep.compute_decomposition(
-                mps, wires=wires["state"], work_wires=wires["work"], right_canonicalize=True
+            rule_ops(
+                qp.MPSPrep(
+                    mps, wires=wires["state"], work_wires=wires["work"], right_canonicalize=True
+                )
             ),
             [qp.state()],
         )

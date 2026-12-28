@@ -17,6 +17,7 @@ Tests for the OutMultiplier template.
 
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 
 import pennylane2 as qp
 from pennylane2.core.operator import abstractify
@@ -508,10 +509,8 @@ class TestOutMultiplier:
             3,
             [9, 10],
         )
-        multiplier_decomposition = (
-            OutMultiplier(x_wires, y_wires, output_wires, mod, work_wires)
-            .decomposition()[0]
-            .decomposition()
+        multiplier_decomposition = rule_ops(
+            rule_ops(OutMultiplier(x_wires, y_wires, output_wires, mod, work_wires), "with_qft")[0]
         )
 
         op_list = []

@@ -16,6 +16,7 @@ Pytest helper functions for testing phase gradient decomposition rules.
 """
 
 import numpy as np
+from helpers.decomposition_helpers import rule_ops
 
 import pennylane2 as qp
 from pennylane2.decomposition_rules.phase_gradient.crz import _CRZPhaseGradientCompute
@@ -43,7 +44,7 @@ def leaf_ops(ops):
             _SelectPauliRotYBasis,
         ):
             with qp.capture.pause():
-                decomposition = op.decomposition()
+                decomposition = rule_ops(op)
             yield from leaf_ops(decomposition)
         else:
             yield op

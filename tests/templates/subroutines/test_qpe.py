@@ -17,6 +17,7 @@ Unit tests for the quantum phase estimation subroutine.
 
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 from scipy.stats import unitary_group
 
 import pennylane2 as qp
@@ -41,7 +42,7 @@ class TestDecomposition:
         m = qp.RX(0.3, wires=0).matrix()
 
         op = qp.QuantumPhaseEstimation(qp.QubitUnitary(m, wires=[0]), estimation_wires=[1, 2])
-        qscript = qp.tape.QuantumScript(op.decomposition())
+        qscript = qp.tape.QuantumScript(rule_ops(op))
 
         unitary = qp.QubitUnitary(m, wires=[0])
         with qp.queuing.AnnotatedQueue() as q:

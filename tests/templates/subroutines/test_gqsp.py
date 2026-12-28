@@ -17,6 +17,7 @@ Tests for the GQSP template.
 
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 from numpy.linalg import matrix_power
 
 import pennylane2 as qp
@@ -99,7 +100,7 @@ class TestGQSP:
         assert op.work_wires == qp.wires.Wires([2, 3])
         assert op.wires == qp.wires.Wires([0, 1])
 
-        [controlled] = [o for o in op.decomposition() if o.wires == qp.wires.Wires([0, 1])]
+        [controlled] = [o for o in rule_ops(op) if o.wires == qp.wires.Wires([0, 1])]
         qp.assert_equal(
             controlled,
             qp.ctrl(
@@ -228,7 +229,7 @@ class TestGQSP:
 
         angles = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])
 
-        decomposition = qp.GQSP(qp.Z(1), angles, control=0, shift=shift).decomposition()
+        decomposition = rule_ops(qp.GQSP(qp.Z(1), angles, control=0, shift=shift))
 
         def rotation(i):
             return [

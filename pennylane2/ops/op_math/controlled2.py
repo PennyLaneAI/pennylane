@@ -26,7 +26,7 @@ from pennylane2.capture.op_eqns import pop_op_eqns
 from pennylane2.core.operator import Operator, abstractify
 from pennylane2.core.operator.operator2 import _to_symbolic_array, operator_p  # tach-ignore
 from pennylane2.core.queuing import remove_from_program
-from pennylane2.decomposition import CompressedResourceOp, controlled_resource_rep, list_decomps
+from pennylane2.decomposition import CompressedResourceOp, controlled_resource_rep
 from pennylane2.decomposition.resources import AbstractOperatorLike, resolve_work_wire_type
 from pennylane2.decomposition.utils import to_name
 from pennylane2.exceptions import SparseMatrixUndefinedError
@@ -531,10 +531,6 @@ class ControlledOp2(Controlled2):
         elif not all(ctrl_values):
             params.append(f"control_values={ctrl_values.tolist()}")
         return f"Controlled({self.base}, {', '.join(params)})"
-
-    @property
-    def has_decomposition(self):  # pylint: disable=arguments-differ,invalid-overridden-method
-        return any(rule.is_applicable(**self.arguments) for rule in list_decomps(self))
 
     @override
     def _bind_primitive(self):

@@ -17,6 +17,7 @@ Tests for the BasisEmbedding template which is a direct alias of BasisState.
 
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 
 import pennylane2 as qp
 
@@ -37,7 +38,7 @@ class TestDecomposition:
         """Checks the queue."""
 
         op = qp.BasisEmbedding(features, wires=range(3))
-        tape = qp.tape.QuantumScript(op.decomposition())
+        tape = qp.tape.QuantumScript(rule_ops(op))
 
         assert len(tape.operations) == features.count(1)
         for gate in tape.operations:

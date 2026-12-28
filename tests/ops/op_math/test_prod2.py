@@ -17,6 +17,7 @@ from functools import reduce
 
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 from scipy.sparse import coo_matrix, csc_matrix, csr_matrix
 
 import pennylane2 as qp
@@ -166,7 +167,7 @@ class TestMethods:
     def test_decomposition_reverses_operands(self):
         """Test that the decomposition reverses the operand order."""
         op = Prod2([qp.X(0), qp.Z(1)])
-        assert op.decomposition() == [qp.Z(1), qp.X(0)]
+        assert rule_ops(op, "expand_factors") == [qp.Z(1), qp.X(0)]
 
     def test_adjoint(self):
         """Test that the adjoint is a ``Prod2`` whose matrix is the conjugate transpose."""
@@ -515,7 +516,8 @@ class TestCapture:
         op1, op2 = qp.RX(0.3, 1), qp.RZ(0.6, 1)
         custom_prod = Prod2([op1, op2])
 
-        jaxpr = jax.make_jaxpr(custom_prod.decomposition)()
+        rule = qp.list_decomps(custom_prod)["expand_factors"]
+        jaxpr = jax.make_jaxpr(lambda: rule(**custom_prod.arguments))()
 
         assert len(jaxpr.eqns) == 2
         assert op1.tracer is None

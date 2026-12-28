@@ -23,6 +23,7 @@ from unittest import mock
 import jax
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 
 import pennylane2 as qp
 from pennylane2.core.operator import abstractify
@@ -104,12 +105,14 @@ def test_decomposition():
     """Test that the decomposition loads four bitstrings in parallel and swaps the right one into
     the target register, without cleaning up afterwards."""
     bitstrings = [[(i // 3) % 2] for i in range(32)]
-    decomposition = qp.SelectSwap(
-        bitstrings,
-        control_wires=[0, 1, 2, 3, 4],
-        target_wires=[5],
-        work_wires=[6, 7, 8, 9, 10],
-    ).decomposition()
+    decomposition = rule_ops(
+        qp.SelectSwap(
+            bitstrings,
+            control_wires=[0, 1, 2, 3, 4],
+            target_wires=[5],
+            work_wires=[6, 7, 8, 9, 10],
+        )
+    )
 
     # Four bitstrings are loaded in parallel, into the target wire and three work wires
     columns = [sum(bitstrings[4 * i : 4 * i + 4], []) for i in range(8)]

@@ -21,6 +21,7 @@ import numpy as np
 import pytest
 from dummy_debugger import Debugger
 from gate_data import I, X, Y, Z
+from helpers.decomposition_helpers import rule_ops
 from scipy.sparse import csr_matrix, kron
 from scipy.stats import unitary_group
 
@@ -826,7 +827,7 @@ class TestLargerOperations:
         state_v1 = method(op, self.state)
 
         state_v2 = self.state
-        for d_op in op.decomposition():
+        for d_op in rule_ops(op, "to_gates"):
             state_v2 = method(d_op, state_v2)
 
         assert qp.math.allclose(state_v1, state_v2)

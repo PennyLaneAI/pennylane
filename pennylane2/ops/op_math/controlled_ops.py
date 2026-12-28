@@ -28,7 +28,6 @@ from scipy.linalg import block_diag
 
 import pennylane2 as qp
 from pennylane2 import math
-from pennylane2.core.operator import Operator
 from pennylane2.ops.op_math.controlled2 import (
     Controlled2,
     _setup_control_values,
@@ -230,21 +229,6 @@ class ControlledQubitUnitary(Controlled2):
             work_wires=work_wires,
             work_wire_type=work_wire_type,
         )
-
-    @property
-    def has_decomposition(self) -> bool:  # pylint: disable=invalid-overridden-method
-        # A controlled *sparse* multi-qubit unitary has no decomposition, because the underlying
-        # ``QubitUnitary`` base cannot be decomposed (mirrors ``QubitUnitary.has_decomposition``).
-        return self.base.has_decomposition and super().has_decomposition
-
-    def decomposition(self) -> list[Operator]:
-        # Guard against decomposition rules (selected purely by wire counts) being run on a sparse
-        # base matrix they cannot handle, e.g. a controlled two-qubit sparse ``QubitUnitary``.
-        if not self.has_decomposition:
-            raise qp.operation.DecompositionUndefinedError(
-                "The decomposition of a controlled sparse multi-qubit QubitUnitary is undefined."
-            )
-        return super().decomposition()
 
 
 class CH(Controlled2):

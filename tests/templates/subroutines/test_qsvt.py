@@ -19,6 +19,7 @@ from copy import deepcopy
 
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 from numpy.linalg import matrix_power
 from numpy.polynomial.chebyshev import Chebyshev
 
@@ -106,12 +107,9 @@ class TestQSVTBasics:
         """Test that the decomposition method queues the decomposition in the correct order."""
         lst_projectors = [qp.PCPhase(0.2, dim=1, wires=0), qp.PCPhase(0.3, dim=1, wires=0)]
         op = qp.QSVT(qp.PauliX(wires=0), lst_projectors)
-        with qp.queuing.AnnotatedQueue() as q:
-            decomp = op.decomposition()
-
-        ops = qp.tape.QuantumScript.from_queue(q).operations
-        for op1, op2 in zip(ops, decomp):
-            qp.assert_equal(op1, op2)
+        expected = [lst_projectors[0], qp.X(0), lst_projectors[1]]
+        for actual, gate in zip(rule_ops(op), expected, strict=True):
+            qp.assert_equal(actual, gate)
 
     _decomposition_cases = [
         (
@@ -368,7 +366,9 @@ class TestQSVTIntegration:
         tape = qp.tape.QuantumScript.from_queue(q)
 
         with qp.queuing.AnnotatedQueue() as q:
-            qp.QSVT.compute_decomposition(UA=U_A, projectors=lst_projectors)
+            qp.list_decomps(qp.QSVT)["alternating_block_encodings"](
+                UA=U_A, projectors=lst_projectors
+            )
 
         tape2 = qp.tape.QuantumScript.from_queue(q)
 

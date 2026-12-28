@@ -19,6 +19,7 @@ import copy
 
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 from scipy.stats import unitary_group
 
 import pennylane2 as qp
@@ -300,17 +301,9 @@ class TestSelect:
         expected_gates = [qp.ctrl(op, control, vals) for op, vals in zip(ops, control_values)]
 
         select_op = qp.Select(ops, control, partial=False)
-        with qp.queuing.AnnotatedQueue() as q0:
-            decomp0 = select_op.decomposition()
-        decomp_queue0 = qp.tape.QuantumScript.from_queue(q0).operations
-
-        with qp.queuing.AnnotatedQueue() as q1:
-            decomp1 = qp.Select.compute_decomposition(ops, control, partial=False)
-        decomp_queue1 = qp.tape.QuantumScript.from_queue(q1).operations
-
-        for dec in [decomp0, decomp1, decomp_queue0, decomp_queue1]:
-            for op_dec, op_exp in zip(dec, expected_gates, strict=True):
-                qp.assert_equal(op_dec, op_exp)
+        dec = rule_ops(select_op, "multi_control")
+        for op_dec, op_exp in zip(dec, expected_gates, strict=True):
+            qp.assert_equal(op_dec, op_exp)
 
     @pytest.mark.parametrize(
         ("ops", "control", "expected_controls"),
@@ -346,17 +339,9 @@ class TestSelect:
         ]
 
         select_op = qp.Select(ops, control, partial=True)
-        with qp.queuing.AnnotatedQueue() as q0:
-            decomp0 = select_op.decomposition()
-        decomp_queue0 = qp.tape.QuantumScript.from_queue(q0).operations
-
-        with qp.queuing.AnnotatedQueue() as q1:
-            decomp1 = qp.Select.compute_decomposition(ops, control, partial=True)
-        decomp_queue1 = qp.tape.QuantumScript.from_queue(q1).operations
-
-        for dec in [decomp0, decomp1, decomp_queue0, decomp_queue1]:
-            for op_dec, op_exp in zip(dec, expected_gates, strict=True):
-                qp.assert_equal(op_dec, op_exp)
+        dec = rule_ops(select_op, "multi_control")
+        for op_dec, op_exp in zip(dec, expected_gates, strict=True):
+            qp.assert_equal(op_dec, op_exp)
 
     @pytest.mark.parametrize("partial", [False, True])
     def test_new_decomposition_multi_control(self, partial):

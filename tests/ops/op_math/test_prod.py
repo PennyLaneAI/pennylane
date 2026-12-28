@@ -24,6 +24,7 @@ import gate_data as gd  # a file containing matrix rep of each gate
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 
 import pennylane2 as qp
 from pennylane2 import math
@@ -129,7 +130,6 @@ class MyOp(qp.RX):  # pylint: disable=too-few-public-methods
 
     has_matrix = False
     has_adjoint = False
-    has_decomposition = False
     has_diagonalizing_gates = False
 
 
@@ -279,7 +279,7 @@ class TestInitialization:  # pylint: disable=too-many-public-methods
         """Test the decomposition of a prod of operators is a list
         of the provided factors."""
         prod_op = prod(*ops_lst)
-        decomposition = prod_op.decomposition()
+        decomposition = rule_ops(prod_op)
         true_decomposition = list(ops_lst[::-1])  # reversed list of factors
 
         assert isinstance(decomposition, list)
@@ -293,7 +293,7 @@ class TestInitialization:  # pylint: disable=too-many-public-methods
         prod_op = prod(*ops_lst)
         true_decomposition = list(ops_lst[::-1])  # reversed list of factors
         with qp.queuing.AnnotatedQueue() as q:
-            prod_op.decomposition()
+            qp.list_decomps(prod_op)[0](**prod_op.arguments)
 
         tape = qp.tape.QuantumScript.from_queue(q)
         for op1, op2 in zip(tape.operations, true_decomposition):
@@ -370,12 +370,11 @@ class TestInitialization:  # pylint: disable=too-many-public-methods
             [MyOp(3.1, 0), qp.CNOT([0, 2])],
         ),
     )
-    def test_has_decomposition_true_always(self, factors):
-        """Test that a product of operators that have `has_decomposition=True`
-        has `has_decomposition=True` as well."""
+    def test_expansion_rule(self, factors):
+        """Composite expansion is independent of the factors' registered rules."""
 
         prod_op = prod(*factors)
-        assert prod_op.has_decomposition is True
+        assert qp.list_decomps(prod_op).applicable_to(prod_op)
 
     @pytest.mark.parametrize(
         "factors",

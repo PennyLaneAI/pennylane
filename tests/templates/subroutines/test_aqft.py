@@ -18,6 +18,7 @@ Unit tests for the aqft template.
 import hint_helpers
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 
 import pennylane2 as qp
 from pennylane2.testing import assert_decomposable
@@ -113,7 +114,7 @@ class TestAQFT:
         """Test if the AQFT operation consists of only 3 type of gates"""
 
         op = qp.AQFT(order=order, wires=range(wires))
-        decomp = op.decomposition()
+        decomp = rule_ops(op)
 
         for gate in decomp:
             assert gate.name in ["Hadamard", "ControlledPhaseShift", "SWAP"]

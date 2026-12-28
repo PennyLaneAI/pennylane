@@ -19,6 +19,7 @@ import hint_helpers
 import numpy as np
 import pytest
 from gate_data import QFT
+from helpers.decomposition_helpers import rule_ops
 
 import pennylane2 as qp
 from pennylane2.testing import assert_decomposable
@@ -45,7 +46,7 @@ class TestQFT:
     def test_QFT_decomposition(self, n_qubits):
         """Test if the QFT operation is correctly decomposed"""
         op = qp.QFT(wires=range(n_qubits))
-        decomp = op.decomposition()
+        decomp = rule_ops(op)
 
         dev = qp.device("default.qubit", wires=n_qubits)
 

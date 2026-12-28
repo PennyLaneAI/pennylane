@@ -81,9 +81,10 @@ details in the documentation on :doc:`adding operations </development/adding_ope
 
 * Representation as a product of operators
 
-  >>> op = qp.Rot(0.1, 0.2, 0.3, wires=["a"])
-  >>> op.decomposition()
-  [RZ(0.1, wires=['a']), RY(0.2, wires=['a']), RZ(0.3, wires=['a'])]
+  >>> op = qp.Rot(0.1, 0.2, 0.3, wires=0)
+  >>> rule = qp.list_decomps(op)["to_rz_ry_rz"]
+  >>> qp.tape.make_qscript(rule)(**op.arguments).operations
+  [RZ(0.1, wires=[0]), RY(0.2, wires=[0]), RZ(0.3, wires=[0])]
 
 * Representation as a matrix
 

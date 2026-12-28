@@ -299,7 +299,6 @@ class MyOp(qp.RX):
 
     has_matrix = False
     has_adjoint = False
-    has_decomposition = False
     has_diagonalizing_gates = False
 
 
@@ -361,12 +360,11 @@ class TestInitialization:
             [MyOp(3.1, 0), qp.CNOT([0, 2])],
         ),
     )
-    def test_has_decomposition_true_always(self, factors):
-        """Test that a change_op_basis of operators that have `has_decomposition=True`
-        has `has_decomposition=True` as well."""
+    def test_expansion_rule(self, factors):
+        """Composite expansion is independent of the factors' registered rules."""
 
         change_op_basis_op = change_op_basis(*factors)
-        assert change_op_basis_op.has_decomposition is True
+        assert qp.list_decomps(change_op_basis_op).applicable_to(change_op_basis_op)
 
     def test_has_diagonalizing_gates_false_via_factor(self):
         """Test that a change_op_basis of operators of which one has

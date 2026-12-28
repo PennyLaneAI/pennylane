@@ -23,6 +23,7 @@ from functools import partial, reduce
 
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 
 import pennylane2 as qp
 from pennylane2.core.operator import abstractify
@@ -287,7 +288,6 @@ class MyOp(qp.RX):  # pylint: disable=too-few-public-methods
 
     has_matrix = False
     has_adjoint = False
-    has_decomposition = False
     has_diagonalizing_gates = False
 
 
@@ -361,12 +361,11 @@ class TestInitialization:
             [MyOp(3.1, 0), qp.CNOT([0, 2])],
         ),
     )
-    def test_has_decomposition_true_always(self, factors):
-        """Test that a change_op_basis of operators that have `has_decomposition=True`
-        has `has_decomposition=True` as well."""
+    def test_expansion_rule(self, factors):
+        """Composite expansion is independent of the factors' registered rules."""
 
         change_op_basis_op = change_op_basis(*factors)
-        assert change_op_basis_op.has_decomposition is True
+        assert qp.list_decomps(change_op_basis_op).applicable_to(change_op_basis_op)
 
     def test_has_diagonalizing_gates_false_via_factor(self):
         """Test that a change_op_basis of operators of which one has
@@ -550,7 +549,7 @@ class TestDecomposition:
         """Test the decomposition of a change_op_basis of operators is a list
         of the provided factors."""
         change_op_basis_op = change_op_basis(*ops_lst)
-        decomposition = change_op_basis_op.decomposition()
+        decomposition = rule_ops(change_op_basis_op)
         true_decomposition = list(ops_lst)  # reversed list of factors
 
         assert isinstance(decomposition, list)
@@ -643,7 +642,7 @@ class TestDecomposition:
         change_op_basis_op = change_op_basis(*ops_lst)
         true_decomposition = list(ops_lst)  # reversed list of factors
         with qp.queuing.AnnotatedQueue() as q:
-            change_op_basis_op.decomposition()
+            qp.list_decomps(change_op_basis_op)[0](**change_op_basis_op.arguments)
 
         tape = qp.tape.QuantumScript.from_queue(q)
         for op1, op2 in zip(tape.operations, true_decomposition):

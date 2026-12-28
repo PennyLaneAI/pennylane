@@ -19,6 +19,7 @@ from functools import partial
 
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 from scipy.linalg import expm
 
 import pennylane2 as qp
@@ -758,9 +759,9 @@ class TestTmpPauliRot:
 
     @staticmethod
     def get_decomposition(x):
-        """A nonsense function that can be trained, to convert x to a trainable value."""
-        decomp = TmpPauliRot.compute_decomposition(x, [0], "X")
-        return float(len(decomp))
+        """Queue the registered rule while tracing a trainable angle."""
+        qp.list_decomps(TmpPauliRot)["to_pauli_rot"](x, [0], "X")
+        return x
 
     def test_has_matrix_false(self):
         """Test that TmpPauliRot reports to not have a matrix."""
@@ -772,14 +773,6 @@ class TestTmpPauliRot:
         rep = str(TmpPauliRot(0.2, "IX", [1, 0]))
         assert "TmpPauliRot" in rep
         assert "IX" in rep
-
-    @pytest.mark.parametrize("word", ["X", "IZ", "YYY"])
-    def test_decomposition_at_zero(self, word):
-        """Test the decomposition of TmpPauliRot at zero to return an empty list."""
-        wires = list(range(len(word)))
-        op = TmpPauliRot(0.0, word, wires=wires)
-        assert op.decomposition() == []
-        assert TmpPauliRot.compute_decomposition(0.0, wires, word) == []
 
     @pytest.mark.jax
     def test_decomposition_at_zero_jax(self):
@@ -798,18 +791,15 @@ class TestTmpPauliRot:
 
         x = torch.tensor(0.0, requires_grad=True)
         with qp.queuing.AnnotatedQueue() as q:
-            num_ops = self.get_decomposition(x)
-        assert num_ops == 1
+            self.get_decomposition(x)
+        assert len(q.queue) == 1
         assert q.queue[0] == qp.PauliRot(x, "X", [0])
 
     @pytest.mark.parametrize("word", ["X", "IZ", "YYY"])
-    @pytest.mark.parametrize("x", [1.2, 1e-4])
-    def test_decomposition_nonzero(self, word, x):
-        """Test the decomposition of TmpPauliRot away from zero to return a PauliRot."""
+    @pytest.mark.parametrize("x", [0.0, 1.2, 1e-4])
+    def test_decomposition(self, word, x):
+        """The registered decomposition emits a PauliRot with the original angle."""
         wires = list(range(len(word)))
         op = TmpPauliRot(x, word, wires=wires)
-        decomp = op.decomposition()
-        decomp2 = TmpPauliRot.compute_decomposition(x, wires, word)
-        for dec in [decomp, decomp2]:
-            assert len(dec) == 1
-            qp.assert_equal(dec[0], qp.PauliRot(x, word, wires))
+        [gate] = rule_ops(op, "to_pauli_rot")
+        qp.assert_equal(gate, qp.PauliRot(x, word, wires))

@@ -38,10 +38,9 @@ from pennylane2.capture import pause, symbolic_array
 from pennylane2.capture.custom_primitives import QpPrimitive
 from pennylane2.capture.op_eqns import pop_op_eqns
 from pennylane2.core.apply import apply
-from pennylane2.core.queuing import AnnotatedQueue, QueuingManager
+from pennylane2.core.queuing import QueuingManager
 from pennylane2.exceptions import (
     AdjointUndefinedError,
-    DecompositionUndefinedError,
     DiagGatesUndefinedError,
     EigvalsUndefinedError,
     GeneratorUndefinedError,
@@ -1031,100 +1030,6 @@ class Operator2(metaclass=OperatorMeta):  # pylint: disable=too-many-public-meth
         """
         canonical_sparse_matrix = self.compute_sparse_matrix(**self.arguments, format=format)
         return self._expand_canonical_matrix(canonical_sparse_matrix, wire_order).asformat(format)
-
-    @classmethod
-    def compute_decomposition(cls, *args, **kwargs) -> list["Operator2"]:
-        r"""Representation of the operator as a product of other operators (static method).
-
-        .. math:: O = O_1 O_2 \dots O_n.
-
-        .. note::
-
-            Operations making up the decomposition should be queued within the
-            ``compute_decomposition`` method.
-
-        .. seealso:: :meth:`~.Operator2.decomposition`.
-
-        Args:
-            *args (tuple): Positional arguments of the operator
-            **kwargs (dict): Keyword arguments of the operator
-
-        Returns:
-            list[Operator2]: decomposition of the operator
-        """
-        with pause(), QueuingManager.stop_recording():
-            # creating dummy op means this works for adjoint and ctrl too.
-            op = cls(*args, **kwargs)
-        for decomp in qp.list_decomps(op):
-            if decomp.is_applicable(**op.arguments):
-                decomp_kwargs = dict(op.arguments)
-                decomp_args = tuple(
-                    decomp_kwargs.pop(p.name)
-                    for p in signature(decomp).parameters.values()
-                    if p.kind == p.POSITIONAL_ONLY
-                )
-                with AnnotatedQueue() as q:
-                    decomp(*decomp_args, **decomp_kwargs)
-                if QueuingManager.recording():
-                    # no need for copies if we just use queue method
-                    _ = [op.queue() for op in q.queue]
-                return q.queue
-        raise DecompositionUndefinedError(f"No applicable decomposition rule for {cls}.")
-
-    @classproperty
-    @classmethod
-    def has_decomposition(cls) -> bool:
-        """Bool: Whether or not the Operator returns a defined decomposition.
-
-        This is a class-level check (no per-instance dispatch): ``True`` if
-        ``compute_decomposition`` or ``decomposition`` is overridden, or if graph decomposition
-        rules are registered for the operator type. Per-instance rule applicability is resolved
-        in :meth:`~.Operator2.decomposition`, not here.
-        """
-
-        # cant do cls.compute_decompsition != Operator2.compute_decomposition
-        # because default is now a classmethod
-        # classmethod is always different, even if not overwritten
-        # cant do getattr(cls.compute_decomposition "__func__", cls.compute_decomposition)
-        # because of an astroid/ pylint bug
-        # see https://github.com/pylint-dev/pylint/issues/11198
-
-        # Instead, walk the MRO to detect an override in a subclass.
-        # MRO = method resolution order determines who defines what methods
-
-        def defines_compute_decomposition(op_type):
-            for klass in op_type.__mro__:
-                if klass is Operator2:
-                    return False
-                if "compute_decomposition" in vars(klass):
-                    return True
-            # should always find Operator2 in the mro
-            msg = "This line should be impossible to hit. Something is wrong."  # pragma: no cover
-            raise TypeError(msg)  # pragma: no cover
-
-        return (
-            defines_compute_decomposition(cls)
-            or cls.decomposition != Operator2.decomposition
-            or qp.decomposition.has_decomp(cls)
-        )
-
-    def decomposition(self) -> list["Operator2"]:
-        r"""Representation of the operator as a product of other operators.
-
-        .. math:: O = O_1 O_2 \dots O_n
-
-        A ``DecompositionUndefinedError`` is raised if no representation by decomposition is defined.
-
-        .. seealso:: :meth:`~.Operator2.compute_decomposition`.
-
-        Returns:
-            list[Operator2]: decomposition of the operator
-        """
-        kwargs = dict(self.arguments)
-        args = tuple(
-            kwargs.pop(p.name) for p in self._sig.parameters.values() if p.kind == p.POSITIONAL_ONLY
-        )
-        return self.compute_decomposition(*args, **kwargs)
 
     @staticmethod
     def compute_eigvals(*args, **kwargs) -> TensorLike:

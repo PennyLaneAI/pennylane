@@ -17,6 +17,7 @@ Tests for the PhaseAdder template.
 
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 
 import pennylane2 as qp
 from pennylane2.core.operator import Operator2, abstractify
@@ -249,14 +250,14 @@ class TestPhaseAdder:
         mod = 7
         work_wire = [0]
 
-        phase_adder_decomp = qp.PhaseAdder(k, x_wires, mod, work_wire).decomposition()
+        phase_adder_decomp = rule_ops(qp.PhaseAdder(k, x_wires, mod, work_wire))
         cob_index = len(_add_k_fourier(k, x_wires)) + len(_add_k_fourier(mod, x_wires))
-        cob_decomp1 = phase_adder_decomp[cob_index].decomposition()
+        cob_decomp1 = rule_ops(phase_adder_decomp[cob_index])
         basis_change = phase_adder_decomp[-1]
         cob_decomp2 = [
-            *basis_change.compute_op.decomposition(),
+            *rule_ops(basis_change.compute_op),
             basis_change.target_op,
-            *basis_change.uncompute_op.decomposition(),
+            *rule_ops(basis_change.uncompute_op),
         ]
 
         phase_adder_decomposition = [

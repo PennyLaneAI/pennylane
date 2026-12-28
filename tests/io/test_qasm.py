@@ -128,7 +128,7 @@ class TestToQasmUnitTests:
         qasm1 = qp.to_openqasm(circuit1, wires=Wires([0, 1]))
 
         with qp.queuing.AnnotatedQueue() as q2:
-            qp.Rot.compute_decomposition(0.3, 0.1, 0.2, wires=1)
+            qp.list_decomps(qp.Rot)["to_rz_ry_rz"](0.3, 0.1, 0.2, wires=[1])
 
         circuit2 = qp.tape.QuantumScript.from_queue(q2)
         qasm2 = qp.to_openqasm(circuit2, wires=Wires([0, 1]))
@@ -195,7 +195,7 @@ class TestToQasmUnitTests:
         qasm1 = qp.to_openqasm(circuit1)
 
         with qp.queuing.AnnotatedQueue() as q2:
-            qp.BasisState.compute_decomposition(basis_state, wires=[0, 1, 2, 3])
+            qp.list_decomps(qp.BasisState)["to_x"](basis_state, wires=[0, 1, 2, 3])
 
         circuit2 = qp.tape.QuantumScript.from_queue(q2)
         qasm2 = qp.to_openqasm(circuit2, wires=[0, 1, 2, 3])

@@ -102,7 +102,8 @@ class Prod2(CompositeOp2):
     >>> prod_op = qp.ops.Prod2([qp.X(0), qp.Z(1)])
     >>> prod_op
     X(0) @ Z(1)
-    >>> prod_op.decomposition()
+    >>> rule = qp.list_decomps(prod_op)["expand_factors"]
+    >>> qp.tape.make_qscript(rule)(**prod_op.arguments).operations
     [Z(1), X(0)]
 
     .. note::

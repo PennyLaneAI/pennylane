@@ -21,6 +21,7 @@ from typing import override
 
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 
 import pennylane2 as qp
 from pennylane2.core import Operator2
@@ -643,8 +644,8 @@ class TestControlledOp2:
             qp.ctrl(qp.H(0), control=[1, 2], control_values=[0, 1]),
         ]
 
-    def test_old_decomp_integration(self):
-        """Tests that ControlledOp2 is compatible with the old decomposition convention."""
+    def test_wrapped_base_rule(self):
+        """The symbolic operator wraps the registered base rule."""
 
         @register_resources({qp.RX: 1}, name="custom_decomp")
         def _custom_decomp(wires):
@@ -652,5 +653,4 @@ class TestControlledOp2:
 
         qp.add_decomps(NonParametricOp, _custom_decomp)
         op = qp.ctrl(NonParametricOp(0), control=1)
-        assert op.has_decomposition
-        assert op.decomposition() == [ControlledOp2(qp.RX(np.pi / 2, wires=0), [1])]
+        assert rule_ops(op) == [ControlledOp2(qp.RX(np.pi / 2, wires=0), [1])]

@@ -57,7 +57,8 @@ class MultiX(Operator2):
 
     >>> import pennylane2 as qp
     >>> op = qp.MultiX([1, 0, 1], wires=[0, 1, 2])
-    >>> op.decomposition()
+    >>> rule = qp.list_decomps(op)["to_x"]
+    >>> qp.tape.make_qscript(rule)(**op.arguments).operations
     [X(0), X(2)]
 
     Applying the same operation to :math:`|000\rangle` produces the computational basis

@@ -34,6 +34,8 @@ from scipy.linalg import block_diag, expm
 
 jax = pytest.importorskip("jax")
 
+from helpers.decomposition_helpers import rule_ops
+
 import pennylane2 as qp
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition.resources import Resources
@@ -440,7 +442,7 @@ class TestResourceRule:
             1.0, 0, ham, wires=wires, double_phase=double_phase, work_wires=work_wires
         )
         controlled = qp.ctrl(op, control=[99])
-        assert controlled.decomposition() == []
+        assert rule_ops(controlled) == []
         assert controlled_trotter_cdf_standard.compute_resources(
             **controlled.arguments
         ) == Resources({})
@@ -569,7 +571,7 @@ class TestDecomposition:
         assert_decomposable(op)
         # TrotterCDF has no matrix implementation, so compare the clean-work-wire
         # columns with an independent reference in addition to assert_decomposable.
-        tape = qp.tape.QuantumScript(op.decomposition())
+        tape = qp.tape.QuantumScript(rule_ops(op))
         matrix = qp.matrix(tape, wire_order=control_wires + wires + work_wires)
         work_dim = 2 ** len(work_wires)
         expected = qp.math.kron(expected, qp.math.eye(work_dim)[:, :1])
@@ -855,10 +857,10 @@ class TestControlledDecomposition:
             work_wire_type="zeroed",
         )
         assert_decomposable(controlled)
-        operations = controlled.decomposition()
+        operations = rule_ops(controlled)
         [inner] = [op for op in operations if op.name == "C(TrotterCDF)"]
         qp.assert_equal(inner, qp.ctrl(base, control=control_work_wires[-1]))
-        inner_operations = inner.decomposition()
+        inner_operations = rule_ops(inner)
         specialized = qp.testing.decomp_rule_to_tape(inner, controlled_trotter_cdf_standard)
         for actual, expected_op in zip(inner_operations, specialized.operations, strict=True):
             qp.assert_equal(actual, expected_op)
@@ -944,16 +946,14 @@ class TestControlledDecomposition:
         ham, num_orbitals = toy_hamiltonian_cdf_concrete
         base = qp.TrotterCDF(0.3, 1, ham, range(2 * num_orbitals), work_wires=[7, 9])
         with pytest.raises(ValueError, match="control_work_wires and work_wires must not overlap"):
-            qp.ctrl(
-                base, control=[4, 5, 6], work_wires=[7, 8], work_wire_type="zeroed"
-            ).decomposition()
+            rule_ops(qp.ctrl(base, control=[4, 5, 6], work_wires=[7, 8], work_wire_type="zeroed"))
 
     def test_control_cannot_overlap_clean_work_wire(self, toy_hamiltonian_cdf_concrete):
         """The controlled decomposition must reject a control used as a clean work wire."""
         ham, num_orbitals = toy_hamiltonian_cdf_concrete
         op = qp.TrotterCDF(0.3, 2, ham, range(2 * num_orbitals), work_wires=[99, 100])
         with pytest.raises(ValueError, match="control_wires and work_wires must not overlap"):
-            qp.ctrl(op, control=99).decomposition()
+            rule_ops(qp.ctrl(op, control=99))
 
 
 class TestDoublePhaseControlledDecomposition:

@@ -34,6 +34,8 @@ from scipy.linalg import expm
 
 jax = pytest.importorskip("jax")
 
+from helpers.decomposition_helpers import rule_ops
+
 import pennylane2 as qp
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition.resources import Resources
@@ -349,7 +351,7 @@ class TestResourceRule:
         ham, num_modes, n_states = toy_hamiltonian_cgf_concrete
         wires = list(range(num_modes * n_states))
         op = qp.TrotterCGF(1.0, 0, ham, wires=wires)
-        assert qp.ctrl(op, control=[99]).decomposition() == []
+        assert rule_ops(qp.ctrl(op, control=[99])) == []
 
     @pytest.mark.parametrize("num_steps", [1, 4])
     @pytest.mark.parametrize("num_fragments", [1, 3])

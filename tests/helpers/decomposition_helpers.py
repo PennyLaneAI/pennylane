@@ -18,6 +18,13 @@ from pennylane2.core.operator import Operator
 from pennylane2.decomposition import DecompositionRule
 
 
+def rule_ops(op: Operator, name: str | None = None) -> list[Operator]:
+    """Return the operations from a named rule or the first applicable registered rule."""
+    rules = qp.list_decomps(op).applicable_to(op)
+    rule = rules[0] if name is None else rules[name]
+    return qp.testing.decomp_rule_to_tape(op, rule).operations
+
+
 def assert_basis_change_decomposition(op: Operator, rule: DecompositionRule) -> None:
     """Check a rule and the decompositions of its structured basis-change operands."""
     qp.testing.assert_valid_decomp_rule(op, rule)

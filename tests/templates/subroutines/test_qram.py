@@ -19,6 +19,7 @@ import re
 
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 
 import pennylane2 as qp
 from pennylane2 import apply, device, measure, qnode, registers, workflow
@@ -1407,7 +1408,7 @@ def test_ffqram_decomposition_zero_norm_error(amplitudes):
     op = FFQRAM(amplitudes, wires=[0, 1, 2, 3], address=["000", "001"])
 
     with pytest.raises(ValueError, match="The amplitudes must have a non-zero norm."):
-        op.decomposition()
+        rule_ops(op)
 
 
 def _ffqram_expected_state(amplitudes, address):
@@ -1473,7 +1474,7 @@ class TestFFQRAMDecomposition:
         op = FFQRAM(amplitudes, wires=[0, 1, 2, 3], address=["000", "001"])
         assert op.batch_size == 2
 
-        operations = op.decomposition()
+        operations = rule_ops(op)
         gate_names = [gate.name for gate in operations]
         assert {name: gate_names.count(name) for name in set(gate_names)} == {
             "Hadamard": 3,

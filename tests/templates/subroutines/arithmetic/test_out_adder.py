@@ -17,6 +17,7 @@ Tests for the OutAdder template.
 
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 
 import pennylane2 as qp
 from pennylane2.testing import assert_decomposable
@@ -181,14 +182,11 @@ class TestOutAdder:
             7,
             [9, 10],
         )
-        _adder_fourier = (
-            qp.OutAdder(x_wires, y_wires, output_wires, mod, work_wires)
-            .decomposition()[0]
-            .decomposition()
-        )
+        op = qp.OutAdder(x_wires, y_wires, output_wires, mod, work_wires)
+        _adder_fourier = rule_ops(op.decomposition()[0])
         adder_decomposition = [
             _adder_fourier[0],
-            *_adder_fourier[1].decomposition(),
+            *rule_ops(_adder_fourier[1]),
             _adder_fourier[2],
         ]
 

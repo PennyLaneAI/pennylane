@@ -17,6 +17,7 @@ Unit tests for the PhaseGradientStatePrep template.
 
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 
 import pennylane2 as qp
 from pennylane2.decomposition_rules.phase_gradient.state_preparation import (
@@ -193,7 +194,9 @@ class TestStateVector:
     def test_state_vector_matches_decomposition(self, num_wires):
         """Test that the state vector matches the decomposition."""
         op = qp.PhaseGradientStatePrep(wires=range(num_wires))
-        state = qp.matrix(op.decomposition, wire_order=range(num_wires))()[:, 0]
+        state = qp.matrix(
+            qp.tape.QuantumScript(rule_ops(op, "to_ppr")), wire_order=range(num_wires)
+        )[:, 0]
         assert np.allclose(np.reshape(op.state_vector(), (-1,)), state)
 
 

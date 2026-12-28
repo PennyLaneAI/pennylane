@@ -17,6 +17,7 @@ from collections import Counter
 
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 
 import pennylane2 as qp
 from pennylane2.decomposition_rules.templates.subroutines.arithmetic.hamming_weight import (
@@ -91,7 +92,7 @@ def test_gate_counts(n, num_ands, num_cnots):
     carry_wires = list(range(n, n + num_ands))
     op = _HammingWeight(range(n), carry_wires)
     qp.testing.assert_valid_decomp_rule(op, qp.list_decomps(_HammingWeight)[0], check_matrix=False)
-    ops = op.decomposition()
+    ops = rule_ops(op)
     counts = Counter(type(op) for op in ops)
     assert set(counts) <= {qp.TemporaryAND, qp.CNOT}
     assert (counts[qp.TemporaryAND], counts[qp.CNOT]) == (num_ands, num_cnots)

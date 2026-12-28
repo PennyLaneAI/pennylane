@@ -18,6 +18,7 @@ This module contains tests for ``qp.subcircuit``.
 import inspect
 
 import pytest
+from helpers.decomposition_helpers import rule_ops
 
 import pennylane2 as qp
 from pennylane2.core import Operator2
@@ -173,9 +174,8 @@ class TestClassCreation:
         op = Rotation(0.5, wires=0)
         assert op.phi == 0.5
         expected = qp.RZ(0.5, wires=0)
-        for decomp in (op.decomposition(), Rotation.compute_decomposition(0.5, wires=0)):
-            assert len(decomp) == 1
-            qp.assert_equal(decomp[0], expected)
+        [rotation_op] = rule_ops(op)
+        qp.assert_equal(rotation_op, expected)
 
         with pytest.raises(TypeError, match="positional-only"):
             Rotation(phi=0.5, wires=0)
@@ -224,7 +224,7 @@ class TestDecomposition:
     def test_decomposition_matches_qfunc(self):
         """Test that the decomposition of an instance matches the quantum function body."""
         op = FixedOp(0.5, wires=0)
-        decomp = op.decomposition()
+        decomp = rule_ops(op)
 
         expected = [qp.H(0), qp.RZ(0.5, wires=0)]
         assert len(decomp) == len(expected)
@@ -235,7 +235,7 @@ class TestDecomposition:
         """Test that a decomposition containing of an instance that contains control flow
         matches the quantum function body."""
         op = LoopOp(0.5, w=0, n_iters=3)
-        decomp = op.decomposition()
+        decomp = rule_ops(op)
 
         expected = [qp.H(0), qp.RZ(0.5, wires=0)] * 3
         assert len(decomp) == len(expected)
@@ -260,7 +260,7 @@ class TestDecomposition:
     def test_adjoint_decomposition(self):
         """Test that the adjoint of an operator created by ``subcircuit`` decomposes correctly."""
         op = qp.adjoint(FixedOp(0.5, wires=0))
-        decomp = op.decomposition()
+        decomp = rule_ops(op)
 
         # The adjoint reverses the body and adjoints each operator.
         expected = [qp.adjoint(qp.RZ(0.5, wires=0)), qp.adjoint(qp.H(0))]
@@ -272,7 +272,7 @@ class TestDecomposition:
         """Test that the controlled version of an operator created by ``subcircuit`` decomposes
         correctly."""
         op = qp.ctrl(FixedOp(0.5, wires=1), control=0)
-        decomp = op.decomposition()
+        decomp = rule_ops(op)
 
         # Each operator in the body becomes controlled on the same control wire.
         expected = [qp.ctrl(qp.H(1), control=0), qp.ctrl(qp.RZ(0.5, wires=1), control=0)]

@@ -21,6 +21,7 @@ import hint_helpers
 import jax
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import rule_ops
 
 import pennylane2 as qp
 from pennylane2.allocation import Allocate, Deallocate
@@ -179,7 +180,7 @@ def make_op(
 def decomposition_queue(op):
     """Return the queued operations of an operator's decomposition."""
     with qp.queuing.AnnotatedQueue() as q:
-        op.compute_decomposition(**op.arguments)
+        rule_ops(op)
     return q.queue
 
 
@@ -459,7 +460,7 @@ class TestConstruction:
         wires[register] = wires[register][:-1]
         op = make_op(hamiltonian, wires)
         with pytest.raises(ValueError, match=match):
-            op.compute_decomposition(**op.arguments)
+            rule_ops(op)
 
     def test_rejects_oversized_cache(self):
         """Test that an over-sized ``cache`` register is rejected (resource fn assumes ``2k``)."""
@@ -468,7 +469,7 @@ class TestConstruction:
         wires["cache"] = list(wires["cache"]) + [max(wires["work"]) + 1]  # 2k + 1 wires
         op = make_op(hamiltonian, wires)
         with pytest.raises(ValueError, match="cache qubits"):
-            op.compute_decomposition(**op.arguments)
+            rule_ops(op)
 
     def test_accepts_list_hamiltonian(self):
         """Test that nested list/tuple Hamiltonian leaves are coerced to arrays."""
