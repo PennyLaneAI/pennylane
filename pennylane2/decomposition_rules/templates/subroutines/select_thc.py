@@ -122,8 +122,8 @@ def _build_qrom_givens_data(chi, t_eigenvectors, beth, one_body_table, batches):
     # values without a row leave the register at zero, which then realises
     # (Z x Z) SE(-2 pi / 2^beth). PREPARE gives those values no amplitude, except nu = M in the
     # second sandwich, where the reflection is off and the frame cancels.
-    grid = math.mod(grid + levels // 2, levels)
-    grid = [[int(value) for value in row] for row in grid]
+    half_grid = levels // 2
+    grid = [[(int(value) + half_grid) % levels for value in row] for row in grid]
 
     # Only the last batch can be short, so the first sets the width of the angle register
     # and the rest fill a prefix.
