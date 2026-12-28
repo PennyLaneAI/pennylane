@@ -56,20 +56,12 @@ def out_poly_standard(  # pylint: disable=unused-argument
     **kwargs,
 ):
     """Decompose ``OutPoly`` using the ``fourier_polynomial_phases`` strategy."""
-    registers_wires = [*input_registers, output_wires]
-
-    if len(work_wires) == 0:
-        work_wires = [(), ()]
-
-    output_adder_mod = (
-        [work_wires[0]] + registers_wires[-1] if work_wires[0] else registers_wires[-1]
-    )
-
+    output_adder_mod = [*work_wires[:1], *output_wires]
     QFT(wires=output_adder_mod)
 
     coeffs_dic = dict(kwargs["coeffs_list"])
 
-    all_wires_input = sum([*registers_wires[:-1]], start=[])
+    all_wires_input = sum(input_registers, start=[])
 
     for item, coeff in coeffs_dic.items():
 
@@ -83,7 +75,7 @@ def out_poly_standard(  # pylint: disable=unused-argument
                 PhaseAdder(
                     int(coeff) % mod,
                     output_adder_mod,
-                    work_wire=work_wires[1],
+                    work_wire=work_wires[1:2],
                     mod=mod,
                 ),
                 control=controls,
