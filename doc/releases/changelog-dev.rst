@@ -1799,8 +1799,7 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
-* Removed ``decomposition()``, ``compute_decomposition()``, and ``has_decomposition`` from
-  :class:`~.Operator2`. When the graph cannot find a decomposition for these operators,
+* When the decomposition graph cannot find a solution for an :class:`~.Operator2` instance,
   PennyLane no longer falls back to calling ``op.decomposition()``.
   `(#10831) <https://github.com/PennyLaneAI/pennylane/pull/10831>`__
 

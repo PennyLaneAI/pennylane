@@ -107,7 +107,9 @@ def _check_clifford_op(op, use_decomposition=False):
 
     # Check if matrix can be calculated for the operator
     if (not op.has_matrix and not use_decomposition) or (
-        use_decomposition and not qp.tape.QuantumScript(op.decomposition()).wires
+        use_decomposition
+        and isinstance(op, qp.core.Operator1)
+        and not qp.tape.QuantumScript(op.decomposition()).wires
     ):
         return False
 
@@ -209,7 +211,9 @@ def _rot_decompose(op):  # pylint: disable=too-many-branches
     d_ops = []
 
     if isinstance(op, qp.QubitUnitary):
-        ops = op.decomposition()
+        ops = qp.decomposition_rules.one_qubit_decomposition(
+            op.data[0], op.wires[0], return_global_phase=True
+        )
         for o in ops[:-1]:
             d_ops.extend(_rot_decompose(o))
         d_ops.append(ops[-1])

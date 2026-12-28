@@ -26,6 +26,7 @@ import pennylane2.ops as qops
 import pennylane2.templates as qtemps
 from pennylane2.core.operator import Operation
 from pennylane2.estimator.resource_mapping import _map_term_trotter, _map_to_resource_op
+from tests.core.operator.operator2_utils import OneWireDynOp
 
 
 class TestMapToResourceOp:
@@ -762,6 +763,21 @@ class TestMapToResourceOp:
         mapped_op = _map_to_resource_op(operator)
         assert mapped_op == expected_res_op
         assert mapped_op.wires == expected_res_op.wires
+
+    def test_map_from_registered_rule(self):
+        """Use the first applicable rule for an operator without a resource equivalent."""
+
+        @qp.register_condition(lambda **_: False)
+        @qp.register_resources({qp.X: 1})
+        def unavailable(wires, **_):
+            qp.X(wires)
+
+        @qp.register_resources({qp.RX: 1})
+        def rotate(phi, wires):
+            qp.RX(phi, wires)
+
+        qp.add_decomps(OneWireDynOp, unavailable, rotate)
+        assert _map_to_resource_op(OneWireDynOp(0.3, 0)) == re_ops.RX(wires=0)
 
     def test_map_from_decomposition(self):
         """Test that the decomposition is used when a resource equivalent is not defined"""

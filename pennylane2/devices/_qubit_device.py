@@ -37,7 +37,8 @@ from pennylane2.core.measurements import (
     StateMeasurement,
 )
 from pennylane2.core.operator import Operation, Operator
-from pennylane2.core.qscript import QuantumScript
+from pennylane2.core.qscript import QuantumScript, make_qscript
+from pennylane2.decomposition_rules.qubit.parametric_ops_single_qubit import rot_to_rz_ry_rz
 from pennylane2.exceptions import DeviceError, EigvalsUndefinedError, QuantumFunctionError
 from pennylane2.math import multiply as qpmul
 from pennylane2.math import sum as qpsum
@@ -1670,7 +1671,7 @@ class QubitDevice(Device):  # pylint: disable=too-many-public-methods
                         f"The {op.name} operation is not supported using "
                         'the "adjoint" differentiation method'
                     )
-                ops = op.decomposition()
+                ops = make_qscript(rot_to_rz_ry_rz)(**op.arguments).operations
                 expanded_ops.extend(reversed(ops))
             elif op.name not in ("StatePrep", "BasisState", "Snapshot"):
                 expanded_ops.append(op)

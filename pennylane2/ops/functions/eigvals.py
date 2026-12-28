@@ -22,8 +22,10 @@ import scipy
 
 import pennylane2 as qp
 from pennylane2 import transform
+from pennylane2.core.operator import Operator1, abstractify
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
-from pennylane2.exceptions import TransformError
+from pennylane2.decomposition.inspection import _decomp_contains_mcm
+from pennylane2.exceptions import DecompositionUndefinedError, TransformError
 from pennylane2.typing import PostprocessingFn, TensorLike
 
 
@@ -125,7 +127,17 @@ def eigvals(op: qp.operation.Operator, k=1, which="SA") -> TensorLike:
     try:
         return op.eigvals()
     except qp.operation.EigvalsUndefinedError:
-        return eigvals(qp.tape.QuantumScript(op.decomposition()), k=k, which=which)
+        if isinstance(op, Operator1):
+            return eigvals(QuantumScript(op.decomposition()), k=k, which=which)
+
+        params = abstractify(op).arguments
+        for rule in qp.list_decomps(op).applicable_to(op):
+            if rule.get_work_wire_spec(**params).total or _decomp_contains_mcm(rule, params):
+                continue
+            return eigvals(qp.tape.make_qscript(rule)(**op.arguments), k=k, which=which)
+        raise DecompositionUndefinedError(
+            f"No applicable decomposition rule for {op.name}."
+        ) from None
 
 
 @partial(transform, is_informative=True)

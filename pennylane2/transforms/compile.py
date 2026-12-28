@@ -21,6 +21,7 @@ from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import QueuingManager
 from pennylane2.core.transforms import Transform, transform
 from pennylane2.decomposition import gate_sets
+from pennylane2.decomposition.global_registry import has_applicable_decomp
 from pennylane2.transforms.optimization import (
     cancel_inverses,
     commute_controlled,
@@ -198,7 +199,7 @@ def compile(
         def stop_at(obj):
             if not isinstance(obj, qp.operation.Operator):
                 return True
-            if not obj.has_decomposition:
+            if not has_applicable_decomp(obj):
                 return True
             return obj.name in basis_set
 

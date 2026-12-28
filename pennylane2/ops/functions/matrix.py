@@ -20,10 +20,11 @@ from functools import partial
 
 import pennylane2 as qp
 from pennylane2 import transform
-from pennylane2.core.operator import Operator
+from pennylane2.core.operator import Operator, Operator2, abstractify
 from pennylane2.core.pauli import PauliSentence, PauliWord
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import QueuingManager
+from pennylane2.decomposition.inspection import _decomp_contains_mcm
 from pennylane2.exceptions import MatrixUndefinedError, TransformError
 from pennylane2.typing import PostprocessingFn, TensorLike
 
@@ -208,7 +209,14 @@ def matrix(  # pylint: disable=too-many-branches
         return op.matrix(wire_order=wire_order)
     if op.has_sparse_matrix:
         return op.sparse_matrix(wire_order=wire_order).todense()
-    if op.has_decomposition:
+    if isinstance(op, Operator2):
+        params = abstractify(op).arguments
+        for rule in qp.list_decomps(op).applicable_to(op):
+            if rule.get_work_wire_spec(**params).total or _decomp_contains_mcm(rule, params):
+                continue
+            tape = qp.tape.make_qscript(rule)(**op.arguments)
+            return matrix(tape, wire_order=wire_order or op.wires)
+    elif op.has_decomposition:
         with QueuingManager.stop_recording():
             ops = op.decomposition()
         return matrix(QuantumScript(ops), wire_order=wire_order or op.wires)

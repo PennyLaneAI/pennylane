@@ -29,6 +29,7 @@ from pennylane2.core.measurements import MeasurementProcess
 from pennylane2.core.qscript import QuantumScriptOrBatch
 from pennylane2.core.transforms import CompilePipeline
 from pennylane2.decomposition import has_decomp
+from pennylane2.decomposition.global_registry import has_applicable_decomp
 from pennylane2.devices.modifiers import simulator_tracking, single_tape_support
 from pennylane2.measurements import (
     ClassicalShadowMP,
@@ -334,7 +335,9 @@ class NullQubit(Device):
 
                     def new_shots_stopping_condition(op):
                         # pylint: disable-next=cell-var-from-loop
-                        return (not op.has_decomposition) or original_shots_stopping_condition(op)
+                        return not has_applicable_decomp(op) or original_shots_stopping_condition(
+                            op
+                        )
 
                     t.kwargs["stopping_condition_shots"] = new_shots_stopping_condition
 

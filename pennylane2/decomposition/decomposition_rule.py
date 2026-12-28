@@ -375,6 +375,11 @@ class DecompositionRule:  # pylint: disable=too-many-instance-attributes
 
         update_wrapper(self, func)
         self._impl = func
+        self._positional_only = tuple(
+            p.name
+            for p in inspect.signature(func).parameters.values()
+            if p.kind == inspect.Parameter.POSITIONAL_ONLY
+        )
 
         try:
             self._source = inspect.getsource(func)
@@ -398,6 +403,9 @@ class DecompositionRule:  # pylint: disable=too-many-instance-attributes
         self.exact_resources = exact_resources
 
     def __call__(self, *args, **kwargs):
+        # Operator2 supplies a mapping even for positional-only subcircuit arguments.
+        if self._positional_only and not args and self._positional_only[0] in kwargs:
+            args = tuple(kwargs.pop(name) for name in self._positional_only)
         return self._impl(*args, **kwargs)
 
     def __str__(self):
