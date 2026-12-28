@@ -32,7 +32,6 @@ from gate_data import S, X, Y, Z
 import pennylane2 as qp
 from pennylane2.pauli import PauliSentence, PauliWord
 from pennylane2.transforms import TransformError
-from tests.core.operator.operator2_utils import OneWireDynOp
 
 one_qubit_no_parameter = [
     qp.PauliX,
@@ -59,8 +58,10 @@ class TestSingleOperation:
     def test_first_applicable_unitary_rule(self, fn):
         """Matrix and eigenvalue fallbacks skip measurements and auxiliary wires."""
 
-        @qp.register_resources({qp.ops.MidMeasure(qp.typing.Wire[1]): 1})
-        def measure(wires, **_):
+        @qp.subcircuit(dynamic_argnames=("phi",))
+        @qp.register_resources({qp.RZ: 1, qp.ops.MidMeasure(qp.typing.Wire[1]): 1})
+        def measured_rotation(phi, /, wires):
+            qp.RZ(phi, wires)
             qp.measure(wires[0])
 
         @qp.register_resources({qp.CNOT: 1}, work_wires={"zeroed": 1})
@@ -72,8 +73,8 @@ class TestSingleOperation:
         def rotate(phi, /, wires):
             qp.RZ(phi, wires=wires)
 
-        op = OneWireDynOp(0.3, wires=0)
-        qp.add_decomps(OneWireDynOp, measure, allocate)
+        op = measured_rotation(0.3, wires=0)
+        qp.add_decomps(measured_rotation, allocate)
         error = (
             qp.exceptions.MatrixUndefinedError
             if fn is qp.matrix
@@ -82,7 +83,7 @@ class TestSingleOperation:
         with pytest.raises(error):
             fn(op)
 
-        qp.add_decomps(OneWireDynOp, rotate)
+        qp.add_decomps(measured_rotation, rotate)
         assert np.allclose(fn(op), fn(qp.RZ(0.3, wires=0)))
 
     def test_unsupported_operator(self):
