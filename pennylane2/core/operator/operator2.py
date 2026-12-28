@@ -1990,7 +1990,8 @@ def _op_impl(  # pylint: disable=too-many-arguments,unused-argument
     else:
         control_wires = control_values = work_wires = ()
 
-    op = type.__call__(op_cls, **args)
+    bound_args = BoundArguments(signature(op_cls), args)
+    op = type.__call__(op_cls, *bound_args.args, **bound_args.kwargs)
     if adjoint:
         op = type.__call__(qp.ops.op_math.Adjoint2, op)
     if n_ctrls:
