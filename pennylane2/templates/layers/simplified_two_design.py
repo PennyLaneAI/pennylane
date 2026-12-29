@@ -95,7 +95,7 @@ class SimplifiedTwoDesign(Operator2):
 
     def __init__(self, initial_layer_weights, weights, wires):
         if isinstance(initial_layer_weights, (list, tuple)):
-            initial_layer_weights = math.asarray(initial_layer_weights)
+            initial_layer_weights = math.stack(initial_layer_weights)
         if isinstance(weights, (list, tuple)):
             weights = math.asarray(weights)
 

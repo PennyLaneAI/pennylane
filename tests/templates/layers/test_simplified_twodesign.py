@@ -258,6 +258,7 @@ class TestInterfaces:
 
         res = circuit(initial_weights, weights)
         res2 = circuit2(initial_weights, weights)
+        assert qp.math.allclose(res, circuit2(list(initial_weights), weights), atol=tol, rtol=0)
         assert qp.math.allclose(res, res2, atol=tol, rtol=0)
 
         grad_fn = qp.grad(circuit)

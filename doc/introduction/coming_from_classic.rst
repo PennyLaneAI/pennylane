@@ -561,7 +561,6 @@ As operators are migrated, this list will be updated.
         * `RotXZX <https://docs.pennylane.ai/en/stable/code/api/pennylane.ftqc.RotXZX.html>`__
         * `ScalarSymbolicOp <https://docs.pennylane.ai/en/stable/code/api/pennylane.ops.op_math.ScalarSymbolicOp.html>`__
         * `SelectOnlyQRAM <https://docs.pennylane.ai/en/stable/code/api/pennylane.SelectOnlyQRAM.html>`__
-        * `SimplifiedTwoDesign <https://docs.pennylane.ai/en/stable/code/api/pennylane.SimplifiedTwoDesign.html>`__
         * `SingleExcitationMinus <https://docs.pennylane.ai/en/stable/code/api/pennylane.SingleExcitationMinus.html>`__
         * `SingleExcitationPlus <https://docs.pennylane.ai/en/stable/code/api/pennylane.SingleExcitationPlus.html>`__
         * `Snapshot <https://docs.pennylane.ai/en/stable/code/api/pennylane.Snapshot.html>`__
