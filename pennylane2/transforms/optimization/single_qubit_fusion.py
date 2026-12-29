@@ -21,7 +21,7 @@ from pennylane2.ops.qubit import Rot
 from pennylane2.transforms import transform
 from pennylane2.typing import PostprocessingFn
 
-from .optimization_utils import find_next_gate, fuse_rot_angles
+from .optimization_utils import find_next_gate, fuse_rot_angles, stack_angles
 
 
 @transform
@@ -252,7 +252,7 @@ def single_qubit_fusion(  # pylint: disable=too-many-branches
 
         if len(current_gate.wires) == 1 and current_gate.has_matrix:
             *angles, phase = qp.single_qubit_zyz_angles(current_gate)
-            cumulative_angles = math.stack(angles)
+            cumulative_angles = stack_angles(angles)
             global_phase += phase
         else:
             new_operations.append(current_gate)
@@ -292,11 +292,18 @@ def single_qubit_fusion(  # pylint: disable=too-many-branches
             # wire as the current gate will be fused.
             if len(next_gate.wires) == 1 and next_gate.has_matrix:
                 *angles, phase = qp.single_qubit_zyz_angles(next_gate)
-                next_gate_angles = math.stack(angles)
+                next_gate_angles = stack_angles(angles)
                 global_phase += phase
             else:
                 break
-            cumulative_angles = fuse_rot_angles(cumulative_angles, next_gate_angles)
+            # The angles are in the first axis here, but fuse_rot_angles has them in the last one
+            cumulative_angles = math.moveaxis(
+                fuse_rot_angles(
+                    math.moveaxis(cumulative_angles, 0, -1), math.moveaxis(next_gate_angles, 0, -1)
+                ),
+                -1,
+                0,
+            )
 
             list_copy.pop(next_gate_idx + 1)
             next_gate_idx = find_next_gate(current_gate.wires, list_copy[1:])

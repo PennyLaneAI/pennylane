@@ -24,7 +24,7 @@ from pennylane2.ops.qubit.attributes import composable_rotations
 from pennylane2.transforms import transform
 from pennylane2.typing import PostprocessingFn
 
-from .optimization_utils import find_next_gate, fuse_rot_angles
+from .optimization_utils import find_next_gate, fuse_rot_angles, stack_angles
 
 
 @partial(transform, pass_name="merge-rotations")
@@ -216,7 +216,7 @@ def merge_rotations(
             continue
 
         # We need to use stack to get this to work and be differentiable in all interfaces
-        cumulative_angles = qp.math.stack(current_gate.parameters)
+        cumulative_angles = stack_angles(current_gate.parameters)
         angles_cancel = False
         interface = qp.math.get_interface(cumulative_angles)
         # As long as there is a valid next gate, check if we can merge the angles
@@ -227,14 +227,23 @@ def merge_rotations(
             # If next gate is of the same type, we can merge the angles
             if isinstance(current_gate, type(next_gate)) and current_gate.wires == next_gate.wires:
                 list_copy.pop(next_gate_idx + 1)
-                next_params = qp.math.stack(next_gate.parameters, like=interface)
+                next_params = stack_angles(next_gate.parameters, like=interface)
                 # jax-jit does not support cast_like
                 if not qp.math.is_tracer(cumulative_angles):
                     next_params = qp.math.cast_like(next_params, cumulative_angles)
 
                 # The Rot gate must be treated separately
                 if isinstance(current_gate, qp.Rot):
-                    cumulative_angles = fuse_rot_angles(cumulative_angles, next_params)
+                    # The angles are in the first axis here, but fuse_rot_angles has them in the
+                    # last one
+                    cumulative_angles = qp.math.moveaxis(
+                        fuse_rot_angles(
+                            qp.math.moveaxis(cumulative_angles, 0, -1),
+                            qp.math.moveaxis(next_params, 0, -1),
+                        ),
+                        -1,
+                        0,
+                    )
                     # For the Rot gate, the angles can cancel in a non-trivial way
                     # e.g. Rot(φ,0,-φ) = RZ(φ) RY(0) RZ(-φ) = RZ(0) = I.
                     test_angles = qp.math.stack(

@@ -118,6 +118,28 @@ class TestRotGateFusion:
         reshaped_angles_2 = np.reshape(angles_2, (-1, 3) if np.ndim(angles_2) > 1 else (3,))
         self.run_interface_test(reshaped_angles_1, reshaped_angles_2)
 
+    @pytest.mark.parametrize("batch_size", [2, 3])
+    @pytest.mark.parametrize(
+        "angles_1, angles_2",
+        [
+            ([0.1, 0.2, 0.3], [-0.3, 0.4, 0.5]),  # the inner RZ angles cancel
+            ([0.1, 0.0, 0.3], [0.2, 0.0, 0.5]),  # no RY angles
+            ([0.1, 0.0, 0.3], [0.2, 0.4, 0.5]),  # no RY angle in the first Rot
+            ([0.1, 0.2, 0.3], [0.2, 0.0, 0.5]),  # no RY angle in the second Rot
+        ],
+    )
+    def test_full_rot_fusion_batched_vanishing_angles(self, angles_1, angles_2, batch_size):
+        """Test that batched angles that are fused without trigonometric functions keep
+        the angles in the last axis."""
+        # Each entry of the batch has its own outer RZ angles
+        shifts = np.arange(batch_size)
+        batched_1 = np.array(angles_1) + np.outer(shifts, [1, 0, 0])
+        batched_2 = np.array(angles_2) + np.outer(shifts, [0, 0, 1])
+
+        for a1, a2 in [(batched_1, batched_2), (batched_1, angles_2), (angles_1, batched_2)]:
+            assert fuse_rot_angles(a1, a2).shape == (batch_size, 3)
+            self.run_interface_test(a1, a2)
+
     @pytest.mark.torch
     @pytest.mark.parametrize("angles_1, angles_2", generic_test_angles)
     def test_full_rot_fusion_torch(self, angles_1, angles_2):
