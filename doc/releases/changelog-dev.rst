@@ -1060,6 +1060,10 @@ Improvements 🛠
   instead of three full rotations per :class:`~.ControlledPhaseShift`.
   `(#10807) <https://github.com/PennyLaneAI/pennylane/pull/10807>`__
 
+* :class:`~.U2` and :class:`~.U3` have a new ``to_rot`` decomposition rule into a single
+  :class:`~.Rot` and a :class:`~.GlobalPhase`, which is cheaper than ``to_phaseshift_rot`` when
+  the gate is decomposed further into arbitrary rotations.
+
 * :func:`~pennylane2.draw` and :func:`~pennylane2.draw_mpl` now show the adjoint of a controlled
   gate with a dot on each control wire and a dagger (†) on the target gate.
   `(#10711) <https://github.com/PennyLaneAI/pennylane/pull/10711>`__
