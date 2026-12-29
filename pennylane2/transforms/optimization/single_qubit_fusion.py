@@ -259,8 +259,9 @@ def single_qubit_fusion(  # pylint: disable=too-many-branches
             list_copy.pop(0)
             continue
 
-        # Find the next gate that acts on at least one of the same wires
-        next_gate_idx = find_next_gate(current_gate.wires, list_copy[1:])
+        # Find the next gate that acts on at least one of the same wires. Identities are not
+        # skipped, because fusing them removes them from the circuit.
+        next_gate_idx = find_next_gate(current_gate.wires, list_copy[1:], skip_identity=False)
 
         if next_gate_idx is None:
             new_operations.append(current_gate)
@@ -299,7 +300,7 @@ def single_qubit_fusion(  # pylint: disable=too-many-branches
             cumulative_angles = fuse_rot_angles(cumulative_angles, next_gate_angles)
 
             list_copy.pop(next_gate_idx + 1)
-            next_gate_idx = find_next_gate(current_gate.wires, list_copy[1:])
+            next_gate_idx = find_next_gate(current_gate.wires, list_copy[1:], skip_identity=False)
 
         # If we are tracing/jitting or differentiating, don't perform any conditional checks and
         # apply the rotation regardless of the angles.

@@ -276,6 +276,12 @@ class TestMergeRotations:
         assert ops[0].parameters[0] == 0.2
         assert ops[1].parameters[0] == 0.3
 
+    def test_identity_does_not_block_merge(self):
+        """Test that rotations separated by an identity merge, and that the identity is kept."""
+        tape = qp.tape.QuantumScript([qp.RX(0.1, 0), qp.Identity(0), qp.RX(0.3, 0)])
+        [out], _ = qp.transforms.merge_rotations(tape)
+        qp.assert_equal(out, qp.tape.QuantumScript([qp.RX(0.4, 0), qp.Identity(0)]))
+
     def test_merge_rotations_non_commuting_observables(self):
         """Test that merge_rotations can be used with non-commuting observables."""
 

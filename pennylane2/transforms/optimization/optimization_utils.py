@@ -14,11 +14,11 @@
 """Utility functions for circuit optimization."""
 
 import pennylane2 as qp
-from pennylane2.ops.identity import GlobalPhase
+from pennylane2.ops.identity import GlobalPhase, Identity
 from pennylane2.wires import Wires
 
 
-def find_next_gate(wires, op_list):
+def find_next_gate(wires, op_list, skip_identity=True):
     """Given a list of operations, finds the next operation that acts on at least one of
     the same set of wires, if present.
 
@@ -26,6 +26,8 @@ def find_next_gate(wires, op_list):
         wires (Wires): A set of wires acted on by a quantum operation.
         op_list (list[Operation]): A list of operations that are implemented after the
             operation that acts on ``wires``.
+        skip_identity (bool): Whether to look past ``Identity`` operations, which commute with
+            every gate and therefore never block an optimization.
 
     Returns:
         int or None: The index, in ``op_list``, of the earliest gate that uses one or more
@@ -36,6 +38,8 @@ def find_next_gate(wires, op_list):
     for op_idx, op in enumerate(op_list):
         if any(qp.math.is_tracer(w) for w in op.wires):
             break
+        if skip_identity and isinstance(op, Identity):
+            continue
         if len(Wires.shared_wires([wires, op.wires])) > 0:
             next_gate_idx = op_idx
             break

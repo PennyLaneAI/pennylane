@@ -47,6 +47,16 @@ class TestFindNextGate:  # pylint: disable=too-few-public-methods
         """Test find_next_gate correctly identifies the next gate in a list of operations that share any number of wires."""
         assert find_next_gate(qp.wires.Wires(wires), op_list) == next_gate_idx
 
+    @pytest.mark.parametrize("skip_identity, expected", [(True, 2), (False, 0)])
+    def test_skip_identity(self, skip_identity, expected):
+        """Test that identities are only looked past if ``skip_identity=True``."""
+        ops = [qp.Identity(0), qp.Identity([0, 1]), qp.X(0)]
+        assert find_next_gate(qp.wires.Wires(0), ops, skip_identity=skip_identity) == expected
+
+    def test_only_identities_left(self):
+        """Test that no next gate is found if only identities remain."""
+        assert find_next_gate(qp.wires.Wires(0), [qp.Identity(0), qp.Identity([0, 1])]) is None
+
 
 class TestRotGateFusion:
     """Test that utility functions for fusing two qp.Rot gates function as expected."""
