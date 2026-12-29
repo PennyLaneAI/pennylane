@@ -61,7 +61,9 @@ class TestCompile:
         transformed_qfunc = compile(qfunc, pipeline=[cancel_inverses, isinstance])
         transformed_qnode = qp.QNode(transformed_qfunc, dev_3wires)
 
-        with pytest.raises(ValueError, match="Invalid transform function"):
+        with pytest.raises(
+            ValueError, match="Invalid transform function <built-in function isinstance>"
+        ):
             transformed_qnode(0.1, 0.2, 0.3)
 
     def test_compile_invalid_num_passes(self):

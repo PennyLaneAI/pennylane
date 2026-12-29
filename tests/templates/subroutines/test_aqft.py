@@ -64,7 +64,7 @@ class TestAQFT:
     @pytest.mark.parametrize("order", [1.2, np.int32(41)])
     def test_float_order(self, order):
         """Test that only Python integers are accepted as order."""
-        with pytest.raises(ValueError, match="The order must be an integer"):
+        with pytest.raises(ValueError, match=f"The order must be an integer. Got {order}"):
             qp.AQFT(order=order, wires=range(2))
 
     @pytest.mark.parametrize("order", [5, 6])
