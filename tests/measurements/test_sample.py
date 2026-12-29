@@ -31,6 +31,22 @@ class TestSample:  # pylint: disable=too-many-public-methods
         assert qp.sample(qp.PauliZ(0)).shape(shots=n_sample, num_device_wires=2) == ((n_sample,))
         assert qp.sample(qp.PauliX(1)).shape(shots=n_sample, num_device_wires=2) == ((n_sample,))
 
+    @pytest.mark.parametrize("broadcast", [False, True])
+    def test_consecutive_shot_bins(self, broadcast):
+        """Binned statistics must agree with processing each consecutive group separately."""
+        samples = np.array([[0], [0], [1], [1], [0], [1]])
+        if broadcast:
+            samples = np.stack([samples, 1 - samples])
+
+        for mp in (qp.sample(wires=0), qp.sample(qp.Z(0)), qp.expval(qp.Z(0)), qp.var(qp.Z(0))):
+            expected = np.stack(
+                [mp.process_samples(group, [0]) for group in np.split(samples, 3, axis=-2)],
+                axis=-1,
+            )
+            if mp.obs is None:
+                expected = np.moveaxis(expected, -2, -3)
+            assert np.array_equal(mp.process_samples(samples, [0], bin_size=2), expected)
+
     def test_sample_combination(self):
         """Test the output of combining expval, var and sample"""
         n_sample = 10
