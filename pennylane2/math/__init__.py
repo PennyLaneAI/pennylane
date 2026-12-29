@@ -123,7 +123,6 @@ from .interface_utils import (
     get_interface,
     Interface,
 )
-from .grad import grad, jacobian
 from . import decomposition
 
 sum = ar.numpy.sum
@@ -288,7 +287,6 @@ __all__ = [
     "get_batch_size",
     "get_deep_interface",
     "get_trainable_indices",
-    "grad",
     "int_to_binary",
     "iqp_expval",
     "in_backprop",
@@ -298,7 +296,6 @@ __all__ = [
     "is_integer",
     "is_real_obj_or_close",
     "iscomplex",
-    "jacobian",
     "kron",
     "Interface",
     "matmul",

@@ -613,9 +613,13 @@ class TestSpecialUnitary:
         expected_jac = jax.jacobian(comparison)(theta)
         assert np.allclose(jac, expected_jac)
 
-    @pytest.mark.torch
-    @pytest.mark.jax
-    @pytest.mark.parametrize("interface", ["jax", "torch"])
+    @pytest.mark.parametrize(
+        "interface",
+        (
+            pytest.param("jax", marks=pytest.mark.jax),
+            pytest.param("torch", marks=pytest.mark.torch),
+        ),
+    )
     def test_large_wire_jacobian_regression(self, interface):
         """Regression test for compute_matrix with num_wires > 5.
 
@@ -642,7 +646,12 @@ class TestSpecialUnitary:
         def g(theta):
             return qp.math.real(qp.SpecialUnitary.compute_matrix(theta, num_wires=num_wires))
 
-        jac = qp.math.jacobian(g)(theta)
+        if interface == "jax":
+            jac = qp.jacobian(g)(theta)
+        else:
+            import torch
+
+            jac = torch.autograd.functional.jacobian(g, theta)
         assert qp.math.shape(jac) == expected_shape + (num_params,)
 
 

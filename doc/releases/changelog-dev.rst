@@ -1793,6 +1793,19 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
+* ``qp.math.grad`` and ``qp.math.jacobian`` have been removed. For JAX inputs, use
+  :class:`~pennylane2.grad` and :class:`~pennylane2.jacobian`. For PyTorch inputs, use
+  ``torch.autograd``.
+  `(#10877) <https://github.com/PennyLaneAI/pennylane/pull/10877>`__
+
+  .. code-block:: pycon
+
+      >>> import jax.numpy as jnp
+      >>> float(qp.grad(lambda value: value**2)(jnp.array(2.0)))
+      4.0
+      >>> float(qp.jacobian(lambda value: value**2)(jnp.array(2.0)))
+      4.0
+
 * Wire labels now *must* be non-negative integers. This brings the package in agreement with the restrictions
   of catalyst. Examples of values that are no longer supported as wire labels are ``-1``, ``1.0``, ``"my_wire"``,
   or any custom hashable class.
