@@ -293,8 +293,7 @@ def binary_to_pauli(binary_vector, wire_map=None):
         an :class:`~.Identity` instance.
 
     Raises:
-        TypeError: if length of binary vector is not even, or if vector does not have strictly
-            binary components
+        ValueError: if the vector has odd length or contains nonbinary entries
 
     **Example**
 

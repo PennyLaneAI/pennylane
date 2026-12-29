@@ -1053,6 +1053,10 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
 Improvements 🛠
 ~~~~~~~~~~~~~~
 
+* The :func:`~.pauli.binary_to_pauli` docstring now correctly lists ``ValueError`` for
+  odd-length vectors and vectors with nonbinary entries.
+  `(#10865) <https://github.com/PennyLaneAI/pennylane/pull/10865>`__
+
 * The new :func:`~.decomposition_rules.make_aqft_to_phase_gradient_decomp` creates a decomposition
   rule for :class:`~.AQFT` that exploits the static angles of its controlled phases. Following
   `Nam, Su and Maslov <https://arxiv.org/abs/1803.04933>`__, it realizes them with Clifford+T

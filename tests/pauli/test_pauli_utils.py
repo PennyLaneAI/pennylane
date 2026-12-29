@@ -197,12 +197,18 @@ class TestGroupingUtils:  # pylint: disable=too-many-public-methods
 
         assert pytest.raises(ValueError, binary_to_pauli, binary_vec, wire_map)
 
-    not_binary_symplectic_vecs = [[1, 0, 1, 1, 0], [1], [2, 0, 0, 1], [0.1, 4.3, 2.0, 1.3]]
+    not_binary_symplectic_vecs = [
+        [1, 0, 1, 1, 0],
+        [1],
+        [2, 0, 0, 1],
+        [0.1, 4.3, 2.0, 1.3],
+        [1, 0, 1],
+        [1, 0, 2, 0],
+    ]
 
     @pytest.mark.parametrize("not_binary_symplectic", not_binary_symplectic_vecs)
     def test_binary_to_pauli_with_illegal_vectors(self, not_binary_symplectic):
-        """Test ValueError raise for when non even-dimensional binary vectors are given to
-        binary_to_pauli."""
+        """Odd-length vectors and vectors with nonbinary entries raise ValueError."""
 
         assert pytest.raises(ValueError, binary_to_pauli, not_binary_symplectic)
 
