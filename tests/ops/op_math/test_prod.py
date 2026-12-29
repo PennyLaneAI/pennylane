@@ -24,7 +24,7 @@ import gate_data as gd  # a file containing matrix rep of each gate
 import jax.numpy as jnp
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2 import math
@@ -279,7 +279,7 @@ class TestInitialization:  # pylint: disable=too-many-public-methods
         """Test the decomposition of a prod of operators is a list
         of the provided factors."""
         prod_op = prod(*ops_lst)
-        decomposition = rule_ops(prod_op)
+        decomposition = first_applicable_decomposition(prod_op)
         true_decomposition = list(ops_lst[::-1])  # reversed list of factors
 
         assert isinstance(decomposition, list)

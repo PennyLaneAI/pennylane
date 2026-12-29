@@ -19,7 +19,7 @@ import copy
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 from scipy.stats import unitary_group
 
 import pennylane2 as qp
@@ -301,7 +301,7 @@ class TestSelect:
         expected_gates = [qp.ctrl(op, control, vals) for op, vals in zip(ops, control_values)]
 
         select_op = qp.Select(ops, control, partial=False)
-        dec = rule_ops(select_op, "multi_control")
+        dec = first_applicable_decomposition(select_op, "multi_control")
         for op_dec, op_exp in zip(dec, expected_gates, strict=True):
             qp.assert_equal(op_dec, op_exp)
 
@@ -339,7 +339,7 @@ class TestSelect:
         ]
 
         select_op = qp.Select(ops, control, partial=True)
-        dec = rule_ops(select_op, "multi_control")
+        dec = first_applicable_decomposition(select_op, "multi_control")
         for op_dec, op_exp in zip(dec, expected_gates, strict=True):
             qp.assert_equal(op_dec, op_exp)
 

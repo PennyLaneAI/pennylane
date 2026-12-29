@@ -15,7 +15,7 @@
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.decomposition_rules.templates.subroutines.alias_sampling import _build_alias_tables
@@ -389,7 +389,7 @@ class TestAliasSamplingTHC:
         zeta, t_ell = _static_coeffs(np.ones((M, M)), np.ones(N // 2))
 
         op = qp.AliasSamplingTHC(M, N, zeta, t_ell, mu_wires, nu_wires, 2 * n, work_wires, aleph)
-        qroms = [g for g in rule_ops(op) if isinstance(g, qp.QROMLoad)]
+        qroms = [g for g in first_applicable_decomposition(op) if isinstance(g, qp.QROMLoad)]
         assert len(qroms) == 1
 
         d = N // 2 + M * (M + 1) // 2

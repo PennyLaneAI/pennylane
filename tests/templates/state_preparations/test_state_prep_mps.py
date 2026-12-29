@@ -17,7 +17,7 @@ Tests for the MPSPrep template.
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.decomposition_rules.templates.state_preparations.state_prep_mps import (
@@ -523,7 +523,7 @@ class TestMPSPrep:
         dev = qp.device("default.qubit")
 
         qs = qp.tape.QuantumScript(
-            rule_ops(
+            first_applicable_decomposition(
                 qp.MPSPrep(
                     mps, wires=wires["state"], work_wires=wires["work"], right_canonicalize=True
                 )
@@ -699,7 +699,7 @@ class TestMPSPrep:
             np.array([[1.0, 0.0], [0.0, 1.0]]),
         ]
 
-        ops = rule_ops(qp.MPSPrep(mps, wires=range(2, 6), work_wires=[0, 1]))
+        ops = first_applicable_decomposition(qp.MPSPrep(mps, wires=range(2, 6), work_wires=[0, 1]))
 
         for ind, op in enumerate(ops):
             assert op.wires == qp.wires.Wires([2 + ind] + [0, 1])
@@ -790,7 +790,7 @@ class TestMPSPrep:
         dev = qp.device("default.qubit")
 
         qs = qp.tape.QuantumScript(
-            rule_ops(
+            first_applicable_decomposition(
                 qp.MPSPrep(
                     mps, wires=wires["state"], work_wires=wires["work"], right_canonicalize=True
                 )

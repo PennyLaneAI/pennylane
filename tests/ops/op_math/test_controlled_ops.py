@@ -18,7 +18,7 @@ Unit tests for Operators inheriting from ControlledOp.
 import numpy as np
 import pytest
 from gate_data import CY, CZ, ControlledPhaseShift, CRot3, CRotx, CRoty, CRotz
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 from scipy.linalg import fractional_matrix_power
 from scipy.stats import unitary_group
 
@@ -846,4 +846,7 @@ def test_ppm_decomposition(op_type, rule_name, seed):
 
 def test_CY_decomposition():
     """The migrated ``CY`` uses its registered graph decomposition rule."""
-    assert rule_ops(qp.CY([0, 1]), "to_ry_cnot") == [qp.CRY(np.pi, wires=[0, 1]), qp.S(0)]
+    assert first_applicable_decomposition(qp.CY([0, 1]), "to_ry_cnot") == [
+        qp.CRY(np.pi, wires=[0, 1]),
+        qp.S(0),
+    ]

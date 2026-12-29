@@ -17,7 +17,7 @@ from itertools import product
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 from scipy import sparse
 
 import pennylane2 as qp
@@ -291,7 +291,7 @@ class TestDecomposition:
         """Tests that MultiX decomposition contains X gates at the locations in the bitstring marked by 1."""
 
         op = qp.MultiX(bitstring, wires=wires)
-        decomp = rule_ops(op)
+        decomp = first_applicable_decomposition(op)
         assert len(decomp) == sum(bitstring)  # each bit contributes one X gate
 
         # checking that the decomposed PauliX gates have the correct wire indices
@@ -384,7 +384,7 @@ class TestDecomposition:
         """Tests that Adjoint(MultiX) decomposes to MultiX."""
         op = qp.MultiX([1, 0, 1], wires=[0, 1, 2])
 
-        decomposition = rule_ops(qp.adjoint(op))
+        decomposition = first_applicable_decomposition(qp.adjoint(op))
 
         assert len(decomposition) == 1
         qp.assert_equal(decomposition[0], op)
@@ -402,7 +402,7 @@ class TestDecomposition:
         """Tests non-negative integer powers for Pow(MultiX)."""
         op = qp.MultiX([1, 0, 1], wires=[0, 1, 2])
 
-        decomposition = rule_ops(qp.pow(op, exponent))
+        decomposition = first_applicable_decomposition(qp.pow(op, exponent))
         if exponent % 2 == 0:  # even
             assert len(decomposition) == 0
         else:  # odd
@@ -429,7 +429,7 @@ class TestDecomposition:
     def test_controlled_default_decomposition(self, bitstring, control_value):
         """The default decomposition remains unitary without auxiliary wires."""
         op = qp.ctrl(qp.MultiX(bitstring, wires=[1, 2, 3]), 0, [control_value])
-        tape = qp.tape.QuantumScript(rule_ops(op))
+        tape = qp.tape.QuantumScript(first_applicable_decomposition(op))
         assert np.allclose(qp.matrix(tape, wire_order=op.wires), op.matrix())
 
     @pytest.mark.parametrize("num_controls", [1, 2, 3])

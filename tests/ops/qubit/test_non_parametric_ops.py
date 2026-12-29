@@ -42,7 +42,10 @@ from gate_data import (
     Y,
     Z,
 )
-from helpers.decomposition_helpers import assert_basis_change_decomposition, rule_ops
+from helpers.decomposition_helpers import (
+    assert_basis_change_decomposition,
+    first_applicable_decomposition,
+)
 from scipy.sparse import coo_matrix, csc_matrix, csr_matrix, lil_matrix
 from scipy.stats import unitary_group
 
@@ -154,7 +157,7 @@ class TestDecompositions:
     def test_x_decomposition(self, tol):
         """Tests that the decomposition of the PauliX is correct"""
         op = qp.PauliX(wires=0)
-        res = rule_ops(op, "to_rx")
+        res = first_applicable_decomposition(op, "to_rx")
 
         assert len(res) == 2
 
@@ -172,7 +175,7 @@ class TestDecompositions:
     def test_y_decomposition(self, tol):
         """Tests that the decomposition of the PauliY is correct"""
         op = qp.PauliY(wires=0)
-        res = rule_ops(op, "to_ry_gp")
+        res = first_applicable_decomposition(op, "to_ry_gp")
 
         assert len(res) == 2
 
@@ -190,7 +193,7 @@ class TestDecompositions:
     def test_z_decomposition(self, tol):
         """Tests that the decomposition of the PauliZ is correct"""
         op = qp.PauliZ(wires=0)
-        res = rule_ops(op, "to_ps")
+        res = first_applicable_decomposition(op, "to_ps")
 
         assert len(res) == 1
 
@@ -205,7 +208,7 @@ class TestDecompositions:
     def test_s_decomposition(self, tol):
         """Tests that the decomposition of the S gate is correct"""
         op = qp.S(wires=0)
-        res = rule_ops(op, "to_phaseshift")
+        res = first_applicable_decomposition(op, "to_phaseshift")
 
         assert len(res) == 1
 
@@ -220,7 +223,7 @@ class TestDecompositions:
     def test_t_decomposition(self, tol):
         """Tests that the decomposition of the T gate is correct"""
         op = qp.T(wires=0)
-        res = rule_ops(op, "to_phaseshift")
+        res = first_applicable_decomposition(op, "to_phaseshift")
 
         assert len(res) == 1
 
@@ -235,7 +238,7 @@ class TestDecompositions:
     def test_sx_decomposition(self, tol):
         """Tests that the decomposition of the SX gate is correct"""
         op = qp.SX(wires=0)
-        res = rule_ops(op, "to_rx")
+        res = first_applicable_decomposition(op, "to_rx")
 
         assert len(res) == 2
 
@@ -248,7 +251,7 @@ class TestDecompositions:
     def test_hadamard_decomposition(self, tol):
         """Tests that the decomposition of the Hadamard gate is correct"""
         op = qp.Hadamard(wires=0)
-        res = rule_ops(op, "to_rz_rx")
+        res = first_applicable_decomposition(op, "to_rz_rx")
 
         assert len(res) == 4
 
@@ -292,7 +295,7 @@ class TestDecompositions:
     def test_CH_decomposition(self, tol):
         """Tests that the decomposition of the CH gate is correct"""
         op = qp.CH(wires=[0, 1])
-        res = rule_ops(op, "to_ry_cz_ry")
+        res = first_applicable_decomposition(op, "to_ry_cz_ry")
 
         mats = []
         for i in reversed(res):
@@ -310,7 +313,7 @@ class TestDecompositions:
     def test_ISWAP_decomposition(self, tol):
         """Tests that the decomposition of the ISWAP gate is correct"""
         op = qp.ISWAP(wires=[0, 1])
-        res = rule_ops(op, "to_s_h_cnot")
+        res = first_applicable_decomposition(op, "to_s_h_cnot")
 
         assert len(res) == 6
 
@@ -345,7 +348,7 @@ class TestDecompositions:
     def test_ECR_decomposition(self, tol):
         """Tests that the decomposition of the ECR gate is correct"""
         op = qp.ECR(wires=[0, 1])
-        res = rule_ops(op, "to_cnot_single_qubit")
+        res = first_applicable_decomposition(op, "to_cnot_single_qubit")
 
         assert len(res) == 6
 
@@ -382,7 +385,7 @@ class TestDecompositions:
     def test_SISWAP_decomposition(self, siswap_op, tol):
         """Tests that the decomposition of the SISWAP gate and its SQISW alias gate is correct"""
         op = siswap_op(wires=[0, 1])
-        res = rule_ops(op, "to_sx_rz_cnot")
+        res = first_applicable_decomposition(op, "to_sx_rz_cnot")
 
         assert len(res) == 12
 
@@ -430,7 +433,7 @@ class TestDecompositions:
     def test_toffoli_decomposition(self, tol):
         """Tests that the decomposition of the Toffoli gate is correct"""
         op = qp.Toffoli(wires=[0, 1, 2])
-        res = rule_ops(op, "to_clifford_t")
+        res = first_applicable_decomposition(op, "to_clifford_t")
 
         assert len(res) == 15
 
@@ -470,7 +473,7 @@ class TestDecompositions:
     def test_ccz_decomposition(self, tol):
         """Tests that the decomposition of the CCZ gate is correct"""
         op = qp.CCZ(wires=[0, 1, 2])
-        res = rule_ops(op, "to_clifford_t")
+        res = first_applicable_decomposition(op, "to_clifford_t")
 
         assert len(res) == 15
 
@@ -512,7 +515,7 @@ class TestDecompositions:
     def test_CSWAP_decomposition(self, tol):
         """Tests that the decomposition of the CSWAP gate is correct"""
         op = qp.CSWAP(wires=[0, 1, 2])
-        res = rule_ops(op, "to_cnot_toffoli")
+        res = first_applicable_decomposition(op, "to_cnot_toffoli")
 
         expected_ops = [qp.CNOT([2, 1]), qp.Toffoli([0, 1, 2]), qp.CNOT([2, 1])]
         assert all(
@@ -638,7 +641,7 @@ class TestDecompositions:
     def test_swap_decomposition(self):
         """Tests the swap operator produces the correct output"""
         opr = qp.SWAP(wires=[0, 1])
-        decomp = rule_ops(opr, "to_cnot")
+        decomp = first_applicable_decomposition(opr, "to_cnot")
 
         mat = []
         for op in reversed(decomp):
@@ -718,8 +721,10 @@ class TestMultiControlledX:
 
     def test_decomposition_no_control_values(self):
         """Test decomposition has default control values of all ones."""
-        decomp1 = rule_ops(qp.MultiControlledX((0, 1, 2)), "to_cnot_or_toffoli")
-        decomp2 = rule_ops(
+        decomp1 = first_applicable_decomposition(
+            qp.MultiControlledX((0, 1, 2)), "to_cnot_or_toffoli"
+        )
+        decomp2 = first_applicable_decomposition(
             qp.MultiControlledX((0, 1, 2), control_values=[1, 1]), "to_cnot_or_toffoli"
         )
 

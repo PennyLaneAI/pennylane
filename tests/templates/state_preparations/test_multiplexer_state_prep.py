@@ -17,7 +17,7 @@ Unit tests for the MultiplexerStatePreparation template.
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.testing import assert_valid_decomp_rule
@@ -129,17 +129,23 @@ class TestMultiplexerStatePreparation:
         wires = range(2)
 
         complex_state = np.array([1 / 2, 1j / 2, -1 / 2, -1j / 2])
-        decomposition = rule_ops(qp.MultiplexerStatePreparation(complex_state, wires), "complex")
+        decomposition = first_applicable_decomposition(
+            qp.MultiplexerStatePreparation(complex_state, wires), "complex"
+        )
         expected_names = ["SelectPauliRot", "SelectPauliRot", "DiagonalQubitUnitary"]
         assert [gate.name for gate in decomposition] == expected_names
 
         real_state = np.array([1 / 2, -1 / 2, -1 / 2, 1 / 2])
-        decomposition = rule_ops(qp.MultiplexerStatePreparation(real_state, wires), "real")
+        decomposition = first_applicable_decomposition(
+            qp.MultiplexerStatePreparation(real_state, wires), "real"
+        )
         expected_names = ["SelectPauliRot", "SelectPauliRot"]
         assert [gate.name for gate in decomposition] == expected_names
 
         close_to_real_state = np.array([1 / 2, -1 / 2, -1 / 2, 1 / 2 + 1e-13j])
-        decomposition = rule_ops(qp.MultiplexerStatePreparation(close_to_real_state, wires))
+        decomposition = first_applicable_decomposition(
+            qp.MultiplexerStatePreparation(close_to_real_state, wires)
+        )
         expected_names = ["SelectPauliRot", "SelectPauliRot"]
         assert [gate.name for gate in decomposition] == expected_names
 

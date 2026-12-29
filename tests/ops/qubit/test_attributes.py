@@ -19,7 +19,7 @@ import itertools as it
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 from scipy.stats import unitary_group
 
 import pennylane2 as qp
@@ -425,8 +425,10 @@ class TestSupportsBroadcasting:
 
         op = qp.IQPEmbedding(features, wires=list(range(num_wires)))
         assert op.batch_size == 2
-        rule_ops(qp.IQPEmbedding(features, wires=list(range(num_wires)), n_repeats=2))
-        rule_ops(op)
+        first_applicable_decomposition(
+            qp.IQPEmbedding(features, wires=list(range(num_wires)), n_repeats=2)
+        )
+        first_applicable_decomposition(op)
 
     @pytest.mark.parametrize(
         "features, weights, num_wires, batch_size",

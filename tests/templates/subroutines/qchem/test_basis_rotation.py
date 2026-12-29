@@ -17,7 +17,7 @@ Tests for the BasisRotation template.
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 from scipy.linalg import expm
 
 import pennylane2 as qp
@@ -148,7 +148,7 @@ class TestDecomposition:
             gate_wires.append(list(indices))
 
         op = qp.BasisRotation(wires=range(num_wires), unitary_matrix=unitary_matrix)
-        queue = rule_ops(op)
+        queue = first_applicable_decomposition(op)
 
         assert len(queue) == len(gate_ops)  # number of gates
 
@@ -173,7 +173,7 @@ class TestDecomposition:
             gate_wires.append(list(indices))
 
         op = qp.BasisRotation(wires=range(num_wires), unitary_matrix=ortho_matrix)
-        queue = rule_ops(op)
+        queue = first_applicable_decomposition(op)
 
         assert len(queue) == len(gate_ops)  # number of gates
         assert [type(op) for op in queue].count(qp.PauliZ) <= 1  # at most one phase flip

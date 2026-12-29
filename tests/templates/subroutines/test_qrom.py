@@ -22,7 +22,7 @@ import hint_helpers
 import jax
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.capture.primitives import for_loop_prim
@@ -304,7 +304,7 @@ class TestQROM:
     def test_zero_control_wires(self):
         """Test that the edge case of zero control wires works"""
 
-        ops = rule_ops(
+        ops = first_applicable_decomposition(
             qp.QROM(
                 ((1, 0),),
                 target_wires=[0, 1],
@@ -325,7 +325,7 @@ class TestQROM:
 
         def build_and_decompose(bitstrings, control_wires, target_wires, work_wires):
             op = qp.QROM(bitstrings, control_wires, target_wires, work_wires)
-            rule_ops(op, "unary_iteration")
+            first_applicable_decomposition(op, "unary_iteration")
             return True
 
         n, m, w = 2, 2, 1

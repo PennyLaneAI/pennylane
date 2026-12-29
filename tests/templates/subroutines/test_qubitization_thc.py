@@ -15,7 +15,7 @@
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.decomposition.gate_sets import ROTATIONS_PLUS_CNOT
@@ -281,9 +281,11 @@ class TestQubitizationTHC:
         assert isinstance(reflection, qp.FlipSign)
         assert reflection.hyperparameters["state"] == (0,) * len(reflection.wires)
 
-        prepare_ops = rule_ops(sandwich.compute_op)
+        prepare_ops = first_applicable_decomposition(sandwich.compute_op)
         alias = next(o for o in prepare_ops if isinstance(o, qp.AliasSamplingTHC))
-        alias_hadamards = [o.wires[0] for o in rule_ops(alias) if isinstance(o, qp.Hadamard)]
+        alias_hadamards = [
+            o.wires[0] for o in first_applicable_decomposition(alias) if isinstance(o, qp.Hadamard)
+        ]
         assert len(alias_hadamards) == aleph + 1
         garbage = wires["prep_garbage_wires"]
         expected = list(wires["index_wires"]) + [garbage[0]] + alias_hadamards + list(garbage[-2:])

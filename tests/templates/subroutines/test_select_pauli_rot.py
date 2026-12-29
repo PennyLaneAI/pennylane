@@ -20,7 +20,7 @@ from functools import partial
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.decomposition_rules.templates.subroutines.select_pauli_rot import (
@@ -204,13 +204,13 @@ class TestSelectPauliRot:
         shape = (2**n,) if batch_dim is None else (batch_dim, 2**n)
         x = np.random.random(shape)
         op = qp.SelectPauliRot(x, control_wires=range(n), target_wire=n, rot_axis=axis)
-        dec = rule_ops(op, "gray_code")
+        dec = first_applicable_decomposition(op, "gray_code")
         if axis in "XY":
             [basis_change] = dec
             dec = []
-            for gate in rule_ops(basis_change):
+            for gate in first_applicable_decomposition(basis_change):
                 if type(gate) in (_UniformRZ, _SelectPauliRotYBasis):
-                    dec.extend(rule_ops(gate))
+                    dec.extend(first_applicable_decomposition(gate))
                 else:
                     dec.append(gate)
 

@@ -17,7 +17,7 @@ Tests for the Adder template.
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.decomposition_rules.templates.subroutines.arithmetic.adder import adder_arithmetic
@@ -199,8 +199,8 @@ class TestAdder:
         mod = 7
         x_wires = [0, 1, 2]
         work_wires = [3, 4]
-        adder_decomposition = rule_ops(
-            rule_ops(qp.Adder(k, x_wires, mod, work_wires), "fourier")[0]
+        adder_decomposition = first_applicable_decomposition(
+            first_applicable_decomposition(qp.Adder(k, x_wires, mod, work_wires), "fourier")[0]
         )
 
         op_list = []

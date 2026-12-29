@@ -21,7 +21,7 @@ from typing import override
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.core import Operator2
@@ -653,4 +653,4 @@ class TestControlledOp2:
 
         qp.add_decomps(NonParametricOp, _custom_decomp)
         op = qp.ctrl(NonParametricOp(0), control=1)
-        assert rule_ops(op) == [ControlledOp2(qp.RX(np.pi / 2, wires=0), [1])]
+        assert first_applicable_decomposition(op) == [ControlledOp2(qp.RX(np.pi / 2, wires=0), [1])]

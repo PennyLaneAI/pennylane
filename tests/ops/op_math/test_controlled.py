@@ -23,7 +23,7 @@ import numpy as np
 import pytest
 import scipy as sp
 from gate_data import CH, CNOT, CSWAP, ControlledPhaseShift, CRot3, CRotx, CRoty, CRotz, Toffoli
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 from scipy import sparse
 
 import pennylane2 as qp
@@ -910,7 +910,9 @@ class TestDecomposition:
     def test_decomposition(self, target, decomp):
         """Test that we decompose a normal controlled operation"""
         op = qp.ctrl(target, 2)
-        actual = rule_ops(op) if isinstance(op, Operator2) else op.decomposition()
+        actual = (
+            first_applicable_decomposition(op) if isinstance(op, Operator2) else op.decomposition()
+        )
         assert actual == decomp
 
     def test_differentiable_one_qubit_special_unitary_single_ctrl(self):
@@ -920,7 +922,7 @@ class TestDecomposition:
 
         theta = 1.2
         op = qp.CRZ(np.array(theta), wires=[1, 0])
-        decomp = rule_ops(op, "to_rz_cnot")
+        decomp = first_applicable_decomposition(op, "to_rz_cnot")
 
         qp.assert_equal(decomp[0], qp.RZ(np.array(theta / 2), 0))
         qp.assert_equal(decomp[1], qp.CNOT(wires=(1, 0)))
@@ -935,7 +937,7 @@ class TestDecomposition:
 
         theta = 1.2
         op = qp.ctrl(qp.RZ(np.array(theta), 0), (1, 2, 3, 4))
-        decomp = rule_ops(op)
+        decomp = first_applicable_decomposition(op)
 
         qp.assert_equal(decomp[0], qp.RZ(np.array(theta / 2), [0]))
         qp.assert_equal(decomp[1], qp.MultiControlledX(wires=[1, 2, 3, 4, 0]))
@@ -971,7 +973,9 @@ class TestDecomposition:
         if not issubclass(base_cls, Operator2) and base_cls not in (qp.GlobalPhase, qp.Identity):
             assert custom_ctrl_cls.compute_decomposition(*params, active_wires) == expected
 
-        mat = qp.matrix(QuantumScript(rule_ops(ctrl_op)), wire_order=active_wires)
+        mat = qp.matrix(
+            QuantumScript(first_applicable_decomposition(ctrl_op)), wire_order=active_wires
+        )
         assert np.allclose(mat, custom_ctrl_op.matrix(), atol=tol, rtol=0)
 
     @pytest.mark.pl2do(reason="PL 2.0: Parameter broadcasting will be re-visited.")
@@ -1011,7 +1015,7 @@ class TestDecomposition:
             qp.RZ(-0.0615, wires=[0]),
             qp.MultiControlledX([2, 1, 0]),
         ]
-        assert rule_ops(ctrl_op) == expected
+        assert first_applicable_decomposition(ctrl_op) == expected
 
     def test_decomposition_undefined(self):
         """Tests error raised when decomposition is undefined"""
@@ -1056,7 +1060,7 @@ class TestDecomposition:
                 "GlobalPhase has custom logic that avoids adding additional PauliX to flip the control."
             )
 
-        decomp = rule_ops(op)
+        decomp = first_applicable_decomposition(op)
 
         if base_cls is qp.Identity:
             # A controlled Identity is the identity for any control values, so it decomposes
@@ -1462,8 +1466,10 @@ class TestControlledSupportsBroadcasting:
 
         base = qp.IQPEmbedding(features, wires=list(range(num_wires)))
         assert Controlled(base, 45).batch_size == 2
-        rule_ops(qp.IQPEmbedding(features, wires=list(range(num_wires)), n_repeats=2))
-        rule_ops(qp.ctrl(base, 45))
+        first_applicable_decomposition(
+            qp.IQPEmbedding(features, wires=list(range(num_wires)), n_repeats=2)
+        )
+        first_applicable_decomposition(qp.ctrl(base, 45))
 
     @pytest.mark.parametrize(
         "features, weights, num_wires, batch_size",
@@ -1744,7 +1750,7 @@ class _Rot(Operation):
 
     @staticmethod
     def compute_decomposition(*params, wires=None):
-        return rule_ops(qp.Rot(*params, wires=wires), "to_rz_ry_rz")
+        return first_applicable_decomposition(qp.Rot(*params, wires=wires), "to_rz_ry_rz")
 
     def decomposition(self):
         return self.compute_decomposition(*self.parameters, wires=self.wires)
@@ -1787,17 +1793,19 @@ class TestTapeExpansionWithControlled:
 
         # CZ and CY decompose to more controlled ops
         CZ_CY_decomps = []
-        for op in rule_ops(qp.CY(wires=[1, 4]), "to_ry_cnot"):
-            CZ_CY_decomps += rule_ops(op)
-        for op in rule_ops(qp.CZ(wires=[1, 0])):
-            CZ_CY_decomps += rule_ops(op)
+        for op in first_applicable_decomposition(qp.CY(wires=[1, 4]), "to_ry_cnot"):
+            CZ_CY_decomps += first_applicable_decomposition(op)
+        for op in first_applicable_decomposition(qp.CZ(wires=[1, 0])):
+            CZ_CY_decomps += first_applicable_decomposition(op)
 
         expected = [
             qp.PauliX(wires=1),
-            *rule_ops(qp.CRX(0.123, wires=[1, 0])),
-            *rule_ops(qp.CRY(0.456, wires=[1, 2])),
-            *rule_ops(qp.CRX(0.789, wires=[1, 0])),
-            *rule_ops(qp.CRot(0.111, 0.222, 0.333, wires=[1, 2]), "to_rot_cnot"),
+            *first_applicable_decomposition(qp.CRX(0.123, wires=[1, 0])),
+            *first_applicable_decomposition(qp.CRY(0.456, wires=[1, 2])),
+            *first_applicable_decomposition(qp.CRX(0.789, wires=[1, 0])),
+            *first_applicable_decomposition(
+                qp.CRot(0.111, 0.222, 0.333, wires=[1, 2]), "to_rot_cnot"
+            ),
             qp.CNOT(wires=[1, 2]),
             *CZ_CY_decomps,
             qp.PauliX(wires=1),
@@ -1844,7 +1852,7 @@ class TestTapeExpansionWithControlled:
         # equivalent to the decomposition of the controlled CRot
         crot = qp.CRot(0.1, 0.2, 0.3, wires=[7, 0])
         with qp.queuing.AnnotatedQueue() as q_tape:
-            for op_ in rule_ops(crot, "to_rot_cnot"):
+            for op_ in first_applicable_decomposition(crot, "to_rot_cnot"):
                 qp.ctrl(op_, control=3)
 
         tape_expected = QuantumScript.from_queue(q_tape)
@@ -1890,9 +1898,9 @@ class TestTapeExpansionWithControlled:
         tape2 = QuantumScript.from_queue(q2)
 
         expected = [
-            *rule_ops(qp.CRZ(4 * np.pi - 0.456, wires=[5, 0])),
-            *rule_ops(qp.CRY(4 * np.pi - 0.123, wires=[5, 3])),
-            *rule_ops(qp.CRX(4 * np.pi - 0.789, wires=[5, 2])),
+            *first_applicable_decomposition(qp.CRZ(4 * np.pi - 0.456, wires=[5, 0])),
+            *first_applicable_decomposition(qp.CRY(4 * np.pi - 0.123, wires=[5, 3])),
+            *first_applicable_decomposition(qp.CRX(4 * np.pi - 0.789, wires=[5, 2])),
         ]
         expected_matrix = qp.matrix(expected, wire_order=[0, 1, 2, 3, 4, 5])
 

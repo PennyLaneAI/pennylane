@@ -19,7 +19,7 @@ from functools import partial
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 from scipy.linalg import expm
 
 import pennylane2 as qp
@@ -801,5 +801,5 @@ class TestTmpPauliRot:
         """The registered decomposition emits a PauliRot with the original angle."""
         wires = list(range(len(word)))
         op = TmpPauliRot(x, word, wires=wires)
-        [gate] = rule_ops(op, "to_pauli_rot")
+        [gate] = first_applicable_decomposition(op, "to_pauli_rot")
         qp.assert_equal(gate, qp.PauliRot(x, word, wires))

@@ -20,7 +20,7 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 from scipy.linalg import fractional_matrix_power
 
 import pennylane2 as qp
@@ -162,7 +162,7 @@ def test_compute_sparse_matrix():
 def test_repeat_base():
     """A positive integer power can repeat the base even when its pow is undefined."""
     base = NoPowOp(0)
-    assert rule_ops(pow(base, z=3), "repeat_base") == [base] * 3
+    assert first_applicable_decomposition(pow(base, z=3), "repeat_base") == [base] * 3
 
 
 def test_custom_power_rule():
@@ -175,7 +175,7 @@ def test_custom_power_rule():
         RealPowOp(base.phi * z, base.wires)
 
     qp.add_decomps("Pow(RealPowOp)", scale_angle)
-    [gate] = rule_ops(op)
+    [gate] = first_applicable_decomposition(op)
     qp.assert_equal(gate, RealPowOp(1.0, wires=0))
 
 

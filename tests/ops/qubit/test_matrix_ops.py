@@ -20,7 +20,7 @@ from functools import reduce
 import numpy as np
 import pytest
 from gate_data import H, I, S, T, X, Z
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 from scipy.sparse import coo_matrix, csc_matrix, csr_matrix, lil_matrix
 from scipy.stats import unitary_group
 
@@ -518,7 +518,9 @@ class TestQubitUnitary:
     def test_qubit_unitary_correct_global_phase(self, U):
         """Tests that the input matrix matches with the decomposition matrix even in the global phase"""
 
-        ops_decomposition = rule_ops(qp.QubitUnitary(U, wires=[0, 1]), "two_qubit")
+        ops_decomposition = first_applicable_decomposition(
+            qp.QubitUnitary(U, wires=[0, 1]), "two_qubit"
+        )
 
         assert qp.math.allclose(
             U, qp.matrix(qp.prod(*ops_decomposition[::-1]), wire_order=[0, 1]), atol=1e-7
@@ -530,7 +532,9 @@ class TestQubitUnitary:
         dev = qp.device("default.qubit")
 
         matrix = qp.matrix(qp.QFT(wires=[0, 1]))
-        ops_decomposition = rule_ops(qp.QubitUnitary(matrix, wires=[0, 1]), "two_qubit")
+        ops_decomposition = first_applicable_decomposition(
+            qp.QubitUnitary(matrix, wires=[0, 1]), "two_qubit"
+        )
 
         @qp.qnode(dev)
         def circuit():
@@ -726,7 +730,7 @@ class TestDiagonalQubitUnitary:  # pylint: disable=too-many-public-methods
         """Test that a single-qubit DiagonalQubitUnitary is decomposed correctly."""
         D = np.array([1j, -1])
 
-        decomp = rule_ops(qp.DiagonalQubitUnitary(D, wires=[0]), "recursive")
+        decomp = first_applicable_decomposition(qp.DiagonalQubitUnitary(D, wires=[0]), "recursive")
 
         assert len(decomp) == 2
         qp.assert_equal(decomp[0], qp.GlobalPhase(-3 * np.pi / 4))
@@ -737,7 +741,7 @@ class TestDiagonalQubitUnitary:  # pylint: disable=too-many-public-methods
         """Test that a broadcasted single-qubit DiagonalQubitUnitary is decomposed correctly."""
         D = np.exp(1j * np.pi * np.array([[1 / 2, 1], [1 / 8, -1 / 8], [1 / 2, -1 / 2], [1, 1]]))
 
-        decomp = rule_ops(qp.DiagonalQubitUnitary(D, wires=[0]), "recursive")
+        decomp = first_applicable_decomposition(qp.DiagonalQubitUnitary(D, wires=[0]), "recursive")
 
         angles = np.array([1 / 2, -1 / 4, -1, 0]) * np.pi
         global_angles = np.array([3 / 4, 0, 0, 1]) * np.pi
@@ -749,7 +753,9 @@ class TestDiagonalQubitUnitary:  # pylint: disable=too-many-public-methods
         """Test that a two-qubit DiagonalQubitUnitary is decomposed correctly."""
         D = np.exp(1j * np.array([1, -1, 0.5, 1]))
 
-        decomp = rule_ops(qp.DiagonalQubitUnitary(D, wires=[0, 1]), "recursive")
+        decomp = first_applicable_decomposition(
+            qp.DiagonalQubitUnitary(D, wires=[0, 1]), "recursive"
+        )
 
         angles = np.array([-2, 0.5])
         new_D = np.exp(1j * np.array([0, 3 / 4]))
@@ -763,7 +769,9 @@ class TestDiagonalQubitUnitary:  # pylint: disable=too-many-public-methods
         """Test that a broadcasted two-qubit DiagonalQubitUnitary is decomposed correctly."""
         D = np.exp(1j * np.array([[1, -1, 0.5, 1], [2.3, 1.9, 0.3, -0.9], [1.1, 0.4, -0.8, 1.2]]))
 
-        decomp = rule_ops(qp.DiagonalQubitUnitary(D, wires=[0, 1]), "recursive")
+        decomp = first_applicable_decomposition(
+            qp.DiagonalQubitUnitary(D, wires=[0, 1]), "recursive"
+        )
 
         angles = np.array([[-2, 0.5], [-0.4, -1.2], [-0.7, 2.0]])
         new_D = np.exp(1j * np.array([[0, 3 / 4], [2.1, -0.3], [0.75, 0.2]]))
@@ -776,7 +784,9 @@ class TestDiagonalQubitUnitary:  # pylint: disable=too-many-public-methods
         """Test that a three-qubit DiagonalQubitUnitary is decomposed correctly."""
         D = np.exp(1j * np.array([1, -1, 0.5, 1, 0.2, 0.1, 0.6, 2.3]))
 
-        decomp = rule_ops(qp.DiagonalQubitUnitary(D, wires=[0, 1, 2]), "recursive")
+        decomp = first_applicable_decomposition(
+            qp.DiagonalQubitUnitary(D, wires=[0, 1, 2]), "recursive"
+        )
 
         angles = np.array([-2, 0.5, -0.1, 1.7])
         new_D = np.exp(1j * np.array([0, 3 / 4, 0.15, 1.45]))
@@ -794,7 +804,9 @@ class TestDiagonalQubitUnitary:  # pylint: disable=too-many-public-methods
             )
         )
 
-        decomp = rule_ops(qp.DiagonalQubitUnitary(D, wires=[0, 1, 2]), "recursive")
+        decomp = first_applicable_decomposition(
+            qp.DiagonalQubitUnitary(D, wires=[0, 1, 2]), "recursive"
+        )
 
         angles = np.array([[-2, 0.5, -0.1, 1.7], [-0.8, 0.5, -1.8, -0.1]])
         new_D = np.exp(1j * np.array([[0, 3 / 4, 0.15, 1.45], [0.6, 0.35, 1.4, 0.15]]))
@@ -808,7 +820,9 @@ class TestDiagonalQubitUnitary:  # pylint: disable=too-many-public-methods
         rng = np.random.default_rng(seed)
         D = np.exp(1j * rng.random(2**n))
         wires = list(range(n))
-        decomp = rule_ops(qp.DiagonalQubitUnitary(D, wires=wires), "recursive")
+        decomp = first_applicable_decomposition(
+            qp.DiagonalQubitUnitary(D, wires=wires), "recursive"
+        )
 
         orig_mat = qp.DiagonalQubitUnitary(D, wires=wires).matrix()
         decomp_mat = qp.matrix(qp.tape.QuantumScript(decomp), wire_order=wires)
@@ -839,7 +853,9 @@ class TestDiagonalQubitUnitary:  # pylint: disable=too-many-public-methods
         rng = np.random.default_rng(seed)
         D = np.exp(1j * rng.random((5, 2**n)))
         wires = list(range(n))
-        decomp = rule_ops(qp.DiagonalQubitUnitary(D, wires=wires), "recursive")
+        decomp = first_applicable_decomposition(
+            qp.DiagonalQubitUnitary(D, wires=wires), "recursive"
+        )
 
         orig_mat = qp.DiagonalQubitUnitary(D, wires=wires).matrix()
         decomp_mat = qp.matrix(qp.tape.QuantumScript(decomp), wire_order=wires)
@@ -852,7 +868,7 @@ class TestDiagonalQubitUnitary:  # pylint: disable=too-many-public-methods
         """Test that the parameters of decomposed operations are of the correct dtype."""
         D = np.array([1, 1, -1, -1]).astype(dtype)
         wires = [0, 1]
-        decomp = rule_ops(qp.DiagonalQubitUnitary(D, wires), "recursive")
+        decomp = first_applicable_decomposition(qp.DiagonalQubitUnitary(D, wires), "recursive")
 
         r_dtype = (
             np.float64 if dtype in [np.float64, np.int64, np.int32, np.complex128] else np.float32

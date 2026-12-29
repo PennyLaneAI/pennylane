@@ -15,7 +15,7 @@
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.core.operator.utils import abstractify
@@ -156,7 +156,7 @@ class TestIdentity:
     def test_decomposition(self, wires):
         """Test the decomposition of the identity operation."""
 
-        assert rule_ops(Identity(wires=wires), "null_decomp") == []
+        assert first_applicable_decomposition(Identity(wires=wires), "null_decomp") == []
 
     def test_label_method(self, wires):
         """Test the label method for the Identity Operator"""

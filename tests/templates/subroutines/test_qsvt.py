@@ -19,7 +19,7 @@ from copy import deepcopy
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 from numpy.linalg import matrix_power
 from numpy.polynomial.chebyshev import Chebyshev
 
@@ -108,7 +108,7 @@ class TestQSVTBasics:
         lst_projectors = [qp.PCPhase(0.2, dim=1, wires=0), qp.PCPhase(0.3, dim=1, wires=0)]
         op = qp.QSVT(qp.PauliX(wires=0), lst_projectors)
         expected = [lst_projectors[0], qp.X(0), lst_projectors[1]]
-        for actual, gate in zip(rule_ops(op), expected, strict=True):
+        for actual, gate in zip(first_applicable_decomposition(op), expected, strict=True):
             qp.assert_equal(actual, gate)
 
     _decomposition_cases = [

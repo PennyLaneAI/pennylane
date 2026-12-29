@@ -20,7 +20,7 @@ from itertools import combinations
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2 import math
@@ -124,7 +124,7 @@ def test_decomposition_new(weights, pattern, spin_sym, wires):
 )
 def test_decomposition_contents(weights, pattern, spin_sym, wires, expected_circuit):
     op = IQP(weights, wires, pattern, spin_sym)
-    decomp = rule_ops(op)
+    decomp = first_applicable_decomposition(op)
 
     assert [type(o) for o in decomp] == expected_circuit
 

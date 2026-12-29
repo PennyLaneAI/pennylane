@@ -16,7 +16,7 @@
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 from scipy import sparse
 
 import pennylane2 as qp
@@ -156,7 +156,7 @@ def test_wrapped_base_rule():
 
     qp.add_decomps(SX2, _sx_to_rx)
     op = qp.adjoint(SX2(0))
-    assert rule_ops(op) == [qp.adjoint(qp.RX(np.pi / 2, wires=[0]))]
+    assert first_applicable_decomposition(op) == [qp.adjoint(qp.RX(np.pi / 2, wires=[0]))]
 
 
 def test_parameter_frequencies():

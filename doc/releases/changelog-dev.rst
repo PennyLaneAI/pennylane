@@ -1799,13 +1799,12 @@ Labs: a place for unified and rapid prototyping of research software 🧪
 Breaking changes 💔
 ~~~~~~~~~~~~~~~~~~~
 
-* Removed ``decomposition()``, ``compute_decomposition()``, and ``has_decomposition`` from
-  :class:`~.Operator2`.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
-
 * When the decomposition graph cannot find a solution for an :class:`~.Operator2` instance,
   PennyLane no longer falls back to calling ``op.decomposition()``.
+  ``decomposition()``, ``compute_decomposition()``, and ``has_decomposition`` have been removed
+  from :class:`~.Operator2`.
   `(#10831) <https://github.com/PennyLaneAI/pennylane/pull/10831>`__
+  `(#10876) <https://github.com/PennyLaneAI/pennylane/pull/10876>`__
 
 * Wire labels now *must* be non-negative integers. This brings the package in agreement with the restrictions
   of catalyst. Examples of values that are no longer supported as wire labels are ``-1``, ``1.0``, ``"my_wire"``,

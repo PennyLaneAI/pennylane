@@ -23,7 +23,7 @@ from functools import partial, reduce
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import rule_ops
+from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.core.operator import abstractify
@@ -549,7 +549,7 @@ class TestDecomposition:
         """Test the decomposition of a change_op_basis of operators is a list
         of the provided factors."""
         change_op_basis_op = change_op_basis(*ops_lst)
-        decomposition = rule_ops(change_op_basis_op)
+        decomposition = first_applicable_decomposition(change_op_basis_op)
         true_decomposition = list(ops_lst)  # reversed list of factors
 
         assert isinstance(decomposition, list)
