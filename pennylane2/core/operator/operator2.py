@@ -1990,7 +1990,8 @@ def _op_impl(  # pylint: disable=too-many-arguments,unused-argument
     else:
         control_wires = control_values = work_wires = ()
 
-    op = type.__call__(op_cls, **args)
+    bound_args = BoundArguments(signature(op_cls), args)
+    op = type.__call__(op_cls, *bound_args.args, **bound_args.kwargs)
     if adjoint:
         op = type.__call__(qp.ops.op_math.Adjoint2, op)
     if n_ctrls:
@@ -2294,7 +2295,8 @@ def _abstractify_operator(op: Operator2) -> Operator2:
     for name in target_args:
         kind = _resolve_arg_kind(op_cls, name)
         new_args[name] = _canonicalize_abstract_type(new_args[name], kind)
-    return op_cls(**new_args)
+    bound_args = BoundArguments(signature(op_cls), new_args)
+    return op_cls(*bound_args.args, **bound_args.kwargs)
 
 
 class StatePrepBase2(Operator2, is_baseclass=True):

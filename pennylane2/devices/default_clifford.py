@@ -24,8 +24,9 @@ import numpy as np
 
 from pennylane2 import math, ops
 from pennylane2.core.operator import Channel, Operator, StatePrepBase
-from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch, make_qscript
 from pennylane2.core.transforms import CompilePipeline
+from pennylane2.decomposition_rules.qubit.state_preparation import basis_state_standard
 from pennylane2.exceptions import DeviceError, QuantumFunctionError
 from pennylane2.measurements import (
     ClassicalShadowMP,
@@ -186,7 +187,7 @@ def _pl_obs_to_linear_comb(meas_obs):
 def _handle_state_prep(prep, circuit, stim_circuit):
     """Handles state preparation by either decomposing BasisState or building a Tableau."""
     if isinstance(prep, ops.BasisState):
-        for op in prep.decomposition():
+        for op in make_qscript(basis_state_standard)(**prep.arguments).operations:
             gate, wires = _pl_op_to_stim(op)
             stim_circuit.append_from_stim_program_text(f"{gate} {wires}")
     else:

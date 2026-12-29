@@ -8,6 +8,7 @@ import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import QueuingManager
 from pennylane2.decomposition import gate_sets
+from pennylane2.decomposition.global_registry import has_applicable_decomp
 from pennylane2.ops import LinearCombination
 from pennylane2.ops import __all__ as all_ops
 from pennylane2.ops.qubit import SWAP
@@ -152,7 +153,7 @@ def transpile(
         def stop_at(obj):
             if not isinstance(obj, qp.operation.Operator):
                 return True
-            if not obj.has_decomposition:
+            if not has_applicable_decomp(obj):
                 return True
             return obj.name in all_ops
 

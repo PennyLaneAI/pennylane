@@ -54,6 +54,38 @@ one_qubit_one_parameter = [qp.RX, qp.RY, qp.RZ, qp.PhaseShift]
 
 class TestSingleOperation:
 
+    @pytest.mark.parametrize("fn", [qp.matrix, qp.eigvals])
+    def test_first_applicable_unitary_rule(self, fn):
+        """Matrix and eigenvalue fallbacks skip measurements and auxiliary wires."""
+
+        @qp.subcircuit(dynamic_argnames=("phi",))
+        @qp.register_resources({qp.RZ: 1, qp.ops.MidMeasure(qp.typing.Wire[1]): 1})
+        def measured_rotation(phi, /, wires):
+            qp.RZ(phi, wires)
+            qp.measure(wires[0])
+
+        @qp.register_resources({qp.CNOT: 1}, work_wires={"zeroed": 1})
+        def allocate(wires, **_):
+            with qp.allocation.allocate(1, state="zero", restored=True) as work:
+                qp.CNOT([work[0], wires[0]])
+
+        @qp.register_resources({qp.RZ: 1})
+        def rotate(phi, /, wires):
+            qp.RZ(phi, wires=wires)
+
+        op = measured_rotation(0.3, wires=0)
+        qp.add_decomps(measured_rotation, allocate)
+        error = (
+            qp.exceptions.MatrixUndefinedError
+            if fn is qp.matrix
+            else qp.exceptions.DecompositionUndefinedError
+        )
+        with pytest.raises(error):
+            fn(op)
+
+        qp.add_decomps(measured_rotation, rotate)
+        assert np.allclose(fn(op), fn(qp.RZ(0.3, wires=0)))
+
     def test_unsupported_operator(self):
         """Test that an error is raised when the operator is not supported, that means,
         it is an operator without matrix, sparse matrix or decomposition defined."""

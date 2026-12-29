@@ -242,6 +242,21 @@ class TestDecomposition:
         for actual, exp in zip(decomp, expected):
             qp.assert_equal(actual, exp)
 
+    @pytest.mark.usefixtures("enable_and_disable_capture")
+    @pytest.mark.parametrize("wrap", [qp.adjoint, lambda op: qp.ctrl(op, control=0)])
+    def test_wrapped_positional_only_argument(self, wrap):
+        """Adjoint and controlled rules preserve positional-only subcircuit arguments."""
+
+        @qp.subcircuit(dynamic_argnames=("phi",))
+        @qp.register_resources({qp.RX: 1})
+        def rotation(phi, /, wires):
+            qp.RX(phi, wires)
+
+        op = wrap(rotation(0.5, wires=1))
+        [rule] = qp.list_decomps(op).applicable_to(op)
+        [actual] = qp.testing.decomp_rule_to_tape(op, rule).operations
+        qp.assert_equal(actual, wrap(qp.RX(0.5, wires=1)))
+
     def test_adjoint_decomposition(self):
         """Test that the adjoint of an operator created by ``subcircuit`` decomposes correctly."""
         op = qp.adjoint(FixedOp(0.5, wires=0))

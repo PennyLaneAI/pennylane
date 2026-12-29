@@ -26,6 +26,7 @@ from pennylane2.core.measurements import MeasurementProcess
 from pennylane2.core.operator import Operator
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import QueuingManager
+from pennylane2.core.transforms import transform
 from pennylane2.typing import PostprocessingFn
 
 if TYPE_CHECKING:
@@ -103,7 +104,7 @@ def simplify(input: Operator | MeasurementProcess | QuantumScript | QNode | Call
     raise ValueError(f"Cannot simplify the object {input} of type {type(input)}.")
 
 
-@qp.transform
+@transform
 def _simplify_transform(tape: QuantumScript) -> tuple[QuantumScriptBatch, PostprocessingFn]:
     with qp.QueuingManager.stop_recording():
         new_operations = [op.simplify() for op in tape.operations]

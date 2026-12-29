@@ -17,6 +17,7 @@ including a decorator for specifying gradient expansions."""
 import warnings
 
 from pennylane2 import math
+from pennylane2.core.operator import Operator
 from pennylane2.measurements import MutualInfoMP, ProbabilityMP, StateMP, VnEntropyMP
 from pennylane2.ops.mid_measure import MidMeasure, PauliMeasure
 from pennylane2.ops.op_math import Conditional
@@ -34,6 +35,13 @@ SUPPORTED_GRADIENT_KWARGS = {
     "strategy",
     "validate_params",
 }
+
+
+def _gradient_stopping_condition(op: Operator) -> bool:
+    """Expand only trainable operations without a gradient method."""
+    if isinstance(op, Operator) and any(math.requires_grad(p) for p in op.data):
+        return op.grad_method is not None
+    return True
 
 
 def assert_no_state_returns(measurements, transform_name):

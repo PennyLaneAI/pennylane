@@ -19,11 +19,12 @@ from collections.abc import Sequence
 from functools import partial
 
 import pennylane2 as qp
-from pennylane2 import transform
-from pennylane2.core.operator import Operator
+from pennylane2.core.operator import Operator, Operator2, abstractify
 from pennylane2.core.pauli import PauliSentence, PauliWord
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import QueuingManager
+from pennylane2.core.transforms import transform
+from pennylane2.decomposition.inspection import _decomp_contains_mcm
 from pennylane2.exceptions import MatrixUndefinedError, TransformError
 from pennylane2.typing import PostprocessingFn, TensorLike
 
@@ -208,13 +209,26 @@ def matrix(  # pylint: disable=too-many-branches
         return op.matrix(wire_order=wire_order)
     if op.has_sparse_matrix:
         return op.sparse_matrix(wire_order=wire_order).todense()
-    if op.has_decomposition:
+    if isinstance(op, Operator2):
+        tape = _decompose_for_matrix(op)
+        if tape is not None:
+            return matrix(tape, wire_order=wire_order or op.wires)
+    elif op.has_decomposition:
         with QueuingManager.stop_recording():
             ops = op.decomposition()
         return matrix(QuantumScript(ops), wire_order=wire_order or op.wires)
     raise MatrixUndefinedError(
         "Operator must define a matrix, sparse matrix, or decomposition for use with qp.matrix."
     )
+
+
+def _decompose_for_matrix(op: Operator2) -> QuantumScript | None:
+    """Apply the first applicable rule without mid-circuit measurements or wire allocations."""
+    params = abstractify(op).arguments
+    for rule in qp.list_decomps(op).applicable_to(op):
+        if not rule.get_work_wire_spec(**params).total and not _decomp_contains_mcm(rule, params):
+            return qp.tape.make_qscript(rule)(**op.arguments)
+    return None
 
 
 @partial(transform, is_informative=True)

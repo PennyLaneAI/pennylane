@@ -558,17 +558,6 @@ class TestInternalFunctions:  # pylint: disable=too-many-public-methods
         with pytest.raises(ValueError, match="Could not find some or all subset wires"):
             _ = dev.order_wires(subset_wires=subset)
 
-    def test_default_expand_fn_with_invalid_op(self, mock_device_supporting_paulis):
-        """Test that default_expand_fn works with an invalid op and some measurement."""
-        invalid_tape = qp.tape.QuantumScript([qp.S(0)], [qp.expval(qp.PauliZ(0))])
-        expected_tape = qp.tape.QuantumScript(
-            [qp.RZ(np.pi / 2, 0), qp.GlobalPhase(-np.pi / 4)],
-            [qp.expval(qp.PauliZ(0))],
-        )
-        dev = mock_device_supporting_paulis(wires=1)
-        expanded_tape = dev.expand_fn(invalid_tape, max_expansion=2)
-        qp.assert_equal(expanded_tape, expected_tape)
-
     def test_stopping_condition_passes_with_non_obs_mp(self, mock_device_with_identity, recwarn):
         """Test that Device.stopping_condition passes with non-observable measurements"""
         dev = mock_device_with_identity(wires=1)

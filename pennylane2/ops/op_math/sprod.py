@@ -18,7 +18,7 @@ computing the scalar product of operations.
 
 import pennylane2 as qp
 from pennylane2 import math
-from pennylane2.core.operator import Operator
+from pennylane2.core.operator import Operator, abstractify
 from pennylane2.core.pauli import PauliSentence
 from pennylane2.core.queuing import QueuingManager
 from pennylane2.exceptions import DecompositionUndefinedError, TermsUndefinedError
@@ -126,6 +126,13 @@ class SProd(ScalarSymbolicOp):
     """
 
     _name = "SProd"
+    resource_keys = {"base", "coeff"}
+
+    @property
+    @handle_recursion_error
+    def resource_params(self) -> dict:
+        coeff = abstractify(self.scalar) if math.is_tracer(self.scalar) else self.scalar
+        return {"base": abstractify(self.base), "coeff": coeff}
 
     def _flatten(self):
         return (self.scalar, self.base), tuple()

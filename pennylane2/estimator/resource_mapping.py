@@ -25,8 +25,10 @@ import pennylane2.estimator.templates as re_temps
 import pennylane2.ops as qops
 import pennylane2.templates as qtemps
 from pennylane2 import math as pl_math
-from pennylane2.core.operator import Operation
+from pennylane2.core.operator import Operation, Operator2
+from pennylane2.core.qscript import make_qscript
 from pennylane2.core.queuing import QueuingManager
+from pennylane2.decomposition import list_decomps
 from pennylane2.estimator.compact_hamiltonian import (
     CDFHamiltonian,
     THCHamiltonian,
@@ -72,9 +74,13 @@ def _map_to_resource_op(op: Operation) -> ResourceOperator:
     if not isinstance(op, Operation):
         raise TypeError(f"Operator of type {type(op)} is not a valid operation.")
 
-    if op.has_decomposition:
-        decomp = op.decomposition()
+    if isinstance(op, Operator2):
+        rules = list_decomps(op).applicable_to(op)
+        decomp = make_qscript(rules[0])(**op.arguments).operations if rules else None
+    else:
+        decomp = op.decomposition() if op.has_decomposition else None
 
+    if decomp is not None:
         if len(decomp) == 1:
             return _map_to_resource_op(decomp[0])
 

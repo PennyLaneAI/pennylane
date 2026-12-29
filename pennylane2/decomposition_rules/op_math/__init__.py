@@ -25,6 +25,7 @@ from . import (
     controlled2,
     prod,
     prod2,
+    sprod,
     change_op_basis,
     change_op_basis2,
     exp,

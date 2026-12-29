@@ -131,7 +131,7 @@ def make_controlled_decomp(base_rule: DecompositionRule):
 
         _x_flips()  # pylint: disable=no-value-for-parameter
         non_traced_args, traced_args = get_traced_and_non_traced_args(base)
-        impl = partial(base_rule._impl, **non_traced_args)  # pylint: disable=protected-access
+        impl = partial(base_rule, **non_traced_args)
         ops.ctrl(
             impl,
             control=control_wires,

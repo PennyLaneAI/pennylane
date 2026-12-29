@@ -22,7 +22,7 @@ from functools import partial, singledispatch
 import numpy as np
 
 from pennylane2 import math
-from pennylane2.core.operator import Operation, Operator, Operator2
+from pennylane2.core.operator import Operation, Operator2
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.decomposition import gate_sets
 from pennylane2.exceptions import (
@@ -50,8 +50,7 @@ from pennylane2.ops import (
 )
 from pennylane2.ops.functions import eigvals, generator
 from pennylane2.ops.op_math.adjoint2 import Adjoint2
-from pennylane2.transforms import _tape_decompose as decompose
-from pennylane2.transforms import split_to_single_terms
+from pennylane2.transforms import _tape_decompose, split_to_single_terms
 from pennylane2.transforms.core import transform
 from pennylane2.typing import PostprocessingFn
 
@@ -66,6 +65,7 @@ from .general_shift_rules import (
 )
 from .gradient_transform import (
     _all_zero_grad,
+    _gradient_stopping_condition,
     _move_first_axis_to_third_pos,
     _no_trainable_grad,
     _swap_first_two_axes,
@@ -784,16 +784,6 @@ def var_param_shift(tape, argnum, shifts=None, gradient_recipes=None, f0=None, b
     return gradient_tapes, processing_fn
 
 
-def _param_shift_stopping_condition(op) -> bool:
-    if not op.has_decomposition:
-        # let things without decompositions through without error
-        # error will happen when calculating parameter shift tapes
-        return True
-    if isinstance(op, Operator) and any(math.requires_grad(p) for p in op.data):
-        return op.grad_method is not None
-    return True
-
-
 def _inplace_set_trainable_params(tape):
     """Update all the trainable params in place."""
     params = tape.get_parameters(trainable_only=False)
@@ -810,10 +800,10 @@ def _expand_transform_param_shift(  # pylint: disable=too-many-arguments,unused-
     broadcast=False,
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
     """Expand function to be applied before parameter shift."""
-    [new_tape], postprocessing = decompose(
+    [new_tape], postprocessing = _tape_decompose(
         tape,
         gate_set=gate_sets.ROTATIONS_PLUS_CNOT,
-        stopping_condition=_param_shift_stopping_condition,
+        stopping_condition=_gradient_stopping_condition,
         strict=False,
     )
     if any(math.requires_grad(d) for mp in tape.measurements for d in getattr(mp.obs, "data", [])):

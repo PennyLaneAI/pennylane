@@ -22,7 +22,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import singledispatch
 
-from pennylane2.core.operator import Operator, Operator2
+from pennylane2.core.operator import Operator, Operator1, Operator2
 
 from .decomposition_rule import DecompCollection, DecompositionRule
 from .utils import to_name
@@ -300,6 +300,13 @@ def has_decomp(op: type[Operator] | Operator | str) -> bool:
 
     """
     return len(list_decomps(op)) > 0
+
+
+def has_applicable_decomp(op: Operator) -> bool:
+    """Check whether an operator instance has a legacy decomposition or an applicable rule."""
+    if isinstance(op, Operator1):
+        return op.has_decomposition
+    return bool(list_decomps(op).applicable_to(op))
 
 
 @contextmanager

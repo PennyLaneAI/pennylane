@@ -27,18 +27,18 @@ from scipy.linalg import solve as linalg_solve
 from scipy.special import factorial
 
 from pennylane2 import math, pytrees
-from pennylane2.core.operator import Operator
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.decomposition import gate_sets
-from pennylane2.devices.preprocess import decompose
-from pennylane2.exceptions import DecompositionUndefinedError, TransformError
+from pennylane2.exceptions import TransformError
 from pennylane2.measurements import ProbabilityMP
+from pennylane2.transforms import _tape_decompose
 from pennylane2.transforms.core import transform
 from pennylane2.typing import PostprocessingFn
 
 from .general_shift_rules import generate_shifted_tapes
 from .gradient_transform import (
     _all_zero_grad,
+    _gradient_stopping_condition,
     _no_trainable_grad,
     assert_no_trainable_tape_batching,
     choose_trainable_param_indices,
@@ -264,17 +264,6 @@ def _processing_fn(results, shots, single_shot_batch_fn):
     return tuple(grads_tuple)
 
 
-def _finite_diff_stopping_condition(op) -> bool:
-    if not op.has_decomposition:
-        # let things without decompositions through without error
-        # error will happen when calculating shifted tapes for finite diff
-
-        return True
-    if isinstance(op, Operator) and any(math.requires_grad(p) for p in op.data):
-        return op.grad_method is not None
-    return True
-
-
 def _expand_transform_finite_diff(  # pylint: disable=too-many-arguments,unused-argument
     tape: QuantumScript,
     argnum=None,
@@ -286,13 +275,11 @@ def _expand_transform_finite_diff(  # pylint: disable=too-many-arguments,unused-
     validate_params: bool = True,
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
     """Expand function to be applied before finite difference."""
-    [new_tape], postprocessing = decompose(
+    [new_tape], postprocessing = _tape_decompose(
         tape,
-        target_gates=gate_sets.ROTATIONS_PLUS_CNOT,
-        stopping_condition=_finite_diff_stopping_condition,
-        skip_initial_state_prep=False,
-        name="finite_diff",
-        error=DecompositionUndefinedError,
+        gate_set=gate_sets.ROTATIONS_PLUS_CNOT,
+        stopping_condition=_gradient_stopping_condition,
+        strict=False,
     )
     if new_tape is tape:
         return [tape], postprocessing

@@ -116,7 +116,7 @@ def make_adjoint_decomp(base_rule: DecompositionRule):
     )
     def _impl(base):
         non_traced_args, traced_args = get_traced_and_non_traced_args(base)
-        impl = partial(base_rule._impl, **non_traced_args)  # pylint: disable=protected-access
+        impl = partial(base_rule, **non_traced_args)
         ops.adjoint(impl)(**traced_args)
 
     _impl._source = (

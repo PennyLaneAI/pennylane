@@ -412,20 +412,11 @@ class OutPoly(Operation):
             Controlled(PhaseAdder(wires=[4, 5]), control_wires=[0]),
             Adjoint(QFT(wires=[4, 5]))]
         """
-        registers_wires = [*input_registers, output_wires]
-
-        if len(work_wires) == 0:
-            work_wires = [(), ()]
-
+        output_adder_mod = [*work_wires[:1], *output_wires]
         list_ops = []
-
-        output_adder_mod = (
-            [work_wires[0]] + registers_wires[-1] if work_wires[0] else registers_wires[-1]
-        )
-
         list_ops.append(QFT(wires=output_adder_mod))
 
-        wires_vars = [len(w) for w in registers_wires[:-1]]
+        wires_vars = [len(w) for w in input_registers]
 
         coeffs_list = kwargs.get("coeffs_list")
         if coeffs_list is None:
@@ -433,7 +424,7 @@ class OutPoly(Operation):
         else:
             coeffs_dic = dict(kwargs["coeffs_list"])
 
-        all_wires_input = sum([*registers_wires[:-1]], start=[])
+        all_wires_input = sum(input_registers, start=[])
 
         for item, coeff in coeffs_dic.items():
 
@@ -448,7 +439,7 @@ class OutPoly(Operation):
                         PhaseAdder(
                             int(coeff) % mod,
                             output_adder_mod,
-                            work_wire=work_wires[1],
+                            work_wire=work_wires[1:2],
                             mod=mod,
                         ),
                         control=controls,

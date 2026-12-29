@@ -21,6 +21,7 @@ from itertools import product
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import QueuingManager
+from pennylane2.decomposition_rules import one_qubit_decomposition, two_qubit_decomposition
 from pennylane2.ops import Adjoint, MeasurementValue
 from pennylane2.ops.op_math.adjoint import _adjoint_eager
 from pennylane2.ops.op_math.decompositions.ross_selinger import rs_decomposition
@@ -107,7 +108,9 @@ def _check_clifford_op(op, use_decomposition=False):
 
     # Check if matrix can be calculated for the operator
     if (not op.has_matrix and not use_decomposition) or (
-        use_decomposition and not qp.tape.QuantumScript(op.decomposition()).wires
+        use_decomposition
+        and isinstance(op, qp.core.Operator1)
+        and not qp.tape.QuantumScript(op.decomposition()).wires
     ):
         return False
 
@@ -209,7 +212,7 @@ def _rot_decompose(op):  # pylint: disable=too-many-branches
     d_ops = []
 
     if isinstance(op, qp.QubitUnitary):
-        ops = op.decomposition()
+        ops = one_qubit_decomposition(op.data[0], op.wires[0], return_global_phase=True)
         for o in ops[:-1]:
             d_ops.extend(_rot_decompose(o))
         d_ops.append(ops[-1])
@@ -280,9 +283,7 @@ def _one_qubit_decompose(op):
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
-        sd_ops = qp.decomposition_rules.one_qubit_decomposition(
-            qp.matrix(op), op.wires, "ZXZ", return_global_phase=True
-        )
+        sd_ops = one_qubit_decomposition(qp.matrix(op), op.wires, "ZXZ", return_global_phase=True)
     # Get the global phase
     gphase_op = sd_ops.pop()
 
@@ -300,7 +301,7 @@ def _two_qubit_decompose(op):
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
-        td_ops = qp.decomposition_rules.two_qubit_decomposition(qp.matrix(op), op.wires)
+        td_ops = two_qubit_decomposition(qp.matrix(op), op.wires)
 
     d_ops = []
     for td_op in td_ops:
