@@ -2636,6 +2636,7 @@ Internal changes ⚙️
 
     - :class:`~.BasisRotation`, :class:`~.MultiplexerStatePreparation`, :class:`~.QROM`, :class:`~.QFT`, :class:`~.FlipSign`,
       :class:`~.TemporaryAND`, :class:`~.SelectPauliRot`, :class:`~.GQSP`, :class:`~.AQFT`, :class:`~.SumOfSlatersPrep`,
+      :class:`~.ArbitraryStatePreparation`,
       :class:`~.SemiAdder`, :class:`~.OutMultiplier`, :class:`~.SignedOutMultiplier`, :class:`~.BasisState`, :class:`~.TrotterCDF`,
       :class:`~.TrotterCGF`, :class:`~.OutSquare`, :class:`~.SignedOutSquare`, :class:`~.Incrementer`, :class:`~.TrotterVibronic`,
       :class:`~.PartialUnaryStatePreparation`, :class:`~.Select`, :class:`~.QuantumPhaseEstimation`, :class:`~.IQP`,
@@ -2643,6 +2644,7 @@ Internal changes ⚙️
       :class:`~.PhaseAdder`, :class:`~.Adder`, :class:`~.FFQRAM`
 
     `(#9896) <https://github.com/PennyLaneAI/pennylane/pull/9896>`__
+    `(#10880) <https://github.com/PennyLaneAI/pennylane/pull/10880>`__
     `(#10164) <https://github.com/PennyLaneAI/pennylane/pull/10164>`__
     `(#10178) <https://github.com/PennyLaneAI/pennylane/pull/10178>`__
     `(#9925) <https://github.com/PennyLaneAI/pennylane/pull/9925>`__
