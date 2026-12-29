@@ -25,7 +25,6 @@ import hint_helpers
 import jax
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.core.operator import abstractify
@@ -268,15 +267,14 @@ class TestQROMLoad:
     def test_decomposition(self):
         """Check the parallel lookup, swaps and cleanup of the select_swap rule."""
         bitstrings = [[(i // 3) % 2] for i in range(32)]
-        qrom_decomposition = first_applicable_decomposition(
-            qp.QROMLoad(
-                bitstrings,
-                control_wires=[0, 1, 2, 3, 4],
-                target_wires=[5],
-                work_wires=[6, 7, 8, 9, 10],
-            ),
-            "select_swap",
+        op = qp.QROMLoad(
+            bitstrings,
+            control_wires=[0, 1, 2, 3, 4],
+            target_wires=[5],
+            work_wires=[6, 7, 8, 9, 10],
         )
+        rule = qp.list_decomps(op)["select_swap"]
+        qrom_decomposition = qp.testing.decomp_rule_to_tape(op, rule).operations
 
         # Four bitstrings are loaded in parallel, into the target wire and three work wires
         columns = [sum(bitstrings[4 * i : 4 * i + 4], []) for i in range(8)]
@@ -343,7 +341,10 @@ class TestQROMLoad:
 
         def build_and_decompose(bitstrings, control_wires, target_wires, work_wires):
             op = qp.QROMLoad(bitstrings, control_wires, target_wires, work_wires)
-            first_applicable_decomposition(op, "to_qrom")
+            rules = qp.list_decomps(op).applicable_to(op)
+            assert rules
+            for rule in rules:
+                rule(**op.arguments)
             return True
 
         n, m, w = 2, 2, 1
@@ -461,12 +462,11 @@ def test_too_many_work_wires_case():
     """Test that QROMLoad does not use more work wires than the cost-optimal depth requires."""
     bitstrings = np.array([[1], [0], [1], [1]] * 8)
     control_wires = [0, 1, 2, 3, 4]
-    gates_few_work = first_applicable_decomposition(
-        qp.QROMLoad(bitstrings, control_wires, [5], list(range(6, 11))), "select_swap"
-    )
-    gates_many_work = first_applicable_decomposition(
-        qp.QROMLoad(bitstrings, control_wires, [5], list(range(6, 21))), "select_swap"
-    )
+    rule = qp.list_decomps(qp.QROMLoad)["select_swap"]
+    few_work = qp.QROMLoad(bitstrings, control_wires, [5], list(range(6, 11)))
+    many_work = qp.QROMLoad(bitstrings, control_wires, [5], list(range(6, 21)))
+    gates_few_work = qp.testing.decomp_rule_to_tape(few_work, rule).operations
+    gates_many_work = qp.testing.decomp_rule_to_tape(many_work, rule).operations
 
     assert len(gates_few_work) == len(gates_many_work)
     for op1, op2 in zip(gates_few_work, gates_many_work):

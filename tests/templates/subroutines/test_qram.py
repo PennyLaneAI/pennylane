@@ -19,7 +19,6 @@ import re
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2 import apply, device, measure, qnode, registers, workflow
@@ -1407,8 +1406,11 @@ def test_ffqram_decomposition_zero_norm_error(amplitudes):
     """Check that FFQRAM cannot normalize zero-norm amplitudes."""
     op = FFQRAM(amplitudes, wires=[0, 1, 2, 3], address=["000", "001"])
 
-    with pytest.raises(ValueError, match="The amplitudes must have a non-zero norm."):
-        first_applicable_decomposition(op)
+    rules = qp.list_decomps(op).applicable_to(op)
+    assert rules
+    for rule in rules:
+        with pytest.raises(ValueError, match="The amplitudes must have a non-zero norm."):
+            rule(**op.arguments)
 
 
 def _ffqram_expected_state(amplitudes, address):
@@ -1463,31 +1465,16 @@ class TestFFQRAMDecomposition:
 
     @pytest.mark.pl2do(reason="we will come back to broadcasting later")
     def test_decomposition_broadcasted(self):
-        """Checks the decomposition for broadcasted amplitudes."""
-        amplitudes = np.array(
-            [
-                [np.sqrt(0.3), np.sqrt(0.7)],
-                [np.sqrt(0.2), np.sqrt(0.8)],
-            ]
-        )
-
-        op = FFQRAM(amplitudes, wires=[0, 1, 2, 3], address=["000", "001"])
+        """Each batch entry prepares its own amplitudes at the requested addresses."""
+        amplitudes = np.sqrt([[0.3, 0.7], [0.2, 0.8]])
+        address = ((0, 0, 0), (0, 0, 1))
+        op = FFQRAM(amplitudes, wires=[0, 1, 2, 3], address=address)
         assert op.batch_size == 2
+        expected = np.stack([_ffqram_expected_state(row, address) for row in amplitudes])
 
-        operations = first_applicable_decomposition(op)
-        gate_names = [gate.name for gate in operations]
-        assert {name: gate_names.count(name) for name in set(gate_names)} == {
-            "Hadamard": 3,
-            "PauliX": 10,
-            "C(RY)": 2,
-        }
-
-        cry_gates = [gate for gate in operations if gate.name == "C(RY)"]
-        assert all(gate.batch_size == 2 for gate in cry_gates)
-
-        expected_angles = 2 * np.arcsin(amplitudes)
-        cry_angles = np.array([gate.parameters[0] for gate in cry_gates])
-        sorted_cry_angles = cry_angles[np.argsort(cry_angles[:, 0])]
-        sorted_expected_angles = expected_angles.T[np.argsort(expected_angles.T[:, 0])]
-
-        assert np.allclose(sorted_cry_angles, sorted_expected_angles)
+        rules = qp.list_decomps(op).applicable_to(op)
+        assert rules
+        for rule in rules:
+            tape = decomp_rule_to_tape(op, rule)
+            prepared = qp.matrix(tape, wire_order=op.wires)[..., 0]
+            np.testing.assert_allclose(prepared, expected, atol=1e-8)

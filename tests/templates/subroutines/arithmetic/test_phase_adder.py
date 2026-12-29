@@ -17,7 +17,6 @@ Tests for the PhaseAdder template.
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.core.operator import Operator2, abstractify
@@ -243,56 +242,22 @@ class TestPhaseAdder:
             qp.PhaseAdder(k, x_wires, mod, work_wire)
 
     def test_decomposition(self):
-        """Test that the inherited graph-based decomposition works as expected."""
-
-        k = 4
-        x_wires = [1, 2, 3]
-        mod = 7
+        """Modular addition must preserve relative phases and return the work wire to zero."""
+        k, mod = 4, 7
+        x_wires = [1, 2, 3, 4]
         work_wire = [0]
-
-        phase_adder_decomp = first_applicable_decomposition(
-            qp.PhaseAdder(k, x_wires, mod, work_wire)
-        )
-        cob_index = len(_add_k_fourier(k, x_wires)) + len(_add_k_fourier(mod, x_wires))
-        cob_decomp1 = first_applicable_decomposition(phase_adder_decomp[cob_index])
-        basis_change = phase_adder_decomp[-1]
-        cob_decomp2 = [
-            *first_applicable_decomposition(basis_change.compute_op),
-            basis_change.target_op,
-            *first_applicable_decomposition(basis_change.uncompute_op),
-        ]
-
-        phase_adder_decomposition = [
-            *phase_adder_decomp[:cob_index],
-            *cob_decomp1,
-            *phase_adder_decomp[cob_index + 1 : -1],
-            *cob_decomp2,
-        ]
-
-        op_list = []
-        base_list_ops1 = [
-            qp.adjoint(qp.QFT)(wires=x_wires),
-            *reversed(_add_k_fourier(-k, x_wires)),
-        ]
-        base_list_ops2 = [*_add_k_fourier(k, x_wires)[::-1], qp.QFT(wires=x_wires)]
-
-        if mod == 2 ** (len(x_wires)):
-            op_list.extend(_add_k_fourier(k, x_wires))
-        else:
-            aux_k = x_wires[0]
-            op_list.extend(_add_k_fourier(k, x_wires))
-            op_list.extend(_add_k_fourier(-mod, x_wires))
-            op_list.append(qp.adjoint(qp.QFT)(wires=x_wires))
-            op_list.append(qp.CNOT([aux_k, work_wire[0]]))
-            op_list.append(qp.QFT(wires=x_wires))
-            op_list.extend(qp.ctrl(op, control=work_wire) for op in _add_k_fourier(mod, x_wires))
-            op_list.extend([*reversed(base_list_ops1), qp.X(aux_k)])
-            op_list.append(qp.CNOT(wires=[aux_k, work_wire[0]]))
-            op_list.extend([qp.X(aux_k), *reversed(base_list_ops2)])
-
-        assert len(phase_adder_decomposition) == len(op_list)
-        for op1, op2 in zip(phase_adder_decomposition, op_list):
-            qp.assert_equal(op1, op2)
+        op = qp.PhaseAdder(k, x_wires, mod, work_wire)
+        rules = qp.list_decomps(op).applicable_to(op)
+        assert rules
+        # With the work wire last, the even indices have a clean work qubit.
+        inputs = np.arange(mod)
+        order = x_wires + work_wire
+        expected = np.eye(2 ** len(order))[:, 2 * ((inputs + k) % mod)]
+        for rule in rules:
+            tape = qp.testing.decomp_rule_to_tape(op, rule)
+            gates = [qp.QFT(x_wires), *tape.operations, qp.adjoint(qp.QFT(x_wires))]
+            matrix = qp.matrix(gates, wire_order=order)
+            np.testing.assert_allclose(matrix[:, 2 * inputs], expected, atol=1e-8)
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize("mod", [7, 8])

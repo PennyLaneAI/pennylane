@@ -17,7 +17,6 @@ Unit tests for the quantum phase estimation subroutine.
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 from scipy.stats import unitary_group
 
 import pennylane2 as qp
@@ -47,7 +46,9 @@ class TestDecomposition:
             qp.ctrl(qp.pow(unitary, 1), control=2),
             qp.adjoint(qp.QFT(wires=[1, 2])),
         ]
-        for actual, gate in zip(first_applicable_decomposition(op), expected, strict=True):
+        rule = qp.list_decomps(op)["controlled_powers_inverse_qft"]
+        tape = qp.testing.decomp_rule_to_tape(op, rule)
+        for actual, gate in zip(tape.operations, expected, strict=True):
             qp.assert_equal(actual, gate)
 
     @pytest.mark.parametrize("phase", [2, 3, 6, np.pi])

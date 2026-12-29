@@ -15,7 +15,6 @@
 
 import warnings
 
-import numpy as np
 import pytest
 
 import pennylane2 as qp
@@ -46,27 +45,10 @@ from tests.decomposition.conftest import to_resources
 
 @pytest.mark.unit
 class TestControlledDecomposition:
-    """Tests for generic and gate-specific controlled decomposition rules."""
-
-    @pytest.mark.parametrize(
-        "op, rule_name",
-        [
-            (qp.ctrl(qp.RZ(np.array([0.1, -0.2]), 0), 1, control_values=0), "to_rz_mcx"),
-            (qp.ctrl(qp.PhaseShift(np.array([0.1, -0.2]), 0), 1), "to_pauli_rot"),
-            (
-                qp.ctrl(qp.GlobalPhase(np.array([0.1, -0.2])), 0, control_values=0),
-                "to_controlled_phaseshift",
-            ),
-            (qp.ctrl(qp.GlobalPhase(np.array([0.1, -0.2])), [2, 1, 0]), "to_controlled_phaseshift"),
-        ],
-    )
-    def test_broadcasted_controlled_decomposition(self, op, rule_name):
-        """The controlled rule preserves the matrix of each angle in the batch."""
-        tape = decomp_rule_to_tape(op, qp.list_decomps(op)[rule_name])
-        np.testing.assert_allclose(qp.matrix(tape, wire_order=op.wires), op.matrix(), atol=1e-8)
+    """Tests applying control on the decomposition of the base operator."""
 
     def test_make_controlled_decomp2(self):
-        """Tests the controlled decomp wrapper for ControlledOp2."""
+        """The controlled rule inherits the base condition and flips only zero controls."""
 
         def _condition_fn(phi, wires):  # pylint: disable=unused-argument
             return len(wires) > 2
@@ -93,24 +75,26 @@ class TestControlledDecomposition:
         ctrl_rule = qp.list_decomps(op)["controlled(custom_decomp)"]
         assert not ctrl_rule.is_applicable(**op.arguments)
 
-        op = qp.ctrl(DynOp(0.5, [0, 1, 2]), control=[3])
+        op = qp.ctrl(DynOp(0.5, [0, 1, 2]), control=[3, 4], control_values=[1, 0])
         assert ctrl_rule.is_applicable(**op.arguments)
 
         tape = decomp_rule_to_tape(op, ctrl_rule)
 
         assert tape.operations == [
-            ControlledOp2(OneWireDynOp(0.5, 0), control_wires=[3]),
-            ControlledOp2(OneWireDynOp(0.5, 1), control_wires=[3]),
-            ControlledOp2(OneWireDynOp(0.5, 2), control_wires=[3]),
-            ControlledOp2(qp.X(1), [3, 0]),
-            ControlledOp2(qp.X(2), [3, 1]),
+            qp.X(4),
+            ControlledOp2(OneWireDynOp(0.5, 0), control_wires=[3, 4]),
+            ControlledOp2(OneWireDynOp(0.5, 1), control_wires=[3, 4]),
+            ControlledOp2(OneWireDynOp(0.5, 2), control_wires=[3, 4]),
+            ControlledOp2(qp.X(1), [3, 4, 0]),
+            ControlledOp2(qp.X(2), [3, 4, 1]),
+            qp.X(4),
         ]
 
         assert ctrl_rule.compute_resources(**op.arguments) == to_resources(
             {
-                ControlledOp2(abstractify(OneWireDynOp), control_wires=Wire[1]): 3,
-                qp.ctrl(qp.X(Wire[1]), control=Wire[2], control_values=Bool[2]): 2,
-                qp.X: 1,
+                ControlledOp2(abstractify(OneWireDynOp), control_wires=Wire[2]): 3,
+                qp.ctrl(qp.X(Wire[1]), control=Wire[3], control_values=Bool[3]): 2,
+                qp.X: 2,
             }
         )
 

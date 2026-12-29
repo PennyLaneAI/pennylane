@@ -17,7 +17,6 @@ Tests for the BasisEmbedding template which is a direct alias of BasisState.
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 
@@ -35,11 +34,12 @@ class TestDecomposition:
 
     @pytest.mark.parametrize("features", [[1, 0, 1], [1, 1, 1], [0, 1, 0]])
     def test_expansion(self, features):
-        """Checks the queue."""
+        """For concrete input, only the set bits need an X gate."""
 
         op = qp.BasisEmbedding(features, wires=range(3))
         expected = [qp.X(i) for i, bit in enumerate(features) if bit]
-        assert first_applicable_decomposition(op) == expected
+        rule = qp.list_decomps(op)["to_x"]
+        assert qp.testing.decomp_rule_to_tape(op, rule).operations == expected
 
     @pytest.mark.parametrize("state", [[0, 1], [1, 1], [1, 0], [0, 0]])
     def test_state(self, state):

@@ -20,7 +20,6 @@ from collections import Counter
 import hint_helpers
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.testing import assert_decomposable
@@ -115,7 +114,8 @@ class TestAQFT:
     def test_gates(self, order, wires):
         """Each retained interaction distance d contributes wires - d phase shifts."""
         op = qp.AQFT(order=order, wires=range(wires))
-        gates = first_applicable_decomposition(op, "truncated_controlled_phases")
+        rule = qp.list_decomps(op)["truncated_controlled_phases"]
+        gates = qp.testing.decomp_rule_to_tape(op, rule).operations
         assert Counter(type(gate) for gate in gates) == Counter(
             {
                 qp.Hadamard: wires,

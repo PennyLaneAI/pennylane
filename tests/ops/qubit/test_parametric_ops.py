@@ -22,10 +22,7 @@ import jax.numpy as jnp
 import numpy as np
 import pytest
 from gate_data import CPhaseShift00, CPhaseShift01, CPhaseShift10, Z
-from helpers.decomposition_helpers import (
-    assert_basis_change_decomposition,
-    first_applicable_decomposition,
-)
+from helpers.decomposition_helpers import assert_basis_change_decomposition
 from scipy import sparse
 
 import pennylane2 as qp
@@ -327,6 +324,18 @@ class TestParameterFrequencies:  # pylint: disable=too-few-public-methods
         assert np.allclose(freqs, freqs_from_gen, atol=tol)
 
 
+def _assert_broadcasted_matrices(op):
+    """Check every applicable rule against the full batch in the original wire order."""
+    rules = qp.list_decomps(op).applicable_to(op)
+    assert rules
+    expected = op.matrix()
+    for rule in rules:
+        tape = decomp_rule_to_tape(op, rule)
+        actual = qp.matrix(tape, wire_order=op.wires)
+        assert actual.shape == expected.shape
+        np.testing.assert_allclose(actual, expected, atol=1e-8)
+
+
 class TestDecompositions:
     @pytest.mark.parametrize(
         "op",
@@ -349,8 +358,7 @@ class TestDecompositions:
     )
     def test_broadcasted_decomposition(self, op):
         """The decomposition preserves the full batch of matrices in the original wire order."""
-        tape = qp.tape.QuantumScript(first_applicable_decomposition(op))
-        np.testing.assert_allclose(qp.matrix(tape, wire_order=op.wires), op.matrix(), atol=1e-8)
+        _assert_broadcasted_matrices(op)
 
     def test_pswap_decomposition(self, tol):
         """Tests that the decomposition of the PSWAP gate is correct"""
@@ -571,11 +579,7 @@ class TestDecompositions:
     def test_pcphase_decomposition_broadcasted(self, dim, wires):
         """Test that the broadcasted PCPhase decomposition produces the same unitary"""
         op = qp.PCPhase(np.random.random(3), dim, wires=wires)
-        tape = qp.tape.QuantumScript(first_applicable_decomposition(op))
-        expected = qp.matrix(op, wire_order=wires)
-        actual = qp.matrix(tape, wire_order=wires)
-        assert actual.shape == expected.shape
-        assert np.allclose(actual, expected)
+        _assert_broadcasted_matrices(op)
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.unit
@@ -2324,14 +2328,12 @@ class TestPauliRot:
         @qp.qnode(dev)
         def circuit(theta):
             qp.PauliRot(theta, "XX", wires=[0, 1])
-
             return qp.expval(qp.PauliZ(0))
 
         @qp.qnode(dev)
         def decomp_circuit(theta):
-            qp.list_decomps(qp.PauliRot)["basis_change_multirz"](
-                theta, wires=[0, 1], pauli_word="XX"
-            )
+            rule = qp.list_decomps(qp.PauliRot)["basis_change_multirz"]
+            rule(theta, wires=[0, 1], pauli_word="XX")
             return qp.expval(qp.PauliZ(0))
 
         assert np.allclose(circuit(angle), decomp_circuit(angle))

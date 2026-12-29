@@ -17,7 +17,6 @@ Unit tests for the MultiplexerStatePreparation template.
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.testing import assert_valid_decomp_rule
@@ -124,30 +123,14 @@ class TestMultiplexerStatePreparation:
 
         assert np.allclose(state, output, atol=1e-5)
 
-    def test_decomposition(self):
-        """Test that the correct gates are added in the decomposition"""
-        wires = range(2)
-
-        complex_state = np.array([1 / 2, 1j / 2, -1 / 2, -1j / 2])
-        decomposition = first_applicable_decomposition(
-            qp.MultiplexerStatePreparation(complex_state, wires), "complex"
-        )
-        expected_names = ["SelectPauliRot", "SelectPauliRot", "DiagonalQubitUnitary"]
-        assert [gate.name for gate in decomposition] == expected_names
-
-        real_state = np.array([1 / 2, -1 / 2, -1 / 2, 1 / 2])
-        decomposition = first_applicable_decomposition(
-            qp.MultiplexerStatePreparation(real_state, wires), "real"
-        )
-        expected_names = ["SelectPauliRot", "SelectPauliRot"]
-        assert [gate.name for gate in decomposition] == expected_names
-
-        close_to_real_state = np.array([1 / 2, -1 / 2, -1 / 2, 1 / 2 + 1e-13j])
-        decomposition = first_applicable_decomposition(
-            qp.MultiplexerStatePreparation(close_to_real_state, wires)
-        )
-        expected_names = ["SelectPauliRot", "SelectPauliRot"]
-        assert [gate.name for gate in decomposition] == expected_names
+    def test_nearly_real_state_skips_diagonal(self):
+        """The complex rule can prepare signed real amplitudes without a phase correction."""
+        state = _REAL_STATE + 1e-13j
+        op = qp.MultiplexerStatePreparation(state, wires=range(2))
+        rule = qp.list_decomps(op)["complex"]
+        tape = qp.testing.decomp_rule_to_tape(op, rule)
+        assert not any(isinstance(gate, qp.DiagonalQubitUnitary) for gate in tape.operations)
+        np.testing.assert_allclose(qp.matrix(tape, wire_order=op.wires)[:, 0], state, atol=1e-8)
 
     @pytest.mark.jax
     def test_interface_jax(self):

@@ -71,7 +71,7 @@ def test_custom_operator_with_matrix():
         ]
     )
 
-    class CustomOp(Operation):  # pylint: disable=too-few-public-methods
+    class CustomOp(Operation):
         """Custom Operation"""
 
         num_wires = 1
@@ -827,7 +827,7 @@ class TestLargerOperations:
         state_v1 = method(op, self.state)
 
         state_v2 = self.state
-        for d_op in first_applicable_decomposition(op, "to_gates"):
+        for d_op in first_applicable_decomposition(op):
             state_v2 = method(d_op, state_v2)
 
         assert qp.math.allclose(state_v1, state_v2)

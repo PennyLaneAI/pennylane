@@ -18,10 +18,9 @@ from pennylane2.core.operator import Operator
 from pennylane2.decomposition import DecompositionRule
 
 
-def first_applicable_decomposition(op: Operator, name: str | None = None) -> list[Operator]:
-    """Return the operations from a named rule or the first applicable registered rule."""
-    rules = qp.list_decomps(op).applicable_to(op)
-    rule = rules[0] if name is None else rules[name]
+def first_applicable_decomposition(op: Operator) -> list[Operator]:
+    """Return the operations from the first applicable registered rule."""
+    rule = qp.list_decomps(op).applicable_to(op)[0]
     return qp.testing.decomp_rule_to_tape(op, rule).operations
 
 

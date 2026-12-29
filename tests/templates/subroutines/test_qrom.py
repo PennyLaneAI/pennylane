@@ -22,7 +22,6 @@ import hint_helpers
 import jax
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.capture.primitives import for_loop_prim
@@ -302,19 +301,11 @@ class TestQROM:
         assert_decomposable(op)
 
     def test_zero_control_wires(self):
-        """Test that the edge case of zero control wires works"""
-
-        ops = first_applicable_decomposition(
-            qp.QROM(
-                ((1, 0),),
-                target_wires=[0, 1],
-                work_wires=None,
-                control_wires=[],
-            )
-        )
-
-        assert len(ops) == 1
-        assert qp.equal(ops[0], qp.MultiX([1, 0], wires=[0, 1]))
+        """Unary iteration loads a single word directly when there are no address wires."""
+        op = qp.QROM(((1, 0),), target_wires=[0, 1], work_wires=None, control_wires=[])
+        rule = qp.list_decomps(op)["unary_iteration"]
+        [load] = qp.testing.decomp_rule_to_tape(op, rule).operations
+        qp.assert_equal(load, qp.MultiX([1, 0], wires=[0, 1]))
 
     @pytest.mark.jax
     def test_traced_wires(self):
@@ -325,7 +316,10 @@ class TestQROM:
 
         def build_and_decompose(bitstrings, control_wires, target_wires, work_wires):
             op = qp.QROM(bitstrings, control_wires, target_wires, work_wires)
-            first_applicable_decomposition(op, "unary_iteration")
+            rules = qp.list_decomps(op).applicable_to(op)
+            assert rules
+            for rule in rules:
+                rule(**op.arguments)
             return True
 
         n, m, w = 2, 2, 1

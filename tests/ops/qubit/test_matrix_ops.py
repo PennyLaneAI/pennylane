@@ -20,7 +20,6 @@ from functools import reduce
 import numpy as np
 import pytest
 from gate_data import H, I, S, T, X, Z
-from helpers.decomposition_helpers import first_applicable_decomposition
 from scipy.sparse import coo_matrix, csc_matrix, csr_matrix, lil_matrix
 from scipy.stats import unitary_group
 
@@ -434,15 +433,8 @@ class TestQubitUnitary:
         ],
     )
     def test_qubit_unitary_correct_global_phase(self, U):
-        """Tests that the input matrix matches with the decomposition matrix even in the global phase"""
-
-        ops_decomposition = first_applicable_decomposition(
-            qp.QubitUnitary(U, wires=[0, 1]), "two_qubit"
-        )
-
-        assert qp.math.allclose(
-            U, qp.matrix(qp.prod(*ops_decomposition[::-1]), wire_order=[0, 1]), atol=1e-7
-        )
+        """Check resources and global phase for decompositions using zero to three CNOTs."""
+        assert_decomposable(qp.QubitUnitary(U, wires=[0, 1]))
 
     @pytest.mark.parametrize(
         "a, b, size",
@@ -609,9 +601,8 @@ class TestDiagonalQubitUnitary:
         rng = np.random.default_rng(seed)
         D = np.exp(1j * rng.random(2**n))
         wires = tuple(range(n))
-        decomp_mat_fn = qp.matrix(
-            qp.list_decomps(qp.DiagonalQubitUnitary)["recursive"], wire_order=wires
-        )
+        rule = qp.list_decomps(qp.DiagonalQubitUnitary)["recursive"]
+        decomp_mat_fn = qp.matrix(rule, wire_order=wires)
         decomp_mat = qp.qjit(decomp_mat_fn, static_argnums=[1], capture=False)(D, wires)
 
         mat_mat = qp.DiagonalQubitUnitary(D, wires=wires).matrix()
@@ -627,13 +618,10 @@ class TestDiagonalQubitUnitary:
         rng = np.random.default_rng(seed)
         D = np.exp(1j * rng.random((5, 2**n)))
         wires = list(range(n))
-        decomp = first_applicable_decomposition(
-            qp.DiagonalQubitUnitary(D, wires=wires), "recursive"
-        )
-
-        orig_mat = qp.DiagonalQubitUnitary(D, wires=wires).matrix()
-        decomp_mat = qp.matrix(qp.tape.QuantumScript(decomp), wire_order=wires)
-        assert qp.math.allclose(orig_mat, decomp_mat)
+        op = qp.DiagonalQubitUnitary(D, wires=wires)
+        rule = qp.list_decomps(op)["recursive"]
+        tape = qp.testing.decomp_rule_to_tape(op, rule)
+        assert qp.math.allclose(op.matrix(), qp.matrix(tape, wire_order=wires))
 
     @pytest.mark.parametrize(
         "dtype", [np.float64, np.float32, np.int64, np.int32, np.int16, np.complex128, np.complex64]
@@ -642,7 +630,9 @@ class TestDiagonalQubitUnitary:
         """Test that the parameters of decomposed operations are of the correct dtype."""
         D = np.array([1, 1, -1, -1]).astype(dtype)
         wires = [0, 1]
-        decomp = first_applicable_decomposition(qp.DiagonalQubitUnitary(D, wires), "recursive")
+        op = qp.DiagonalQubitUnitary(D, wires)
+        rule = qp.list_decomps(op)["recursive"]
+        decomp = qp.testing.decomp_rule_to_tape(op, rule).operations
 
         r_dtype = (
             np.float64 if dtype in [np.float64, np.int64, np.int32, np.complex128] else np.float32

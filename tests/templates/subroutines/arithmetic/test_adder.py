@@ -200,7 +200,8 @@ class TestAdder:
         x_wires = [0, 1, 2]
         work_wires = [3, 4]
         op = qp.Adder(k, x_wires, mod, work_wires)
-        [basis_change] = first_applicable_decomposition(op, "fourier")
+        rule = qp.list_decomps(op)["fourier"]
+        [basis_change] = qp.testing.decomp_rule_to_tape(op, rule).operations
         qft_wires = work_wires[:1] + x_wires
         expected = [
             qp.QFT(qft_wires),
@@ -216,15 +217,16 @@ class TestAdder:
         work_wires = [4, 5] if mod != 4 else []
         adder = qp.Adder(1, x_wires, mod, work_wires)
         controlled = qp.ctrl(adder, control=1)
-        [block] = first_applicable_decomposition(controlled, "controlled(fourier)")
+        rule = qp.list_decomps(controlled)["controlled(fourier)"]
+        [block] = qp.testing.decomp_rule_to_tape(controlled, rule).operations
         qft_wires = work_wires[:1] + x_wires
         expected = [
             qp.QFT(qft_wires),
             qp.ctrl(qp.PhaseAdder(1, qft_wires, mod, work_wires[1:]), control=1),
             qp.adjoint(qp.QFT(qft_wires)),
         ]
-        wire_order = [1] + x_wires + work_wires
-        assert qp.math.allclose(qp.matrix(block, wire_order), qp.matrix(expected, wire_order))
+        control_target = qp.list_decomps(block)["control_target"]
+        assert qp.testing.decomp_rule_to_tape(block, control_target).operations == expected
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize("rule", qp.list_decomps(qp.Adder), ids=lambda rule: rule.name)

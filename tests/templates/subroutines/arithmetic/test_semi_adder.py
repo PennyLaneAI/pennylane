@@ -20,7 +20,6 @@ from functools import partial
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.core.operator import abstractify
@@ -169,7 +168,8 @@ class TestSemiAdder:
         )
 
         op = qp.SemiAdder(x_wires, y_wires, work_wires)
-        adder_decomposition = first_applicable_decomposition(op, "carry_ladder")
+        rule = qp.list_decomps(op)["carry_ladder"]
+        adder_decomposition = qp.testing.decomp_rule_to_tape(op, rule).operations
 
         names = [op.name for op in adder_decomposition]
 

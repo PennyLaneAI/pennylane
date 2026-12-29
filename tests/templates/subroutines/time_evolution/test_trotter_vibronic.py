@@ -21,7 +21,6 @@ import hint_helpers
 import jax
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.allocation import Allocate, Deallocate
@@ -177,15 +176,21 @@ def make_op(
     )
 
 
+VIBRONIC_RULE = qp.list_decomps(qp.TrotterVibronic)["vibronic_trotter_steps"]
+
+
+def decomposition_queue(op):
+    """Return the operations emitted by the vibronic Trotter steps."""
+    return qp.testing.decomp_rule_to_tape(op, VIBRONIC_RULE).operations
+
+
 def assert_resources_match_decomposition(op):
     """Assert that the resource function reproduces the operations of the decomposition, except
     for the upper bounds of the electronic diagonalization."""
-    rule = qp.list_decomps(op)["vibronic_trotter_steps"]
     estimated = Counter()
-    for rep, count in rule.compute_resources(**op.arguments).gate_counts.items():
+    for rep, count in VIBRONIC_RULE.compute_resources(**op.arguments).gate_counts.items():
         estimated[rep.name] += count
-    tape = qp.testing.decomp_rule_to_tape(op, rule)
-    actual = Counter(o.name for o in tape.operations)
+    actual = Counter(o.name for o in decomposition_queue(op))
 
     assert estimated["Hadamard"] >= actual["Hadamard"]
     assert estimated["CNOT"] >= actual["CNOT"]
@@ -209,13 +214,12 @@ def count_allocations(op):
     if qp.capture.enabled():
         from pennylane2.allocation import allocate_prim, deallocate_prim
 
-        decomposition = qp.list_decomps(qp.TrotterVibronic)[0]
-        jaxpr = jax.make_jaxpr(lambda: decomposition(**op.arguments))().jaxpr
+        jaxpr = jax.make_jaxpr(lambda: VIBRONIC_RULE(**op.arguments))().jaxpr
         return (
             sum(eqn.primitive == allocate_prim for eqn in jaxpr.eqns),
             sum(eqn.primitive == deallocate_prim for eqn in jaxpr.eqns),
         )
-    queue = first_applicable_decomposition(op)
+    queue = decomposition_queue(op)
     return count_ops(queue, Allocate), count_ops(queue, Deallocate)
 
 
@@ -454,7 +458,7 @@ class TestConstruction:
         wires[register] = wires[register][:-1]
         op = make_op(hamiltonian, wires)
         with pytest.raises(ValueError, match=match):
-            first_applicable_decomposition(op)
+            VIBRONIC_RULE(**op.arguments)
 
     def test_rejects_oversized_cache(self):
         """Test that an over-sized ``cache`` register is rejected (resource fn assumes ``2k``)."""
@@ -463,7 +467,7 @@ class TestConstruction:
         wires["cache"] = list(wires["cache"]) + [max(wires["work"]) + 1]  # 2k + 1 wires
         op = make_op(hamiltonian, wires)
         with pytest.raises(ValueError, match="cache qubits"):
-            first_applicable_decomposition(op)
+            VIBRONIC_RULE(**op.arguments)
 
     def test_accepts_list_hamiltonian(self):
         """Test that nested list/tuple Hamiltonian leaves are coerced to arrays."""
@@ -598,7 +602,7 @@ class TestDecomposition:
         """Test that arithmetic is skipped when the evolution time is zero."""
         hamiltonian = build_hamiltonian(fragment_list(n_modes=3, seed=seed))
         op = make_op(hamiltonian, make_wires(2, 3), evolution_time=0.0)
-        queue = first_applicable_decomposition(op)
+        queue = decomposition_queue(op)
         arithmetic = (SemiAdder, OutMultiplier, SignedOutSquare, SignedOutMultiplier, AQFT)
         assert count_ops(queue, *arithmetic) == 0
         assert all(isinstance(o, (qp.Hadamard, qp.CNOT, QROM)) for o in queue)
@@ -608,10 +612,8 @@ class TestDecomposition:
         """Test that the number of queued operations scales linearly with the Trotter steps."""
         hamiltonian = build_hamiltonian(fragment_list(seed=seed))
         wires = make_wires(2, 2)
-        one = first_applicable_decomposition(make_op(hamiltonian, wires, num_trotter_steps=1))
-        many = first_applicable_decomposition(
-            make_op(hamiltonian, wires, num_trotter_steps=num_steps)
-        )
+        one = decomposition_queue(make_op(hamiltonian, wires, num_trotter_steps=1))
+        many = decomposition_queue(make_op(hamiltonian, wires, num_trotter_steps=num_steps))
         assert one
         assert len(many) == num_steps * len(one)
 
@@ -622,18 +624,16 @@ class TestDecomposition:
             _single_fragment(2, 2, [("P", "P")], seed + 1),
         ]
         hamiltonian = build_hamiltonian(fragments)
-        queue = first_applicable_decomposition(
-            make_op(hamiltonian, make_wires(2, 2), evolution_time=0.1)
-        )
+        queue = decomposition_queue(make_op(hamiltonian, make_wires(2, 2), evolution_time=0.1))
         assert count_ops(queue, SemiAdder) > 0
 
     def test_kinetic_queues_aqft_no_basisstate(self, seed):
         """Test that the kinetic fragment queues an AQFT only at non-zero evolution time."""
         hamiltonian = build_hamiltonian(fragment_list(seed=seed))
         wires = make_wires(2, 2)
-        zero = first_applicable_decomposition(make_op(hamiltonian, wires, evolution_time=0.0))
+        zero = decomposition_queue(make_op(hamiltonian, wires, evolution_time=0.0))
         assert count_ops(zero, AQFT) == 0
-        nonzero = first_applicable_decomposition(make_op(hamiltonian, wires, evolution_time=0.1))
+        nonzero = decomposition_queue(make_op(hamiltonian, wires, evolution_time=0.1))
         assert count_ops(nonzero, AQFT) > 0
         assert count_ops(nonzero, qp.BasisState) == 0  # momentum coeffs loaded via ``PauliX``
 
@@ -645,9 +645,7 @@ class TestDecomposition:
         for i in range(n_states):
             kinetic["kinetic"][i, i] = np.diag([3.0] * n_modes)
         hamiltonian = build_hamiltonian([position, kinetic])
-        queue = first_applicable_decomposition(
-            make_op(hamiltonian, make_wires(n_states, n_modes), 1.0)
-        )
+        queue = decomposition_queue(make_op(hamiltonian, make_wires(n_states, n_modes), 1.0))
         assert count_ops(queue, qp.BasisState) == 0
         assert count_ops(queue, qp.MultiX) > 0
 
@@ -658,9 +656,7 @@ class TestDecomposition:
             _single_fragment(2, 3, [("P", "P")], seed=1),
         ]
         hamiltonian = build_hamiltonian(fragments)
-        queue = first_applicable_decomposition(
-            make_op(hamiltonian, make_wires(2, 3), evolution_time=0.1)
-        )
+        queue = decomposition_queue(make_op(hamiltonian, make_wires(2, 3), evolution_time=0.1))
         assert count_ops(queue, SignedOutMultiplier) > 0
 
     def test_resource_function_is_graph_compatible(self):
@@ -781,7 +777,7 @@ class TestDecomposition:
         """Test that providing ``cache``/``work`` explicitly skips the dynamic allocation."""
         hamiltonian = build_hamiltonian(fragment_list(n_states=2, n_modes=2, seed=1))
         op = make_op(hamiltonian, make_wires(2, 2))
-        assert count_ops(first_applicable_decomposition(op), Allocate) == 0
+        assert count_ops(decomposition_queue(op), Allocate) == 0
 
     @pytest.mark.capture
     def test_position_fragments_loop_is_traced(self, seed):

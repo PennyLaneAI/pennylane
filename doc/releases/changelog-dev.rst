@@ -3052,6 +3052,10 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* The resource estimate for two-qubit :class:`~.QubitUnitary` decompositions now includes
+  the :class:`~.RX` gate used in the two-CNOT circuit.
+  `(#10876) <https://github.com/PennyLaneAI/pennylane/pull/10876>`__
+
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
 

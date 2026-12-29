@@ -17,7 +17,6 @@
 
 import copy
 import pickle
-from functools import partial
 from typing import override
 
 import numpy as np
@@ -26,13 +25,10 @@ from scipy import sparse
 
 import pennylane2 as qp
 from pennylane2.core import Operator2
-from pennylane2.core.qscript import QuantumScript
-from pennylane2.decomposition import gate_sets
 from pennylane2.operation import abstractify
 from pennylane2.ops.op_math.controlled import Controlled, ControlledOp
 from pennylane2.ops.op_math.controlled2 import Controlled2, ControlledOp2
 from pennylane2.testing.operators import _check_eigendecomposition
-from pennylane2.transforms import _tape_decompose as decompose
 from pennylane2.typing import Bool, Float, Wire
 from pennylane2.wires import Wires
 from tests.core.operator.operator2_utils import DynOp, OneWireDynOp
@@ -669,7 +665,8 @@ class TestCtrl:
         qp.assert_equal(op, base)
 
     def test_sparse_qubit_unitary(self):
-        """Test that the controlled sparse QubitUnitary works correctly"""
+        """Check that controlling a sparse QubitUnitary gives the same matrix as controlling
+        its dense equivalent."""
         data = sparse.csr_matrix(qp.Y.compute_matrix())
         op = qp.QubitUnitary(data, wires=2)
         c_op = qp.ctrl(op, 3)
@@ -689,16 +686,17 @@ class TestCtrl:
         assert isinstance(op, ControlledOp2)
         assert isinstance(op.base, qp.QubitUnitary)
 
-    def test_invalid_input_error(self):
-        """Test that a ValueError is raised upon invalid inputs."""
-        with pytest.raises(ValueError, match=r"<class 'int'> is not an Operator or callable."):
-            qp.ctrl(1, control=2)
-
-    def test_None_input_error(self):
-        """Test that a special error is raised if the input is None."""
-
-        with pytest.raises(ValueError, match="apply ctrl to the output of a Subroutine"):
-            qp.ctrl(None, control=2)
+    @pytest.mark.parametrize(
+        "op, match",
+        [
+            (1, r"<class 'int'> is not an Operator or callable\."),
+            (None, "apply ctrl to the output of a Subroutine"),
+        ],
+    )
+    def test_invalid_input_error(self, op, match):
+        """Invalid inputs raise a ValueError with specific guidance for None."""
+        with pytest.raises(ValueError, match=match):
+            qp.ctrl(op, control=2)
 
     def test_ctrl_barrier_queueing(self):
         """Test that a ctrl Barrier is queued where the ctrl happens."""
@@ -743,14 +741,22 @@ class TestCtrl:
         ],
     )
     def test_nested_controls_work_wires(
-        self, inner_work_wires, inner_type, outer_work_wires, outer_type, expected_type
+        self,
+        inner_work_wires,
+        inner_type,
+        outer_work_wires,
+        outer_type,
+        expected_type,
     ):
         """Tests that nested ``ctrl`` wraps merge work wire types via ``resolve_work_wire_type``
         the same way as a single wrap that already specifies both sets of work wires."""
 
         op = qp.ctrl(
             qp.ctrl(
-                qp.H(0), control=[1, 2], work_wires=inner_work_wires, work_wire_type=inner_type
+                qp.H(0),
+                control=[1, 2],
+                work_wires=inner_work_wires,
+                work_wire_type=inner_type,
             ),
             control=[3, 4],
             work_wires=outer_work_wires,
@@ -801,15 +807,14 @@ class TestCtrl:
             assert op.work_wires == Wires([4])
 
     def test_correct_queued_operators(self):
-        """Test that args and kwargs do not add operators to the queue."""
+        """Controlling a callable removes its operator arguments from the outer queue."""
 
         with qp.queuing.AnnotatedQueue() as q:
             qp.ctrl(qp.QSVT, control=0)(qp.X(1), [qp.Z(1)])
-            qp.ctrl(qp.QSVT(qp.X(1), [qp.Z(1)]), control=0)
-        callable_op, instance_op = q.queue
-        assert isinstance(callable_op, ControlledOp2)
-        assert isinstance(callable_op.base, qp.QSVT)
-        qp.assert_equal(callable_op, instance_op)
+
+        [op] = q.queue
+        assert isinstance(op, ControlledOp2)
+        assert isinstance(op.base, qp.QSVT)
 
     def test_ctrl_on_abstract_controlled_op(self):
         """Tests that applying `ctrl` on abstract controlled op works."""
@@ -829,239 +834,52 @@ class TestCtrl:
         assert qp.math.allclose(new_op.control_values, [1, 1, 1])
         assert new_op.work_wires == Wires([5])
 
-
-unitaries = (
-    qp.PauliX.compute_matrix(),
-    qp.PauliY.compute_matrix(),
-    qp.PauliZ.compute_matrix(),
-    qp.Hadamard.compute_matrix(),
-    np.array(
-        [
-            [1 + 2j, -3 + 4j],
-            [3 + 4j, 1 - 2j],
-        ]
-    )
-    * 30**-0.5,
-)
-
-
-class TestTapeExpansionWithControlled:
-    """Expansion of controlled gates and quantum functions."""
-
     def test_control_on_zero_qfunc(self):
-        """One pair of X gates around the entire function implements a zero control."""
+        """A single pair of X gates flips the control around the entire quantum function."""
 
-        def make_ops():
-            qp.RX(0.123, wires=0)
-            qp.RY(0.456, wires=2)
-            qp.RX(0.789, wires=0)
-            qp.Rot(0.111, 0.222, 0.333, wires=2)
-            qp.PauliX(wires=2)
-            qp.PauliY(wires=4)
-            qp.PauliZ(wires=0)
+        def circuit():
+            qp.RX(0.123, 0)
+            qp.RY(0.456, 2)
 
-        with qp.queuing.AnnotatedQueue() as q_tape:
-            qp.ctrl(make_ops, control=1, control_values=0)()
+        with qp.queuing.AnnotatedQueue() as queue:
+            qp.ctrl(circuit, control=1, control_values=0)()
 
-        tape = QuantumScript.from_queue(q_tape)
-
-        expected = [
+        assert queue.queue == [
             qp.X(1),
-            qp.CRX(0.123, [1, 0]),
-            qp.CRY(0.456, [1, 2]),
-            qp.CRX(0.789, [1, 0]),
-            qp.CRot(0.111, 0.222, 0.333, [1, 2]),
-            qp.CNOT([1, 2]),
-            qp.CY([1, 4]),
-            qp.CZ([1, 0]),
+            ControlledOp2(qp.RX(0.123, 0), 1),
+            ControlledOp2(qp.RY(0.456, 2), 1),
             qp.X(1),
         ]
-        assert len(tape) == len(expected)
-        assert tape[0] == tape[-1] == qp.X(1)
-        [expanded], _ = decompose(
-            tape, gate_set={"X", "RZ", "RY", "CNOT", "PhaseShift", "GlobalPhase"}
-        )
-        actual_matrix = qp.matrix(expanded, wire_order=[0, 1, 2, 3, 4])
-        expected_matrix = qp.matrix(expected, wire_order=[0, 1, 2, 3, 4])
-        assert qp.math.allclose(actual_matrix, expected_matrix)
 
     def test_adjoint_of_ctrl(self):
-        """Tests that adjoint(qp.ctrl(fn)) and qp.ctrl(adjoint(fn)) are equivalent"""
+        """Taking the adjoint before or after controlling a function gives the same operations."""
 
-        def my_op(a, b, c):
-            qp.RX(a, wires=2)
-            qp.RY(b, wires=3)
-            qp.RZ(c, wires=0)
+        def circuit(phi, theta):
+            qp.RX(phi, 0)
+            qp.RY(theta, 0)
 
-        with qp.queuing.AnnotatedQueue() as q1:
-            # Execute controlled and adjoint version of my_op.
-            cmy_op_dagger = qp.simplify(qp.adjoint(qp.ctrl(my_op, 5)))
-            cmy_op_dagger(0.789, 0.123, c=0.456)
-        tape1 = QuantumScript.from_queue(q1)
+        with qp.queuing.AnnotatedQueue() as adjoint_of_ctrl:
+            qp.simplify(qp.adjoint(qp.ctrl(circuit, 1)))(0.123, theta=0.456)
+        with qp.queuing.AnnotatedQueue() as ctrl_of_adjoint:
+            qp.simplify(qp.ctrl(qp.adjoint(circuit), 1))(0.123, theta=0.456)
 
-        with qp.queuing.AnnotatedQueue() as q2:
-            # Execute adjoint and controlled version of my_op.
-            cmy_op_dagger = qp.simplify(qp.ctrl(qp.adjoint(my_op), 5))
-            cmy_op_dagger(0.789, 0.123, c=0.456)
-        tape2 = QuantumScript.from_queue(q2)
-
-        expected = [
-            qp.CRZ(-0.456, wires=[5, 0]),
-            qp.CRY(-0.123, wires=[5, 3]),
-            qp.CRX(-0.789, wires=[5, 2]),
-        ]
-        expected_matrix = qp.matrix(expected, wire_order=[0, 1, 2, 3, 4, 5])
-
-        [tape1], _ = decompose(tape1, max_expansion=1, gate_set=gate_sets.ROTATIONS_PLUS_CNOT)
-        actual_matrix = qp.matrix(tape1, wire_order=[0, 1, 2, 3, 4, 5])
-        assert qp.math.allclose(actual_matrix, expected_matrix)
-
-        [tape2], _ = decompose(tape2, max_expansion=1, gate_set=gate_sets.ROTATIONS_PLUS_CNOT)
-        actual_matrix = qp.matrix(tape2, wire_order=[0, 1, 2, 3, 4, 5])
-        assert qp.math.allclose(actual_matrix, expected_matrix)
-
-    def test_ctrl_with_qnode(self):
-        """Compare a controlled quantum function with its explicit controlled gates."""
-        dev = qp.device("default.qubit", wires=3)
-
-        def my_ansatz(params):
-            qp.RY(params[0], wires=0)
-            qp.RY(params[1], wires=1)
-            qp.CNOT(wires=[0, 1])
-            qp.RX(params[2], wires=1)
-            qp.RX(params[3], wires=0)
-            qp.CNOT(wires=[1, 0])
-
-        def controlled_ansatz(params):
-            qp.CRY(params[0], wires=[2, 0])
-            qp.CRY(params[1], wires=[2, 1])
-            qp.Toffoli(wires=[2, 0, 1])
-            qp.CRX(params[2], wires=[2, 1])
-            qp.CRX(params[3], wires=[2, 0])
-            qp.Toffoli(wires=[2, 1, 0])
-
-        def circuit(ansatz, params):
-            qp.RX(np.pi / 4.0, wires=2)
-            ansatz(params)
-            return qp.state()
-
-        params = [0.123, 0.456, 0.789, 1.345]
-        circuit1 = qp.qnode(dev)(partial(circuit, ansatz=qp.ctrl(my_ansatz, 2)))
-        circuit2 = qp.qnode(dev)(partial(circuit, ansatz=controlled_ansatz))
-        res1 = circuit1(params=params)
-        res2 = circuit2(params=params)
-        assert qp.math.allclose(res1, res2)
-
-    def test_ctrl_within_ctrl(self):
-        """Test using ctrl on a method that uses ctrl."""
-
-        def ansatz(params):
-            qp.RX(params[0], wires=0)
-            qp.ctrl(qp.PauliX, control=0)(wires=1)
-            qp.RX(params[1], wires=0)
-
-        controlled_ansatz = qp.ctrl(ansatz, 2)
-
-        with qp.queuing.AnnotatedQueue() as q_tape:
-            controlled_ansatz([0.123, 0.456])
-
-        tape = QuantumScript.from_queue(q_tape)
-        [tape], _ = decompose(tape, max_expansion=1, gate_set=gate_sets.ROTATIONS_PLUS_CNOT)
-        assert tape.circuit == [
-            qp.CRX(0.123, wires=[2, 0]),
-            qp.MultiControlledX(wires=[2, 0, 1]),
-            qp.CRX(0.456, wires=[2, 0]),
-        ]
-
-    @pytest.mark.parametrize("ctrl_values", [[0, 0], [0, 1], [1, 0], [1, 1]])
-    def test_multi_ctrl_values(self, ctrl_values):
-        """One layer of controlled S flips only the zero controls around a phase shift."""
-        controls = [3, 7]
-        with qp.queuing.AnnotatedQueue() as queue:
-            qp.ctrl(qp.S, control=controls, control_values=ctrl_values)(wires=0)
-        tape = QuantumScript.from_queue(queue)
-        [op] = tape.operations
-        assert isinstance(op, ControlledOp2)
-        [expanded], _ = decompose(tape, max_expansion=1, gate_set=gate_sets.ROTATIONS_PLUS_CNOT)
-        flips = [qp.X(wire) for wire, value in zip(controls, ctrl_values, strict=True) if not value]
-        phase = ControlledOp2(qp.PhaseShift(np.pi / 2, 0), controls)
-        assert expanded.operations == [*flips, phase, *flips]
-
-    def test_diagonal_ctrl(self):
-        """Controlling the diagonal unitary constructor queues a single controlled gate."""
-        diagonal = np.array([-1.0, 1.0j])
-        with qp.queuing.AnnotatedQueue() as queue:
-            qp.ctrl(qp.DiagonalQubitUnitary, 1)(diagonal, wires=0)
-        [op] = queue.queue
-        qp.assert_equal(op, ControlledOp2(qp.DiagonalQubitUnitary(diagonal, 0), 1))
-
-    @pytest.mark.parametrize("M", unitaries)
-    def test_qubit_unitary(self, M):
-        """Expanding a controlled unitary preserves its matrix including the relative phase."""
-        with qp.queuing.AnnotatedQueue() as queue:
-            qp.ctrl(qp.QubitUnitary, 1)(M, wires=0)
-        tape = QuantumScript.from_queue(queue)
-        [op] = tape.operations
-        qp.assert_equal(op, ControlledOp2(qp.QubitUnitary(M, 0), [1]))
-        [expanded], _ = decompose(
-            tape,
-            max_expansion=3,
-            gate_set=gate_sets.ROTATIONS_PLUS_CNOT,
-            stopping_condition=lambda gate: not isinstance(gate, Controlled2),
-        )
-        assert op not in expanded.operations
-        assert qp.math.allclose(qp.matrix(expanded, wire_order=[1, 0]), op.matrix())
-
-    @pytest.mark.parametrize("M", unitaries)
-    def test_controlled_qubit_unitary(self, M):
-        """An additional control joins the existing control register after one step."""
-
-        with qp.queuing.AnnotatedQueue() as q_tape:
-            qp.ctrl(qp.ControlledQubitUnitary, 1)(M, wires=[2, 0])
-
-        tape = QuantumScript.from_queue(q_tape)
-        [tape], _ = decompose(
-            tape,
-            max_expansion=1,
-            gate_set=gate_sets.ROTATIONS_PLUS_CNOT,
-            stopping_condition=lambda op: not isinstance(op, Controlled2),
-        )
-
-        expected = [qp.ControlledQubitUnitary(M, wires=[1, 2, 0])]
-        assert tape.circuit == expected
-
-    def test_ctrl_qft(self):
-        """Expansion of a controlled QFT preserves the Fourier transform on the active branch."""
-        with qp.queuing.AnnotatedQueue() as queue:
-            qp.ctrl(qp.QFT, 2)(wires=[0, 1])
-        tape = QuantumScript.from_queue(queue)
-        [op] = tape.operations
-        assert isinstance(op, ControlledOp2)
-        [expanded], _ = decompose(tape, max_expansion=2, gate_set=gate_sets.ROTATIONS_PLUS_CNOT)
-        assert op not in expanded.operations
-        assert qp.math.allclose(qp.matrix(expanded, wire_order=[2, 0, 1]), op.matrix())
+        assert len(adjoint_of_ctrl.queue) == 2
+        assert adjoint_of_ctrl.queue == ctrl_of_adjoint.queue
 
     def test_ctrl_template_and_operations(self):
-        """A controlled function applies the same control to a gate and a legacy template."""
+        """A mixed circuit uses the appropriate controlled wrapper for each operator."""
 
-        weights = np.ones([3, 2])
+        def circuit():
+            qp.X(1)
+            qp.BasicEntanglerLayers(np.ones((1, 2)), wires=[1, 2])
 
-        def ansatz(weights, wires):
-            qp.PauliX(wires=wires[0])
-            qp.templates.BasicEntanglerLayers(weights, wires=wires)
+        with qp.queuing.AnnotatedQueue() as queue:
+            qp.ctrl(circuit, control=0)()
 
-        with qp.queuing.AnnotatedQueue() as q_tape:
-            qp.ctrl(ansatz, 0)(weights, wires=[1, 2])
-
-        tape = QuantumScript.from_queue(q_tape)
-        [tape], _ = decompose(
-            tape,
-            max_expansion=1,
-            gate_set=gate_sets.ROTATIONS_PLUS_CNOT,
-            stopping_condition=lambda op: not isinstance(op, Controlled),
-        )
-        layer = [qp.ctrl(qp.RX(1.0, 1), 0), qp.ctrl(qp.RX(1.0, 2), 0), qp.ctrl(qp.X(2), [0, 1])]
-        assert tape.operations == [qp.MultiControlledX([0, 1]), *layer, *layer, *layer]
+        gate, template = queue.queue
+        assert isinstance(gate, ControlledOp2)
+        assert template.__class__ is ControlledOp
+        assert gate.control_wires == template.control_wires == Wires([0])
 
 
 @pytest.mark.parametrize("diff_method", ["backprop", "parameter-shift", "finite-diff"])

@@ -510,7 +510,8 @@ class TestOutMultiplier:
             [9, 10],
         )
         op = OutMultiplier(x_wires, y_wires, output_wires, mod, work_wires)
-        [basis_change] = first_applicable_decomposition(op, "with_qft")
+        rule = qp.list_decomps(op)["with_qft"]
+        [basis_change] = qp.testing.decomp_rule_to_tape(op, rule).operations
         qft_wires = work_wires[:1] + output_wires
         phase_adder = qp.PhaseAdder(1, qft_wires, mod, work_wires[1:])
         expected = [

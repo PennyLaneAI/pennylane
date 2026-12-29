@@ -14,13 +14,10 @@
 
 """Tests for the Pow2 class."""
 
-# pylint: disable=too-few-public-methods
-
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 from scipy.linalg import fractional_matrix_power
 
 import pennylane2 as qp
@@ -51,7 +48,7 @@ class NoPowOp(Operator2):
 
     arg_specs = {"wires": Wire[1]}
 
-    def __init__(self, wires):  # pylint: disable=useless-parent-delegation
+    def __init__(self, wires):
         super().__init__(wires)
 
     def pow(self, z):
@@ -65,7 +62,7 @@ class RealPowOp(Operator2):
 
     arg_specs = {"wires": Wire[1]}
 
-    def __init__(self, phi, wires):  # pylint: disable=useless-parent-delegation
+    def __init__(self, phi, wires):
         super().__init__(phi, wires)
 
     def pow(self, z):
@@ -169,8 +166,8 @@ def test_custom_power_rule():
         RealPowOp(base.phi * z, base.wires)
 
     qp.add_decomps("Pow(RealPowOp)", scale_angle)
-    [gate] = first_applicable_decomposition(op)
-    qp.assert_equal(gate, RealPowOp(1.0, wires=0))
+    [rule] = qp.list_decomps(op).applicable_to(op)
+    assert rule is scale_angle
 
 
 def test_diagonalizing_gates():

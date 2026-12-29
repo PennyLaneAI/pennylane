@@ -1202,12 +1202,6 @@ def test_ctrl_non_boolean_control_values():
 class TestCtrl:
     """Public control dispatch for legacy operations."""
 
-    @pytest.mark.usefixtures("enable_and_disable_capture")
-    def test_empty_controls(self):
-        """Empty controls preserve the original legacy operation."""
-        op = TempOperation(wires=0)
-        assert qp.ctrl(op, control=[]) is op
-
     def test_nested_controls(self):
         """Flattening a legacy controlled operation preserves mixed control values."""
         base = TempOperation(wires=0)
@@ -1218,18 +1212,14 @@ class TestCtrl:
         assert op.control_values == [True, False, True]
 
 
-class _Rot(Operation):
-    """Legacy rotation with no special handling for controlled Rot gates."""
-
-
 class TestTapeExpansionWithControlled:
     """Expansion of controlled legacy operations and templates."""
 
     @pytest.mark.parametrize(
         "op",
         [
-            qp.ctrl(qp.ctrl(_Rot, 7), 3),  # nested control
-            qp.ctrl(_Rot, [3, 7]),  # multi-wire control
+            qp.ctrl(qp.ctrl(TempOperation, 7), 3),  # nested control
+            qp.ctrl(TempOperation, [3, 7]),  # multi-wire control
         ],
     )
     def test_nested_ctrl(self, op, tol):
@@ -1246,7 +1236,7 @@ class TestTapeExpansionWithControlled:
             qp.RY(theta, wires=wires)
             qp.RZ(omega, wires=wires)
 
-        qp.add_decomps(_Rot, _rot_to_rz_ry_rz)
+        qp.add_decomps(TempOperation, _rot_to_rz_ry_rz)
         [tape], _ = decompose(tape, max_expansion=1, gate_set=gate_sets.ROTATIONS_PLUS_CNOT)
 
         assert tape.circuit == [

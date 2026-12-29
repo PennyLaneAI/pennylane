@@ -85,8 +85,9 @@ def xyx_rotation_angles(U) -> tuple[float, float, float, float]:
     # C^T U C = C^T RX C C^T RY C C^T RX C = RZ RY RZ. Therefore, we can apply this
     # basis transform to the original U, and obtain the ZYZ decomposition of the
     # transformed matrix, we get the same rotation angles for the XYX matrix.
-    C = math.cast_like(math.array([[1, -1], [1, 1]]) / np.sqrt(2), U)
-    U = math.einsum("mj, ...jk, kn -> ...mn", math.conjugate(C).T, U, C)
+    # Normalize after contraction so the off-diagonal entries cancel exactly for the identity.
+    C = math.cast_like(math.array([[1, -1], [1, 1]]), U)
+    U = math.einsum("mj, ...jk, kn -> ...mn", math.conjugate(C).T, U, C) / 2
 
     lam, theta, phi, _ = zyz_rotation_angles(U)
     return lam, theta, phi, alpha
@@ -112,9 +113,10 @@ def xzx_rotation_angles(U) -> tuple[float, float, float, float]:
     # and C^T @ RZ @ C = RY. Therefore, consider U = RX @ RZ @ RX, we find that
     # C^T U C = C^T RX C C^T RZ C C^T RX C = RZ RY RZ. Therefore, we can apply this
     # basis transform to the original U, and obtain the ZYZ decomposition of the
-    # transformed matrix, we get the same rotation angles for the XYX matrix.
-    C = math.cast_like(math.array([[1, -1j], [1, 1j]]) / np.sqrt(2), U)
-    U = math.einsum("mj, ...jk, kn -> ...mn", math.conjugate(C).T, U, C)
+    # transformed matrix, we get the same rotation angles for the XZX matrix.
+    # Normalize after contraction so the off-diagonal entries cancel exactly for the identity.
+    C = math.cast_like(math.array([[1, -1j], [1, 1j]]), U)
+    U = math.einsum("mj, ...jk, kn -> ...mn", math.conjugate(C).T, U, C) / 2
 
     lam, theta, phi, _ = zyz_rotation_angles(U)
     return lam, theta, phi, alpha

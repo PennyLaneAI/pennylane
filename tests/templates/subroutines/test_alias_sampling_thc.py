@@ -15,7 +15,6 @@
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.decomposition_rules.templates.subroutines.alias_sampling import _build_alias_tables
@@ -389,11 +388,12 @@ class TestAliasSamplingTHC:
         zeta, t_ell = _static_coeffs(np.ones((M, M)), np.ones(N // 2))
 
         op = qp.AliasSamplingTHC(M, N, zeta, t_ell, mu_wires, nu_wires, 2 * n, work_wires, aleph)
-        qroms = [g for g in first_applicable_decomposition(op) if isinstance(g, qp.QROMLoad)]
-        assert len(qroms) == 1
+        rule = qp.list_decomps(op)["qrom_comparator_swap"]
+        tape = qp.testing.decomp_rule_to_tape(op, rule)
+        [qrom] = [gate for gate in tape.operations if isinstance(gate, qp.QROMLoad)]
 
         d = N // 2 + M * (M + 1) // 2
-        assert len(qroms[0].control_wires) == int(np.ceil(np.log2(d)))
+        assert len(qrom.control_wires) == int(np.ceil(np.log2(d)))
 
     def test_ancillas_returned_to_zero(self, seed):
         """Test that the comparator flag and the scratch above it are left in |0>.

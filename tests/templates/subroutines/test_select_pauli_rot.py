@@ -204,7 +204,8 @@ class TestSelectPauliRot:
         shape = (2**n,) if batch_dim is None else (batch_dim, 2**n)
         x = np.random.random(shape)
         op = qp.SelectPauliRot(x, control_wires=range(n), target_wire=n, rot_axis=axis)
-        dec = first_applicable_decomposition(op, "gray_code")
+        rule = qp.list_decomps(op)["gray_code"]
+        dec = qp.testing.decomp_rule_to_tape(op, rule).operations
         if axis in "XY":
             [basis_change] = dec
             dec = []

@@ -17,7 +17,6 @@ Tests for the GQSP template.
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 from numpy.linalg import matrix_power
 
 import pennylane2 as qp
@@ -100,9 +99,9 @@ class TestGQSP:
         assert op.work_wires == qp.wires.Wires([2, 3])
         assert op.wires == qp.wires.Wires([0, 1])
 
-        [controlled] = [
-            o for o in first_applicable_decomposition(op) if o.wires == qp.wires.Wires([0, 1])
-        ]
+        rule = qp.list_decomps(op)["controlled_unitary_rotations"]
+        tape = qp.testing.decomp_rule_to_tape(op, rule)
+        [controlled] = [gate for gate in tape.operations if gate.wires == op.wires]
         qp.assert_equal(
             controlled,
             qp.ctrl(
@@ -231,29 +230,20 @@ class TestGQSP:
 
         angles = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])
 
-        decomposition = first_applicable_decomposition(
-            qp.GQSP(qp.Z(1), angles, control=0, shift=shift)
+        op = qp.GQSP(qp.Z(1), angles, control=0, shift=shift)
+        rule = qp.list_decomps(op)["controlled_unitary_rotations"]
+        tape = qp.testing.decomp_rule_to_tape(op, rule)
+        signal_ops = [gate for gate in tape.operations if 1 in gate.wires]
+        degree = angles.shape[1] - 1
+
+        expected = [power] if power is not None else []
+        expected.extend(qp.ctrl(qp.adjoint(qp.Z(1)), control=0) for _ in range(num_shifted_ctrl))
+        expected.extend(
+            qp.ctrl(qp.Z(1), control=0, control_values=[0])
+            for _ in range(degree - num_shifted_ctrl)
         )
-
-        def rotation(i):
-            return [
-                qp.PauliX(wires=0),
-                qp.U3(2 * angles[0, i], angles[1, i], angles[2, i], wires=0),
-                qp.PauliX(wires=0),
-                qp.PauliZ(wires=0),
-            ]
-
-        expected = ([power] if power is not None else []) + rotation(0)
-        for i in range(1, 3):
-            if i <= num_shifted_ctrl:
-                expected.append(qp.ctrl(qp.adjoint(qp.Z(1)), control=0, control_values=[1]))
-            else:
-                expected.append(qp.ctrl(qp.Z(1), control=0, control_values=[0]))
-            expected += rotation(i)
-
-        assert len(decomposition) == len(expected)
-        for op1, op2 in zip(decomposition, expected):
-            qp.assert_equal(op1, op2)
+        for actual, gate in zip(signal_ops, expected, strict=True):
+            qp.assert_equal(actual, gate)
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize("shift", [0, -1, -2, -4, 3])

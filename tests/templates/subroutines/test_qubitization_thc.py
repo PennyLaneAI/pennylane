@@ -276,16 +276,17 @@ class TestQubitizationTHC:
         wires = qp.registers(qp.qubitization_thc_wires(M, N, aleph, beth))
         op = qp.QubitizationTHC(zeta, t_ell, chi, t_eigenvectors, aleph, beth, **wires)
 
-        tape = qp.testing.decomp_rule_to_tape(op, qp.list_decomps(qp.QubitizationTHC)[0])
+        rule = qp.list_decomps(op)["thc_prepare_select_reflection"]
+        tape = qp.testing.decomp_rule_to_tape(op, rule)
         sandwich, reflection = tape.operations[:2]
         assert isinstance(reflection, qp.FlipSign)
         assert reflection.hyperparameters["state"] == (0,) * len(reflection.wires)
 
         prepare_ops = first_applicable_decomposition(sandwich.compute_op)
         alias = next(o for o in prepare_ops if isinstance(o, qp.AliasSamplingTHC))
-        alias_hadamards = [
-            o.wires[0] for o in first_applicable_decomposition(alias) if isinstance(o, qp.Hadamard)
-        ]
+        alias_rule = qp.list_decomps(alias)["qrom_comparator_swap"]
+        alias_ops = qp.testing.decomp_rule_to_tape(alias, alias_rule).operations
+        alias_hadamards = [o.wires[0] for o in alias_ops if isinstance(o, qp.Hadamard)]
         assert len(alias_hadamards) == aleph + 1
         garbage = wires["prep_garbage_wires"]
         expected = list(wires["index_wires"]) + [garbage[0]] + alias_hadamards + list(garbage[-2:])

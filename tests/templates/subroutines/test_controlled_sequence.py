@@ -17,7 +17,6 @@ Unit tests for the ControlledSequence subroutine.
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.wires import Wires
@@ -134,7 +133,8 @@ class TestMethods:
         """Check the gate order and powers queued by the registered rule."""
         op = qp.ControlledSequence(qp.RX(0.25, wires=3), control=control)
 
-        decomp = first_applicable_decomposition(op, "controlled_powers")
+        rule = qp.list_decomps(op)["controlled_powers"]
+        decomp = qp.testing.decomp_rule_to_tape(op, rule).operations
         expected_decomp = [
             qp.ctrl(qp.RX(0.25 * 2 ** (len(control) - 1 - j), wires=3), control=wire)
             for j, wire in enumerate(control)
