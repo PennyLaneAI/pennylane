@@ -20,7 +20,7 @@ between different tapes.
 
 from functools import partial
 
-from pennylane2.transforms import transform
+from pennylane2.core.transforms import Transform
 from pennylane2.transforms.split_non_commuting import (
     _processing_fn_no_grouping,
     _split_all_multi_term_obs_mps,
@@ -35,7 +35,7 @@ def null_postprocessing(results):
     return results[0]
 
 
-@partial(transform, pass_name="split-to-single-terms")
+@partial(Transform, pass_name="split-to-single-terms")
 def split_to_single_terms(tape):
     """Splits any expectation values of multi-term observables in a circuit into single term
     expectation values for devices that don't natively support measuring expectation values
@@ -45,7 +45,7 @@ def split_to_single_terms(tape):
         tape (QNode or QuantumScript or Callable): The quantum circuit to modify the measurements of.
 
     Returns:
-        qnode (QNode) or tuple[List[QuantumScript], function]: The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        qnode (QNode) or tuple[List[QuantumScript], function]: The transformed circuit as described in :class:`~.core.Transform`.
 
     .. note::
         This transform doesn't split non-commuting terms into multiple executions. It is suitable for state-based

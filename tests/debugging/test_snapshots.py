@@ -22,6 +22,7 @@ import pytest
 from scipy.stats import ttest_ind
 
 import pennylane2 as qp
+from pennylane2.core.transforms import Transform
 from pennylane2.exceptions import DeviceError, QuantumFunctionError
 from pennylane2.ops.functions.equal import assert_equal
 
@@ -262,7 +263,7 @@ class TestSnapshotGeneral:
     def test_override_analytic(self, dev):
         """Test that finite shots can be written with analytic calculations."""
 
-        @qp.transform
+        @Transform
         def set_shots(tape, shots):
             return (tape.copy(shots=shots),), lambda res: res[0]
 

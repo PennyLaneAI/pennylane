@@ -19,6 +19,7 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.core.shots import Shots
+from pennylane2.core.transforms import Transform
 from pennylane2.devices.capabilities import DeviceCapabilities, OperatorProperties
 from pennylane2.resource import CircuitSpecs, PBCSpecsResources, SpecsResources
 
@@ -443,7 +444,7 @@ class TestAnalyze:  # pylint: disable=too-many-public-methods
     def test_tape_transforms(self):
         """Test that an error is raised if the user has applied tape transforms."""
 
-        @qp.transform
+        @Transform
         def dummy_transform(tape):
             """Returns a tape-only transform that can be used for testing"""
             return (tape,), lambda res: res[0]
@@ -467,7 +468,7 @@ class TestAnalyze:  # pylint: disable=too-many-public-methods
         """Test that tape transforms after the analyzed level are allowed, since they are not
         applied."""
 
-        @qp.transform
+        @Transform
         def dummy_transform(tape):
             """Returns a tape-only transform that can be used for testing"""
             return (tape,), lambda res: res[0]

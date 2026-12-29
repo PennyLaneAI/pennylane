@@ -2379,6 +2379,12 @@ Breaking changes 💔
   decomposition system.
   `(#10634) <https://github.com/PennyLaneAI/pennylane/pull/10634>`__
 
+* :func:`~.transform` no longer accepts tape callbacks or tape-processing options. Use
+  ``qp.transform(pass_name="cancel-inverses")`` to select a named compiler pass.
+  The ``qp.transforms.Transform`` alias has been removed; device and framework internals
+  can use :class:`~.core.Transform`.
+  `(#10878) <https://github.com/PennyLaneAI/pennylane/pull/10878>`__
+
 Deprecations 👋
 ~~~~~~~~~~~~~~~
 

@@ -23,6 +23,7 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.core.shots import Shots
+from pennylane2.core.transforms import Transform
 from pennylane2.resource import CircuitSpecs, SpecsResources
 
 catalyst = pytest.importorskip("catalyst")
@@ -644,7 +645,7 @@ class TestEstimate:  # pylint: disable=too-many-public-methods
         """Test that tape transforms are allowed, since the user transforms are not applied at
         level="top"."""
 
-        @qp.transform
+        @Transform
         def dummy_transform(tape):
             """Returns a tape-only transform that can be used for testing"""
             return (tape,), lambda res: res[0]

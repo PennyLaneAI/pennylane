@@ -213,7 +213,7 @@ class TestBoundTransform:
     def test_the_transform_container_attributes(self):
         """Test the transform container attributes."""
         container = qp.transforms.core.BoundTransform(
-            qp.transform(first_valid_transform), args=[0], kwargs={}
+            Transform(first_valid_transform), args=[0], kwargs={}
         )
 
         q_transform, args, kwargs, is_informative = container
@@ -234,7 +234,7 @@ class TestBoundTransform:
         def postprocessing(results):
             return results[0]
 
-        @qp.transform
+        @Transform
         def repeat_ops(tape, n, new_ops=()):
             return (tape.copy(ops=tape.operations * n + list(new_ops)),), postprocessing
 
@@ -267,7 +267,7 @@ class TestBoundTransform:
         """Test that a ValueError is raised if extra kwargs are passed when a Transform is provided."""
 
         with pytest.raises(ValueError, match="cannot be passed if a transform is provided"):
-            _ = BoundTransform(qp.transform(first_valid_transform), is_informative=True)
+            _ = BoundTransform(Transform(first_valid_transform), is_informative=True)
 
 
 class TestTransformExtension:
@@ -289,7 +289,7 @@ class TestTransformExtension:
         else:
             Transform.generic_register(subroutine_func)
 
-        @qp.transform
+        @Transform
         def dummy_transform(tape, op, n_times):
             tape = qp.tape.QuantumScript(tape.operations + [op for _ in range(n_times)])
             return (tape,), lambda res: res[0]
@@ -307,7 +307,7 @@ class TestTransformExtension:
     def test_register(self):
         """Test that transform specific behavior."""
 
-        @qp.transform
+        @Transform
         def dummy_transform(tape):
             return (tape.copy(ops=tape.operations[:3]),), lambda x: x[0]
 
@@ -347,7 +347,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
             qp.RY(0.2, wires=0)
             return qp.expval(qp.Z(0))
 
-        dispatched_transform = qp.transform(first_valid_transform)
+        dispatched_transform = Transform(first_valid_transform)
         transformed = dispatched_transform(cost, index=0)
 
         assert isinstance(transformed, catalyst.QJIT)
@@ -359,7 +359,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
         """Test that no error is raised with the transform function and that the transform dispatcher returns
         the right object."""
 
-        dispatched_transform = qp.transform(valid_transform)
+        dispatched_transform = Transform(valid_transform)
 
         # Applied on a tape
         tapes, fn = dispatched_transform(tape_circuit, 0)
@@ -401,7 +401,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
         """Test that no error is raised with the transform function and that the transform dispatcher returns
         the right object when an informative transform is applied."""
 
-        dispatched_transform = qp.transform(informative_transform, is_informative=True)
+        dispatched_transform = Transform(informative_transform, is_informative=True)
 
         # Applied on a tape (return processed results)
         expected = len(tape_circuit.operations)
@@ -438,7 +438,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
         """Test that no error is raised with the transform function and that the transform dispatcher returns
         the right object."""
 
-        dispatched_transform = qp.transform(valid_transform)
+        dispatched_transform = Transform(valid_transform)
         targs = [0]
 
         @dispatched_transform(targs=targs)
@@ -462,7 +462,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
         """Test that calling a transform dispatcher with args that are not a valid dispatch target
         returns a BoundTransform with the supplied args and kwargs."""
 
-        dispatched_transform = qp.transform(valid_transform)
+        dispatched_transform = Transform(valid_transform)
         targs = [0]
 
         # Calling with invalid dispatch target should return a BoundTransform
@@ -481,7 +481,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
     def test_combining_dispatcher_and_container(self, valid_transform):
         """Test that a dispatcher can be combined with a container using the + operator."""
 
-        dispatched_transform = qp.transform(valid_transform)
+        dispatched_transform = Transform(valid_transform)
 
         kwargs_container = dispatched_transform(key="value", another="kwarg")
 
@@ -508,7 +508,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
         where decompose might be called with only keyword arguments.
         """
 
-        dispatched_transform = qp.transform(valid_transform)
+        dispatched_transform = Transform(valid_transform)
 
         # Calling with only kwargs should return a BoundTransform
         container = dispatched_transform(key="value", another="kwarg")
@@ -520,7 +520,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
     def test_missing_obj_without_kwargs_errors(self, valid_transform):
         """Test that calling a dispatcher without arguments raises the expected TypeError."""
 
-        dispatched_transform = qp.transform(valid_transform)
+        dispatched_transform = Transform(valid_transform)
 
         with pytest.raises(
             TypeError,
@@ -531,7 +531,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
     def test_queuing_qfunc_transform(self):
         """Test that queuing works with the transformed quantum function."""
 
-        dispatched_transform = qp.transform(first_valid_transform)
+        dispatched_transform = Transform(first_valid_transform)
 
         # Applied on a tape
         tapes, fn = dispatched_transform(tape_circuit, 0)
@@ -564,9 +564,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
     def test_qnode_with_expand_transform(self):
         """Test qnode with a transform program and expand transform."""
 
-        dispatched_transform = qp.transform(
-            first_valid_transform, expand_transform=expand_transform
-        )
+        dispatched_transform = Transform(first_valid_transform, expand_transform=expand_transform)
 
         # Applied on a tape
         tapes, fn = dispatched_transform(tape_circuit, 0)
@@ -604,7 +602,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
         """Test that a non-callable is not a valid transforms."""
 
         with pytest.raises(TransformError, match="The function to register, "):
-            qp.transform(non_callable)
+            Transform(non_callable)
 
     def test_expand_transform_not_callable(self):
         """Test that an expand transform must be a callable otherwise it is not valid."""
@@ -612,11 +610,11 @@ class TestTransform:  # pylint: disable=too-many-public-methods
         with pytest.raises(
             TransformError, match="The expand function must be a valid Python function."
         ):
-            qp.transform(first_valid_transform, expand_transform=non_callable)
+            Transform(first_valid_transform, expand_transform=non_callable)
 
     def test_qfunc_transform_multiple_tapes(self):
         """Test that quantum function is not compatible with multiple tapes."""
-        dispatched_transform = qp.transform(second_valid_transform)
+        dispatched_transform = Transform(second_valid_transform)
         with pytest.raises(
             TransformError, match="Impossible to dispatch your transform on quantum function"
         ):
@@ -628,14 +626,14 @@ class TestTransform:  # pylint: disable=too-many-public-methods
         tape = qp.tape.QuantumScript(
             [qp.PauliX(0), qp.CNOT([0, 1]), qp.RX(0.234, 1), qp.Hadamard(1)]
         )
-        dispatched_transform = qp.transform(informative_transform, is_informative=True)
+        dispatched_transform = Transform(informative_transform, is_informative=True)
 
         num_ops = dispatched_transform(tape)
         assert num_ops == 4
 
     def test_dispatched_transform_attribute(self):
         """Test the dispatcher attributes."""
-        dispatched_transform = qp.transform(first_valid_transform)
+        dispatched_transform = Transform(first_valid_transform)
 
         assert dispatched_transform.tape_transform is first_valid_transform
         assert dispatched_transform.expand_transform is None
@@ -643,7 +641,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
     def test_first_positional_arg_a_sequence(self):
         """Test that a BoundTransform is still created when the first positional arg is a sequence."""
 
-        @qp.transform
+        @Transform
         def f(tape, param):  # pylint: disable=unused-argument
             return (tape,), lambda res: res[0]
 
@@ -679,8 +677,8 @@ class TestTransform:  # pylint: disable=too-many-public-methods
         ### Test with two elementary user-defined transforms
         ############################################################
 
-        dispatched_transform1 = qp.transform(valid_transform)
-        dispatched_transform2 = qp.transform(valid_transform)
+        dispatched_transform1 = Transform(valid_transform)
+        dispatched_transform2 = Transform(valid_transform)
 
         batch1, fn1 = dispatched_transform1(tape, index=0)
         assert check_batch(batch1)
@@ -720,7 +718,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
     def test_custom_qnode_transform(self, valid_transform):
         """Test that the custom qnode transform is correctly executed"""
 
-        dispatched_transform = qp.transform(valid_transform)
+        dispatched_transform = Transform(valid_transform)
 
         history = []
 
@@ -769,7 +767,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
             qp.PauliZ(1)
             return fn([qp.expval(qp.PauliZ(0)), qp.expval(qp.PauliZ(1))])
 
-        dispatched_transform = qp.transform(first_valid_transform)
+        dispatched_transform = Transform(first_valid_transform)
         transformed_qfunc = dispatched_transform(qfunc, 2)
         qnode = qp.QNode(transformed_qfunc, qp.device("default.qubit"))
         result = qnode()
@@ -792,7 +790,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
 
         _dev = DummyDev()
 
-        dispatched_transform = qp.transform(valid_transform)
+        dispatched_transform = Transform(valid_transform)
         new_dev = dispatched_transform(_dev, index=0)
 
         assert new_dev.original_device is _dev
@@ -821,7 +819,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
         """Test a device transform."""
         device = qp.devices.LegacyDeviceFacade(DefaultQubitLegacy(wires=2))
 
-        dispatched_transform = qp.transform(valid_transform)
+        dispatched_transform = Transform(valid_transform)
         new_dev = dispatched_transform(device, index=0)
 
         assert new_dev.original_device is device
@@ -854,7 +852,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
         with pytest.raises(
             TransformError, match="Device transform does not support informative transforms."
         ):
-            dispatched_transform = qp.transform(valid_transform, is_informative=True)
+            dispatched_transform = Transform(valid_transform, is_informative=True)
             dispatched_transform(dev, index=0)
 
         with pytest.raises(TransformError, match="shadow_state cannot be applied to a device"):
@@ -863,7 +861,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
         with pytest.raises(
             TransformError, match="Device transform does not support expand transforms."
         ):
-            dispatched_transform = qp.transform(valid_transform, expand_transform=valid_transform)
+            dispatched_transform = Transform(valid_transform, expand_transform=valid_transform)
             dispatched_transform(dev, index=0)
 
     @pytest.mark.parametrize("valid_transform", valid_transforms)
@@ -874,7 +872,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
         with pytest.raises(
             TransformError, match="Device transform does not support informative transforms."
         ):
-            dispatched_transform = qp.transform(valid_transform, is_informative=True)
+            dispatched_transform = Transform(valid_transform, is_informative=True)
             dispatched_transform(device, index=0)
 
         with pytest.raises(TransformError, match="shadow_state cannot be applied to a device"):
@@ -883,7 +881,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
         with pytest.raises(
             TransformError, match="Device transform does not support expand transforms."
         ):
-            dispatched_transform = qp.transform(valid_transform, expand_transform=valid_transform)
+            dispatched_transform = Transform(valid_transform, expand_transform=valid_transform)
             dispatched_transform(device, index=0)
 
     def test_sphinx_build(self, monkeypatch):
@@ -892,7 +890,7 @@ class TestTransform:  # pylint: disable=too-many-public-methods
 
         with pytest.warns(UserWarning, match="Transforms have been disabled, as a Sphinx"):
 
-            @qp.transform
+            @Transform
             def custom_transform(
                 tape: QuantumScript, index: int
             ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -929,7 +927,7 @@ class TestSetupInputs:
         def setup_inputs():
             return (), {}
 
-        @partial(qp.transform, setup_inputs=setup_inputs)
+        @partial(Transform, setup_inputs=setup_inputs)
         def dummy_transform(tape):
             return (tape,), lambda x: x[0]
 
@@ -970,7 +968,7 @@ class TestSetupInputs:
         def setup_inputs(val=1):
             return (val,), {}
 
-        t = qp.transform(f, setup_inputs=setup_inputs)
+        t = Transform(f, setup_inputs=setup_inputs)
 
         with pytest.raises(TypeError, match="got an unexpected keyword argument 'bad'"):
             t(bad=3)
@@ -987,7 +985,7 @@ class TestSetupInputs:
         def setup_inputs(val=1):
             return (val,), {}
 
-        t = qp.transform(f, setup_inputs=setup_inputs)
+        t = Transform(f, setup_inputs=setup_inputs)
 
         with pytest.raises(TypeError, match="got an unexpected keyword argument 'bad'"):
             t(target, bad=3)
@@ -1003,7 +1001,7 @@ class TestSetupInputs:
         def func(tape, x):  # pylint: disable=unused-argument
             return (tape,), lambda res: res[0]
 
-        t = qp.transform(func, setup_inputs=setup_inputs)
+        t = Transform(func, setup_inputs=setup_inputs)
 
         with pytest.raises(ValueError, match="not an int"):
             t(x="a")
@@ -1034,7 +1032,7 @@ class TestPassName:
         """Test that an error is raised if neither a tape def or pass name are provided."""
 
         with pytest.raises(ValueError, match="must define either a tape transform or a pass_name"):
-            qp.transform()
+            Transform()
 
     def test_providing_pass_name_with_tape_def(self):
         """Test a pass_name and a tape def can both be applied."""
@@ -1042,7 +1040,7 @@ class TestPassName:
         def my_tape_def(tape):
             return (tape,), lambda x: x[0]
 
-        t = qp.transform(my_tape_def, "my_pass_name")
+        t = Transform(my_tape_def, "my_pass_name")
 
         assert t.tape_transform == my_tape_def
         assert t.pass_name == "my_pass_name"

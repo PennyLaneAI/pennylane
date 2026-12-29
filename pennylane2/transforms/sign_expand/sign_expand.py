@@ -21,7 +21,7 @@ import numpy as np
 
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
-from pennylane2.transforms import transform
+from pennylane2.core.transforms import Transform
 from pennylane2.typing import PostprocessingFn
 
 
@@ -198,7 +198,7 @@ def construct_sgn_circuit(hamiltonian, tape, mus, times, phis, controls):
     return tapes
 
 
-@transform
+@Transform
 def sign_expand(
     tape: QuantumScript, circuit=False, J=10, delta=0.0, controls: None | Sequence[int] = None
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -222,7 +222,7 @@ def sign_expand(
           Hadamard test and the quantum signal processing part on, have to be wires on the device
 
     Returns:
-        qnode (pennylane2.QNode) or tuple[List[.core.QuantumScript], function]: The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        qnode (pennylane2.QNode) or tuple[List[.core.QuantumScript], function]: The transformed circuit as described in :class:`~.core.Transform`.
 
     **Example**
 

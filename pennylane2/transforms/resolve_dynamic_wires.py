@@ -19,11 +19,10 @@ from collections.abc import Hashable, Sequence
 
 from pennylane2.allocation import AllocateState
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms import Transform
 from pennylane2.exceptions import AllocationError
 from pennylane2.ops import measure
 from pennylane2.typing import PostprocessingFn, Result, ResultBatch
-
-from .core import transform
 
 
 class _WireManager:
@@ -120,7 +119,7 @@ def _new_ops(operations, manager, wire_map, deallocated):
             yield op
 
 
-@transform
+@Transform
 def resolve_dynamic_wires(
     tape: QuantumScript,
     zeroed: Sequence[Hashable] = (),

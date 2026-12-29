@@ -26,13 +26,13 @@ import numpy as np
 from pennylane2 import capture
 from pennylane2.capture.custom_primitives import QpPrimitive
 from pennylane2.core.queuing import QueuingManager
+from pennylane2.core.transforms import Transform
 from pennylane2.drawer.tape_mpl import _add_operation_to_drawer
 from pennylane2.exceptions import QuantumFunctionError
 from pennylane2.math import is_tracer, isscalar, ndim, unwrap
 from pennylane2.ops.mid_measure import MeasurementValue, MidMeasure, measure
 from pennylane2.ops.op_math import Conditional, adjoint
 from pennylane2.ops.qubit import RX, RY, H, PhaseShift, S
-from pennylane2.transforms import transform
 from pennylane2.wires import Wires
 
 measure_in_basis_p = QpPrimitive("measure_in_basis")
@@ -605,7 +605,7 @@ def null_postprocessing(results):
     return results[0]
 
 
-@transform
+@Transform
 def diagonalize_mcms(tape):
     """Diagonalize any mid-circuit measurements in a parameterized basis into the computational basis.
 
@@ -613,7 +613,7 @@ def diagonalize_mcms(tape):
         tape (QNode or QuantumScript or Callable): The quantum circuit to modify the mid-circuit measurements of.
 
     Returns:
-        qnode (QNode) or tuple[List[QuantumScript], function]: The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        qnode (QNode) or tuple[List[QuantumScript], function]: The transformed circuit as described in :class:`~.core.Transform`.
 
     **Examples:**
 

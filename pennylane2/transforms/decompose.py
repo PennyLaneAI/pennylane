@@ -23,13 +23,13 @@ from collections.abc import Callable, Generator, Iterable, Sequence
 from pennylane2.allocation import Allocate, Deallocate
 from pennylane2.core import queuing
 from pennylane2.core.operator import Operator
+from pennylane2.core.transforms import Transform, transform
 from pennylane2.decomposition import DecompositionGraph, GateSet, gate_sets
 from pennylane2.decomposition.decomposition_graph import DecompGraphSolution
 from pennylane2.decomposition.utils import _get_decomp_args
 from pennylane2.exceptions import DecompositionUndefinedError
 from pennylane2.ops import Conditional, GlobalPhase
 from pennylane2.templates import SubroutineOp
-from pennylane2.transforms.core import transform
 
 
 def null_postprocessing(results):
@@ -115,7 +115,7 @@ Use :func:`~pennylane2.decomposition.list_decomps` to inspect the available rule
 """
 
 
-@transform
+@Transform
 def _tape_decompose(  # pylint: disable=too-many-arguments
     tape,
     *,
@@ -175,7 +175,7 @@ def _tape_decompose(  # pylint: disable=too-many-arguments
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
 
-        The decomposed circuit. The output type is explained in :func:`qp.transform <pennylane2.transform>`.
+        The decomposed circuit. The output type is explained in :class:`~.core.Transform`.
 
     .. note::
 

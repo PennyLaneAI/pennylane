@@ -19,9 +19,9 @@ from copy import copy
 
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms import Transform
 from pennylane2.ops import CZ, Hadamard, MultiControlledX, PauliX, adjoint
 from pennylane2.templates import QFT
-from pennylane2.transforms.core import transform
 from pennylane2.typing import PostprocessingFn
 from pennylane2.wires import Wires
 
@@ -81,7 +81,7 @@ def _apply_controlled_v(target_wire, control_wire):
     return [CZ(wires=[control_wire[0], target_wire[0]])]
 
 
-@transform
+@Transform
 def apply_controlled_Q(
     tape: QuantumScript, wires, target_wire, control_wire, work_wires
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -109,7 +109,7 @@ def apply_controlled_Q(
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
 
-        The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`. Executing this circuit
+        The transformed circuit as described in :class:`~.core.Transform`. Executing this circuit
         will perform control on :math:`\mathcal{Q}` unitary.
 
     Raises:
@@ -150,7 +150,7 @@ def apply_controlled_Q(
     return [tape], lambda x: x[0]
 
 
-@transform
+@Transform
 def quantum_monte_carlo(
     tape: QuantumScript, wires, target_wire, estimation_wires
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -186,7 +186,7 @@ def quantum_monte_carlo(
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
 
-        The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`. Executing this circuit
+        The transformed circuit as described in :class:`~.core.Transform`. Executing this circuit
         will perform the quantum Monte Carlo estimation.
 
 

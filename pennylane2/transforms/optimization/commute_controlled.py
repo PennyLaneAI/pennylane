@@ -15,8 +15,8 @@
 
 import pennylane2 as qp  # is_commuting circular import problems
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms import Transform
 from pennylane2.ops.op_math import Controlled
-from pennylane2.transforms import transform
 from pennylane2.typing import PostprocessingFn
 
 from .optimization_utils import find_next_gate
@@ -116,7 +116,7 @@ def _commute_controlled_left(op_list):
     return op_list
 
 
-@transform
+@Transform
 def commute_controlled(
     tape: QuantumScript, direction="right"
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -130,7 +130,7 @@ def commute_controlled(
             specified direction.
 
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The transformed circuit as described in :class:`~.core.Transform`.
 
 
     **Example**

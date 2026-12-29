@@ -20,11 +20,11 @@ import numpy as np
 
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript
-from pennylane2.transforms import transform
+from pennylane2.core.transforms import Transform
 from pennylane2.typing import PostprocessingFn, TensorLike
 
 
-@partial(transform, is_informative=True)
+@partial(Transform, is_informative=True)
 def parity_matrix(
     circ: QuantumScript, wire_order: Sequence | None = None
 ) -> tuple[TensorLike, PostprocessingFn]:

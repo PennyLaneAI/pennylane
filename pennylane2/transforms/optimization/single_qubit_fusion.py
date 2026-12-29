@@ -17,14 +17,14 @@ import pennylane2 as qp
 from pennylane2 import math
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import QueuingManager
+from pennylane2.core.transforms import Transform
 from pennylane2.ops.qubit import Rot
-from pennylane2.transforms import transform
 from pennylane2.typing import PostprocessingFn
 
 from .optimization_utils import find_next_gate, fuse_rot_angles
 
 
-@transform
+@Transform
 def single_qubit_fusion(  # pylint: disable=too-many-branches
     tape: QuantumScript, atol: float | None = 1e-8, exclude_gates: list[str] | None = None
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -42,7 +42,7 @@ def single_qubit_fusion(  # pylint: disable=too-many-branches
 
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], Callable]:
-            The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+            The transformed circuit as described in :class:`~.core.Transform`.
 
     **Example**
 

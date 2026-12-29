@@ -28,9 +28,9 @@ from scipy.stats import multinomial
 import pennylane2 as qp
 from pennylane2.core.measurements import MeasurementProcess
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms import Transform
 from pennylane2.measurements import ExpectationMP, StateMP
 from pennylane2.ops import Prod, SProd, Sum
-from pennylane2.transforms import transform
 from pennylane2.typing import PostprocessingFn, Result, ResultBatch, TensorLike
 
 
@@ -114,7 +114,7 @@ def shot_vector_support(initial_postprocessing: PostprocessingFn) -> Postprocess
     return shot_vector_postprocessing
 
 
-@transform
+@Transform
 def split_non_commuting(
     tape: QuantumScript,
     grouping_strategy: Literal["default", "wires", "qwc"] | None = "default",
@@ -141,7 +141,7 @@ def split_non_commuting(
 
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
-        the transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        the transformed circuit as described in :class:`~.core.Transform`.
 
     Raises:
         TypeError: if ``shot_dist`` is not a str or Callable or None.

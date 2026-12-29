@@ -21,8 +21,8 @@ from functools import partial, reduce
 import scipy
 
 import pennylane2 as qp
-from pennylane2 import transform
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms import Transform
 from pennylane2.exceptions import TransformError
 from pennylane2.typing import PostprocessingFn, TensorLike
 
@@ -56,7 +56,7 @@ def eigvals(op: qp.operation.Operator, k=1, which="SA") -> TensorLike:
         TensorLike or qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
 
         If an operator is provided as input, the eigenvalues are returned directly in the form of a tensor.
-        Otherwise, the transformed circuit is returned as described in :func:`qp.transform <pennylane2.transform>`.
+        Otherwise, the transformed circuit is returned as described in :class:`~.core.Transform`.
         Executing this circuit will provide the eigenvalues as a tensor.
 
     **Example**
@@ -128,7 +128,7 @@ def eigvals(op: qp.operation.Operator, k=1, which="SA") -> TensorLike:
         return eigvals(qp.tape.QuantumScript(op.decomposition()), k=k, which=which)
 
 
-@partial(transform, is_informative=True)
+@partial(Transform, is_informative=True)
 def _eigvals_transform(
     tape: QuantumScript, k=1, which="SA"
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:

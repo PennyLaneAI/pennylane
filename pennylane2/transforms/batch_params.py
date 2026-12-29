@@ -17,9 +17,8 @@ Contains the batch dimension transform.
 
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms import Transform
 from pennylane2.typing import PostprocessingFn
-
-from .core import transform
 
 
 def _nested_stack(res):
@@ -77,7 +76,7 @@ def _split_operations(ops, params, split_indices, num_tapes):
     return new_ops
 
 
-@transform
+@Transform
 def batch_params(
     tape: QuantumScript, all_operations=False
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -106,7 +105,7 @@ def batch_params(
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
 
-        The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`. Executing this circuit
+        The transformed circuit as described in :class:`~.core.Transform`. Executing this circuit
         will provide the batched results, with the first dimension treated as the batch dimension.
 
     **Example**

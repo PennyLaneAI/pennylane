@@ -20,12 +20,12 @@ import numpy as np
 
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms import Transform
 from pennylane2.transforms.batch_params import _nested_stack, _split_operations
-from pennylane2.transforms.core import transform
 from pennylane2.typing import PostprocessingFn
 
 
-@transform
+@Transform
 def batch_input(
     tape: QuantumScript,
     argnum: Sequence[int] | int,
@@ -52,7 +52,7 @@ def batch_input(
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
 
-        The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`. Executing this circuit
+        The transformed circuit as described in :class:`~.core.Transform`. Executing this circuit
         will provide the batched results.
 
     .. seealso:: :func:`~.batch_params`

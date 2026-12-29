@@ -22,11 +22,11 @@ import numpy as np
 
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms import Transform
 from pennylane2.exceptions import QuantumFunctionError
 from pennylane2.ops.op_math import Controlled
 from pennylane2.ops.op_math.adjoint import _adjoint_eager
 from pennylane2.ops.qubit.attributes import symmetric_over_all_wires
-from pennylane2.transforms import transform
 from pennylane2.transforms.commutation_dag import commutation_dag
 from pennylane2.typing import PostprocessingFn
 from pennylane2.wires import Wires
@@ -51,7 +51,7 @@ CONTROL_BASE = {
 }
 
 
-@transform
+@Transform
 def pattern_matching_optimization(
     tape: QuantumScript, pattern_tapes, custom_quantum_cost=None
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -63,7 +63,7 @@ def pattern_matching_optimization(
         custom_quantum_cost (dict): Optional, quantum cost that overrides the default cost dictionary.
 
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The transformed circuit as described in :class:`~.core.Transform`.
 
     Raises:
         QuantumFunctionError: The pattern provided is not a valid QuantumScript or the pattern contains measurements or

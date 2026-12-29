@@ -25,13 +25,13 @@ arXiv:1212.0506, arXiv, 2013. doi:10.48550/arXiv.1212.0506.
 
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
-from pennylane2.transforms import transform
+from pennylane2.core.transforms import Transform
 from pennylane2.typing import PostprocessingFn
 
 from .pattern_matching import pattern_matching_optimization
 
 
-@transform
+@Transform
 def match_relative_phase_toffoli(
     tape: QuantumScript,
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -51,7 +51,7 @@ def match_relative_phase_toffoli(
 
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[.QuantumScript], function]:
-        The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        The transformed circuit as described in :class:`~.core.Transform`.
 
     **Example**
 
@@ -125,7 +125,7 @@ def match_relative_phase_toffoli(
     return pattern_matching_optimization(tape, pattern_tapes=[pattern])
 
 
-@transform
+@Transform
 def match_controlled_iX_gate(
     tape: QuantumScript, num_controls=1
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -146,7 +146,7 @@ def match_controlled_iX_gate(
 
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[.QuantumScript], function]:
-            The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+            The transformed circuit as described in :class:`~.core.Transform`.
 
     **Example**
 

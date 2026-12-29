@@ -20,7 +20,7 @@ This submodule tests transforms with program capture
 
 import pytest
 
-from pennylane2.core.transforms import CompilePipeline
+from pennylane2.core.transforms import CompilePipeline, Transform
 
 jax = pytest.importorskip("jax")
 jnp = pytest.importorskip("jax.numpy")
@@ -28,12 +28,11 @@ jnp = pytest.importorskip("jax.numpy")
 import pennylane2 as qp
 from pennylane2.capture.primitives import qnode_prim, transform_prim
 from pennylane2.testing import assert_eqn_matches_op
-from pennylane2.transforms.core import transform
 
 pytestmark = [pytest.mark.jax, pytest.mark.capture]
 
 
-@transform
+@Transform
 # pylint: disable-next=unused-argument
 def z_to_hadamard(tape, dummy_arg1, dummy_arg2, dummy_kwarg1=None, dummy_kwarg2=None):
     """Transform that converts Z gates to H gates."""
@@ -41,7 +40,7 @@ def z_to_hadamard(tape, dummy_arg1, dummy_arg2, dummy_kwarg1=None, dummy_kwarg2=
     return [tape.copy(operations=new_ops)], lambda res: res[0]
 
 
-@transform
+@Transform
 def shift_rx_to_end(tape):
     """Transform that moves all RX gates to the end of the operations list."""
     new_ops, rxs = [], []
@@ -57,7 +56,7 @@ def shift_rx_to_end(tape):
     return [new_tape], lambda res: res[0]
 
 
-@transform
+@Transform
 # pylint: disable-next=unused-argument
 def expval_z_obs_to_x_obs(tape, dummy_arg1, dummy_arg2, dummy_kwarg1=None, dummy_kwarg2=None):
     """Transform that converts Z observables for expectation values to X observables.
@@ -73,7 +72,7 @@ def expval_z_obs_to_x_obs(tape, dummy_arg1, dummy_arg2, dummy_kwarg1=None, dummy
     return [tape.copy(measurements=new_measurements)], lambda res: res[0]
 
 
-@transform
+@Transform
 def dummy_multi_tape_transform(tape):
     """Dummy transform that returns multiple tapes."""
     return [tape, tape], lambda res: res[0]

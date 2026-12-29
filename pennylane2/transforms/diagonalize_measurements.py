@@ -18,11 +18,11 @@ from functools import singledispatch
 
 import pennylane2 as qp
 from pennylane2.core.queuing import QueuingManager
+from pennylane2.core.transforms import Transform
 from pennylane2.exceptions import QuantumFunctionError
 from pennylane2.measurements import CountsMP, ProbabilityMP, SampleMP
 from pennylane2.ops import CompositeOp, CompositeOp2, LinearCombination, SymbolicOp
 from pennylane2.pauli import diagonalize_qwc_pauli_words
-from pennylane2.transforms.core import transform
 
 _default_supported_obs = (qp.Z, qp.Identity)
 
@@ -122,7 +122,7 @@ def rotations_and_diagonal_measurements(tape):
     return rotations, measurements
 
 
-@transform
+@Transform
 def diagonalize_measurements(tape, supported_base_obs=_default_supported_obs, to_eigvals=False):
     """Diagonalize a set of measurements into the standard basis. Raises an error if the
     measurements do not commute.
@@ -138,7 +138,7 @@ def diagonalize_measurements(tape, supported_base_obs=_default_supported_obs, to
             unsupported observables will be diagonalized to the Z basis.
 
     Returns:
-        qnode (QNode) or tuple[List[QuantumScript], function]: The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        qnode (QNode) or tuple[List[QuantumScript], function]: The transformed circuit as described in :class:`~.core.Transform`.
 
     .. note::
         An error will be raised if non-commuting terms are encountered. To avoid non-commuting

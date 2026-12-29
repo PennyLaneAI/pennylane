@@ -21,9 +21,9 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms import Transform
 from pennylane2.math import binary_solve_linear_system
 from pennylane2.ops import CNOT
-from pennylane2.transforms import transform
 from pennylane2.typing import PostprocessingFn
 
 from .parity_matrix import parity_matrix
@@ -283,7 +283,7 @@ def _eliminate(P: TensorLike, connectivity, idx: int, mode: str):
     return P % 2, cnots
 
 
-@transform
+@Transform
 def rowcol(tape: QuantumScript, connectivity=None) -> tuple[QuantumScriptBatch, PostprocessingFn]:
     r"""CNOT routing algorithm `RowCol <https://pennylane.ai/compilation/rowcol-algorithm>`__.
 
@@ -298,7 +298,7 @@ def rowcol(tape: QuantumScript, connectivity=None) -> tuple[QuantumScriptBatch, 
 
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
-        the transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        the transformed circuit as described in :class:`~.core.Transform`.
 
     Raises:
         TypeError: if the input quantum circuit is not a CNOT circuit.

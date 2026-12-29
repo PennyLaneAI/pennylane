@@ -27,6 +27,7 @@ from pennylane2 import math
 from pennylane2.core.measurements import MeasurementProcess
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.shots import Shots
+from pennylane2.core.transforms import Transform
 from pennylane2.exceptions import QuantumFunctionError, TransformError
 from pennylane2.measurements import (
     CountsMP,
@@ -37,8 +38,6 @@ from pennylane2.measurements import (
 )
 from pennylane2.ops import MeasurementValue, MidMeasure
 from pennylane2.typing import PostprocessingFn, Result, ResultBatch, TensorLike
-
-from .core import transform
 
 fill_in_value = np.iinfo(np.int32).min
 
@@ -80,7 +79,7 @@ def _add_shot_vector_support(fn: PostprocessingFn, shots: Shots) -> Postprocessi
     return new_fn
 
 
-@partial(transform, expand_transform=_expand_fn, pass_name="dynamic-one-shot")
+@partial(Transform, expand_transform=_expand_fn, pass_name="dynamic-one-shot")
 def dynamic_one_shot(
     tape: QuantumScript, postselect_mode=None, **_
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -105,7 +104,7 @@ def dynamic_one_shot(
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
 
-        The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        The transformed circuit as described in :class:`~.core.Transform`.
         This circuit will provide the results of a dynamic execution.
 
     **Example**

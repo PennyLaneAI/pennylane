@@ -18,16 +18,16 @@ from functools import partial
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import QueuingManager
+from pennylane2.core.transforms import Transform
 from pennylane2.decomposition import gate_sets
 from pennylane2.ops.op_math import Adjoint
 from pennylane2.ops.qubit.attributes import composable_rotations
-from pennylane2.transforms import transform
 from pennylane2.typing import PostprocessingFn
 
 from .optimization_utils import find_next_gate, fuse_rot_angles
 
 
-@partial(transform, pass_name="merge-rotations")
+@partial(Transform, pass_name="merge-rotations")
 def merge_rotations(
     tape: QuantumScript, atol=1e-8, include_gates=None
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -51,7 +51,7 @@ def merge_rotations(
         workflow.
 
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The transformed circuit as described in :class:`~.core.Transform`.
 
     **Example**
 

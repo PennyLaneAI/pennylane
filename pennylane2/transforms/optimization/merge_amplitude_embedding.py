@@ -16,13 +16,13 @@
 from pennylane2 import AmplitudeEmbedding
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import QueuingManager
+from pennylane2.core.transforms import Transform
 from pennylane2.exceptions import DeviceError
 from pennylane2.math import flatten, reshape
-from pennylane2.transforms.core import transform
 from pennylane2.typing import PostprocessingFn
 
 
-@transform
+@Transform
 def merge_amplitude_embedding(tape: QuantumScript) -> tuple[QuantumScriptBatch, PostprocessingFn]:
     r"""Quantum function transform to combine amplitude embedding templates that act on different qubits.
 
@@ -30,7 +30,7 @@ def merge_amplitude_embedding(tape: QuantumScript) -> tuple[QuantumScriptBatch, 
         tape (QNode or QuantumScript or Callable): A quantum circuit (QNode or quantum function).
 
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[.QuantumScript], function]: The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        qnode (QNode) or quantum function (Callable) or tuple[List[.QuantumScript], function]: The transformed circuit as described in :class:`~.core.Transform`.
 
 
     **Example**

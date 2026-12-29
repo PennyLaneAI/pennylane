@@ -25,7 +25,7 @@ from pennylane2 import ops
 from pennylane2.core.operator import Operator
 from pennylane2.core.qscript import QuantumScript
 from pennylane2.core.shots import Shots
-from pennylane2.core.transforms import CompilePipeline, transform
+from pennylane2.core.transforms import CompilePipeline, Transform
 from pennylane2.decomposition.gate_sets import ROTATIONS_PLUS_CNOT
 from pennylane2.devices.capabilities import DeviceCapabilities
 from pennylane2.exceptions import (
@@ -101,7 +101,7 @@ def null_postprocessing(results):
     return results[0]
 
 
-@transform
+@Transform
 def legacy_device_expand_fn(tape, device):
     """Turn the ``expand_fn`` from the legacy device interface into a transform."""
     # pylint: disable-next=not-callable
@@ -109,7 +109,7 @@ def legacy_device_expand_fn(tape, device):
     return (new_tape,), null_postprocessing
 
 
-@transform
+@Transform
 def legacy_device_batch_transform(tape, device):
     """Turn the ``batch_transform`` from the legacy device interface into a transform."""
     # pylint: disable-next=not-callable

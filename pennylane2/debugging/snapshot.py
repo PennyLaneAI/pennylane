@@ -19,9 +19,9 @@ import warnings
 from functools import partial
 
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms import Transform
 from pennylane2.devices import LegacyDeviceFacade
 from pennylane2.ops import Snapshot
-from pennylane2.transforms.core import transform
 from pennylane2.typing import PostprocessingFn
 
 
@@ -57,7 +57,7 @@ class _SnapshotDebugger:
         self.device._debugger = None
 
 
-@transform
+@Transform
 def snapshots(tape: QuantumScript) -> tuple[QuantumScriptBatch, PostprocessingFn]:
     r"""This transform processes :class:`~pennylane2.Snapshot` instances contained in a circuit,
     depending on the compatibility of the execution device.
@@ -70,7 +70,7 @@ def snapshots(tape: QuantumScript) -> tuple[QuantumScriptBatch, PostprocessingFn
 
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
-        The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        The transformed circuit as described in :class:`~.core.Transform`.
 
     If tape splitting is carried out, the transform will be conservative about the wires that it includes in each tape.
     So, if all operations preceding a snapshot in a 3-qubit circuit has been applied to only one wire,
@@ -272,7 +272,7 @@ def _null_postprocessing(results):
     return results[0]
 
 
-@transform
+@Transform
 def _add_snapshot_tags(tape):
     """Makes sure every snapshot has a tag.  Snapshots that do not have tags gain a tag corresponding to their
     index into all snapshots."""

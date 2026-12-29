@@ -20,7 +20,7 @@ from functools import partial
 
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
-from pennylane2.transforms import transform
+from pennylane2.core.transforms import Transform
 from pennylane2.typing import PostprocessingFn
 
 
@@ -29,7 +29,7 @@ def _combine_global_phases_setup_inputs():
 
 
 @partial(
-    transform, pass_name="combine-global-phases", setup_inputs=_combine_global_phases_setup_inputs
+    Transform, pass_name="combine-global-phases", setup_inputs=_combine_global_phases_setup_inputs
 )
 def combine_global_phases(tape: QuantumScript) -> tuple[QuantumScriptBatch, PostprocessingFn]:
     """Combine all ``qp.GlobalPhase`` gates into a single ``qp.GlobalPhase`` operation.
@@ -43,7 +43,7 @@ def combine_global_phases(tape: QuantumScript) -> tuple[QuantumScriptBatch, Post
 
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
-        the transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        the transformed circuit as described in :class:`~.core.Transform`.
 
     **Example**
 

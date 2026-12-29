@@ -18,6 +18,7 @@ This file provides a device that calculates derivatives via parameter shift.
 import dataclasses
 
 import pennylane2 as qp
+from pennylane2.core.transforms import Transform
 
 
 class ParamShiftDerivativesDevice(qp.devices.DefaultQubit):
@@ -39,7 +40,7 @@ class ParamShiftDerivativesDevice(qp.devices.DefaultQubit):
 
     def preprocess_transforms(self, execution_config=None):
         program = super().preprocess_transforms(execution_config)
-        program.add_transform(qp.transform(qp.gradients.param_shift.expand_transform))
+        program.add_transform(Transform(qp.gradients.param_shift.expand_transform))
         return program
 
     def supports_derivatives(self, execution_config=None, circuit=None):

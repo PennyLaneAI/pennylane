@@ -25,7 +25,7 @@ import numpy as np
 from pennylane2 import math, ops
 from pennylane2.core.operator import Channel, Operator, StatePrepBase
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
-from pennylane2.core.transforms import CompilePipeline
+from pennylane2.core.transforms import CompilePipeline, Transform
 from pennylane2.exceptions import DeviceError, QuantumFunctionError
 from pennylane2.measurements import (
     ClassicalShadowMP,
@@ -44,7 +44,7 @@ from pennylane2.measurements import (
 from pennylane2.ops.qubit.observables import BasisStateProjector
 from pennylane2.pauli import PauliWord, pauli_decompose
 from pennylane2.pauli.utils import _binary_matrix_from_pws
-from pennylane2.transforms import convert_to_numpy_parameters, defer_measurements, transform
+from pennylane2.transforms import convert_to_numpy_parameters, defer_measurements
 from pennylane2.typing import Result, ResultBatch
 
 from .default_qubit import accepted_sample_measurement
@@ -121,7 +121,7 @@ def observable_stopping_condition(obs: Operator) -> bool:
     return obs.name in _OBSERVABLES_MAP
 
 
-@transform
+@Transform
 def _validate_channels(tape, name="device"):
     """Validates the channels for a circuit."""
     if not tape.shots and any(isinstance(op, Channel) for op in tape.operations):

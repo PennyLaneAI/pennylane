@@ -19,11 +19,11 @@ from collections.abc import Sequence
 from functools import partial
 
 import pennylane2 as qp
-from pennylane2 import transform
 from pennylane2.core.operator import Operator
 from pennylane2.core.pauli import PauliSentence, PauliWord
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import QueuingManager
+from pennylane2.core.transforms import Transform
 from pennylane2.exceptions import MatrixUndefinedError, TransformError
 from pennylane2.typing import PostprocessingFn, TensorLike
 
@@ -58,7 +58,7 @@ def matrix(  # pylint: disable=too-many-branches
         TensorLike or qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
 
         If an operator, :class:`~PauliWord` or :class:`~PauliSentence` is provided as input, the matrix is returned directly in the form of a tensor.
-        Otherwise, the transformed circuit is returned as described in :func:`qp.transform <pennylane2.transform>`.
+        Otherwise, the transformed circuit is returned as described in :class:`~.core.Transform`.
         Executing this circuit will provide its matrix representation.
 
     **Example**
@@ -217,7 +217,7 @@ def matrix(  # pylint: disable=too-many-branches
     )
 
 
-@partial(transform, is_informative=True)
+@partial(Transform, is_informative=True)
 def _matrix_transform(
     tape: QuantumScript, wire_order=None, **kwargs
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:

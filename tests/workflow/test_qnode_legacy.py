@@ -25,6 +25,7 @@ from scipy.sparse import csr_matrix
 import pennylane2 as qp
 from pennylane2 import QNode, qnode
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms import Transform
 from pennylane2.exceptions import QuantumFunctionError
 from pennylane2.resource import SpecsResources
 from pennylane2.typing import PostprocessingFn
@@ -667,7 +668,7 @@ class TestCompilePipelineIntegration:
         def null_postprocessing(results):
             return results[0]
 
-        @qp.transform
+        @Transform
         def just_pauli_x_out(
             tape: QuantumScript,
         ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -695,7 +696,7 @@ class TestCompilePipelineIntegration:
 
         dev = DefaultQubitLegacy(wires=2)
 
-        @qp.transform
+        @Transform
         def pin_result(
             tape: QuantumScript, requested_result
         ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -723,13 +724,13 @@ class TestCompilePipelineIntegration:
         def null_postprocessing(results):
             return results[0]
 
-        @qp.transform
+        @Transform
         def just_pauli_x_out(
             tape: QuantumScript,
         ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
             return (qp.tape.QuantumScript([qp.PauliX(0)], tape.measurements),), null_postprocessing
 
-        @qp.transform
+        @Transform
         def repeat_operations(
             tape: QuantumScript,
         ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -773,13 +774,13 @@ class TestCompilePipelineIntegration:
         def add_shift(results, shift):
             return results[0] + shift
 
-        @qp.transform
+        @Transform
         def scale_output(
             tape: QuantumScript, factor
         ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
             return (tape,), partial(scale_by_factor, factor=factor)
 
-        @qp.transform
+        @Transform
         def shift_output(tape: QuantumScript, shift) -> tuple[QuantumScriptBatch, PostprocessingFn]:
             return (tape,), partial(add_shift, shift=shift)
 
@@ -810,7 +811,7 @@ class TestCompilePipelineIntegration:
         def num_of_shots_from_sample(results):
             return len(results[0])
 
-        @qp.transform
+        @Transform
         def use_n_shots(tape: QuantumScript, n) -> tuple[QuantumScriptBatch, PostprocessingFn]:
             return (
                 qp.tape.QuantumScript(tape.operations, tape.measurements, shots=n),

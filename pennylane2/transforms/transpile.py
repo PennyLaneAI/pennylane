@@ -7,11 +7,11 @@ from functools import partial
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import QueuingManager
+from pennylane2.core.transforms import Transform
 from pennylane2.decomposition import gate_sets
 from pennylane2.ops import LinearCombination
 from pennylane2.ops import __all__ as all_ops
 from pennylane2.ops.qubit import SWAP
-from pennylane2.transforms import transform
 from pennylane2.typing import PostprocessingFn
 
 
@@ -54,7 +54,7 @@ def _process_measurements(expanded_tape, device_wires):
     return measurements
 
 
-@transform
+@Transform
 def transpile(
     tape: QuantumScript, coupling_map, device=None
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -71,7 +71,7 @@ def transpile(
             currently including edge list, dict of dicts, dict of lists, NetworkX graph, 2D NumPy array, SciPy sparse matrix, or PyGraphviz graph.
 
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[.QuantumScript], function]: The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        qnode (QNode) or quantum function (Callable) or tuple[List[.QuantumScript], function]: The transformed circuit as described in :class:`~.core.Transform`.
 
     **Example**
 

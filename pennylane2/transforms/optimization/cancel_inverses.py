@@ -17,6 +17,7 @@ from functools import partial
 
 from pennylane2.core.operator import Operator
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms import Transform
 from pennylane2.math import is_tracer
 from pennylane2.ops.op_math import Adjoint
 from pennylane2.ops.qubit.attributes import (
@@ -24,7 +25,6 @@ from pennylane2.ops.qubit.attributes import (
     symmetric_over_all_wires,
     symmetric_over_control_wires,
 )
-from pennylane2.transforms import transform
 from pennylane2.typing import PostprocessingFn, TensorLike
 from pennylane2.wires import Wires
 
@@ -122,7 +122,7 @@ def _try_to_cancel_with_next(current_gate, list_copy):
     return list_copy, cancelled
 
 
-@partial(transform, pass_name="cancel-inverses")
+@partial(Transform, pass_name="cancel-inverses")
 def cancel_inverses(
     tape: QuantumScript, recursive: bool = True
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -138,7 +138,7 @@ def cancel_inverses(
 
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
-            The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+            The transformed circuit as described in :class:`~.core.Transform`.
 
 
     **Example**
