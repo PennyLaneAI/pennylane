@@ -3044,7 +3044,7 @@ Bug fixes 🐛
   
 * Fixed ``Identity`` operations preventing ``qp.compile``, ``qp.transforms.cancel_inverses`` and
   ``qp.transforms.merge_rotations`` from simplifying the gates on either side of them.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10871) <https://github.com/PennyLaneAI/pennylane/pull/10871>`__
 
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
