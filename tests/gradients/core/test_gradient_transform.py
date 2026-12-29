@@ -742,11 +742,9 @@ class TestGradientTransformIntegration:
         if interface == "jax":
             grad_z, grad_y, grad_x = qp.jacobian(lambda v: qp.math.stack(c(v)))(x)
         else:
-            import torch
+            from torch.autograd.functional import jacobian
 
-            grad_z, grad_y, grad_x = torch.autograd.functional.jacobian(
-                lambda v: qp.math.stack(c(v)), x
-            )
+            grad_z, grad_y, grad_x = jacobian(lambda v: qp.math.stack(c(v)), x)
 
         expected_z = -2 * x * qp.math.sin(x**2)
         expected_y = -2 * x * qp.math.cos(x**2)
