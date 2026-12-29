@@ -52,74 +52,49 @@ class TestDecomposition:
         features = list(range(n_wires))
 
         op = qp.IQPEmbedding(features, wires=range(n_wires))
-        tape = qp.tape.QuantumScript(first_applicable_decomposition(op))
+        gates = first_applicable_decomposition(op)
+        assert [gate.name for gate in gates] == expected_names
+        assert [gate.wires.tolist() for gate in gates] == expected_wires
+        assert [gate.data[0] for gate in gates if gate.name == "RZ"] == features
 
-        j = 0
-        for i, gate in enumerate(tape.operations):
-            assert gate.name == expected_names[i]
-            assert gate.wires.labels == tuple(expected_wires[i])
-            if gate.name == "RZ":
-                assert gate.data[0] == features[j]
-                j += 1
-
+    @pytest.mark.parametrize("n_repeats", [1, 2])
     @pytest.mark.parametrize("n_wires, expected_names, expected_wires", QUEUES)
-    def test_expansion_broadcasted(self, n_wires, expected_names, expected_wires):
-        """Checks the queue for the default settings."""
-
+    def test_expansion_broadcasted(self, n_wires, expected_names, expected_wires, n_repeats):
+        """Every layer uses the same batch of single-wire and pairwise angles."""
         features = np.arange(n_wires * 3).reshape((3, n_wires))
-
-        op = qp.IQPEmbedding(features, wires=range(n_wires))
+        op = qp.IQPEmbedding(features, wires=range(n_wires), n_repeats=n_repeats)
         assert op.batch_size == 3
-        tape = qp.tape.QuantumScript(first_applicable_decomposition(op))
-
-        j = 0
-        for i, gate in enumerate(tape.operations):
-            assert gate.name == expected_names[i]
-            assert gate.wires.labels == tuple(expected_wires[i])
-            if gate.name == "RZ":
+        gates = first_applicable_decomposition(op)
+        assert [gate.name for gate in gates] == expected_names * n_repeats
+        assert [gate.wires.tolist() for gate in gates] == expected_wires * n_repeats
+        for gate in gates:
+            if gate.name in ("RZ", "MultiRZ"):
                 assert gate.batch_size == 3
-                assert np.allclose(gate.data[0], features[:, j])
-                j += 1
+                expected = np.prod(features[:, gate.wires.tolist()], axis=1)
+                assert np.allclose(gate.data[0], expected)
 
     def test_repeat(self):
         """Checks the queue for repetition of the template."""
 
         features = list(range(3))
 
-        expected_names = self.QUEUES[1][1] + self.QUEUES[1][1]
-        expected_wires = self.QUEUES[1][2] + self.QUEUES[1][2]
-
+        _, names, wires = self.QUEUES[1]
         op = qp.IQPEmbedding(features, wires=range(3), n_repeats=2)
-        tape = qp.tape.QuantumScript(first_applicable_decomposition(op))
-
-        for i, gate in enumerate(tape.operations):
-            assert gate.name == expected_names[i]
-            assert gate.wires.labels == tuple(expected_wires[i])
+        gates = first_applicable_decomposition(op)
+        assert [gate.name for gate in gates] == names * 2
+        assert [gate.wires.tolist() for gate in gates] == wires * 2
 
     def test_custom_pattern(self):
         """Checks the queue for custom pattern for the entanglers."""
 
         features = list(range(3))
         pattern = [[0, 2], [0, 1]]
-        expected_names = [
-            "Hadamard",
-            "RZ",
-            "Hadamard",
-            "RZ",
-            "Hadamard",
-            "RZ",
-            "MultiRZ",
-            "MultiRZ",
-            "MultiRZ",
-        ]
+        expected_names = ["Hadamard", "RZ"] * 3 + ["MultiRZ"] * len(pattern)
         expected_wires = [[0], [0], [1], [1], [2], [2], *pattern]
-
         op = qp.IQPEmbedding(features, wires=range(3), pattern=pattern)
-        tape = qp.tape.QuantumScript(first_applicable_decomposition(op))
-
-        for i, gate in enumerate(tape.operations):
-            assert gate.name == expected_names[i]
-            assert gate.wires.labels == tuple(expected_wires[i])
+        gates = first_applicable_decomposition(op)
+        assert [gate.name for gate in gates] == expected_names
+        assert [gate.wires.tolist() for gate in gates] == expected_wires
 
     def test_map_wires_preserves_pattern_indices(self):
         """Pattern stores indices into wires, so map_wires remaps wires only."""

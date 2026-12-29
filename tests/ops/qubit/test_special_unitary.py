@@ -794,6 +794,8 @@ class TestTmpPauliRot:
             self.get_decomposition(x)
         assert len(q.queue) == 1
         assert q.queue[0] == qp.PauliRot(x, "X", [0])
+        (gradient,) = torch.autograd.grad(q.queue[0].data[0], x)
+        assert gradient.item() == 1.0
 
     @pytest.mark.parametrize("word", ["X", "IZ", "YYY"])
     @pytest.mark.parametrize("x", [0.0, 1.2, 1e-4])

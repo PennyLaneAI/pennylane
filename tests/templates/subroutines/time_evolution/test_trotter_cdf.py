@@ -34,7 +34,6 @@ from scipy.linalg import block_diag, expm
 
 jax = pytest.importorskip("jax")
 
-from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.core.operator import abstractify
@@ -408,6 +407,9 @@ class TestTwoBodyWorkWireDecomposition:
         assert qp.math.allclose(matrix[:, ::work_dim], expected, atol=1e-10, rtol=0)
 
 
+CONTROLLED_RULE = qp.list_decomps("C(TrotterCDF)")["controlled_double_factorized_steps"]
+
+
 class TestResourceRule:
     """Direct unit tests for the registered resource functions, following the
     graph-based decomposition testing convention."""
@@ -442,7 +444,8 @@ class TestResourceRule:
             1.0, 0, ham, wires=wires, double_phase=double_phase, work_wires=work_wires
         )
         controlled = qp.ctrl(op, control=[99])
-        assert first_applicable_decomposition(controlled) == []
+        tape = qp.testing.decomp_rule_to_tape(controlled, controlled_trotter_cdf_standard)
+        assert tape.operations == []
         assert controlled_trotter_cdf_standard.compute_resources(
             **controlled.arguments
         ) == Resources({})
@@ -571,7 +574,8 @@ class TestDecomposition:
         assert_decomposable(op)
         # TrotterCDF has no matrix implementation, so compare the clean-work-wire
         # columns with an independent reference in addition to assert_decomposable.
-        tape = qp.tape.QuantumScript(first_applicable_decomposition(op))
+        rule = CONTROLLED_RULE if has_control else trotter_cdf_standard
+        tape = qp.testing.decomp_rule_to_tape(op, rule)
         matrix = qp.matrix(tape, wire_order=control_wires + wires + work_wires)
         work_dim = 2 ** len(work_wires)
         expected = qp.math.kron(expected, qp.math.eye(work_dim)[:, :1])
@@ -857,13 +861,14 @@ class TestControlledDecomposition:
             work_wire_type="zeroed",
         )
         assert_decomposable(controlled)
-        operations = first_applicable_decomposition(controlled)
+        operations = qp.testing.decomp_rule_to_tape(
+            controlled, trotter_cdf_multi_control
+        ).operations
         [inner] = [op for op in operations if op.name == "C(TrotterCDF)"]
         qp.assert_equal(inner, qp.ctrl(base, control=control_work_wires[-1]))
-        inner_operations = first_applicable_decomposition(inner)
-        specialized = qp.testing.decomp_rule_to_tape(inner, controlled_trotter_cdf_standard)
-        for actual, expected_op in zip(inner_operations, specialized.operations, strict=True):
-            qp.assert_equal(actual, expected_op)
+        rule = qp.list_decomps(inner).applicable_to(inner)[0]
+        assert rule is CONTROLLED_RULE
+        inner_operations = qp.testing.decomp_rule_to_tape(inner, rule).operations
         if num_cdf_work_wires:
             assert any(isinstance(op, qp.TemporaryAND) for op in inner_operations)
             assert any(isinstance(op, qp.CRZ) for op in inner_operations)
@@ -945,17 +950,16 @@ class TestControlledDecomposition:
         """Intermediate control auxiliaries must remain distinct from the CDF work register."""
         ham, num_orbitals = toy_hamiltonian_cdf_concrete
         base = qp.TrotterCDF(0.3, 1, ham, range(2 * num_orbitals), work_wires=[7, 9])
+        controlled = qp.ctrl(base, control=[4, 5, 6], work_wires=[7, 8], work_wire_type="zeroed")
         with pytest.raises(ValueError, match="control_work_wires and work_wires must not overlap"):
-            first_applicable_decomposition(
-                qp.ctrl(base, control=[4, 5, 6], work_wires=[7, 8], work_wire_type="zeroed")
-            )
+            qp.testing.decomp_rule_to_tape(controlled, trotter_cdf_multi_control)
 
     def test_control_cannot_overlap_clean_work_wire(self, toy_hamiltonian_cdf_concrete):
         """The controlled decomposition must reject a control used as a clean work wire."""
         ham, num_orbitals = toy_hamiltonian_cdf_concrete
         op = qp.TrotterCDF(0.3, 2, ham, range(2 * num_orbitals), work_wires=[99, 100])
         with pytest.raises(ValueError, match="control_wires and work_wires must not overlap"):
-            first_applicable_decomposition(qp.ctrl(op, control=99))
+            qp.testing.decomp_rule_to_tape(qp.ctrl(op, control=99), CONTROLLED_RULE)
 
 
 class TestDoublePhaseControlledDecomposition:
@@ -1031,8 +1035,6 @@ class TestDoublePhaseControlledDecomposition:
         assert np.isclose(measured, ref_blocks, atol=1e-9)
         assert np.isclose(measured, ref_expm, atol=1e-9)
 
-
-CONTROLLED_RULE = qp.list_decomps("C(TrotterCDF)")["controlled_double_factorized_steps"]
 
 # The decompositions are lowered to these gates, so that the tests do not rely on the matrices of
 # BasisRotationPair, GivensPair or RZLayer.

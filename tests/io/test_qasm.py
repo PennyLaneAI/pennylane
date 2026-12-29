@@ -121,17 +121,11 @@ class TestToQasmUnitTests:
     def test_rotation_gate_decomposition(self):
         """Test that gates not natively supported by QASM, such as the
         rotation gate, are correctly decomposed and serialized."""
-        with qp.queuing.AnnotatedQueue() as q1:
+        with qp.queuing.AnnotatedQueue() as q:
             qp.Rot(0.3, 0.1, 0.2, wires=1)
 
-        circuit1 = qp.tape.QuantumScript.from_queue(q1)
-        qasm1 = qp.to_openqasm(circuit1, wires=Wires([0, 1]))
-
-        with qp.queuing.AnnotatedQueue() as q2:
-            qp.list_decomps(qp.Rot)["to_rz_ry_rz"](0.3, 0.1, 0.2, wires=[1])
-
-        circuit2 = qp.tape.QuantumScript.from_queue(q2)
-        qasm2 = qp.to_openqasm(circuit2, wires=Wires([0, 1]))
+        circuit = qp.tape.QuantumScript.from_queue(q)
+        qasm = qp.to_openqasm(circuit, wires=Wires([0, 1]))
 
         expected = dedent("""\
             OPENQASM 2.0;
@@ -145,8 +139,7 @@ class TestToQasmUnitTests:
             measure q[1] -> c[1];
             """)
 
-        assert qasm1 == expected
-        assert qasm1 == qasm2
+        assert qasm == expected
 
     def test_state_initialization_decomposition(self):
         """Test that the Mottonen state prepration decomposition
@@ -188,17 +181,11 @@ class TestToQasmUnitTests:
         is correctly applied."""
         basis_state = np.array([1, 0, 1, 1])
 
-        with qp.queuing.AnnotatedQueue() as q1:
+        with qp.queuing.AnnotatedQueue() as q:
             qp.BasisState(basis_state, wires=[0, 1, 2, 3])
 
-        circuit1 = qp.tape.QuantumScript.from_queue(q1)
-        qasm1 = qp.to_openqasm(circuit1)
-
-        with qp.queuing.AnnotatedQueue() as q2:
-            qp.list_decomps(qp.BasisState)["to_x"](basis_state, wires=[0, 1, 2, 3])
-
-        circuit2 = qp.tape.QuantumScript.from_queue(q2)
-        qasm2 = qp.to_openqasm(circuit2, wires=[0, 1, 2, 3])
+        circuit = qp.tape.QuantumScript.from_queue(q)
+        qasm = qp.to_openqasm(circuit)
 
         expected = dedent("""\
             OPENQASM 2.0;
@@ -214,8 +201,7 @@ class TestToQasmUnitTests:
             measure q[3] -> c[3];
             """)
 
-        assert qasm1 == expected
-        assert qasm1 == qasm2
+        assert qasm == expected
 
     def test_rotations(self):
         """Test that observable rotations are correctly applied."""

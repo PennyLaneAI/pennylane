@@ -509,32 +509,18 @@ class TestOutMultiplier:
             3,
             [9, 10],
         )
-        multiplier_decomposition = first_applicable_decomposition(
-            first_applicable_decomposition(
-                OutMultiplier(x_wires, y_wires, output_wires, mod, work_wires), "with_qft"
-            )[0]
-        )
-
-        op_list = []
-        if mod != 2 ** len(output_wires):
-            qft_output_wires = work_wires[:1] + output_wires
-            work_wire = work_wires[1:]
-        else:
-            qft_output_wires = output_wires
-            work_wire = None
-        op_list.append(qp.QFT(wires=qft_output_wires))
-        op_list.append(
+        op = OutMultiplier(x_wires, y_wires, output_wires, mod, work_wires)
+        [basis_change] = first_applicable_decomposition(op, "with_qft")
+        qft_wires = work_wires[:1] + output_wires
+        phase_adder = qp.PhaseAdder(1, qft_wires, mod, work_wires[1:])
+        expected = [
+            qp.QFT(qft_wires),
             qp.ControlledSequence(
-                qp.ControlledSequence(
-                    qp.PhaseAdder(1, qft_output_wires, mod, work_wire), control=x_wires
-                ),
-                control=y_wires,
-            )
-        )
-        op_list.append(qp.adjoint(qp.QFT)(wires=qft_output_wires))
-
-        for op1, op2 in zip(multiplier_decomposition, op_list):
-            qp.assert_equal(op1, op2)
+                qp.ControlledSequence(phase_adder, control=x_wires), control=y_wires
+            ),
+            qp.adjoint(qp.QFT(qft_wires)),
+        ]
+        assert first_applicable_decomposition(basis_change) == expected
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize("num_output_wires", [1, 2])

@@ -347,19 +347,15 @@ class TestInitialization:  # pylint: disable=too-many-public-methods
         "factors",
         (
             [qp.PauliX(wires=0), qp.Hamiltonian([0.5], [qp.PauliX(wires=1)])],
-            [qp.PauliX(wires=0), qp.RZ(0.612, 11)],
             [
                 qp.Hamiltonian([-0.3], [qp.PauliZ(wires=1)]),
                 qp.Hamiltonian([0.5], [qp.PauliX(wires=1)]),
             ],
-            [MyOp(3.1, 0), qp.CNOT([0, 2])],
         ),
     )
-    def test_expansion_rule(self, factors):
-        """Composite expansion is independent of the factors' registered rules."""
-
-        prod_op = prod(*factors)
-        assert qp.list_decomps(prod_op).applicable_to(prod_op)
+    def test_has_decomposition_true_always(self, factors):
+        """Legacy Prod has a decomposition even when a factor has none."""
+        assert prod(*factors).has_decomposition is True
 
     @pytest.mark.parametrize(
         "factors",

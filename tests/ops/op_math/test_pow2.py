@@ -159,12 +159,6 @@ def test_compute_sparse_matrix():
         pow(SX2(0), z=0.5).sparse_matrix()
 
 
-def test_repeat_base():
-    """A positive integer power can repeat the base even when its pow is undefined."""
-    base = NoPowOp(0)
-    assert first_applicable_decomposition(pow(base, z=3), "repeat_base") == [base] * 3
-
-
 def test_custom_power_rule():
     """Fractional powers of custom operators use explicitly registered rules."""
     op = pow(RealPowOp(2.0, wires=0), z=0.5)

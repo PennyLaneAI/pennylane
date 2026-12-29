@@ -183,35 +183,18 @@ class TestOutAdder:
             [9, 10],
         )
         op = qp.OutAdder(x_wires, y_wires, output_wires, mod, work_wires)
-        _adder_fourier = first_applicable_decomposition(op.decomposition()[0])
-        adder_decomposition = [
-            _adder_fourier[0],
-            *first_applicable_decomposition(_adder_fourier[1]),
-            _adder_fourier[2],
+        [basis_change] = op.decomposition()
+        compute, target, uncompute = first_applicable_decomposition(basis_change)
+        qft_wires = work_wires[:1] + output_wires
+        qp.assert_equal(compute, qp.QFT(qft_wires))
+        qp.assert_equal(uncompute, qp.adjoint(qp.QFT(qft_wires)))
+        expected = [
+            qp.ControlledSequence(
+                qp.PhaseAdder(1, qft_wires, mod, work_wires[1:]), control=register
+            )
+            for register in (x_wires, y_wires)
         ]
-
-        op_list = []
-        if mod != 2 ** len(output_wires) and mod is not None:
-            qft_new_output_wires = work_wires[:1] + output_wires
-            work_wire = work_wires[1:]
-        else:
-            qft_new_output_wires = output_wires
-            work_wire = None
-        op_list.append(qp.QFT(wires=qft_new_output_wires))
-        op_list.append(
-            qp.ControlledSequence(
-                qp.PhaseAdder(1, qft_new_output_wires, mod, work_wire), control=x_wires
-            )
-        )
-        op_list.append(
-            qp.ControlledSequence(
-                qp.PhaseAdder(1, qft_new_output_wires, mod, work_wire), control=y_wires
-            )
-        )
-        op_list.append(qp.adjoint(qp.QFT)(wires=qft_new_output_wires))
-
-        for op1, op2 in zip(adder_decomposition, op_list):
-            qp.assert_equal(op1, op2)
+        assert first_applicable_decomposition(target) == expected
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize("mod", [7, 8])

@@ -336,7 +336,7 @@ class TestSingleExcitationDecompositions:
         """Test the operations queued by the Hadamard/CNOT/RY decomposition rule."""
         phi = 0.5
         wires = qp.wires.Wires((0, 1))
-        rule = qp.list_decomps(qp.SingleExcitation)[0]
+        rule = qp.list_decomps(qp.SingleExcitation)["basis_change_ry"]
         op = qp.SingleExcitation(phi, wires=wires)
 
         tape = qp.testing.decomp_rule_to_tape(op, rule)
@@ -633,21 +633,11 @@ class TestDoubleExcitation:
 
     @pytest.mark.parametrize("phi", [-0.1, 0.2, 0.5])
     def test_double_excitation_decomp(self, phi):
-        """Tests that the DoubleExcitation operation calculates the correct decomposition.
-
-        The decomposition has already been expressed in terms of single-qubit rotations
-        and CNOTs. For each term in the decomposition we need to construct the appropriate
-        four-qubit tensor product matrix and then multiply them together.
-        """
-        decomp = first_applicable_decomposition(
-            qp.DoubleExcitation(phi, wires=[0, 1, 2, 3]), "to_gates"
-        )
-        mats = [op.matrix(wire_order=list(range(4))) for op in decomp]
-
-        decomposed_matrix = np.linalg.multi_dot(mats)
-        exp = DoubleExcitation(phi)
-
-        assert np.allclose(decomposed_matrix, exp)
+        """The gate sequence realizes the reference DoubleExcitation matrix in circuit order."""
+        wires = [0, 1, 2, 3]
+        op = qp.DoubleExcitation(phi, wires=wires)
+        gates = first_applicable_decomposition(op, "to_gates")
+        assert np.allclose(qp.matrix(gates, wire_order=wires), DoubleExcitation(phi))
 
     @pytest.mark.parametrize("phi", [-0.1, 0.2, np.pi / 4])
     def test_double_excitation_plus_matrix(self, phi):

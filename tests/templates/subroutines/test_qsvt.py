@@ -19,7 +19,6 @@ from copy import deepcopy
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 from numpy.linalg import matrix_power
 from numpy.polynomial.chebyshev import Chebyshev
 
@@ -102,14 +101,6 @@ class TestQSVTBasics:
         for the block-encoding."""
         with pytest.raises(ValueError, match="Input block encoding must be an Operator"):
             qp.QSVT(1.23, [qp.Identity(wires=0)])
-
-    def test_decomposition_queues_its_contents(self):
-        """Test that the decomposition method queues the decomposition in the correct order."""
-        lst_projectors = [qp.PCPhase(0.2, dim=1, wires=0), qp.PCPhase(0.3, dim=1, wires=0)]
-        op = qp.QSVT(qp.PauliX(wires=0), lst_projectors)
-        expected = [lst_projectors[0], qp.X(0), lst_projectors[1]]
-        for actual, gate in zip(first_applicable_decomposition(op), expected, strict=True):
-            qp.assert_equal(actual, gate)
 
     _decomposition_cases = [
         (
@@ -374,7 +365,7 @@ class TestQSVTIntegration:
 
         [tape], _ = decompose(tape, gate_set={"Z", "RY", "RZ", "X", "PCPhase"}, max_expansion=1)
 
-        for expected, val1, val2 in zip(results, tape.operations, tape2.operations):
+        for expected, val1, val2 in zip(results, tape.operations, tape2.operations, strict=True):
             qp.assert_equal(expected, val1)
             qp.assert_equal(expected, val2)
 

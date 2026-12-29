@@ -701,6 +701,7 @@ class TestMPSPrep:
 
         ops = first_applicable_decomposition(qp.MPSPrep(mps, wires=range(2, 6), work_wires=[0, 1]))
 
+        assert len(ops) == len(mps)
         for ind, op in enumerate(ops):
             assert op.wires == qp.wires.Wires([2 + ind] + [0, 1])
             assert op.name == "QubitUnitary"
@@ -780,7 +781,7 @@ class TestMPSPrep:
             + [np.ones((4, 2, 4)) for _ in range(1, n_sites - 1)]
             + [np.ones((4, 2))]
         )
-        mps_copy = mps.copy()
+        mps_copy = [tensor.copy() for tensor in mps]
         _ = right_canonicalize_mps(mps)
 
         for tensor1, tensor2 in zip(mps, mps_copy):

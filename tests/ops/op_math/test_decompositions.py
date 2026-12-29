@@ -68,6 +68,10 @@ def _run_assertions(U, expected_gates, expected_params, obtained_gates):
         qp.math.matmul, [op.matrix(wire_order=[9]) for op in reversed(obtained_gates)]
     )
 
+    if expected_gates[-1] is qp.GlobalPhase:
+        assert qp.math.allclose(obtained_mat, U, atol=1e-7)
+        return
+
     if len(obtained_mat.shape) == 2:
         U = [U]
         obtained_mat = [obtained_mat]
@@ -115,7 +119,14 @@ test_cases_zyz = [
         np.exp(1j * 0.02) * qp.Rot(-1.0, 2.0, -3.0, wires=0).matrix(),
         [4 * np.pi - 1.0, 2.0, 4 * np.pi - 3.0, -0.02],
     ),
-    # Broadcasted unitaries, one coming from RZ and another from Rot
+    # Broadcasted unitaries with and without a global phase
+    (
+        np.exp(0.02j)
+        * qp.Rot(
+            np.array([1.2, 2.3]), np.array([0.12, 0.5]), np.array([0.98, 0.567]), wires=0
+        ).matrix(),
+        [[1.2, 2.3], [0.12, 0.5], [0.98, 0.567], [-0.02, -0.02]],
+    ),
     (
         qp.QubitUnitary(qp.RZ.compute_matrix(np.array([np.pi, np.pi / 2])), wires=0).matrix(),
         [[np.pi / 2, np.pi / 4], [0.0, 0.0], [np.pi / 2, np.pi / 4], [0, 0]],
@@ -125,6 +136,14 @@ test_cases_zyz = [
         [[1.2, 2.3], [1.2, 2.3], [1.2, 2.3], [0, 0]],
     ),
 ]
+
+
+def test_one_qubit_decomposition_sparse():
+    """The single-qubit decomposition accepts a sparse input and preserves its phase."""
+    unitary = sparse.csr_matrix(np.exp(0.3j) * H)
+    gates = one_qubit_decomposition(unitary, 0, return_global_phase=True)
+    assert len(gates) == 4
+    assert qp.math.allclose(qp.matrix(qp.tape.QuantumScript(gates)), unitary.todense())
 
 
 def test_no_sparse_matrices():
@@ -913,6 +932,17 @@ samples_su2_su2 = [
 ]
 
 
+def test_two_qubit_decomposition_queuing():
+    """The returned gates match the gates recorded in an active queue."""
+    matrix = qp.QFT.compute_matrix([0, 1])
+    with qp.queuing.AnnotatedQueue() as queue:
+        gates = two_qubit_decomposition(matrix, wires=[0, 1])
+
+    assert gates
+    for queued, returned in zip(queue.queue, gates, strict=True):
+        qp.assert_equal(queued, returned)
+
+
 class TestTwoQubitUnitaryDecomposition:
     """Test that two-qubit unitary operations are correctly decomposed."""
 
@@ -1293,6 +1323,7 @@ class TestTwoQubitDecompositionWarnings:
     "U, n_wires",
     [
         (qp.matrix(qp.CRX(0.123, [0, 2]) @ qp.CRY(0.456, [1, 3])), 4),
+        (qp.matrix(qp.CRX(1, [0, 2]) @ qp.CRY(2, [1, 3])), 4),
         (qp.QFT.compute_matrix(tuple(range(5))), 5),
         (qp.GroverOperator.compute_matrix(6, []), 6),
     ],
@@ -1304,9 +1335,27 @@ def test_multi_qubit_decomposition(U, n_wires):
     tape = qp.tape.QuantumScript(obtained_decomposition)
     obtained_matrix = qp.matrix(tape, wire_order=list(range(n_wires)))
 
-    # We check with a slightly great tolerance threshold here simply because the
-    # test matrices were copied in here with reduced precision.
-    assert check_matrix_equivalence(U, obtained_matrix, atol=1e-7)
+    assert qp.math.allclose(U, obtained_matrix, atol=1e-7)
+
+
+@pytest.mark.jax
+def test_multi_qubit_decomposition_jax_jit():
+    """The eager and JIT-compiled decompositions prepare the first column of the unitary."""
+
+    import jax
+    from jax import numpy as jnp
+
+    matrix = jnp.array(qp.matrix(qp.QFT(wires=[0, 1, 2])))
+
+    dev = qp.device("default.qubit", wires=3)
+
+    @qp.qnode(dev)
+    def circuit(matrix):
+        multi_qubit_decomposition(matrix, wires=[0, 1, 2])
+        return qp.state()
+
+    assert qp.math.allclose(circuit(matrix), matrix[:, 0])
+    assert qp.math.allclose(jax.jit(circuit)(matrix), matrix[:, 0])
 
 
 class TestQubitUnitaryDecompositionGraph:

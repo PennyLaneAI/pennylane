@@ -180,11 +180,12 @@ def make_op(
 def assert_resources_match_decomposition(op):
     """Assert that the resource function reproduces the operations of the decomposition, except
     for the upper bounds of the electronic diagonalization."""
-    rule = qp.list_decomps(qp.TrotterVibronic)[0]
+    rule = qp.list_decomps(op)["vibronic_trotter_steps"]
     estimated = Counter()
     for rep, count in rule.compute_resources(**op.arguments).gate_counts.items():
         estimated[rep.name] += count
-    actual = Counter(o.name for o in first_applicable_decomposition(op))
+    tape = qp.testing.decomp_rule_to_tape(op, rule)
+    actual = Counter(o.name for o in tape.operations)
 
     assert estimated["Hadamard"] >= actual["Hadamard"]
     assert estimated["CNOT"] >= actual["CNOT"]
@@ -611,6 +612,7 @@ class TestDecomposition:
         many = first_applicable_decomposition(
             make_op(hamiltonian, wires, num_trotter_steps=num_steps)
         )
+        assert one
         assert len(many) == num_steps * len(one)
 
     def test_constant_term_queues_semiadder(self, seed):

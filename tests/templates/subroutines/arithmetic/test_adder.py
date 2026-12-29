@@ -199,48 +199,32 @@ class TestAdder:
         mod = 7
         x_wires = [0, 1, 2]
         work_wires = [3, 4]
-        adder_decomposition = first_applicable_decomposition(
-            first_applicable_decomposition(qp.Adder(k, x_wires, mod, work_wires), "fourier")[0]
-        )
-
-        op_list = []
-        op_list.append(qp.QFT(work_wires[:1] + x_wires))
-        op_list.append(qp.PhaseAdder(k, work_wires[:1] + x_wires, mod, work_wires[1:]))
-        op_list.append(qp.adjoint(qp.QFT)(work_wires[:1] + x_wires))
-
-        for op1, op2 in zip(adder_decomposition, op_list):
-            qp.assert_equal(op1, op2)
+        op = qp.Adder(k, x_wires, mod, work_wires)
+        [basis_change] = first_applicable_decomposition(op, "fourier")
+        qft_wires = work_wires[:1] + x_wires
+        expected = [
+            qp.QFT(qft_wires),
+            qp.PhaseAdder(k, qft_wires, mod, work_wires[1:]),
+            qp.adjoint(qp.QFT(qft_wires)),
+        ]
+        assert first_applicable_decomposition(basis_change) == expected
 
     @pytest.mark.parametrize("mod", [2, 4])
     def test_controlled_decomposition(self, mod):
-        """Tests the decomposition works for the controlled adder."""
-
-        k = 4
+        """The controlled Fourier adder only needs to control the phase addition."""
         x_wires = [2, 3]
-        control_wires = [1]
-        work_wires = [4, 5]
-        wire_order = control_wires + x_wires + work_wires
-
-        ctrl_op1 = qp.ctrl(
-            qp.change_op_basis(
-                qp.QFT(work_wires[:1] + x_wires),
-                qp.PhaseAdder(k, work_wires[:1] + x_wires, mod, work_wires[1:]),
-            ),
-            control_wires,
-            [1],
-        )
-
-        ctrl_op2 = qp.prod(
-            qp.adjoint(qp.QFT(work_wires[:1] + x_wires)),
-            qp.ctrl(
-                qp.PhaseAdder(k, work_wires[:1] + x_wires, mod, work_wires[1:]),
-                control=control_wires,
-            ),
-            qp.QFT(work_wires[:1] + x_wires),
-        )
-
-        mat1, mat2 = qp.matrix(ctrl_op1, wire_order), qp.matrix(ctrl_op2, wire_order)
-        assert qp.math.allclose(mat1, mat2)
+        work_wires = [4, 5] if mod != 4 else []
+        adder = qp.Adder(1, x_wires, mod, work_wires)
+        controlled = qp.ctrl(adder, control=1)
+        [block] = first_applicable_decomposition(controlled, "controlled(fourier)")
+        qft_wires = work_wires[:1] + x_wires
+        expected = [
+            qp.QFT(qft_wires),
+            qp.ctrl(qp.PhaseAdder(1, qft_wires, mod, work_wires[1:]), control=1),
+            qp.adjoint(qp.QFT(qft_wires)),
+        ]
+        wire_order = [1] + x_wires + work_wires
+        assert qp.math.allclose(qp.matrix(block, wire_order), qp.matrix(expected, wire_order))
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize("rule", qp.list_decomps(qp.Adder), ids=lambda rule: rule.name)

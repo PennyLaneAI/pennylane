@@ -427,7 +427,7 @@ class TestDecompositions:  # pylint: disable=too-many-public-methods
         classes = [qp.Rot, qp.PhaseShift, qp.PhaseShift]
         params = [[lam, np.ones_like(lam) * np.pi / 2, -lam], [lam], [phi]]
 
-        for op, c, p in zip(ops, classes, params):
+        for op, c, p in zip(ops, classes, params, strict=True):
             assert isinstance(op, c)
             assert op.parameters == p
 
@@ -441,7 +441,7 @@ class TestDecompositions:  # pylint: disable=too-many-public-methods
         classes = [qp.Rot, qp.PhaseShift, qp.PhaseShift]
         params = [[lam, np.ones_like(lam) * np.pi / 2, -lam], [lam], [phi]]
 
-        for op, c, p in zip(ops, classes, params):
+        for op, c, p in zip(ops, classes, params, strict=True):
             assert isinstance(op, c)
             assert np.allclose(op.parameters, p)
 
@@ -456,7 +456,7 @@ class TestDecompositions:  # pylint: disable=too-many-public-methods
         classes = [qp.Rot, qp.PhaseShift, qp.PhaseShift]
         params = [[lam, theta, -lam], [lam], [phi]]
 
-        for op, c, p in zip(ops, classes, params):
+        for op, c, p in zip(ops, classes, params, strict=True):
             assert isinstance(op, c)
             assert op.parameters == p
 
@@ -471,7 +471,7 @@ class TestDecompositions:  # pylint: disable=too-many-public-methods
         classes = [qp.Rot, qp.PhaseShift, qp.PhaseShift]
         params = [[lam, theta, -lam], [lam], [phi]]
 
-        for op, c, p in zip(ops, classes, params):
+        for op, c, p in zip(ops, classes, params, strict=True):
             assert isinstance(op, c)
             assert np.allclose(op.parameters, p)
 
@@ -511,9 +511,8 @@ class TestDecompositions:  # pylint: disable=too-many-public-methods
         op = qp.IsingXX(param, wires=[3, 2])
         # IsingXX decomposes into a single ChangeOpBasis;
         # expand one more level to get at the three underlying gates.
-        res = first_applicable_decomposition(
-            first_applicable_decomposition(op, "to_cnot_rx_cnot")[0]
-        )
+        [basis_change] = first_applicable_decomposition(op, "to_cnot_rx_cnot")
+        res = first_applicable_decomposition(basis_change)
 
         assert len(res) == 3
 
@@ -567,9 +566,8 @@ class TestDecompositions:  # pylint: disable=too-many-public-methods
         op = qp.IsingXX(param, wires=[3, 2])
         # IsingXX decomposes into a single ChangeOpBasis;
         # expand one more level to get at the three underlying gates.
-        res = first_applicable_decomposition(
-            first_applicable_decomposition(op, "to_cnot_rx_cnot")[0]
-        )
+        [basis_change] = first_applicable_decomposition(op, "to_cnot_rx_cnot")
+        res = first_applicable_decomposition(basis_change)
 
         assert len(res) == 3
 
@@ -601,7 +599,8 @@ class TestDecompositions:  # pylint: disable=too-many-public-methods
         op = qp.IsingYY(param, wires=[3, 2])
         # IsingYY decomposes into a single ChangeOpBasis;
         # expand one more level to get at the three underlying gates.
-        res = first_applicable_decomposition(first_applicable_decomposition(op, "to_cy_ry_cy")[0])
+        [basis_change] = first_applicable_decomposition(op, "to_cy_ry_cy")
+        res = first_applicable_decomposition(basis_change)
 
         assert len(res) == 3
 
@@ -631,7 +630,8 @@ class TestDecompositions:  # pylint: disable=too-many-public-methods
         op = qp.IsingYY(param, wires=[3, 2])
         # IsingYY decomposes into a single ChangeOpBasis;
         # expand one more level to get at the three underlying gates.
-        res = first_applicable_decomposition(first_applicable_decomposition(op, "to_cy_ry_cy")[0])
+        [basis_change] = first_applicable_decomposition(op, "to_cy_ry_cy")
+        res = first_applicable_decomposition(basis_change)
 
         assert len(res) == 3
 
@@ -663,9 +663,8 @@ class TestDecompositions:  # pylint: disable=too-many-public-methods
         op = qp.IsingZZ(param, wires=[3, 2])
         # IsingZZ decomposes into a single ChangeOpBasis;
         # expand one more level to get at the three underlying gates.
-        res = first_applicable_decomposition(
-            first_applicable_decomposition(op, "to_cnot_rz_cnot")[0]
-        )
+        [basis_change] = first_applicable_decomposition(op, "to_cnot_rz_cnot")
+        res = first_applicable_decomposition(basis_change)
 
         assert len(res) == 3
 
@@ -695,9 +694,8 @@ class TestDecompositions:  # pylint: disable=too-many-public-methods
         op = qp.IsingZZ(param, wires=[3, 2])
         # IsingZZ decomposes into a single ChangeOpBasis;
         # expand one more level to get at the three underlying gates.
-        res = first_applicable_decomposition(
-            first_applicable_decomposition(op, "to_cnot_rz_cnot")[0]
-        )
+        [basis_change] = first_applicable_decomposition(op, "to_cnot_rz_cnot")
+        res = first_applicable_decomposition(basis_change)
 
         assert len(res) == 3
 
@@ -912,14 +910,11 @@ class TestDecompositions:  # pylint: disable=too-many-public-methods
     def test_pcphase_decomposition_broadcasted(self, dim, wires):
         """Test that the broadcasted PCPhase decomposition produces the same unitary"""
         op = qp.PCPhase(np.random.random(3), dim, wires=wires)
-        decomp_ops = first_applicable_decomposition(op)
-        decomp_op = qp.prod(*decomp_ops) if len(decomp_ops) >= 1 else decomp_ops[0]
-
-        expected_mats = qp.matrix(op, wire_order=wires)
-        decomp_mats = qp.matrix(decomp_op, wire_order=wires)
-
-        for expected_mat, decomp_mat in zip(expected_mats, decomp_mats):
-            assert np.allclose(expected_mat, decomp_mat)
+        tape = qp.tape.QuantumScript(first_applicable_decomposition(op))
+        expected = qp.matrix(op, wire_order=wires)
+        actual = qp.matrix(tape, wire_order=wires)
+        assert actual.shape == expected.shape
+        assert np.allclose(actual, expected)
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.unit
@@ -2725,23 +2720,17 @@ class TestPauliRot:  # pylint: disable=too-many-public-methods
         qp.assert_equal(uncompute[0], qp.Hadamard(wires=0))
         qp.assert_equal(uncompute[1], qp.PPR_4(-1, "X", wires=2))
 
-    def test_PauliRot_single_basis_gate(self):
-        """Test that basis subcircuits for single-qubit Pauli words decompose correctly."""
+    @pytest.mark.parametrize(
+        "word, compute, uncompute",
+        [("X", qp.Hadamard(0), qp.Hadamard(0)), ("Y", qp.PPR_4(1, "X", 0), qp.PPR_4(-1, "X", 0))],
+    )
+    def test_PauliRot_single_basis_gate(self, word, compute, uncompute):
+        """Single-qubit X and Y words each need one basis gate and its inverse."""
         theta = 0.4
-        (cob,) = first_applicable_decomposition(qp.PauliRot(theta, "X", wires=0))
-
-        qp.assert_equal(first_applicable_decomposition(cob.compute_op)[0], qp.Hadamard(0))
+        [cob] = first_applicable_decomposition(qp.PauliRot(theta, word, wires=0))
+        assert first_applicable_decomposition(cob.compute_op) == [compute]
         qp.assert_equal(cob.target_op, qp.MultiRZ(theta, wires=[0]))
-        qp.assert_equal(first_applicable_decomposition(cob.uncompute_op)[0], qp.Hadamard(0))
-
-        (cob,) = first_applicable_decomposition(qp.PauliRot(theta, "Y", wires=0))
-        qp.assert_equal(
-            first_applicable_decomposition(cob.compute_op)[0], qp.PPR_4(1, "X", wires=0)
-        )
-        qp.assert_equal(cob.target_op, qp.MultiRZ(theta, wires=[0]))
-        qp.assert_equal(
-            first_applicable_decomposition(cob.uncompute_op)[0], qp.PPR_4(-1, "X", wires=0)
-        )
+        assert first_applicable_decomposition(cob.uncompute_op) == [uncompute]
 
     @pytest.mark.jax
     @pytest.mark.parametrize("angle", tuple(jnp.linspace(0, 2 * np.pi, 7)))
@@ -3002,7 +2991,7 @@ class TestMultiRZ:
         assert cob.target_op.wires == Wires([0])
         assert np.allclose(cob.target_op.data[0], theta)
 
-        qp.assert_equal(first_applicable_decomposition(cob.uncompute_op)[0], qp.CNOT(wires=[1, 0]))
+        assert first_applicable_decomposition(cob.uncompute_op) == [qp.CNOT(wires=[1, 0])]
 
     @pytest.mark.parametrize("theta", [0.4, np.array([np.pi / 3, 0.1, -0.9])])
     def test_MultiRZ_decomposition_ZZZ(self, theta):

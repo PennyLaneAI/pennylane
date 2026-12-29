@@ -37,39 +37,18 @@ class TestDecomposition:
     """Tests that the template defines the correct decomposition."""
 
     def test_expected_qscript(self):
-        """Tests if QuantumPhaseEstimation populates the quantum script as expected for a fixed example"""
-
-        m = qp.RX(0.3, wires=0).matrix()
-
-        op = qp.QuantumPhaseEstimation(qp.QubitUnitary(m, wires=[0]), estimation_wires=[1, 2])
-        qscript = qp.tape.QuantumScript(first_applicable_decomposition(op))
-
-        unitary = qp.QubitUnitary(m, wires=[0])
-        with qp.queuing.AnnotatedQueue() as q:
-            qp.Hadamard(1)
-            qp.Hadamard(2)
-            qp.ctrl(qp.pow(unitary, 2), control=[1])
-            qp.ctrl(qp.pow(unitary, 1), control=[2])
-            qp.adjoint(qp.QFT(wires=[1, 2]))
-        qscript2 = qp.tape.QuantumScript.from_queue(q)
-        assert len(qscript) == len(qscript2)
-        # qp.equal doesn't work for Adjoint or Pow op yet, so we stop before we get to it.
-        for op1, op2 in zip(qscript[:2], qscript2[:2]):
-            qp.assert_equal(op1, op2)
-
-        qp.assert_equal(qscript[2].base.base, qscript2[2].base.base)
-        assert qscript[2].base.z, qscript2[2].base.z
-        assert qscript[2].control_wires == qscript2[2].control_wires
-
-        qp.assert_equal(qscript[3].base.base, qscript2[3].base.base)
-        assert qscript[3].base.z == qscript2[3].base.z
-        assert qscript[3].control_wires == qscript2[3].control_wires
-
-        assert isinstance(qscript[-1], qp.ops.op_math.Adjoint)
-        qp.assert_equal(qscript[-1].base, qp.QFT(wires=(1, 2)))
-
-        assert np.allclose(qscript[1].matrix(), qscript[1].matrix())
-        assert np.allclose(qscript[3].matrix(), qscript[3].matrix())
+        """Phase estimation applies descending controlled powers before the inverse QFT."""
+        unitary = qp.QubitUnitary(qp.RX(0.3, wires=0).matrix(), wires=[0])
+        op = qp.QuantumPhaseEstimation(unitary, estimation_wires=[1, 2])
+        expected = [
+            qp.Hadamard(1),
+            qp.Hadamard(2),
+            qp.ctrl(qp.pow(unitary, 2), control=1),
+            qp.ctrl(qp.pow(unitary, 1), control=2),
+            qp.adjoint(qp.QFT(wires=[1, 2])),
+        ]
+        for actual, gate in zip(first_applicable_decomposition(op), expected, strict=True):
+            qp.assert_equal(actual, gate)
 
     @pytest.mark.parametrize("phase", [2, 3, 6, np.pi])
     def test_phase_estimated(self, phase):

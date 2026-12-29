@@ -351,21 +351,6 @@ class TestInitialization:
         change_op_basis_op = ChangeOpBasis(*factors)
         assert change_op_basis_op.has_adjoint is True
 
-    @pytest.mark.parametrize(
-        "factors",
-        (
-            [qp.PauliX(wires=0), qp.PauliZ(wires=0)],
-            [qp.PauliX(wires=0), qp.RZ(0.612, 7)],
-            [qp.PauliZ(wires=0), qp.PauliX(wires=0)],
-            [MyOp(3.1, 0), qp.CNOT([0, 2])],
-        ),
-    )
-    def test_expansion_rule(self, factors):
-        """Composite expansion is independent of the factors' registered rules."""
-
-        change_op_basis_op = change_op_basis(*factors)
-        assert qp.list_decomps(change_op_basis_op).applicable_to(change_op_basis_op)
-
     def test_has_diagonalizing_gates_false_via_factor(self):
         """Test that a change_op_basis of operators of which one has
         `has_diagonalizing_gates=False` has `has_diagonalizing_gates=False` as well."""

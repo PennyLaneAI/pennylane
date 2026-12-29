@@ -70,9 +70,9 @@ class TestControlledDecomposition:
             _loop()
             _loop2()
 
-        ctrl_rule = make_controlled_decomp(_custom_decomp)
-
+        qp.add_decomps(DynOp, _custom_decomp)
         op = qp.ctrl(DynOp(0.5, [0]), control=[1])
+        ctrl_rule = qp.list_decomps(op)["controlled(custom_decomp)"]
         assert not ctrl_rule.is_applicable(**op.arguments)
 
         op = qp.ctrl(DynOp(0.5, [0, 1, 2]), control=[3])

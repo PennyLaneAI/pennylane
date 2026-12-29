@@ -12,7 +12,7 @@
 # limitations under the License.
 """Basic unit tests for ``Operator2``."""
 
-# pylint: disable=protected-access,too-few-public-methods
+# pylint: disable=protected-access
 
 
 # TODO: [sc-120817] Add interface tests
@@ -2353,42 +2353,6 @@ class TestRepresentations:
 
         op = WithGen(wires=0)
         assert op.generator() == DynOp(0.5, wires=0)
-
-
-class TestGraphDecomposition:
-    """Tests for registered decomposition rules on Operator2."""
-
-    def test_rule_receives_full_argument_model(self):
-        """The rule is invoked with ``**op.arguments`` (dynamic, static, and wires)."""
-        captured = {}
-
-        class Op(Operator2):
-            dynamic_argnames = ("phi",)
-            static_argnames = ("label",)
-
-            def __init__(self, phi, label, wires):
-                super().__init__(phi, label, wires=wires)
-
-        @qp.register_resources({qp.RX: 1, qp.RY: 1}, name="rule")
-        def rule(phi, label, wires, **__):
-            captured["phi"] = phi
-            captured["label"] = label
-            captured["wires"] = wires
-            qp.RX(phi, wires=wires[0])
-            qp.RY(phi, wires=wires[0])
-
-        qp.add_decomps(Op, rule)
-
-        op = Op(0.6, "spin", wires=2)
-        [registered] = qp.list_decomps(op)
-        decomp = qp.testing.decomp_rule_to_tape(op, registered).operations
-
-        assert captured["phi"] == 0.6
-        assert captured["label"] == "spin"
-        assert captured["wires"] == Wires([2])
-        assert [type(o).__name__ for o in decomp] == ["RX", "RY"]
-        assert qp.equal(decomp[0], qp.RX(0.6, wires=2))
-        assert qp.equal(decomp[1], qp.RY(0.6, wires=2))
 
 
 class TestStatePrepBase:

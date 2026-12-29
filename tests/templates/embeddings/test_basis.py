@@ -38,11 +38,8 @@ class TestDecomposition:
         """Checks the queue."""
 
         op = qp.BasisEmbedding(features, wires=range(3))
-        tape = qp.tape.QuantumScript(first_applicable_decomposition(op))
-
-        assert len(tape.operations) == features.count(1)
-        for gate in tape.operations:
-            assert gate.name == "PauliX"
+        expected = [qp.X(i) for i, bit in enumerate(features) if bit]
+        assert first_applicable_decomposition(op) == expected
 
     @pytest.mark.parametrize("state", [[0, 1], [1, 1], [1, 0], [0, 0]])
     def test_state(self, state):

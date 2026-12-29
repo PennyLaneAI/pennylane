@@ -266,7 +266,7 @@ class TestQROMLoad:
         assert qrom_load_to_qrom.is_applicable(**op.arguments)
 
     def test_decomposition(self):
-        """Check the gates produced by the registered decomposition rule."""
+        """Check the parallel lookup, swaps and cleanup of the select_swap rule."""
         bitstrings = [[(i // 3) % 2] for i in range(32)]
         qrom_decomposition = first_applicable_decomposition(
             qp.QROMLoad(
@@ -274,7 +274,8 @@ class TestQROMLoad:
                 control_wires=[0, 1, 2, 3, 4],
                 target_wires=[5],
                 work_wires=[6, 7, 8, 9, 10],
-            )
+            ),
+            "select_swap",
         )
 
         # Four bitstrings are loaded in parallel, into the target wire and three work wires

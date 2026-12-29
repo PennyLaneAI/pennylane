@@ -402,7 +402,8 @@ class TestDecomposition:
         """Tests non-negative integer powers for Pow(MultiX)."""
         op = qp.MultiX([1, 0, 1], wires=[0, 1, 2])
 
-        decomposition = first_applicable_decomposition(qp.pow(op, exponent))
+        rule = "reduce_period" if exponent >= 2 else "repeat_base"
+        decomposition = first_applicable_decomposition(qp.pow(op, exponent), rule)
         if exponent % 2 == 0:  # even
             assert len(decomposition) == 0
         else:  # odd
@@ -426,10 +427,10 @@ class TestDecomposition:
 
     @pytest.mark.parametrize("control_value", [0, 1])
     @pytest.mark.parametrize("bitstring", [[0, 0, 0], [1, 0, 1]])
-    def test_controlled_default_decomposition(self, bitstring, control_value):
-        """The default decomposition remains unitary without auxiliary wires."""
+    def test_controlled_x_decomposition(self, bitstring, control_value):
+        """The controlled X rule implements the unitary without auxiliary wires."""
         op = qp.ctrl(qp.MultiX(bitstring, wires=[1, 2, 3]), 0, [control_value])
-        tape = qp.tape.QuantumScript(first_applicable_decomposition(op))
+        tape = qp.tape.QuantumScript(first_applicable_decomposition(op, "controlled_x"))
         assert np.allclose(qp.matrix(tape, wire_order=op.wires), op.matrix())
 
     @pytest.mark.parametrize("num_controls", [1, 2, 3])

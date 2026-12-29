@@ -293,12 +293,13 @@ class TestSelect:
         ],
     )
     def test_basic_decomposition(self, ops, control):
-        """Test the correctness of the Select template decomposition with partial=False.
-        Tests both the returned and the queued operations."""
+        """Test the correctness of the Select template decomposition with partial=False."""
         control_values = [
             list(map(int, np.binary_repr(i, width=len(control)))) for i in range(len(ops))
         ]
-        expected_gates = [qp.ctrl(op, control, vals) for op, vals in zip(ops, control_values)]
+        expected_gates = [
+            qp.ctrl(op, control, vals) for op, vals in zip(ops, control_values, strict=True)
+        ]
 
         select_op = qp.Select(ops, control, partial=False)
         dec = first_applicable_decomposition(select_op, "multi_control")
@@ -331,11 +332,10 @@ class TestSelect:
         ],
     )
     def test_basic_decomposition_partial(self, ops, control, expected_controls):
-        """Test the correctness of the Select template decomposition with partial=True.
-        Tests both the returned and the queued operations."""
+        """Test the correctness of the Select template decomposition with partial=True."""
         expected_gates = [
             qp.ctrl(op, ctrl, vals) if ctrl else op
-            for op, (ctrl, vals) in zip(ops, expected_controls)
+            for op, (ctrl, vals) in zip(ops, expected_controls, strict=True)
         ]
 
         select_op = qp.Select(ops, control, partial=True)

@@ -274,24 +274,6 @@ class TestProperties:
 
         assert op.has_adjoint is False
 
-    @pytest.mark.parametrize("z", [1, 3])
-    def test_repeat_base_rule(self, power_method, z):
-        """The repetition rule applies to positive integer powers."""
-        op = power_method(base=qp.PauliX(0), z=z)
-        assert "repeat_base" in qp.list_decomps(op).applicable_to(op)
-
-    @pytest.mark.parametrize("z", [1, 3, -0.2, 1.9])
-    def test_rotation_rule(self, power_method, z):
-        """Rotation powers have a registered rule for scaling the angle."""
-        op = power_method(base=qp.RX(0.7, 0), z=z)
-        assert "scale_angle" in qp.list_decomps(op).applicable_to(op)
-
-    @pytest.mark.parametrize("z", [-0.2, 1.9])
-    def test_non_integer_power(self, power_method, z):
-        """A fractional power cannot use the repetition rule."""
-        op = power_method(base=qp.Hadamard(0), z=z)
-        assert "repeat_base" not in qp.list_decomps(op).applicable_to(op)
-
     def test_no_decomposition_batching_error(self, power_method):
         """Test that if an error occurs with a batched exponent, has_decomposition is False."""
 

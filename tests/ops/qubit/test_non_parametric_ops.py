@@ -639,20 +639,11 @@ class TestDecompositions:
         assert set(tape.wires) == set(base.wires + control + work_wires)
 
     def test_swap_decomposition(self):
-        """Tests the swap operator produces the correct output"""
-        opr = qp.SWAP(wires=[0, 1])
-        decomp = first_applicable_decomposition(opr, "to_cnot")
-
-        mat = []
-        for op in reversed(decomp):
-            if isinstance(op, qp.CNOT) and op.wires.tolist() == [0, 1]:
-                mat.append(CNOT)
-            elif isinstance(op, qp.CNOT) and op.wires.tolist() == [1, 0]:
-                mat.append(np.array([[1, 0, 0, 0], [0, 0, 0, 1], [0, 0, 1, 0], [0, 1, 0, 0]]))
-
-        decomposed_matrix = np.linalg.multi_dot(mat)
-
-        assert np.allclose(decomposed_matrix, opr.matrix())
+        """SWAP alternates the control and target of three CNOTs."""
+        op = qp.SWAP(wires=[0, 1])
+        gates = first_applicable_decomposition(op, "to_cnot")
+        assert gates == [qp.CNOT([0, 1]), qp.CNOT([1, 0]), qp.CNOT([0, 1])]
+        assert np.allclose(qp.matrix(gates, wire_order=op.wires), op.matrix())
 
 
 class TestEigenval:
@@ -714,24 +705,11 @@ class TestMultiControlledX:
         with pytest.raises(error_type, match=error_message):
             _ = qp.MultiControlledX(wires=wires, control_values=control_values)
 
-    def test_decomposition_not_enough_wires(self):
-        """Test that the decomposition raises an error if the number of wires is lower than two"""
-        with pytest.raises(ValueError, match="MultiControlledX acts on at least 2 wires, 1 given."):
-            qp.MultiControlledX((0,), control_values=[1])
-
-    def test_decomposition_no_control_values(self):
-        """Test decomposition has default control values of all ones."""
-        decomp1 = first_applicable_decomposition(
-            qp.MultiControlledX((0, 1, 2)), "to_cnot_or_toffoli"
-        )
-        decomp2 = first_applicable_decomposition(
-            qp.MultiControlledX((0, 1, 2), control_values=[1, 1]), "to_cnot_or_toffoli"
-        )
-
-        assert len(decomp1) == len(decomp2)
-
-        for op1, op2 in zip(decomp1, decomp2):
-            assert op1.__class__ == op2.__class__
+    @pytest.mark.parametrize("control_values", [None, [1, 1]])
+    def test_decomposition_no_control_values(self, control_values):
+        """Default and all-one controls both produce a Toffoli on the original wires."""
+        op = qp.MultiControlledX((0, 1, 2), control_values=control_values)
+        assert first_applicable_decomposition(op, "to_cnot_or_toffoli") == [qp.Toffoli([0, 1, 2])]
 
     @pytest.mark.parametrize(
         "wires,control_values",
