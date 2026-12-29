@@ -98,7 +98,7 @@ class ArbitraryUnitary(Operator2):
 
     def __init__(self, weights, wires):
         if isinstance(weights, (list, tuple)):
-            weights = math.asarray(weights)
+            weights = math.stack(weights)
 
         shape = math.shape(weights)
         dim = 4 ** len(wires) - 1
