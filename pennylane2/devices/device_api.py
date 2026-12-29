@@ -24,7 +24,7 @@ from typing import overload
 
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch, QuantumScriptOrBatch
 from pennylane2.core.shots import Shots
-from pennylane2.core.transforms import CompilePipeline, Transform
+from pennylane2.core.transforms import BoundTransform, CompilePipeline, Transform
 from pennylane2.exceptions import PennyLaneDeprecationWarning, TransformError
 from pennylane2.ops import H, X, Y, Z
 from pennylane2.shadows import shadow_state
@@ -1015,7 +1015,7 @@ def _preprocess_transforms_device(original_device, transform, targs, tkwargs):
 @Transform.generic_register
 def apply_to_device(obj: Device, transform, *targs, **tkwargs):
     """Apply the transform on a device"""
-    if transform.expand_transform:
+    if BoundTransform(transform).expand_transform:
         raise TransformError("Device transform does not support expand transforms.")
     if transform.is_informative:
         raise TransformError("Device transform does not support informative transforms.")

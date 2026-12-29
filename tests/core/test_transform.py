@@ -25,6 +25,7 @@ import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import AnnotatedQueue
 from pennylane2.core.transforms import BoundTransform, CompilePipeline, Transform
+from pennylane2.core.transforms.transform import TapeTransform
 from pennylane2.exceptions import TransformError
 from pennylane2.typing import PostprocessingFn, TensorLike
 
@@ -1043,6 +1044,7 @@ class TestPassName:
             return (tape,), lambda x: x[0]
 
         t = qp.transform(my_tape_def, "my_pass_name")
+        assert isinstance(t, TapeTransform)
 
         assert t.tape_transform == my_tape_def
         assert t.pass_name == "my_pass_name"
@@ -1056,7 +1058,11 @@ class TestPassName:
         """Test that a transform can be defined by a pass_name without a tape based transform."""
 
         t = qp.transform(pass_name="my_pass_name")
-        assert t.tape_transform is None
+        assert isinstance(t, Transform)
+        assert not isinstance(t, TapeTransform)
+        assert BoundTransform(t).tape_transform is None
+        assert t in 2 * t
+        assert qp.transform(pass_name="other") not in 2 * t
         assert t.pass_name == "my_pass_name"
 
         assert repr(t) == "<transform: my_pass_name>"

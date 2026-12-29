@@ -32,7 +32,7 @@ from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.exceptions import TransformError
 from pennylane2.typing import BatchPostprocessingFn, PostprocessingFn, ResultBatch
 
-from .transform import BoundTransform, Transform
+from .transform import BoundTransform, TapeTransform, Transform
 
 if TYPE_CHECKING:
 
@@ -73,7 +73,7 @@ class _DevicePreprocessing(BoundTransform):
         return "<Device Preprocessing>"
 
 
-DEVICE_PREPROCESSING = _DevicePreprocessing(Transform(_device_preprocessing))
+DEVICE_PREPROCESSING = _DevicePreprocessing(TapeTransform(_device_preprocessing))
 """BoundTransform: The device preprocessing, which counts as a single level of a compile pipeline.
 
 It is a placeholder that cannot be applied, since the device applies its preprocessing when the
@@ -673,7 +673,9 @@ class CompilePipeline:
         if isinstance(obj, BoundTransform):
             return obj in self._compile_pipeline
         if isinstance(obj, Transform):
-            return any(obj.tape_transform == t.tape_transform for t in self)
+            if isinstance(obj, TapeTransform):
+                return any(obj.tape_transform == t.tape_transform for t in self)
+            return any(t.tape_transform is None and obj.pass_name == t.pass_name for t in self)
         return False
 
     def remove(self, obj: BoundTransform | Transform):
