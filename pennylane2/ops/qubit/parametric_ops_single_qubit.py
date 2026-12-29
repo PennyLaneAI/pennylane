@@ -1059,6 +1059,12 @@ class U2(Operator2):
                 :class:`~.Rot` | :math:`1`
                 :class:`~.PhaseShift` | :math:`2`
 
+            .. decomposition-rule:: to_rot
+                :image: /_static/decomposition_thumbnails/u2_to_rot.svg
+
+                :class:`~.Rot` | :math:`1`
+                :class:`~.GlobalPhase` | :math:`1`
+
             .. decomposition-rule:: invert_angles
                 :image: /_static/decomposition_thumbnails/u2_adjoint.svg
                 :region: adjoint
@@ -1179,6 +1185,12 @@ class U3(Operator2):
 
                 :class:`~.Rot` | :math:`1`
                 :class:`~.PhaseShift` | :math:`2`
+
+            .. decomposition-rule:: to_rot
+                :image: /_static/decomposition_thumbnails/u3_to_rot.svg
+
+                :class:`~.Rot` | :math:`1`
+                :class:`~.GlobalPhase` | :math:`1`
 
             .. decomposition-rule:: invert_angles
                 :image: /_static/decomposition_thumbnails/u3_adjoint.svg

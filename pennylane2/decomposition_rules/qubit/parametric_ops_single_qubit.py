@@ -470,7 +470,15 @@ def u2_to_phaseshift_rot(phi, delta, wires):
     PhaseShift(phi, wires=wires)
 
 
-add_decomps(U2, u2_to_phaseshift_rot)
+@register_resources({Rot: 1, ops.GlobalPhase: 1}, name="to_rot")
+def u2_to_rot(phi, delta, wires):
+    """Decompose ``U2`` using the ``to_rot`` strategy."""
+    pi_half = math.ones_like(delta) * (np.pi / 2)
+    Rot(delta, pi_half, phi, wires=wires)
+    ops.GlobalPhase(-(phi + delta) / 2)
+
+
+add_decomps(U2, u2_to_phaseshift_rot, u2_to_rot)
 
 
 @register_resources({abstractify(U2): 1}, name="invert_angles")
@@ -492,7 +500,14 @@ def u3_to_phaseshift_rot(theta, phi, delta, wires):
     PhaseShift(phi, wires=wires)
 
 
-add_decomps(U3, u3_to_phaseshift_rot)
+@register_resources({Rot: 1, ops.GlobalPhase: 1}, name="to_rot")
+def u3_to_rot(theta, phi, delta, wires):
+    """Decompose ``U3`` using the ``to_rot`` strategy."""
+    Rot(delta, theta, phi, wires=wires)
+    ops.GlobalPhase(-(phi + delta) / 2)
+
+
+add_decomps(U3, u3_to_phaseshift_rot, u3_to_rot)
 
 
 @register_resources({abstractify(U3): 1}, name="invert_angles")

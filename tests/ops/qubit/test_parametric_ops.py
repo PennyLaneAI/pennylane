@@ -487,6 +487,24 @@ class TestDecompositions:  # pylint: disable=too-many-public-methods
                 assert isinstance(op, c)
                 assert np.allclose(op.parameters, p)
 
+    @pytest.mark.parametrize(
+        "op, rot_angles",
+        [
+            (qp.U2(0.432, -1.21, wires=0), (-1.21, np.pi / 2, 0.432)),
+            (qp.U3(0.654, 0.432, -1.21, wires=0), (-1.21, 0.654, 0.432)),
+        ],
+    )
+    def test_U2_U3_to_rot_decomposition(self, op, rot_angles):
+        """Test that the ``to_rot`` rules of U2 and U3 use a single Rot and a global phase."""
+        rule = qp.list_decomps(type(op))["to_rot"]
+        tape = decomp_rule_to_tape(op, rule)
+        phi, delta = rot_angles[2], rot_angles[0]
+        expected = [qp.Rot(*rot_angles, wires=0), qp.GlobalPhase(-(phi + delta) / 2)]
+        assert len(tape.operations) == len(expected)
+        for actual, expected_op in zip(tape.operations, expected):
+            qp.assert_equal(actual, expected_op)
+        assert_valid_decomp_rule(op, rule)
+
     def test_pswap_decomposition(self, tol):
         """Tests that the decomposition of the PSWAP gate is correct"""
         param = 0.1234
