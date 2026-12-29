@@ -2053,6 +2053,9 @@ def _to_symbolic_array(value):
         return wire_array
 
     if isinstance(value, AbstractArray):
+        # Empty arrays have a unique value and need no symbolic placeholder.
+        if value.shape_fixed and value.size == 0:
+            return np.empty(value.shape, dtype=value.dtype)
         return symbolic_array(value.shape, value.dtype)
 
     leaves, struct = flatten(value)

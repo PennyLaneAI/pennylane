@@ -24,7 +24,9 @@ from pennylane2.ops import CZ, RY
 from pennylane2.templates.layers.simplified_two_design import SimplifiedTwoDesign
 
 
-def _simplified_two_design_standard_resources(n_layers, num_wires):
+def _simplified_two_design_standard_resources(weights, wires, **_):
+    n_layers = weights.shape[0]
+    num_wires = len(wires)
     if num_wires > 1:
         return {
             RY: num_wires + (n_layers * num_wires - n_layers) * 2,
@@ -51,6 +53,9 @@ def simplified_two_design_standard(initial_layer_weights, weights, wires):
         RY(initial_layer_weights[i], wires=wires[i])
 
     initial_rotation_loop()  # pylint: disable=no-value-for-parameter
+
+    if len(wires) == 1:
+        return
 
     @for_loop(n_layers)
     def layers_loop(layer):
