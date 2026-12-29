@@ -1133,7 +1133,10 @@ class TestIntegration:
         assert qp.math.allclose(res, np.cos(0.5))
 
         with pytest.raises(QuantumFunctionError, match="with diff_method=None"):
-            qp.math.grad(circuit)(x)
+            if interface == "jax":
+                qp.grad(circuit)(x)
+            else:
+                circuit(x).backward()
 
 
 class TestShots:
