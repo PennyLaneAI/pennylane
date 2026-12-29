@@ -1798,6 +1798,10 @@ Breaking changes 💔
   or any custom hashable class.
   `(#10794) <https://github.com/PennyLaneAI/pennylane/pull/10794>`__
   
+* ``qp.core.Transform`` now requires a keyword-only ``pass_name``. Use ``qp.transform`` to register
+  tape callbacks, including those with a compiler pass.
+  `(#10879) <https://github.com/PennyLaneAI/pennylane/pull/10879>`__
+
 * Removed the ``final_transform`` argument from ``qp.transform``, the ``is_final_transform``
   property from ``Transform`` and ``BoundTransform``, and ``CompilePipeline.has_final_transform``.
   Unpacking a ``BoundTransform`` now yields four values
