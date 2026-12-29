@@ -102,7 +102,7 @@ def _align_torch_interfaces(params, state0, state1, state_interface, param_inter
         tuple: ``(params, state0, state1)`` with aligned interfaces
     """
     # Only torch requires explicit alignment because it cannot interoperate
-    # with other frameworks in math.multiply. Other mismatches (e.g. autograd
+    # with other frameworks in math.multiply. Other mismatches (e.g. JAX
     # state + numpy params) work without conversion via math.* dispatch.
     if state_interface != param_interface:
         if state_interface == "torch":
@@ -159,9 +159,7 @@ def apply_operation_einsum(op: Operator, state, is_state_batched: bool = False):
     Returns:
         array[complex]: output_state
     """
-    # We use this implicit casting strategy as autograd raises ComplexWarnings
-    # when backpropagating if casting explicitly. Some type of casting is needed
-    # to prevent ComplexWarnings with backpropagation with other interfaces
+    # Cast implicitly to complex to prevent ComplexWarnings during backpropagation
     mat = op.matrix() + 0j
 
     total_indices = len(state.shape) - is_state_batched
@@ -205,9 +203,7 @@ def apply_operation_tensordot(op: Operator, state, is_state_batched: bool = Fals
     Returns:
         array[complex]: output_state
     """
-    # We use this implicit casting strategy as autograd raises ComplexWarnings
-    # when backpropagating if casting explicitly. Some type of casting is needed
-    # to prevent ComplexWarnings with backpropagation with other interfaces
+    # Cast implicitly to complex to prevent ComplexWarnings during backpropagation
     mat = op.matrix() + 0j
 
     total_indices = len(state.shape) - is_state_batched
@@ -582,11 +578,6 @@ def apply_hadamard(op: ops.Hadamard, state, is_state_batched: bool = False, debu
     n_dim = math.ndim(state)
     state_interface = math.get_interface(state)
 
-    if state_interface == "autograd":
-        if n_dim < EINSUM_STATE_WIRECOUNT_PERF_THRESHOLD:
-            return apply_operation_einsum(op, state, is_state_batched=is_state_batched)
-        return apply_operation_tensordot(op, state, is_state_batched=is_state_batched)
-
     if state_interface == "numpy":
         # H uses direct matrix application since its coefficients are constant;
         # no parameter-dependent logic needed unlike RX/RY/RZ.
@@ -619,11 +610,6 @@ def _apply_rotation_1q(op, state, is_state_batched, compute_coeffs):
     """
     n_dim = math.ndim(state)
     state_interface = math.get_interface(state)
-
-    if state_interface == "autograd":
-        if n_dim < EINSUM_STATE_WIRECOUNT_PERF_THRESHOLD:
-            return apply_operation_einsum(op, state, is_state_batched=is_state_batched)
-        return apply_operation_tensordot(op, state, is_state_batched=is_state_batched)
 
     axis = op.wires[0] + is_state_batched
 

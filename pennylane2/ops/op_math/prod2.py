@@ -344,7 +344,7 @@ def _multi_temporary_and_all_ones(
 ):
     """Controlled decomposition using a ``TemporaryAND`` ladder.
 
-    Assumes all control values are 1 and returns the last ancilla as the
+    Assumes all control values are 1 and returns the last auxiliary as the
     effective control target. Compatible with QJIT: the ladder is expressed
     via ``control_flow.for_loop`` when running under tracing.
     """
@@ -477,11 +477,8 @@ class _ProductFactorsGrouping:
         op_hash = hash(factor)
         old_hash, old_exponent, old_op = self._non_pauli_factors.get(wires, [None, None, None])
         if isinstance(old_op, (qp.RX, qp.RY, qp.RZ)) and factor.name == old_op.name:
-            self._non_pauli_factors[wires] = [
-                op_hash,
-                old_exponent,
-                factor.__class__(factor.data[0] + old_op.data[0], wires).simplify(),
-            ]
+            merged = factor.__class__(factor.data[0] + old_op.data[0], wires).simplify()
+            self._non_pauli_factors[wires] = [hash(merged), old_exponent, merged]
         elif op_hash == old_hash:
             self._non_pauli_factors[wires][1] += exponent
         else:

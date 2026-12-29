@@ -75,6 +75,21 @@ def test_error_if_not_legacy_device():
         LegacyDeviceFacade(target)
 
 
+@pytest.mark.parametrize("interface", ["numpy", None])
+def test_numpy_forward_with_legacy_parameters(interface):
+    """Legacy capability probing permits explicit NumPy forward execution."""
+    dev = LegacyDeviceFacade(DefaultQubitLegacy(wires=1))
+
+    @qp.qnode(dev, interface=interface)
+    def circuit(angle):
+        qp.RX(angle, 0)
+        return qp.expval(qp.Z(0))
+
+    angle = np.array(0.4)
+    assert circuit.diff_method == "best"
+    assert qp.math.allclose(circuit(angle), np.cos(0.4))
+
+
 def test_copy():
     """Test that copy works correctly"""
     dev = LegacyDeviceFacade(DefaultQubitLegacy(wires=1))
@@ -390,10 +405,6 @@ class TestGradientSupport:
             config = dev.setup_execution_config(ExecutionConfig(gradient_method="adjoint"))
             dev.preprocess(config)
 
-        with pytest.raises(DeviceError):
-            config = dev.setup_execution_config(ExecutionConfig(gradient_method="backprop"))
-            dev.preprocess(config)
-
     def test_adjoint_support(self):
         """Test that the facade can handle devices that support adjoint."""
 
@@ -431,12 +442,10 @@ class TestGradientSupport:
         }
         assert processed_config.grad_on_execution is True
 
-        tape = qp.tape.QuantumScript(
-            [qp.Rot(qp.numpy.array(1.2), 2.3, 3.4, 0)], [qp.expval(qp.Z(0))]
-        )
+        tape = qp.tape.QuantumScript([qp.Rot(np.array(1.2), 2.3, 3.4, 0)], [qp.expval(qp.Z(0))])
         (new_tape,), _ = program((tape,))
         expected = qp.tape.QuantumScript(
-            [qp.RZ(qp.numpy.array(1.2), 0), qp.RY(2.3, 0), qp.RZ(3.4, 0)],
+            [qp.RZ(np.array(1.2), 0), qp.RY(2.3, 0), qp.RZ(3.4, 0)],
             [qp.expval(qp.Z(0))],
         )
         qp.assert_equal(new_tape, expected)
@@ -467,31 +476,3 @@ class TestGradientSupport:
         processed_config = dev.setup_execution_config(config)
         assert processed_config.use_device_gradient is True
         assert processed_config.grad_on_execution is True
-
-    def test_no_backprop_with_sparse_hamiltonian(self):
-        """Test that backpropagation is not supported with SparseHamiltonian."""
-
-        class BackpropDevice(DummyDevice):
-            _capabilities = {"passthru_interface": "autograd"}
-
-        H = qp.SparseHamiltonian(qp.X.compute_sparse_matrix(), wires=0)
-        x = qp.numpy.array(0.1)
-        tape = qp.tape.QuantumScript([qp.RX(x, 0)], [qp.expval(H)])
-        dev = LegacyDeviceFacade(BackpropDevice())
-        assert not dev.supports_derivatives(ExecutionConfig(gradient_method="backprop"), tape)
-
-        tape2 = qp.tape.QuantumScript([qp.RX(x, 0)], [qp.expval(qp.Z(0))])
-        assert dev.supports_derivatives(ExecutionConfig(gradient_method="backprop"), tape2)
-
-    def test_passthru_interface_no_substitution(self):
-        """Test that if the passthru interface is set, no substitution occurs."""
-
-        class BackpropDevice(DummyDevice):
-            _capabilities = {"passthru_interface": "autograd"}
-
-        dev = LegacyDeviceFacade(BackpropDevice(wires=2, shots=None))
-
-        assert dev.supports_derivatives(qp.devices.ExecutionConfig(gradient_method="backprop"))
-
-        config = qp.devices.ExecutionConfig(gradient_method="backprop", use_device_gradient=True)
-        assert dev.setup_execution_config(config) is config  # unchanged

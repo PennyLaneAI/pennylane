@@ -144,7 +144,7 @@ def _controlled_multix_ladder_standard_work_wires(control_wires, work_wires, wor
     _controlled_multix_ladder_standard_resources,
     work_wires=_controlled_multix_ladder_standard_work_wires,
     exact=False,
-    name="ancilla_fanout",
+    name="auxiliary_fanout",
 )
 def controlled_multix_ladder_standard(base, control_wires, work_wires, work_wire_type, **_):
     """Controlled-``MultiX`` decomposition that loads the fanout through a single work wire
@@ -163,7 +163,7 @@ controlled_multix = make_controlled_decomp(multix_standard)
 controlled_multix.name = "controlled_x"
 add_decomps(
     "C(MultiX)",
-    flip_zero_control(controlled_multix_ladder_standard, name="ancilla_fanout"),
+    flip_zero_control(controlled_multix_ladder_standard, name="auxiliary_fanout"),
     controlled_multix,
 )
 

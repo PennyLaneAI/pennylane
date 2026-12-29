@@ -16,18 +16,17 @@
 import copy
 import itertools
 
-import autograd.numpy
+import numpy as np
 import pytest
 from default_qubit_legacy import DefaultQubitLegacy
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2.exceptions import DeviceError, PennyLaneDeprecationWarning
 from pennylane2.measurements import ClassicalShadowMP
 from pennylane2.measurements.classical_shadow import ShadowExpvalMP
 
 
-def get_circuit(wires, shots, seed_recipes, interface="autograd", device="default.qubit"):
+def get_circuit(wires, shots, seed_recipes, interface="numpy", device="default.qubit"):
     """
     Return a QNode that prepares the state (|00...0> + |11...1>) / sqrt(2)
         and performs the classical shadow measurement
@@ -47,7 +46,7 @@ def get_circuit(wires, shots, seed_recipes, interface="autograd", device="defaul
     return circuit
 
 
-def get_x_basis_circuit(wires, shots, interface="autograd", seed=None):
+def get_x_basis_circuit(wires, shots, interface="numpy", seed=None):
     """
     Return a QNode that prepares the |++..+> state and performs a classical shadow measurement
     """
@@ -63,7 +62,7 @@ def get_x_basis_circuit(wires, shots, interface="autograd", seed=None):
     return circuit
 
 
-def get_y_basis_circuit(wires, shots, interface="autograd", seed=None):
+def get_y_basis_circuit(wires, shots, interface="numpy", seed=None):
     """
     Return a QNode that prepares the |+i>|+i>...|+i> state and performs a classical shadow measurement
     """
@@ -80,7 +79,7 @@ def get_y_basis_circuit(wires, shots, interface="autograd", seed=None):
     return circuit
 
 
-def get_z_basis_circuit(wires, shots, interface="autograd", seed=None):
+def get_z_basis_circuit(wires, shots, interface="numpy", seed=None):
     """
     Return a QNode that prepares the |00..0> state and performs a classical shadow measurement
     """
@@ -463,7 +462,7 @@ class TestClassicalShadow:
     @pytest.mark.all_interfaces
     @pytest.mark.parametrize("shots", shots_list)
     @pytest.mark.parametrize("seed", seed_recipes_list)
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     def test_format(self, wires, shots, seed, interface):
         """Test that the format of the returned classical shadow
         measurement is correct"""
@@ -489,7 +488,7 @@ class TestClassicalShadow:
         assert qp.math.all(np.logical_or(recipes == 0, np.logical_or(recipes == 1, recipes == 2)))
 
     @pytest.mark.all_interfaces
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     @pytest.mark.parametrize(
         "circuit_fn, basis_recipe",
         [(get_x_basis_circuit, 0), (get_y_basis_circuit, 1), (get_z_basis_circuit, 2)],
@@ -571,7 +570,7 @@ class TestClassicalShadow:
             assert qp.math.shape(seq_res) == qp.math.shape(res)
 
 
-def hadamard_circuit(wires, shots=10000, interface="autograd"):
+def hadamard_circuit(wires, shots=10000, interface="numpy"):
     dev = qp.device("default.qubit", wires=wires)
 
     @qp.set_shots(shots)
@@ -584,7 +583,7 @@ def hadamard_circuit(wires, shots=10000, interface="autograd"):
     return circuit
 
 
-def max_entangled_circuit(wires, shots=10000, interface="autograd"):
+def max_entangled_circuit(wires, shots=10000, interface="numpy"):
     dev = qp.device("default.qubit", wires=wires)
 
     @qp.set_shots(shots)
@@ -598,7 +597,7 @@ def max_entangled_circuit(wires, shots=10000, interface="autograd"):
     return circuit
 
 
-def qft_circuit(wires, shots=10000, interface="autograd"):
+def qft_circuit(wires, shots=10000, interface="numpy"):
     dev = qp.device("default.qubit", wires=wires)
 
     one_state = np.zeros(wires)
@@ -614,7 +613,6 @@ def qft_circuit(wires, shots=10000, interface="autograd"):
     return circuit
 
 
-@pytest.mark.autograd
 class TestExpvalMeasurement:
     def test_measurement_process_numeric_type(self):
         """Test that the numeric type of the MeasurementProcess instance is correct"""
@@ -765,7 +763,6 @@ expected_qft = [
 ]
 
 
-@pytest.mark.autograd
 class TestExpvalForward:
     """Test the shadow_expval measurement process forward pass"""
 
@@ -803,7 +800,7 @@ class TestExpvalForward:
 @pytest.mark.all_interfaces
 class TestExpvalForwardInterfaces:  # pylint: disable=too-few-public-methods
 
-    @pytest.mark.parametrize("interface", ["autograd", "jax", "torch"])
+    @pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
     # pylint: disable-next=dangerous-default-value
     def test_qft_expval(self, interface, k=1, obs=obs_qft, expected=expected_qft):
         """Test that the expval estimation is correct for a QFT state"""
@@ -828,7 +825,7 @@ obs_strongly_entangled = [
 ]
 
 
-def strongly_entangling_circuit(wires, shots=10000, interface="autograd"):
+def strongly_entangling_circuit(wires, shots=10000, interface="numpy"):
     dev = qp.device("default.qubit", wires=wires)
 
     @qp.set_shots(shots)
@@ -840,7 +837,7 @@ def strongly_entangling_circuit(wires, shots=10000, interface="autograd"):
     return circuit
 
 
-def strongly_entangling_circuit_exact(wires, interface="autograd"):
+def strongly_entangling_circuit_exact(wires, interface="numpy"):
     dev = qp.device("default.qubit", wires=wires)
 
     @qp.qnode(dev, interface=interface)
@@ -853,24 +850,6 @@ def strongly_entangling_circuit_exact(wires, interface="autograd"):
 
 class TestExpvalBackward:
     """Test the shadow_expval measurement process backward pass"""
-
-    @pytest.mark.autograd
-    # pylint: disable-next=dangerous-default-value
-    def test_backward_autograd(self, obs=obs_strongly_entangled):
-        """Test that the gradient of the expval estimation is correct for
-        the autograd interface"""
-        shadow_circuit = strongly_entangling_circuit(3, shots=20000, interface="autograd")
-        exact_circuit = strongly_entangling_circuit_exact(3, "autograd")
-
-        def cost_exact(x, obs):
-            return autograd.numpy.hstack(exact_circuit(x, obs))
-
-        # make rotations close to pi / 2 to ensure gradients are not too small
-        x = np.random.uniform(0.8, 2, size=qp.StronglyEntanglingLayers.shape(n_layers=2, n_wires=3))
-        actual = qp.jacobian(shadow_circuit)(x, obs, k=1)
-        expected = qp.jacobian(cost_exact, argnums=0)(x, obs)
-
-        assert qp.math.allclose(actual, expected, atol=1e-1)
 
     @pytest.mark.jax
     # pylint: disable-next=dangerous-default-value
@@ -917,7 +896,7 @@ class TestExpvalBackward:
         assert qp.math.allclose(actual, qp.math.stack(expected), atol=1e-1)
 
 
-def get_basis_circuit(wires, shots, basis, interface="autograd", seed=None):
+def get_basis_circuit(wires, shots, basis, interface="numpy", seed=None):
     """
     Return a QNode that prepares a state in a given computational basis
     and performs a classical shadow measurement
@@ -943,7 +922,7 @@ wires_list = [1, 3]
 
 @pytest.mark.parametrize("wires", [1, 3])
 @pytest.mark.all_interfaces
-@pytest.mark.parametrize("interface", ["numpy", "autograd", "jax", "torch"])
+@pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
 @pytest.mark.parametrize("circuit_basis, basis_recipe", [("x", 0), ("y", 1), ("z", 2)])
 def test_return_distribution_legacy(wires, interface, circuit_basis, basis_recipe, seed):
     """Test that the distribution of the bits and recipes are correct for a circuit
@@ -996,7 +975,7 @@ def test_return_distribution_legacy(wires, interface, circuit_basis, basis_recip
     assert np.allclose(new_ratios2, 1 / 2, atol=1e-1)
 
 
-def hadamard_circuit_legacy(wires, shots=10000, interface="autograd"):
+def hadamard_circuit_legacy(wires, shots=10000, interface="numpy"):
     dev = DefaultQubitLegacy(wires=wires, shots=shots)
 
     @qp.qnode(dev, interface=interface)
@@ -1026,7 +1005,7 @@ def test_hadamard_expval_legacy(k=1, obs=obs_hadamard, expected=expected_hadamar
 
 
 @pytest.mark.all_interfaces
-@pytest.mark.parametrize("interface", ["numpy", "autograd", "jax", "torch"])
+@pytest.mark.parametrize("interface", ["numpy", "jax", "torch"])
 @pytest.mark.parametrize("circuit_basis", ["x", "y", "z"])
 def test_partitioned_shots(interface, circuit_basis):
     """Test that classical shadows support partitioned shots"""

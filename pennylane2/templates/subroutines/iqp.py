@@ -66,8 +66,9 @@ class IQP(Operator2):
 
     .. code-block:: python
 
-        dev = qp.device("default.qubit")
+        dev = qp.device("lightning.qubit", wires=2)
 
+        @qp.qjit
         @qp.qnode(dev)
         def iqp_circuit(weights, pattern, spin_sym):
             qp.IQP(weights=weights, wires=[0, 1], pattern=pattern, spin_sym=spin_sym)

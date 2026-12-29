@@ -407,7 +407,7 @@ def test_precision_stats_hint_weighted_resources():
         phase_gradient_precision_stats(angles, 4, qp.RZ),
     )
 
-    @qp.qjit(capture=True)
+    @qp.qjit
     @qp.qnode(qp.device("null.qubit", wires=12))
     def circuit(angles):
         qp.for_loop(len(angles))(lambda i: rule(angles[i], wires=[0]))()

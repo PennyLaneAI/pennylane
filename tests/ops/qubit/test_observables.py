@@ -203,9 +203,12 @@ class TestSimpleObservables:
 class TestHermitian:
     """Test the Hermitian observable"""
 
-    def test_preserves_autograd_trainability(self):
+    @pytest.mark.torch
+    def test_preserves_trainability(self):
         """Asserts that the provided matrix is not internally converted to a vanilla numpy array."""
-        a = qp.numpy.eye(2, requires_grad=True)
+        import torch
+
+        a = torch.eye(2, requires_grad=True)
         op = qp.Hermitian(a, 0)
         assert op.data[0] is a
         assert qp.math.requires_grad(op.data[0])

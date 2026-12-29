@@ -46,7 +46,6 @@ General Execution Errors
     ~CompileError
     ~DecompositionError
     ~InvalidCapabilitiesError
-    ~NonDifferentiableError
 
 Operator Property Errors
 ~~~~~~~~~~~~~~~~~~~~~~~~
@@ -221,8 +220,3 @@ class DecompositionError(Exception):
 
 class InvalidCapabilitiesError(Exception):
     """Exception raised from invalid TOML files."""
-
-
-class NonDifferentiableError(Exception):
-    """Exception raised if attempting to differentiate non-trainable
-    :class:`~.tensor` using Autograd."""

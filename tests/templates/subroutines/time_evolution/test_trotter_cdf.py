@@ -334,7 +334,7 @@ class TestTwoBodyWorkWireDecomposition:
         core = jax.numpy.ones((3, 3))
         wires = jax.numpy.arange(6)
 
-        @qp.qjit(capture=True, target="mlir")
+        @qp.qjit(target="mlir")
         @qp.qnode(qp.device("null.qubit", wires=9))
         def circuit():
             _apply_two_body_diagonal_with_work_wires(core, wires, 0.1, [6], False, [7, 8])

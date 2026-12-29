@@ -117,7 +117,8 @@ def change_op_basis(
         import pennylane2 as qp
         from functools import partial
 
-        dev = qp.device("default.qubit")
+        dev = qp.device("lightning.qubit")
+        @qp.qjit
         @qp.qnode(dev)
         def circuit():
             qp.H(0)
@@ -152,8 +153,9 @@ def change_op_basis(
         def my_target_op(wires):
             qp.PauliX(wires[0])
 
-        dev = qp.device("default.qubit")
+        dev = qp.device("lightning.qubit")
 
+        @qp.qjit
         @qp.qnode(dev)
         def circuit():
             # Use partial to absorb any input parameters

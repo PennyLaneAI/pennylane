@@ -29,7 +29,6 @@ from types import EllipsisType
 from typing import TYPE_CHECKING, Any, Optional, TypeVar, Union
 
 import numpy as np
-from autograd.numpy.numpy_boxes import ArrayBox
 from jax import Array
 from jax.core import Tracer, UnshapedArray
 from jax.numpy import ndarray
@@ -47,7 +46,6 @@ _TENSORLIKE_PYTHON_TYPES = (
     tuple,
     np.ndarray,
     np.generic,
-    ArrayBox,
 )
 
 
@@ -86,7 +84,6 @@ if TYPE_CHECKING:
         tuple,
         np.ndarray,
         np.generic,
-        ArrayBox,
         Array,
         Tracer,
         TorchTensor,
@@ -98,7 +95,7 @@ else:
         """A type for all tensor-like data.
 
         TensorLike includes any scalar or sequence that can be interpreted as a pennylane2 tensor,
-        including lists and tuples. Any argument accepted by ``qp.numpy.array`` is tensor-like.
+        including lists and tuples. Any argument accepted by ``numpy.array`` is tensor-like.
 
         JAX tracers are tensor-like only when array-valued; operator, measurement and qubit
         tracers created under program capture are not.
@@ -342,7 +339,9 @@ class AbstractArray:
     def T(self) -> AbstractArray:
         """Transpose view of the array."""
         new_shape = self.shape if self.shape is Ellipsis else self.shape[::-1]
-        return AbstractArray(new_shape, self.dtype)
+        result = AbstractArray(new_shape, self.dtype)
+        object.__setattr__(result, "_weak_type", self._weak_type)
+        return result
 
     @property
     def ndim(self) -> int:
@@ -698,8 +697,12 @@ class AbstractWires:
         >>> AbstractWires(2).is_compatible_with(AbstractWires(-1))
         False
         """
+        from pennylane2.wires import Wires  # tach-ignore
+
         if isinstance(val, AbstractWires):
             num_wires = val.shape[0]
+        elif isinstance(val, Wires):
+            num_wires = len(val)
         else:
             val = np.array(val) if isinstance(val, (Number, list, tuple)) else val
             shape = getattr(val, "shape", None)

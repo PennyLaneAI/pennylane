@@ -57,7 +57,6 @@ def prod(*ops, lazy=True):
             Alternatively, a single qfunc that queues operators can be passed to this function.
 
     Keyword Args:
-        id (str or None): id for the product operator. Default is None.
         lazy=True (bool): If ``lazy=False``, a simplification will be performed such that when any
             of the operators is already a product operator, its operands will be used instead.
 
@@ -229,11 +228,12 @@ class Prod(CompositeOp):
                 qp.prod(qp.Z(0), qp.RX(theta, 1))
                 return qp.expval(qp.Z(1))
 
-        >>> par = qp.numpy.array(1.23, requires_grad=True)
-        >>> circuit(par)
-        tensor(0.334..., requires_grad=True)
-        >>> qp.grad(circuit)(par)
-        tensor(-0.942..., requires_grad=True)
+        >>> import jax.numpy as jnp
+        >>> par = jnp.array(1.23)
+        >>> print(circuit(par))
+        0.334...
+        >>> print(qp.grad(circuit)(par))
+        -0.942...
 
         The Prod operation can also be measured as an observable.
         If the circuit is parametrized, then we can also differentiate through the
@@ -249,8 +249,8 @@ class Prod(CompositeOp):
                 qp.RX(weights[0], wires=0)
                 return qp.expval(prod_op)
 
-        >>> weights = qp.numpy.array([0.1], requires_grad=True)
-        >>> qp.grad(circuit)(weights)
+        >>> weights = jnp.array([0.1])
+        >>> np.asarray(qp.grad(circuit)(weights), dtype=float)
         array([-0.070...])
 
         Note that the :meth:`~Prod.terms` method always simplifies and flattens the operands.

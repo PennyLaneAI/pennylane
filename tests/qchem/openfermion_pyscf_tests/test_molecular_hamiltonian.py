@@ -18,12 +18,11 @@ Unit tests for molecular Hamiltonians.
 # pylint: disable=too-many-arguments
 
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import I, X, Y, Z
-from pennylane2 import numpy as np
-from pennylane2 import qchem
+from pennylane2 import I, X, Y, Z, qchem
 
 test_symbols = ["C", "C", "N", "H", "H", "H", "H", "H"]
 test_coordinates = np.array(
@@ -659,7 +658,6 @@ def test_mapped_hamiltonian_pyscf_openfermion(
     backend."""
     methods = ["openfermion", "pyscf"]
     for method in methods:
-        geometry.requires_grad = False
         molecule = qchem.Molecule(symbols, geometry, charge=charge)
         h = qchem.molecular_hamiltonian(
             molecule, method=method, mapping=mapping, outpath=tmpdir.strpath

@@ -15,10 +15,10 @@
 Tests for the OutSquare template.
 """
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition.gate_sets import ROTATIONS_PLUS_CNOT
 from pennylane2.decomposition_rules.templates.subroutines.arithmetic.out_square import (

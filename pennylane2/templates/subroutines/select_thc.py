@@ -215,7 +215,10 @@ class SelectTHC(Operator2):
         gradient_wires (Sequence[int]): the ``beth + 1`` wires holding the phase gradient state.
             This is assumed to be prepared on entry and left unchanged, as it is reused between
             ``PREPARE`` and ``SELECT`` oracles.
-        work_wires (Sequence[int]): clean scratch, returned to :math:`\lvert 0 \rangle`
+        work_wires (Sequence[int]): clean scratch, returned to :math:`\lvert 0 \rangle`. With
+            two wires more than :func:`~.select_thc_wires` requires, the additions onto the phase
+            gradient register can use the ``"semi_adder_ppm"`` decomposition of
+            :class:`~.SemiAdder` without allocating wires.
         num_batches (int): the number of batches the Givens angles are loaded in. The
             default of ``1`` loads all of them at once; larger values shrink
             ``work_wires`` at the cost of more ``QROM`` loads.
@@ -249,7 +252,8 @@ class SelectTHC(Operator2):
         wires = qp.registers(sizes)
         n_total = sum(sizes.values())
 
-        @qp.qnode(qp.device("default.qubit", wires=n_total))
+        @qp.qjit
+        @qp.qnode(qp.device("lightning.qubit", wires=n_total))
         def circuit():
             qp.X(wires["flag_wires"][0])              # success flag
             for w in wires["flag_wires"][3:]:              # the two spin flags
@@ -263,6 +267,11 @@ class SelectTHC(Operator2):
 
     .. details::
         :title: Available decompositions
+
+        The table applies each Givens rotation in the frame of two :class:`~.PPR_4` rotations.
+        Where that is more expensive for the target gate set, the frame of six
+        :class:`~.Hadamard`, two :class:`~.CNOT`, two :class:`~.S` and two adjoint :class:`~.S`
+        gates is used instead, with the same number of additions.
 
         .. decomposition-table:: qp.SelectTHC
             :stacked:
@@ -281,11 +290,8 @@ class SelectTHC(Operator2):
                 :class:`~.QROM` | :math:`2 \max(B - 1, 0) + B` | 1
                 :class:`Adjoint(QROM) <.QROM>` | :math:`2 \max(B - 1, 0) + B` | 1
                 :class:`~.CSWAP` | :math:`4h + n + 1` | 10
-                :class:`~.Hadamard` | :math:`24P` | 24
-                :class:`~.CNOT` | :math:`8P` | 8
-                :class:`~.S` | :math:`8P` | 8
-                :class:`Adjoint(S) <.S>` | :math:`8P` | 8
-                :class:`~.Z` | :math:`8P` | 8
+                :class:`PPR_4(1, "XX") <.PPR_4>` | :math:`4P` | 4
+                :class:`PPR_4(-1, "XX") <.PPR_4>` | :math:`4P` | 4
                 :class:`~.MultiX` with 1 control | :math:`16P` | 16
                 :class:`~.SemiAdder` | :math:`4P` | 4
                 :class:`Adjoint(SemiAdder) <.SemiAdder>` | :math:`4P` | 4

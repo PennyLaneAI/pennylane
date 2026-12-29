@@ -16,7 +16,6 @@ This module contains functions for computing the vector-Jacobian product
 of tapes.
 """
 
-import autograd
 import numpy as np
 
 from pennylane2 import math
@@ -121,7 +120,7 @@ def compute_vjp_single(dy, jac, num=None):
     )
 
     # Single measurement with a single param
-    if not isinstance(jac, (tuple, list, autograd.builtins.SequenceBox)):
+    if not isinstance(jac, (tuple, list)):
         # No trainable parameters
         if jac.shape == (0,):
             res = math.zeros((1, 0))
@@ -194,7 +193,7 @@ def compute_vjp_multi(dy, jac, num=None):
         return None
 
     # Single parameter
-    if not isinstance(jac[0], (tuple, autograd.builtins.SequenceBox)):
+    if not isinstance(jac[0], tuple):
         res = []
         for d, j_ in zip(dy, jac, strict=True):
             res.append(compute_vjp_single(d, j_, num=num))

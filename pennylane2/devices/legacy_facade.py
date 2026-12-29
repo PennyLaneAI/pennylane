@@ -21,7 +21,7 @@ from contextlib import contextmanager
 from copy import copy, deepcopy
 from dataclasses import replace
 
-from pennylane2 import math, ops
+from pennylane2 import ops
 from pennylane2.core.operator import Operator
 from pennylane2.core.qscript import QuantumScript
 from pennylane2.core.shots import Shots
@@ -34,7 +34,7 @@ from pennylane2.exceptions import (
     PennyLaneDeprecationWarning,
     QuantumFunctionError,
 )
-from pennylane2.math import Interface, requires_grad
+from pennylane2.math import requires_grad
 from pennylane2.measurements import ExpectationMP
 from pennylane2.ops import MidMeasure
 from pennylane2.transforms import broadcast_expand, defer_measurements, dynamic_one_shot
@@ -261,13 +261,6 @@ class LegacyDeviceFacade(Device):  # pylint: disable=abstract-method
 
         return pipeline
 
-    def _setup_backprop_config(self, execution_config, tape):
-        if not self._validate_backprop_method(tape):
-            raise DeviceError("device does not support backprop.")
-        if execution_config.use_device_gradient is None:
-            return replace(execution_config, use_device_gradient=True)
-        return execution_config
-
     def _setup_adjoint_config(self, execution_config, tape):
         if not self._validate_adjoint_method(tape):
             raise DeviceError("device does not support device derivatives")
@@ -299,17 +292,10 @@ class LegacyDeviceFacade(Device):  # pylint: disable=abstract-method
 
         config = config or ExecutionConfig()
 
-        if config.gradient_method == "best":
-            if self._validate_device_method(circuit):
-                config = replace(config, gradient_method="device")
-                return self.setup_execution_config(config, circuit)
+        if config.gradient_method == "best" and self._validate_device_method(circuit):
+            config = replace(config, gradient_method="device")
+            return self.setup_execution_config(config, circuit)
 
-            if self._validate_backprop_method(circuit):
-                config = replace(config, gradient_method="backprop")
-                return self._setup_backprop_config(config, circuit)
-
-        if config.gradient_method == "backprop":
-            return self._setup_backprop_config(config, circuit)
         if _requests_adjoint(config):
             return self._setup_adjoint_config(config, circuit)
         if config.gradient_method == "device":
@@ -328,45 +314,13 @@ class LegacyDeviceFacade(Device):  # pylint: disable=abstract-method
         circuit = QuantumScript([], [], shots=self.shots) if circuit is None else circuit
 
         if execution_config is None or execution_config.gradient_method == "best":
-            validation_methods = (
-                self._validate_backprop_method,
-                self._validate_device_method,
-            )
-            return any(validate(circuit) for validate in validation_methods)
-
-        if execution_config.gradient_method == "backprop":
-            return self._validate_backprop_method(circuit)
+            return self._validate_device_method(circuit)
         if _requests_adjoint(execution_config):
             return self._validate_adjoint_method(circuit)
         if execution_config.gradient_method == "device":
             return self._validate_device_method(circuit)
 
         return False
-
-    def _validate_backprop_method(self, tape):
-        if tape is None:
-            tape = QuantumScript()
-        if tape.shots:
-            return False
-        params = tape.get_parameters(trainable_only=False)
-        if (interface := math.get_interface(*params)) != "numpy":
-            interface = Interface(interface).value
-
-        if tape and any(isinstance(m.obs, ops.SparseHamiltonian) for m in tape.measurements):
-            return False
-
-        # determine if the device supports backpropagation
-        backprop_interface = self._device.capabilities().get("passthru_interface", None)
-
-        if backprop_interface is not None:
-            # device supports backpropagation natively
-            return interface in [backprop_interface, "numpy"]
-        # determine if the device has any child devices that support backpropagation
-        backprop_devices = self._device.capabilities().get("passthru_devices", None)
-
-        if backprop_devices is None:
-            return False
-        return interface in backprop_devices or interface == "numpy"
 
     def _validate_adjoint_method(self, tape):
         # The conditions below provide a minimal set of requirements that we can likely improve upon in

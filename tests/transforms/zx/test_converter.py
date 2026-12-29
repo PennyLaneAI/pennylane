@@ -76,6 +76,16 @@ def test_pyzx_min_version_error(monkeypatch):
         qp.transforms.to_zx(qp.PauliX(wires=0))
 
 
+def test_pyzx_import_keeps_print_options(monkeypatch):
+    """Test that importing pyzx through a ZX transform leaves NumPy's print options unchanged."""
+    for name in [name for name in sys.modules if name.split(".")[0] == "pyzx"]:
+        monkeypatch.delitem(sys.modules, name)
+
+    with np.printoptions(suppress=False):
+        qp.transforms.to_zx(qp.PauliX(wires=0))
+        assert not np.get_printoptions()["suppress"]
+
+
 class TestConvertersZX:
     """Test converters to_zx and from_zx."""
 

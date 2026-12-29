@@ -652,7 +652,6 @@ class TestNestedDictSpecsResources:
               - Controlled.CY: 3
             Measurement processes:
             - grouped.expval(PauliZ): 1
-            Total wires: 2
             Circuit Depth: 2""")
 
         assert str(s) == expected
@@ -671,7 +670,6 @@ class TestNestedDictSpecsResources:
             | Controlled.CY | 3 |
             | **Measurement processes:** | |
             | grouped.expval(PauliZ) | 1 |
-            | **Total wires** | 2 |
             | **Circuit depth** | 2 |""")
 
         assert s._repr_markdown_() == expected
@@ -741,7 +739,6 @@ class TestNestedDictCircuitSpecs:
             Measurement processes:   |
             - expval(PauliX)         |  1 |  0
             - grouped.expval(PauliZ) |  0 |  1
-            Total wires              |  2 |  2
             Circuit depth            |  2 |  1""")
 
         assert str(r) == expected
@@ -761,7 +758,6 @@ class TestNestedDictCircuitSpecs:
             | **Measurement processes** |  |  |
             | expval(PauliX) | 1 | 0 |
             | grouped.expval(PauliZ) | 0 | 1 |
-            | **Total wires** | 2 | 2 |
             | **Circuit depth** | 2 | 1 |""")
 
         assert r._to_markdown_tabular() == expected
@@ -843,7 +839,6 @@ class TestSpecsResources:
               - CNOT: 1
             Measurement processes:
             - expval(PauliZ): 1
-            Total wires: 2
             Circuit Depth: 2""")
 
         assert str(s) == expected
@@ -860,7 +855,6 @@ class TestSpecsResources:
             - No operations.
             Measurement processes:
             - No measurement processes.
-            Total wires: 0
             Circuit Depth: Not computed""")
 
         expected_indented = textwrap.indent(expected, " " * 4)
@@ -932,7 +926,6 @@ class TestResourceExtensionDisplay:
               - CNOT: 3
             Measurement processes:
             - expval(PauliZ): 2
-            Total wires: 2
             Circuit Depth: 3
             Example resources:
             - count: 1
@@ -952,7 +945,6 @@ class TestResourceExtensionDisplay:
             | CNOT | 3 |
             | **Measurement processes:** | |
             | expval(PauliZ) | 2 |
-            | **Total wires** | 2 |
             | **Circuit depth** | 3 |
             | **Example resources** | |
             | count | 1 |
@@ -979,7 +971,6 @@ class TestResourceExtensionDisplay:
               - CNOT               |  3 |  3
             Measurement processes: |
             - expval(PauliZ)       |  2 |  2
-            Total wires            |  2 |  2
             Circuit depth          |  3 |  3
             Example resources:     |
             - count                |  0 |  1
@@ -1015,7 +1006,6 @@ class TestResourceExtensionDisplay:
             | CNOT | 3 | 3 |
             | **Measurement processes** |  |  |
             | expval(PauliZ) | 2 | 2 |
-            | **Total wires** | 2 | 2 |
             | **Circuit depth** | 3 | 3 |
             | **Example resources** |  |  |
             | count | 0 | 1 |
@@ -1062,7 +1052,6 @@ class TestPBCSpecsResources:
               - CNOT: 2
             Measurement processes:
             - expval(PauliZ): 1
-            Total wires: 2
             PBC Depths:
             - Any commuting depth: 3
             - Qubit disjoint depth: 6
@@ -1081,7 +1070,6 @@ class TestPBCSpecsResources:
             | CNOT | 2 |
             | **Measurement processes:** | |
             | expval(PauliZ) | 1 |
-            | **Total wires** | 2 |
             | **PBC Depths** | |
             | Any commuting depth | 3 |
             | Qubit disjoint depth | 6 |
@@ -1115,7 +1103,6 @@ class TestPBCSpecsResources:
               - CNOT               |  2
             Measurement processes: |
             - expval(PauliZ)       |  1
-            Total wires            |  2
             PBC Depths:            |
             - Any commuting depth  |  3
             - Qubit disjoint depth |  6
@@ -1157,7 +1144,6 @@ class TestPBCSpecsResources:
             | CNOT | 2 |
             | **Measurement processes** |  |
             | expval(PauliZ) | 1 |
-            | **Total wires** | 2 |
             | **PBC Depths** |  |
             | Any commuting depth | 3 |
             | Qubit disjoint depth | 6 |
@@ -1217,7 +1203,6 @@ class TestPBCSpecsResources:
               - Hadamard           | 2*x
             Measurement processes: |
             - expval(PauliZ)       |   1
-            Total wires            |   2
             PBC Depths:            |
             - Any commuting depth  | 3*x
             - Qubit disjoint depth | 6*x
@@ -1264,7 +1249,6 @@ class TestPBCSpecsResources:
               - Hadamard           |  2 |  2
             Measurement processes: |
             - expval(PauliZ)       |  1 |  1
-            Total wires            |  2 |  2
             Circuit depth          |  2 |  -
             PBC Depths:            |
             - Any commuting depth  |  - |  2
@@ -1318,7 +1302,6 @@ class TestPBCSpecsResources:
             | Hadamard | 2 | 2 |
             | **Measurement processes** |  |  |
             | expval(PauliZ) | 1 | 1 |
-            | **Total wires** | 2 | 2 |
             | **Circuit depth** | 2 | N/A |
             | **PBC Depths** |  |  |
             | Any commuting depth | N/A | 2 |
@@ -1584,7 +1567,6 @@ class TestSymbolicSpecsResources:
         expected += "  - PauliZ: 2*z\n"
         expected += "Measurement processes:\n"
         expected += "- expval(PauliZ): 1\n"
-        expected += "Total wires: 2*z + x + 1\n"
         expected += "Circuit Depth: x*z + 2*z + x + 2"
 
         assert str(s) == expected
@@ -1897,7 +1879,6 @@ class TestCircuitSpecs:
         Measurement processes: |
         - expval(PauliX)       |    1 |    1 |    0
         - expval(PauliZ)       |    1 |    0 |    1
-        Total wires            |    2 |    2 |    2
         Circuit depth          |    2 |    1 |    1
         """).strip()
 
@@ -1922,7 +1903,6 @@ class TestCircuitSpecs:
             Measurement processes: |
             - expval(PauliX)       |     1 |     1 |     0
             - expval(PauliZ)       |     1 |     0 |     1
-            Total wires            |     2 |     2 |     2
             Circuit depth          |     2 |     1 |     1
             """).strip()
 
@@ -2006,7 +1986,6 @@ class TestIPythonDisplays:
             | CNOT | 1.000E+5 |
             | **Measurement processes:** | |
             | expval(PauliZ) | 1 |
-            | **Total wires** | 2 |
             | **Circuit depth** | 2 |
         """)
         actual = example_specs_resource._repr_markdown_()
@@ -2024,7 +2003,6 @@ class TestIPythonDisplays:
             | CNOT | 1 |
             | **Measurement processes:** | |
             | expval(PauliZ) | 1 |
-            | **Total wires** | 2 |
             | **Circuit depth** | 2 |
         """)
         actual = example_symbolic_specs_resource._repr_markdown_()
@@ -2042,7 +2020,6 @@ class TestIPythonDisplays:
             | CNOT | 1.000E+5 |
             | **Measurement processes:** | |
             | expval(PauliZ) | 1 |
-            | **Total wires** | 2 |
             | **PBC Depths** | |
             | Any commuting depth | 2 |
             | Qubit disjoint depth | 3 |
@@ -2081,7 +2058,6 @@ class TestIPythonDisplays:
             | CNOT | 1.000E+5 |
             | **Measurement processes:** | |
             | expval(PauliZ) | 1 |
-            | **Total wires** | 2 |
             | **Circuit depth** | 2 |
         """)
 
@@ -2120,7 +2096,6 @@ class TestIPythonDisplays:
             | CNOT | 1.000E+5 |
             | **Measurement processes:** | |
             | expval(PauliZ) | 1 |
-            | **Total wires** | 2 |
             | **Circuit depth** | 2 |
 
             </details>
@@ -2160,7 +2135,6 @@ class TestIPythonDisplays:
             | CNOT | 1.000E+5 |
             | **Measurement processes:** | |
             | expval(PauliZ) | 1 |
-            | **Total wires** | 2 |
             | **Circuit depth** | 2 |
 
             **Batched qnode b:**
@@ -2173,7 +2147,6 @@ class TestIPythonDisplays:
             | CNOT | 1.000E+5 |
             | **Measurement processes:** | |
             | expval(PauliZ) | 1 |
-            | **Total wires** | 2 |
             | **Circuit depth** | 2 |
         """)
 
@@ -2215,7 +2188,6 @@ class TestIPythonDisplays:
             | CNOT | 1.000E+5 |
             | **Measurement processes:** | |
             | expval(PauliZ) | 1 |
-            | **Total wires** | 2 |
             | **Circuit depth** | 2 |
 
             </details>
@@ -2230,7 +2202,6 @@ class TestIPythonDisplays:
             | CNOT | 1.000E+5 |
             | **Measurement processes:** | |
             | expval(PauliZ) | 1 |
-            | **Total wires** | 2 |
             | **Circuit depth** | 2 |
 
             </details>
@@ -2284,7 +2255,6 @@ class TestIPythonDisplays:
             | CNOT | 1 | 1.000E+5 | 1.000E+5 |
             | **Measurement processes** |  |  |  |
             | expval(PauliZ) | 1 | 1 | 1 |
-            | **Total wires** | 2 | 2 | 2 |
         """)
 
         if with_depth:
@@ -2309,7 +2279,6 @@ class TestIPythonDisplays:
             | *No operations* | |
             | **Measurement processes:** | |
             | *No measurement processes* | |
-            | **Total wires** | 1 |
             | **Circuit depth** | Not computed |
         """)
 

@@ -19,10 +19,10 @@ for quantum algorithms in first quantization using a plane-wave basis.
 # pylint: disable=too-many-arguments,protected-access
 
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 
 
 @pytest.mark.parametrize(

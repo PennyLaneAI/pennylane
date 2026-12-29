@@ -30,8 +30,7 @@ def get_best_diff_method(qnode: QNode) -> str:
     """Returns a function that computes the 'best' differentiation method
     for a particular QNode.
 
-    This method prioritizes differentiation methods in the following order (SPSA-based and Hadamard-based gradients
-    are not included here):
+    This method prioritizes differentiation methods in the following order:
 
     * ``"device"``
     * ``"backprop"``

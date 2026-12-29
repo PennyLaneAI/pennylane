@@ -129,7 +129,7 @@ class SingleExcitation(Operator2):
 
     .. code-block::
 
-        dev = qp.device('default.qubit', wires=2)
+        dev = qp.device('lightning.qubit', wires=2)
 
         @qp.qnode(dev)
         def circuit(phi):
@@ -554,7 +554,7 @@ class DoubleExcitation(Operator2):
 
     .. code-block::
 
-        dev = qp.device('default.qubit', wires=4)
+        dev = qp.device('lightning.qubit', wires=4)
 
         @qp.qnode(dev)
         def circuit(phi):
@@ -857,19 +857,18 @@ class OrbitalRotation(Operator2):
 
     .. code-block::
 
-        >>> dev = qp.device('default.qubit', wires=4)
-        >>> @qp.qnode(dev)
+        >>> dev = qp.device('lightning.qubit', wires=4)
+        >>> @qp.qjit
+        ... @qp.qnode(dev)
         ... def circuit(phi):
         ...     qp.BasisState(np.array([1, 1, 0, 0]), wires=[0, 1, 2, 3])
         ...     qp.OrbitalRotation(phi, wires=[0, 1, 2, 3])
         ...     return qp.state()
-        >>> circuit(0.1)
-        array([ 0.        +0.j,  0.        +0.j,  0.        +0.j,
-                0.00249792+0.j,  0.        +0.j,  0.        +0.j,
-                0.04991671+0.j,  0.        +0.j,  0.        +0.j,
-               -0.04991671+0.j,  0.        +0.j,  0.        +0.j,
-                0.99750208+0.j,  0.        +0.j,  0.        +0.j,
-                0.        +0.j])
+        >>> np.round(circuit(0.1), 8) + 0
+        Array([ 0.        +0.j,  0.        +0.j,  0.        +0.j,  0.00249792+0.j,
+                0.        +0.j,  0.        +0.j,  0.04991671+0.j,  0.        +0.j,
+                0.        +0.j, -0.04991671+0.j,  0.        +0.j,  0.        +0.j,
+                0.99750208+0.j,  0.        +0.j,  0.        +0.j,  0.        +0.j],      dtype=complex128)
     """
 
     dynamic_argnames = ("phi",)
@@ -1018,15 +1017,16 @@ class FermionicSWAP(Operator2):
 
     .. code-block::
 
-        >>> dev = qp.device('default.qubit', wires=2)
-        >>> @qp.qnode(dev)
+        >>> dev = qp.device('lightning.qubit', wires=2)
+        >>> @qp.qjit
+        ... @qp.qnode(dev)
         ... def circuit(phi):
         ...     qp.X(1)
         ...     qp.FermionicSWAP(phi, wires=[0, 1])
         ...     return qp.state()
-        >>> circuit(0.1)
-        array([0.        +0.j        , 0.99750208+0.04991671j,
-               0.00249792-0.04991671j, 0.        +0.j        ])
+        >>> np.round(circuit(0.1), 8) + 0
+        Array([0.        +0.j        , 0.99750208+0.04991671j,
+               0.00249792-0.04991671j, 0.        +0.j        ], dtype=complex128)
     """
 
     dynamic_argnames = ("phi",)

@@ -489,10 +489,6 @@ def qubit_unitary_multi_qubit(U, wires, **__):
 # arguments. I would argue this is a fairly limited use case, but it would still
 # be nice to have this eventually. Each interface fails for different reasons.
 #
-# - In Autograd, we obtain the AttributeError
-#       'ArrayBox' object has no attribute 'conjugate'
-#   for the 0-CNOT case when the zyz_decomposition function is called. In the
-#   other cases, it cannot autodifferentiate through the linalg.eigvals function.
 # - In Torch, it is not currently possible to autodiff through linalg.det for
 #   complex values.
 # - In JAX, we receive the TypeError:

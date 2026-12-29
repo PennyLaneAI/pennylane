@@ -27,11 +27,6 @@ class Select(Operator2):
 
     .. math:: Select|i\rangle \otimes |\psi\rangle = |i\rangle \otimes U_i |\psi\rangle
 
-    .. figure:: ../../../doc/_static/templates/subroutines/select.png
-                    :align: center
-                    :width: 70%
-                    :target: javascript:void(0);
-
     If the applied operations :math:`\{U_i\}` are all single-qubit Pauli rotations about the
     same axis, with the angle determined by the control wires, this is also called a
     **uniformly controlled rotation** gate.
@@ -45,7 +40,7 @@ class Select(Operator2):
         work_wires (Union[Wires, Sequence[int], or int]): auxiliary wire(s) that may be
             utilized during the decomposition of the operator into native operations.
             For details, see the section on the unary iterator decomposition below.
-        partial (bool): Whether the state on the wires provided in ``control`` are compatible with
+        partial (bool): Whether the state on the wires provided in ``control`` is compatible with
             a `partial Select <https://pennylane.ai/compilation/partial-select>`__ decomposition.
             See the note below for details.
 
@@ -69,9 +64,10 @@ class Select(Operator2):
 
     **Example**
 
-    >>> dev = qp.device('default.qubit', wires=4)
+    >>> dev = qp.device('lightning.qubit', wires=4)
     >>> ops = [qp.X(2), qp.X(3), qp.Y(2), qp.SWAP([2, 3])]
-    >>> @qp.qnode(dev)
+    >>> @qp.qjit
+    ... @qp.qnode(dev)
     ... def circuit():
     ...     qp.Select(ops, control=[0,1])
     ...     return qp.state()
@@ -90,7 +86,8 @@ class Select(Operator2):
     satisfied, and allows the decomposition to make use of the simplification:
 
     >>> ops = [qp.X(2), qp.X(3), qp.SWAP([2, 3])]
-    >>> @qp.qnode(dev)
+    >>> @qp.qjit
+    ... @qp.qnode(dev)
     ... def circuit():
     ...     qp.Select(ops, control=[0, 1], partial=True)
     ...     return qp.state()

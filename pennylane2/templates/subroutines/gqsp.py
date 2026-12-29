@@ -77,8 +77,9 @@ class GQSP(Operator2):
         def unitary(wires):
             qp.RX(0.3, wires)
 
-        dev = qp.device("default.qubit")
+        dev = qp.device("lightning.qubit", wires=2)
 
+        @qp.qjit
         @qp.qnode(dev)
         def circuit(angles):
             qp.GQSP(unitary(wires = 1), angles, control = 0)
@@ -140,7 +141,8 @@ class GQSP(Operator2):
 
             angles = qp.poly_to_angles(poly, "GQSP")
 
-            @qp.qnode(qp.device("default.qubit"))
+            @qp.qjit
+            @qp.qnode(qp.device("lightning.qubit", wires=2))
             def circuit(angles):
                 qp.GQSP(qp.RX(0.3, wires=1), angles, control=0, shift=-1)
                 return qp.state()

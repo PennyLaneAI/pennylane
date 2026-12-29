@@ -24,16 +24,14 @@ import scipy
 
 import pennylane2 as qp
 from pennylane2 import X, Y, Z
-from pennylane2 import numpy as pnp
 from pennylane2.ops import LinearCombination
 from pennylane2.pauli import PauliSentence, PauliWord
 from pennylane2.wires import Wires
 
 # Make test data in different interfaces, if installed
 COEFFS_PARAM_INTERFACE = [
-    ([-0.05, 0.17], 1.7, "autograd"),
-    (np.array([-0.05, 0.17]), np.array(1.7), "autograd"),
-    (pnp.array([-0.05, 0.17], requires_grad=True), pnp.array(1.7, requires_grad=True), "autograd"),
+    ([-0.05, 0.17], 1.7, "numpy"),
+    (np.array([-0.05, 0.17]), np.array(1.7), "numpy"),
 ]
 
 try:
@@ -820,14 +818,13 @@ class TestLinearCombination:  # pylint: disable=too-many-public-methods
 
     def test_terms(self):
         """Tests that the terms representation is returned correctly."""
-        coeffs = pnp.array([1.0, 2.0], requires_grad=True)
+        coeffs = np.array([1.0, 2.0])
         ops = [X(0), Z(1)]
         h = qp.ops.LinearCombination(coeffs, ops)
         c, o = h.terms()
         assert isinstance(c, Iterable)
         assert isinstance(o, list)
-        assert all(isinstance(item, np.ndarray) for item in c)
-        assert all(item.requires_grad for item in c)
+        assert all(isinstance(item, np.floating) for item in c)
         assert all(isinstance(item, qp.operation.Operator) for item in o)
 
     def test_LinearCombination_no_empty_wire_list_error(self):
@@ -837,7 +834,7 @@ class TestLinearCombination:  # pylint: disable=too-many-public-methods
 
     def test_map_wires_no_grouping(self):
         """Test the map_wires method."""
-        coeffs = pnp.array([1.0, 2.0, -3.0], requires_grad=True)
+        coeffs = np.array([1.0, 2.0, -3.0])
         ops = [X(0), Z(1), Y(2)]
         h = qp.ops.LinearCombination(coeffs, ops)
         wire_map = {0: 10, 1: 11, 2: 12}
@@ -853,7 +850,7 @@ class TestLinearCombination:  # pylint: disable=too-many-public-methods
 
     def test_map_wires_grouping(self):
         """Test the map_wires method."""
-        coeffs = pnp.array([1.0, 2.0, -3.0], requires_grad=True)
+        coeffs = np.array([1.0, 2.0, -3.0])
         ops = [X(0), Z(1), Y(2)]
         h = qp.ops.LinearCombination(coeffs, ops, grouping_type="qwc")
         group_indices_before = copy(h.grouping_indices)
@@ -983,73 +980,6 @@ class TestLinearCombinationArithmeticTorch:
         H2 = qp.ops.LinearCombination(coeffs2, obs2)
 
         coeffs_expected = torch.tensor([-4.0, -2.0, -2.0, -1.0])
-        obs_expected = [
-            qp.prod(Y(1), Y(3)),
-            qp.prod(X(0), Y(3)),
-            qp.prod(X(2), Y(1)),
-            qp.prod(X(0), X(2)),
-        ]
-        H = qp.ops.LinearCombination(coeffs_expected, obs_expected)
-
-        assert H == (H1 @ H2)
-
-
-@pytest.mark.autograd
-class TestLinearCombinationArithmeticAutograd:
-    """Tests creation of LinearCombinations using arithmetic
-    operations with autograd tensor coefficients."""
-
-    def test_LinearCombination_equal(self):
-        """Tests equality"""
-        coeffs = pnp.array([0.5, -1.6])
-        obs = [X(0), Y(1)]
-        H1 = qp.ops.LinearCombination(coeffs, obs)
-
-        coeffs2 = pnp.array([-1.6, 0.5])
-        obs2 = [Y(1), X(0)]
-        H2 = qp.ops.LinearCombination(coeffs2, obs2)
-
-        assert H1 == (H2)
-
-    def test_LinearCombination_add(self):
-        """Tests that LinearCombinations are added correctly"""
-        coeffs = pnp.array([0.5, -1.5])
-        obs = [X(0), Y(1)]
-        H1 = qp.ops.LinearCombination(coeffs, obs)
-
-        coeffs2 = pnp.array([0.5, -0.5])
-        H2 = qp.ops.LinearCombination(coeffs2, obs)
-
-        coeffs_expected = pnp.array([1.0, -2.0])
-        H = qp.ops.LinearCombination(coeffs_expected, obs)
-
-        assert H == (H1 + H2)
-
-    def test_LinearCombination_sub(self):
-        """Tests that LinearCombinations are subtracted correctly"""
-        coeffs = pnp.array([1.0, -2.0])
-        obs = [X(0), Y(1)]
-        H1 = qp.ops.LinearCombination(coeffs, obs)
-
-        coeffs2 = pnp.array([0.5, -0.5])
-        H2 = qp.ops.LinearCombination(coeffs2, obs)
-
-        coeffs_expected = pnp.array([0.5, -1.5])
-        H = qp.ops.LinearCombination(coeffs_expected, obs)
-
-        assert H == (H1 - H2)
-
-    def test_LinearCombination_matmul(self):
-        """Tests that LinearCombinations are tensored correctly"""
-        coeffs = pnp.array([1.0, 2.0])
-        obs = [X(0), Y(1)]
-        H1 = qp.ops.LinearCombination(coeffs, obs)
-
-        coeffs2 = pnp.array([-1.0, -2.0])
-        obs2 = [X(2), Y(3)]
-        H2 = qp.ops.LinearCombination(coeffs2, obs2)
-
-        coeffs_expected = pnp.array([-4.0, -2.0, -2.0, -1.0])
         obs_expected = [
             qp.prod(Y(1), Y(3)),
             qp.prod(X(0), Y(3)),
@@ -1479,11 +1409,12 @@ class TestLinearCombinationDifferentiation:
 
     @pytest.mark.parametrize("simplify", [True, False])
     @pytest.mark.parametrize("group", [None, "qwc"])
+    @pytest.mark.jax
     def test_trainable_coeffs_paramshift(self, simplify, group):
         """Test the parameter-shift method by comparing the differentiation of linearly combined subcircuits
         with the differentiation of a LinearCombination expectation"""
-        coeffs = pnp.array([-0.05, 0.17], requires_grad=True)
-        param = pnp.array(1.7, requires_grad=True)
+        coeffs = jnp.array([-0.05, 0.17])
+        param = jnp.array(1.7)
 
         # differentiating a circuit with measurement expval(H)
         @qp.qnode(dev, diff_method="parameter-shift")
@@ -1496,7 +1427,7 @@ class TestLinearCombinationDifferentiation:
                 else qp.ops.LinearCombination(coeffs, [X(0), Z(0)], grouping_type=group)
             )
 
-        grad_fn = qp.grad(circuit)
+        grad_fn = qp.grad(circuit, argnums=(0, 1))
         grad = grad_fn(coeffs, param)
 
         # differentiating a cost that combines circuits with
@@ -1507,17 +1438,18 @@ class TestLinearCombinationDifferentiation:
         def combine(coeffs, param):
             return coeffs[0] * half1(param) + coeffs[1] * half2(param)
 
-        grad_fn_expected = qp.grad(combine)
+        grad_fn_expected = qp.grad(combine, argnums=(0, 1))
         grad_expected = grad_fn_expected(coeffs, param)
 
         assert np.allclose(grad[0], grad_expected[0])
         assert np.allclose(grad[1], grad_expected[1])
 
+    @pytest.mark.jax
     def test_nontrainable_coeffs_paramshift(self):
         """Test the parameter-shift method if the coefficients are explicitly set non-trainable
         by not passing them to the qnode."""
         coeffs = np.array([-0.05, 0.17])
-        param = pnp.array(1.7, requires_grad=True)
+        param = jnp.array(1.7)
 
         # differentiating a circuit with measurement expval(H)
         @qp.qnode(dev, diff_method="parameter-shift")
@@ -1544,72 +1476,6 @@ class TestLinearCombinationDifferentiation:
 
         grad_fn_expected = qp.grad(combine)
         grad_expected = grad_fn_expected(param)
-
-        assert np.allclose(grad, grad_expected)
-
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("simplify", [True, False])
-    @pytest.mark.parametrize("group", [None, "qwc"])
-    def test_trainable_coeffs_autograd(self, simplify, group):
-        """Test the autograd interface by comparing the differentiation of linearly combined subcircuits
-        with the differentiation of a LinearCombination expectation"""
-        coeffs = pnp.array([-0.05, 0.17], requires_grad=True)
-        param = pnp.array(1.7, requires_grad=True)
-
-        # differentiating a circuit with measurement expval(H)
-        @qp.qnode(dev, interface="autograd")
-        def circuit(coeffs, param):
-            qp.RX(param, wires=0)
-            qp.RY(param, wires=0)
-            return qp.expval(
-                qp.simplify(qp.ops.LinearCombination(coeffs, [X(0), Z(0)], grouping_type=group))
-                if simplify
-                else qp.ops.LinearCombination(coeffs, [X(0), Z(0)], grouping_type=group)
-            )
-
-        grad_fn = qp.grad(circuit)
-        grad = grad_fn(coeffs, param)
-
-        # differentiating a cost that combines circuits with
-        # measurements expval(Pauli)
-        half1 = qp.QNode(circuit1, dev, interface="autograd")
-        half2 = qp.QNode(circuit2, dev, interface="autograd")
-
-        def combine(coeffs, param):
-            return coeffs[0] * half1(param) + coeffs[1] * half2(param)
-
-        grad_fn_expected = qp.grad(combine)
-        grad_expected = grad_fn_expected(coeffs, param)
-
-        assert np.allclose(grad[0], grad_expected[0])
-        assert np.allclose(grad[1], grad_expected[1])
-
-    @pytest.mark.autograd
-    def test_nontrainable_coeffs_autograd(self):
-        """Test the autograd interface if the coefficients are explicitly set non-trainable"""
-        coeffs = pnp.array([-0.05, 0.17], requires_grad=False)
-        param = pnp.array(1.7, requires_grad=True)
-
-        # differentiating a circuit with measurement expval(H)
-        @qp.qnode(dev, interface="autograd")
-        def circuit(coeffs, param):
-            qp.RX(param, wires=0)
-            qp.RY(param, wires=0)
-            return qp.expval(qp.ops.LinearCombination(coeffs, [X(0), Z(0)]))
-
-        grad_fn = qp.grad(circuit)
-        grad = grad_fn(coeffs, param)
-
-        # differentiating a cost that combines circuits with
-        # measurements expval(Pauli)
-        half1 = qp.QNode(circuit1, dev, interface="autograd")
-        half2 = qp.QNode(circuit2, dev, interface="autograd")
-
-        def combine(coeffs, param):
-            return coeffs[0] * half1(param) + coeffs[1] * half2(param)
-
-        grad_fn_expected = qp.grad(combine)
-        grad_expected = grad_fn_expected(coeffs, param)
 
         assert np.allclose(grad, grad_expected)
 
@@ -1764,12 +1630,13 @@ class TestLinearCombinationDifferentiation:
         assert coeffs.grad is None
         assert np.allclose(param.grad, param2.grad)
 
+    @pytest.mark.jax
     def test_not_supported_by_adjoint_differentiation(self):
         """Test that error is raised when attempting the adjoint differentiation method."""
         device = qp.device("default.qubit", wires=2)
 
-        coeffs = pnp.array([-0.05, 0.17], requires_grad=True)
-        param = pnp.array(1.7, requires_grad=True)
+        coeffs = jnp.array([-0.05, 0.17])
+        param = jnp.array(1.7)
 
         @qp.qnode(device, diff_method="adjoint")
         def circuit(coeffs, param):
@@ -1782,7 +1649,7 @@ class TestLinearCombinationDifferentiation:
                 )
             )
 
-        grad_fn = qp.grad(circuit)
+        grad_fn = qp.grad(circuit, argnums=(0, 1))
         with pytest.warns(UserWarning, match="not supported with the adjoint differentiation"):
             grad_fn(coeffs, param)
 

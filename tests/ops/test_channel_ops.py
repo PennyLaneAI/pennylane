@@ -21,7 +21,6 @@ import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as pnp
 from pennylane2.exceptions import WireError
 from pennylane2.ops import channel
 
@@ -79,7 +78,6 @@ class TestChannels:  # pylint: disable=too-few-public-methods
         "interface",
         [
             None,
-            pytest.param("autograd", marks=pytest.mark.autograd),
             pytest.param("jax", marks=pytest.mark.jax),
             pytest.param("torch", marks=pytest.mark.torch),
         ],
@@ -135,12 +133,6 @@ class TestAmplitudeDamping:
     @staticmethod
     def kraus_fn(x):
         return qp.math.stack(channel.AmplitudeDamping(x, wires=0).kraus_matrices())
-
-    @pytest.mark.autograd
-    def test_kraus_jac_autograd(self):
-        gamma = pnp.array(0.43, requires_grad=True)
-        jac = qp.jacobian(self.kraus_fn)(gamma)
-        assert qp.math.allclose(jac, self.expected_jac_fn(gamma))
 
     @pytest.mark.torch
     def test_kraus_jac_torch(self):
@@ -220,13 +212,6 @@ class TestGeneralizedAmplitudeDamping:
             channel.GeneralizedAmplitudeDamping(gamma, p, wires=0).kraus_matrices()
         )
 
-    @pytest.mark.autograd
-    def test_kraus_jac_autograd(self):
-        gamma = pnp.array(0.43, requires_grad=True)
-        p = pnp.array(0.3, requires_grad=True)
-        jac = qp.jacobian(self.kraus_fn)(gamma, p)
-        assert qp.math.allclose(jac, self.expected_jac_fn(gamma, p))
-
     @pytest.mark.torch
     def test_kraus_jac_torch(self):
         import torch
@@ -282,12 +267,6 @@ class TestPhaseDamping:
     def kraus_fn(x):
         return qp.math.stack(channel.PhaseDamping(x, wires=0).kraus_matrices())
 
-    @pytest.mark.autograd
-    def test_kraus_jac_autograd(self):
-        gamma = pnp.array(0.43, requires_grad=True)
-        jac = qp.jacobian(self.kraus_fn)(gamma)
-        assert qp.math.allclose(jac, self.expected_jac_fn(gamma))
-
     @pytest.mark.torch
     def test_kraus_jac_torch(self):
         import torch
@@ -334,12 +313,6 @@ class TestBitFlip:
     def kraus_fn(x):
         return qp.math.stack(channel.BitFlip(x, wires=0).kraus_matrices())
 
-    @pytest.mark.autograd
-    def test_kraus_jac_autograd(self):
-        p = pnp.array(0.43, requires_grad=True)
-        jac = qp.jacobian(self.kraus_fn)(p)
-        assert qp.math.allclose(jac, self.expected_jac_fn(p))
-
     @pytest.mark.torch
     def test_kraus_jac_torch(self):
         import torch
@@ -385,12 +358,6 @@ class TestPhaseFlip:
     @staticmethod
     def kraus_fn(x):
         return qp.math.stack(channel.PhaseFlip(x, wires=0).kraus_matrices())
-
-    @pytest.mark.autograd
-    def test_kraus_jac_autograd(self):
-        p = pnp.array(0.43, requires_grad=True)
-        jac = qp.jacobian(self.kraus_fn)(p)
-        assert qp.math.allclose(jac, self.expected_jac_fn(p))
 
     @pytest.mark.torch
     def test_kraus_jac_torch(self):
@@ -449,12 +416,6 @@ class TestDepolarizingChannel:
     @staticmethod
     def kraus_fn_imag(x):
         return qp.math.imag(qp.math.stack(channel.DepolarizingChannel(x, wires=0).kraus_matrices()))
-
-    @pytest.mark.autograd
-    def test_kraus_jac_autograd(self):
-        p = pnp.array(0.43, requires_grad=True)
-        jac = qp.jacobian(self.kraus_fn_real)(p) + 1j * qp.jacobian(self.kraus_fn_imag)(p)
-        assert qp.math.allclose(jac, self.expected_jac_fn(p))
 
     @pytest.mark.torch
     def test_kraus_jac_torch(self):
@@ -533,14 +494,6 @@ class TestResetError:
     @staticmethod
     def kraus_fn(p0, p1):
         return qp.math.stack(channel.ResetError(p0, p1, wires=0).kraus_matrices())
-
-    @pytest.mark.autograd
-    def test_kraus_jac_autograd(self):
-        p0 = pnp.array(0.43, requires_grad=True)
-        p1 = pnp.array(0.12, requires_grad=True)
-
-        jac = qp.jacobian(self.kraus_fn)(p0, p1)
-        assert qp.math.allclose(jac, self.expected_jac_fn(p0, p1))
 
     @pytest.mark.torch
     def test_kraus_jac_torch(self):
@@ -685,27 +638,6 @@ class TestPauliError:
             1 / (2 * qp.math.sqrt(p)) * (qp.math.diag([1, 1, -1, -1])),
         ],
     }
-
-    @pytest.mark.parametrize("ops", ["X", "XY", "ZI"])
-    @pytest.mark.autograd
-    def test_kraus_jac_autograd(self, ops):
-        p = pnp.array(0.43, requires_grad=True)
-        wires = list(range(len(ops)))
-
-        def fn_real(x):
-            return qp.math.real(
-                qp.math.stack(channel.PauliError(ops, x, wires=wires).kraus_matrices())
-            )
-
-        def fn_imag(x):
-            return qp.math.imag(
-                qp.math.stack(channel.PauliError(ops, x, wires=wires).kraus_matrices())
-            )
-
-        jac_fn_real = qp.jacobian(fn_real)
-        jac_fn_imag = qp.jacobian(fn_imag)
-        jac = jac_fn_real(p) + 1j * jac_fn_imag(p)
-        assert qp.math.allclose(jac, self.expected_jac_fn[ops](p))
 
     @pytest.mark.parametrize("ops", ["X", "XY", "ZI"])
     @pytest.mark.torch

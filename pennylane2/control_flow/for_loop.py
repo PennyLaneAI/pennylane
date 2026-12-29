@@ -15,6 +15,7 @@
 
 import logging
 import warnings
+from decimal import Decimal
 from typing import Any, Literal
 
 import jax
@@ -126,6 +127,8 @@ def for_loop(
 
     .. code-block:: python
 
+        import jax.numpy as jnp
+
         dev = qp.device("lightning.qubit", wires=1)
 
         @qp.qnode(dev)
@@ -157,7 +160,7 @@ def for_loop(
     .. note::
 
         Please see the Catalyst :doc:`quickstart guide <catalyst:dev/quick_start>`,
-        as well as the :doc:`sharp bits and debugging tips <catalyst:dev/sharp_bits>`
+        as well as the :doc:`sharp bits </introduction/sharp_bits>`
         page for an overview of using quantum just-in-time compilation.
 
     .. details::
@@ -167,21 +170,22 @@ def for_loop(
 
         When running resource analysis on a qjit workflow, loops may appear symbolically. Calling :func:`~.analyze` on the ``circuit`` above, we get
 
-        >>> s = qp.analyze(qp.qjit(circuit, capture=True))(3, 0.5)
+        >>> s = qp.analyze(qp.qjit(circuit))(3, 0.5)
         >>> print(s.resources)
         Symbolic Variables: a
         Quantum operations:
         - Total: a
-        - RX: a
+          - RX: a
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: Not computed
 
-        To resolve symbolic expressions directly, :func:`~.hint` can be used indicate the likely number of iterations
+        To resolve symbolic expressions directly, :func:`~.hint` can be used to indicate the likely number of iterations
         on the loop:
 
         .. code-block:: python
+
+            import jax.numpy as jnp
 
             dev = qp.device("lightning.qubit", wires=1)
 
@@ -202,35 +206,30 @@ def for_loop(
 
                 return qp.expval(qp.Z(0))
 
-        >>> print(qp.analyze(qp.qjit(circuit, capture=True))(3, 0.5).resources)
+        >>> print(qp.analyze(qp.qjit(circuit))(3, 0.5).resources)
         Quantum operations:
         - Total: 10
           - RX: 10
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: Not computed
+
+        See :func:`~.hint` for accepted iteration estimates, fractional-count rounding,
+        and limitations when an inner loop depends on the outer loop's index.
 
         **Dynamic Shapes Support:**
 
         .. note::
 
             The following examples may yield different outputs depending on how the
-            workflow function is executed. For instance, the function can be run
-            directly as:
+            workflow function is executed. After defining a ``workflow`` below, call
+            ``workflow(2)`` to run it directly. Alternatively, trace it with
+            ``jaxpr = jax.make_jaxpr(workflow)(2)`` to capture the abstract computational
+            graph and shapes, then evaluate it with
+            ``qp.capture.eval_jaxpr(jaxpr.jaxpr, jaxpr.consts, 2)``.
 
-            >>> arg = 2
-            >>> workflow(arg)
-
-            Alternatively, the function can be traced with ``jax.make_jaxpr`` to produce a JAXPR representation,
-            which captures the abstract computational graph and generates the abstract shapes.
-            The resulting JAXPR can then be evaluated using ``qp.capture.eval_jaxpr``:
-
-            >>> jaxpr = jax.make_jaxpr(workflow)(arg)
-            >>> qp.capture.eval_jaxpr(jaxpr.jaxpr, jaxpr.consts, arg)
-
-        The following discussion applies to the experimental capture infrastructure, which can be
-        turned on with ``qp.qjit(capture=True)`` when using Catalyst.
+        The following discussion applies to :func:`~.qjit`
+        with Catalyst.
         See the ``capture`` module for more information.
 
         A dynamically shaped array is an array whose shape depends on an abstract value. This is
@@ -455,8 +454,10 @@ class ForLoopCallable:  # pylint: disable=too-few-public-methods
         body_fn,
         *,
         allow_array_resizing: Literal["auto", True, False] = "auto",
-        num_iters_hint: int | None = None,
+        num_iters_hint: int | float | None = None,
     ):
+        if num_iters_hint is not None and not Decimal(num_iters_hint).is_finite():
+            raise ValueError(f"'num-iters' must be finite, but got {num_iters_hint}.")
         self.start = start
         self.stop = stop
         self.step = step
@@ -612,5 +613,5 @@ def _apply_hint_to_for_loop(
         f.step,
         f.body_fn,
         allow_array_resizing=f.allow_array_resizing,
-        num_iters_hint=hints.get("num-iters", None),
+        num_iters_hint=hints.get("num-iters", f.num_iters_hint),
     )

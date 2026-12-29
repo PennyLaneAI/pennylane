@@ -14,6 +14,7 @@
 """While loop."""
 
 from collections.abc import Callable
+from decimal import Decimal
 from typing import Any, Literal
 
 import jax
@@ -115,7 +116,7 @@ def while_loop(cond_fn, allow_array_resizing: Literal["auto", True, False] = "au
             return qp.expval(qp.Z(0))
 
     >>> circuit(1.6)
-    -0.02919952
+    -0.02919952...
 
     ``while_loop`` is also :func:`~.qjit` compatible; when used with the
     :func:`~.qjit` decorator, the while loop will not be unrolled, and instead
@@ -127,28 +128,27 @@ def while_loop(cond_fn, allow_array_resizing: Literal["auto", True, False] = "au
     .. details::
         :title: Usage Details
 
-        **Compiler Hints and Resource Profling:**
+        **Compiler Hints and Resource Profiling:**
 
-        When running resource analysis on a qjit workflow, the resource analysis assumes
-        a single run of the while loop. Calling :func:`~.analyze` on the ``circuit`` above, we get
+        Without a compiler hint, :func:`~.analyze` represents the unknown iteration count
+        symbolically. For the ``circuit`` above, ``a`` is the number of times the loop runs.
 
-        >>> print(qp.analyze(qp.qjit(circuit, capture=True))(1.1).resources)
+        >>> print(qp.analyze(qp.qjit(circuit))(1.1).resources)
+        Symbolic Variables: a
         Quantum operations:
-        - Total: 1
-          - RX: 1
+        - Total: a
+          - RX: a
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: Not computed
 
-        In this case, :func:`~.hint` can be used indicate the likely number of iterations
-        on the loop:
+        Use :func:`~.hint` to supply an estimated iteration count.
 
         .. code-block:: python
 
             dev = qp.device("lightning.qubit", wires=1)
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.qnode(dev)
             def circuit(x: float):
 
@@ -164,32 +164,27 @@ def while_loop(cond_fn, allow_array_resizing: Literal["auto", True, False] = "au
 
                 return qp.expval(qp.Z(0))
 
-        >>> print(qp.analyze(qp.qjit(circuit, capture=True))(0.5).resources)
+        >>> print(qp.analyze(circuit)(1.1).resources)
         Quantum operations:
         - Total: 15
           - RX: 15
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: Not computed
+
+        See :func:`~.hint` for accepted iteration estimates, fractional-count rounding,
+        and limitations when an inner loop depends on the outer loop's state.
 
         **Dynamic Shape Support:**
 
         .. note::
 
             The following examples may yield different outputs depending on how the
-            workflow function is executed. For instance, the function can be run
-            directly as:
-
-            >>> arg = 2
-            >>> workflow(arg)
-
-            Alternatively, the function can be traced with ``jax.make_jaxpr`` to produce a JAXPR representation,
-            which captures the abstract computational graph for the given input and generates the abstract shapes.
-            The resulting JAXPR can then be evaluated using ``qp.capture.eval_jaxpr``:
-
-            >>> jaxpr = jax.make_jaxpr(workflow)(arg)
-            >>> qp.capture.eval_jaxpr(jaxpr.jaxpr, jaxpr.consts, arg)
+            workflow function is executed. After defining a ``workflow`` below, call
+            ``workflow(2)`` to run it directly. Alternatively, trace it with
+            ``jaxpr = jax.make_jaxpr(workflow)(2)`` to capture the abstract computational
+            graph and shapes, then evaluate it with
+            ``qp.capture.eval_jaxpr(jaxpr.jaxpr, jaxpr.consts, 2)``.
 
         A dynamically shaped array is an array whose shape depends on an abstract value. This is
         an experimental jax mode that can be turned on with:
@@ -363,8 +358,10 @@ class WhileLoopCallable:  # pylint: disable=too-few-public-methods
         cond_fn: Callable,
         body_fn: Callable,
         allow_array_resizing: Literal["auto", True, False] = "auto",
-        num_iters_hint: int | None = None,
+        num_iters_hint: int | float | None = None,
     ):
+        if num_iters_hint is not None and not Decimal(num_iters_hint).is_finite():
+            raise ValueError(f"'num-iters' must be finite, but got {num_iters_hint}.")
         self.cond_fn: Callable = cond_fn
         self.body_fn: Callable = body_fn
         self.allow_array_resizing = allow_array_resizing
@@ -473,5 +470,5 @@ def _apply_hint_to_while_loop(
         f.cond_fn,
         f.body_fn,
         allow_array_resizing=f.allow_array_resizing,
-        num_iters_hint=hints.get("num-iters", None),
+        num_iters_hint=hints.get("num-iters", f.num_iters_hint),
     )

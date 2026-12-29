@@ -16,14 +16,12 @@ Unit tests for the compiler subpackage.
 """
 
 from functools import partial
-from unittest.mock import patch
 
 import mcm_utils
 import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2.exceptions import CompileError
 from pennylane2.transforms.dynamic_one_shot import fill_in_value
 
@@ -35,32 +33,6 @@ pytestmark = pytest.mark.catalyst
 # pylint: disable=wrong-import-position,wrong-import-order
 from jax import numpy as jnp
 from jax.core import ShapedArray
-
-
-@pytest.fixture
-def catalyst_incompatible_version():
-    """An incompatible (low) version for Catalyst"""
-    with patch("importlib.metadata.version") as mock_version:
-        mock_version.return_value = "0.0.1"
-        yield
-
-
-@pytest.mark.usefixtures("catalyst_incompatible_version")
-def test_catalyst_incompatible():
-    """Test qjit with an incompatible Catalyst version that's lower than required."""
-
-    dev = qp.device("lightning.qubit", wires=1)
-
-    @qp.qnode(dev)
-    def circuit():
-        qp.PauliX(0)
-        return qp.state()
-
-    with pytest.raises(
-        CompileError,
-        match="PennyLane-Catalyst 0.[0-9]+.0 or greater is required, but installed 0.0.1",
-    ):
-        qp.qjit(circuit)()
 
 
 class TestCatalyst:
@@ -742,7 +714,7 @@ class TestCatalystGrad:
             return qp.jacobian(func, method="auto")(p)
 
         result = workflow(0.5)
-        reference = qp.jacobian(func, argnums=0)(0.5)
+        reference = qp.jacobian(func, argnums=0)(jnp.array(0.5))
 
         assert jnp.allclose(result, reference)
 
@@ -760,7 +732,7 @@ class TestCatalystGrad:
             g = qp.jacobian(circuit)
             return g(x)
 
-        reference = workflow(np.array([2.0, 1.0]))
+        reference = workflow(jnp.array([2.0, 1.0]))
         result = qp.qjit(workflow)(jnp.array([2.0, 1.0]))
 
         assert jnp.allclose(result, reference)

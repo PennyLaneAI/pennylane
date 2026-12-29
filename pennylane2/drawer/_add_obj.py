@@ -59,7 +59,7 @@ from pennylane2.templates.subroutines import (
     TemporaryAND,
 )
 
-from .utils import unwrap_temporary_and
+from .utils import swap_adjoint_control, unwrap_temporary_and
 
 
 def _add_cond_grouping_symbols(op, layer_str, config):
@@ -295,11 +295,11 @@ def _add_qrom_core(obj, qrom, layer_str, config, skip_grouping_symbols=False):
 
 @_add_obj.register
 def _add_adjoint(obj: Adjoint, layer_str, config, skip_grouping_symbols=False):
-    """Updates ``layer_str`` with ``op`` operation of type Adjoint. Currently
-    only differs from ``_add_op`` if the base of the adjoint op is a ``TemporaryAND``,
-    making the overall object a right elbow, or a ``QROM``, ``QROMLoad`` or ``SelectSwap``."""
+    """Draw the adjoint using the controls or registers of its base."""
     if (elbow := unwrap_temporary_and(obj)) is not None:
         return _add_elbow(elbow, layer_str, config)
+    if isinstance(obj.base, Controlled) and obj.base.target_wires:
+        return _add_controlled(swap_adjoint_control(obj), layer_str, config, skip_grouping_symbols)
     if isinstance(obj.base, (QROM, QROMLoad, SelectSwap)):
         return _add_qrom_core(obj, obj.base, layer_str, config, skip_grouping_symbols)
     return _add_op(obj, layer_str, config, skip_grouping_symbols=skip_grouping_symbols)

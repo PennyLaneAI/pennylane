@@ -22,7 +22,9 @@ from jax import numpy as jnp
 from pennylane2 import capture, compiler, math
 from pennylane2.control_flow import for_loop
 from pennylane2.decomposition import add_decomps, register_condition, register_resources
-from pennylane2.ops import CNOT, ctrl
+from pennylane2.ops import CNOT, change_op_basis, ctrl
+from pennylane2.ops.op_math.adjoint2 import _adjoint_abstract
+from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
 from pennylane2.templates.subroutines.arithmetic.incrementer import Incrementer
 from pennylane2.templates.subroutines.arithmetic.out_multiplier import OutMultiplier
 from pennylane2.templates.subroutines.arithmetic.semi_adder import SemiAdder
@@ -53,19 +55,19 @@ def _signed_out_multiplier_zeroed_resources(  # pylint: disable=unused-argument
         OutMultiplier(
             Wire[num_x_wires],
             Wire[num_y_wires],
-            Wire[num_output_wires - 1],
-            mod=2 ** (num_output_wires - 1),
+            Wire[num_output_wires],
+            mod=2**num_output_wires,
             work_wires=Wire[num_work_wires - 2],
             output_wires_zeroed=True,
         )
     ] += 1
     resources[
-        ctrl(Incrementer(Wire[num_output_wires - 1], work_wires=Wire[num_work_wires - 2]), Wire[1])
+        ctrl(Incrementer(Wire[num_output_wires], work_wires=Wire[num_work_wires - 2]), Wire[1])
     ] += 1
     resources[
         ctrl(Incrementer(Wire[num_y_wires], work_wires=Wire[num_work_wires - 2]), Wire[1])
     ] += 2
-    resources[CNOT] = 6 + (num_x_wires + num_y_wires) * 2 + (num_output_wires - 1)
+    resources[CNOT] = 6 + (num_x_wires + num_y_wires) * 2 + num_output_wires
     # Convert to a builtin dict so downstream lookups of missing gates
     # don't accidentally insert them with a value of 0
     return dict(resources)
@@ -85,23 +87,17 @@ def _signed_out_multiplier_borrowed_resources(  # pylint: disable=unused-argumen
     num_y_wires = len(y_wires)
     num_output_wires = len(output_wires)
     num_work_wires = len(work_wires)
-    resources = {}
-
-    resources[
-        SignedOutMultiplier(
-            Wire[num_x_wires],
-            Wire[num_y_wires],
-            Wire[num_output_wires],
-            work_wires=Wire[2 + num_work_wires - (2 * num_output_wires + 1)],
-            output_wires_zeroed=True,
-        )
-    ] = 1
-
-    resources[
-        SemiAdder(Wire[num_output_wires], Wire[num_output_wires], Wire[num_output_wires - 1])
-    ] = 1
-
-    return resources
+    compute_op = SignedOutMultiplier(
+        Wire[num_x_wires],
+        Wire[num_y_wires],
+        Wire[num_output_wires],
+        work_wires=Wire[2 + num_work_wires - (2 * num_output_wires + 1)],
+        output_wires_zeroed=True,
+    )
+    target_op = SemiAdder(
+        Wire[num_output_wires], Wire[num_output_wires], Wire[num_output_wires - 1]
+    )
+    return {_change_op_basis_abstract(compute_op, target_op, _adjoint_abstract(compute_op)): 1}
 
 
 def _twos_complement_helper(input_reg, aux_wire, work_wires):
@@ -204,17 +200,15 @@ def signed_out_multiplier_zeroed(  # pylint: disable=unused-argument
     OutMultiplier(
         x_wires,
         y_wires,
-        output_wires[1:],
+        output_wires,
         work_wires=work_wires[2:],
         output_wires_zeroed=True,
     )
 
-    # Compute the sign
-    CNOT([x_aux, output_wires[0]])
-    CNOT([y_aux, output_wires[0]])
-
-    # Encode the output
-    _twos_complement_helper(output_wires[1:], output_wires[0], work_wires[2:])
+    # Negate the full modular product when the input signs differ.
+    CNOT([x_aux, y_aux])
+    _twos_complement_helper(output_wires, y_aux, work_wires[2:])
+    CNOT([x_aux, y_aux])
 
     # Return inputs to original state
     _twos_complement_helper(x_wires, x_aux, work_wires[2:])
@@ -258,13 +252,14 @@ def signed_out_multiplier_borrowed(  # pylint: disable=unused-argument
     else:
         signed_work_wires = [x_aux] + [y_aux] + work_wires[2 * len(output_wires) + 1 :]
 
-    SignedOutMultiplier(x_wires, y_wires, mult_temp, signed_work_wires, True)
-
-    # Add any initial value in the output register
-    SemiAdder(
-        mult_temp,
-        output_wires,
-        work_wires=work_wires[len(output_wires) + 2 : 2 * len(output_wires) + 1],
+    # Add the product to the output register and uncompute it afterwards
+    change_op_basis(
+        SignedOutMultiplier(x_wires, y_wires, mult_temp, signed_work_wires, True),
+        SemiAdder(
+            mult_temp,
+            output_wires,
+            work_wires=work_wires[len(output_wires) + 2 : 2 * len(output_wires) + 1],
+        ),
     )
 
 

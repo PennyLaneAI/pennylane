@@ -22,7 +22,7 @@ import pytest
 from scipy.stats import unitary_group
 
 import pennylane2 as qp
-from pennylane2.ops.qubit.attributes import Attribute, has_unitary_generator
+from pennylane2.ops.qubit.attributes import Attribute
 
 # Dummy attribute
 new_attribute = Attribute(["PauliX", "PauliY", "PauliZ", "Hadamard", "RZ"])
@@ -464,68 +464,3 @@ class TestSupportsBroadcasting:
         expected_mat = np.array(mats)
         assert np.allclose(mat1, expected_mat)
         assert np.allclose(mat2, expected_mat)
-
-
-all_qubit_operators = sorted(qp.ops.qubit.__all__)
-unitarily_generated_ops = sorted(list(has_unitary_generator))
-
-
-class TestHasUnitaryGenerator:
-    """Test that all operations in the ``has_unitary_generator`` attribute
-    actually have unitary generators."""
-
-    @pytest.mark.parametrize("entry", unitarily_generated_ops)
-    def test_generator_unitarity(self, entry):
-        """Test directly that generators of the operators in the ``has_unitary_generator``
-        attribute are unitary up to a factor of 2."""
-        op_class = getattr(qp, entry)
-        phi = 1.23
-        try:
-            wires = (
-                [0, 1, 2]
-                if not hasattr(op_class, "num_wires") or op_class.num_wires is None
-                else list(range(op_class.num_wires))
-            )
-        except TypeError:
-            wires = [0, 1, 2]
-        if op_class is qp.PauliRot:
-            op = op_class(phi, pauli_word="XYZ", wires=wires)  # PauliRot has num_wires == None
-        elif op_class is qp.PCPhase:
-            op = op_class(phi, dim=(2 ** len(wires) - 1), wires=wires)
-        elif op_class is qp.GlobalPhase:
-            op = op_class(phi)
-        else:
-            op = op_class(phi, wires=wires)
-        gen = qp.generator(op, format="observable")
-        # Some generators are unitary up to a factor - in this case norm of first
-        # column will be scaled by this factor, so normalize generator first.
-        assert qp.is_unitary(qp.s_prod(1 / np.linalg.norm(qp.matrix(gen), axis=0)[0], gen))
-
-    @pytest.mark.parametrize("entry", all_qubit_operators)
-    def test_no_missing_entries(self, entry):
-        """Test directly that generators of the operators not in the ``has_unitary_generator``
-        attribute are not unitary (up to a factor of 2)."""
-        if entry in unitarily_generated_ops:
-            pytest.skip("Operator declared as having unitary generator")
-
-        op_class = getattr(qp, entry)
-
-        if not op_class.has_generator:
-            pytest.skip("Operator does not have a generator")
-        phi = 1.23
-        try:
-            wires = [0, 1, 2] if op_class.num_wires is None else list(range(op_class.num_wires))
-        except TypeError:
-            wires = [0, 1, 2]
-        if op_class is qp.PauliRot:
-            op = op_class(phi, pauli_word="XYZ", wires=wires)  # PauliRot has num_wires == None
-        elif op_class is qp.PCPhase:
-            op = op_class(phi, dim=(2 ** len(wires) - 1), wires=wires)
-        else:
-            op = op_class(phi, wires=wires)
-        gen = qp.generator(op, format="observable")
-        # Some generators are unitary up to a factor - in this case norm of first
-        # column will be scaled by this factor, so normalize generator first.
-        # When `gen`` is not unitary, may give divide by zero warning, but non-unitarity
-        # can still be confirmed in this case.
-        assert not qp.is_unitary(qp.s_prod(1 / np.linalg.norm(qp.matrix(gen), axis=0)[0], gen))

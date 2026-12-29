@@ -17,11 +17,11 @@
 
 import pickle
 
+import jax.numpy as jnp
 import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2.core.operator.base import Operator
 from pennylane2.gradients import parameter_frequencies
 from pennylane2.ops.functions import single_qubit_zyz_angles
@@ -510,7 +510,7 @@ class TestMatrix:
 
     def test_batching_support(self):
         """Test that adjoint matrix has batching support."""
-        x = qp.numpy.array([0.1, 0.2, 0.3])
+        x = np.array([0.1, 0.2, 0.3])
         base = qp.RX(x, wires=0)
         op = Adjoint(base)
         mat = op.matrix()
@@ -530,15 +530,9 @@ class TestMatrix:
         assert qp.math.allclose(expected, mat)
         assert qp.math.get_interface(mat) == interface
 
-    @pytest.mark.autograd
-    def test_matrix_autograd(self):
-        """Test the matrix of an Adjoint operator with an autograd parameter."""
-        self.check_matrix(np.array(1.2345), "autograd")
-
     @pytest.mark.jax
     def test_matrix_jax(self):
         """Test the matrix of an adjoint operator with a jax parameter."""
-        import jax.numpy as jnp
 
         self.check_matrix(jnp.array(1.2345), "jax")
 
@@ -581,7 +575,7 @@ def test_sparse_matrix():
     op = Adjoint(base)
 
     base_sparse_mat = base.sparse_matrix()
-    base_conj_T = qp.numpy.conj(qp.numpy.transpose(base_sparse_mat))
+    base_conj_T = np.conj(np.transpose(base_sparse_mat))
     op_sparse_mat = op.sparse_matrix()
 
     assert isinstance(op_sparse_mat, csr_matrix)
@@ -700,13 +694,14 @@ class TestIntegration:
     @pytest.mark.parametrize(
         "diff_method", ("parameter-shift", "finite-diff", "adjoint", "backprop")
     )
+    @pytest.mark.jax
     def test_gradient_adj_rx(self, diff_method):
         @qp.qnode(qp.device("default.qubit", wires=1), diff_method=diff_method)
         def circuit(x):
             Adjoint(qp.RX(x, wires=0))
             return qp.expval(qp.PauliY(0))
 
-        x = np.array(1.2345, requires_grad=True)
+        x = jnp.array(1.2345)
 
         res = circuit(x)
         expected = np.sin(x)
@@ -726,7 +721,7 @@ class TestIntegration:
             Adjoint(qp.RX(x, wires=0))
             return qp.expval(qp.PauliY(0))
 
-        x = qp.numpy.array([1.234, 2.34, 3.456])
+        x = qp.math.asarray([1.234, 2.34, 3.456], like="numpy")
         res = circuit(x)
 
         expected = np.sin(x)
@@ -916,23 +911,6 @@ class TestAdjointConstructorIntegration:
         expected = np.array([0, -1j])
 
         assert np.allclose(res, expected)
-
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("diff_method", ("backprop", "adjoint", "parameter-shift"))
-    def test_gradient_autograd(self, diff_method):
-        """Test gradients through the adjoint transform with autograd."""
-        import autograd
-
-        @qp.qnode(qp.device("default.qubit", wires=1), diff_method=diff_method)
-        def circ(x):
-            adjoint(qp.RX)(x, wires=0)
-            return qp.expval(qp.PauliY(0))
-
-        x = autograd.numpy.array(0.234)
-        expected_res = np.sin(x)
-        expected_grad = np.cos(x)
-        assert qp.math.allclose(circ(x), expected_res)
-        assert qp.math.allclose(autograd.grad(circ)(x), expected_grad)
 
     @pytest.mark.jax
     @pytest.mark.parametrize("diff_method", ("backprop", "adjoint", "parameter-shift"))

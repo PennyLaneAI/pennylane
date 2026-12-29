@@ -105,18 +105,7 @@ class ParticleConservingU1(Operation):
         \vec{\theta}_D) \dots \hat{U}^{(2)}_\mathrm{ent}(\vec{\phi}_2, \vec{\theta}_2)
         \hat{U}^{(1)}_\mathrm{ent}(\vec{\phi}_1, \vec{\theta}_1) \vert \mathrm{HF}\rangle.
 
-    The circuit implementing the entangler blocks is shown in the figure below:
-
-    |
-
-    .. figure:: ../../_static/templates/layers/particle_conserving_u1.png
-        :align: center
-        :width: 50%
-        :target: javascript:void(0);
-
-    |
-
-    The repeated units across several qubits are shown in dotted boxes. Each layer
+    Each layer
     contains :math:`N-1` particle-conserving two-parameter exchange gates
     :math:`U_{1,\mathrm{ex}}(\phi, \theta)` that act on pairs of nearest neighbors qubits.
     The unitary matrix representing :math:`U_{1,\mathrm{ex}}(\phi, \theta)`
@@ -131,21 +120,10 @@ class ParticleConservingU1(Operation):
         0 & 0 & 0 & 1 \\
         \end{array}\right).
 
-    The figure below shows the circuit decomposing :math:`U_{1, \mathrm{ex}}` in
-    elementary gates. The Pauli matrix :math:`\sigma_z` and single-qubit rotation
-    :math:`R(0, 2 \theta, 0)` apply the Pauli Z operator and an arbitrary rotation
-    on the qubit ``n`` with qubit ``m`` bein the control qubit,
-
-    |
-
-    .. figure:: ../../_static/templates/layers/u1_decomposition.png
-        :align: center
-        :width: 80%
-        :target: javascript:void(0);
-
-    |
-
-    :math:`U_A(\phi)` is the unitary matrix
+    The decomposition of :math:`U_{1, \mathrm{ex}}` into elementary gates uses the Pauli
+    matrix :math:`\sigma_z` and the single-qubit rotation :math:`R(0, 2 \theta, 0)`, which
+    apply the Pauli Z operator and an arbitrary rotation on qubit ``n`` with qubit ``m`` being
+    the control qubit, and the unitary matrix :math:`U_A(\phi)`
 
     .. math::
 
@@ -154,32 +132,9 @@ class ParticleConservingU1(Operation):
     which is applied controlled on the state of qubit ``m`` and can be further decomposed in
     terms of the
     `quantum operations <https://pennylane.readthedocs.io/en/stable/introduction/operations.html>`_
-    supported by Pennylane,
-
-    |
-
-    .. figure:: ../../_static/templates/layers/ua_decomposition.png
-        :align: center
-        :width: 70%
-        :target: javascript:void(0);
-
-    |
-
-    where,
-
-    |
-
-    .. figure:: ../../_static/templates/layers/phaseshift_decomposition.png
-        :align: center
-        :width: 65%
-        :target: javascript:void(0);
-
-    |
-
-    The quantum circuits above decomposing the unitaries :math:`U_{1,\mathrm{ex}}(\phi, \theta)`
+    supported by PennyLane. The decompositions of :math:`U_{1,\mathrm{ex}}(\phi, \theta)`
     and :math:`U_A(\phi)` are implemented by the ``u1_ex_gate`` and ``decompose_ua``
-    functions, respectively. :math:`R_\phi` refers to the ``PhaseShift`` gate in the
-    circuit diagram.
+    functions, respectively.
 
     Args:
         weights (tensor_like): Array of weights of shape ``(D, M, 2)``.

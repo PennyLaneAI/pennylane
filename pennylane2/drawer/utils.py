@@ -20,6 +20,7 @@ from itertools import chain
 
 import numpy as np
 
+from pennylane2 import ops
 from pennylane2.allocation import Allocate, Deallocate, DynamicWire
 from pennylane2.core.measurements import MeasurementProcess
 from pennylane2.ops import (
@@ -224,6 +225,18 @@ def convert_wire_order(tape, wire_order=None, show_all_wires=False):
     used_wire_map = {wire: ind for ind, wire in enumerate(used_wire_order)}
 
     return full_wire_map, used_wire_map
+
+
+def swap_adjoint_control(op: Adjoint) -> Controlled:
+    """Rewrite Adjoint(Controlled(U)) as Controlled(Adjoint(U)) for drawing."""
+    controlled = op.base
+    return ops.ctrl(
+        ops.adjoint(controlled.base),
+        control=controlled.control_wires,
+        control_values=controlled.control_values,
+        work_wires=controlled.work_wires,
+        work_wire_type=controlled.work_wire_type,
+    )
 
 
 def unwrap_temporary_and(op):

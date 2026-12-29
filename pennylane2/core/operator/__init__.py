@@ -129,7 +129,6 @@ these objects are located in ``pennylane2.ops.qubit.attributes``, not ``pennylan
     ~ops.qubit.attributes.Attribute
     ~ops.qubit.attributes.composable_rotations
     ~ops.qubit.attributes.diagonal_in_z_basis
-    ~ops.qubit.attributes.has_unitary_generator
     ~ops.qubit.attributes.self_inverses
     ~ops.qubit.attributes.supports_broadcasting
     ~ops.qubit.attributes.symmetric_over_all_wires

@@ -169,17 +169,17 @@ def test_hybrid_capture_wires():
 def test_hybrid_capture_parametrization():
     """Test a variety of classical processing with a parametrized operation."""
 
-    def f(a):
-        qp.Rot(2 * a, jax.numpy.sqrt(a), a**2, wires=2 * a)
+    def f(a, wire):
+        qp.Rot(2 * a, jax.numpy.sqrt(a), a**2, wires=2 * wire)
 
-    jaxpr = jax.make_jaxpr(f)(0.5)
+    jaxpr = jax.make_jaxpr(f)(0.5, 1)
     assert len(jaxpr.eqns) == 5
 
     in1 = jaxpr.jaxpr.invars[0]
     assert jaxpr.eqns[0].invars[1] == in1
     assert jaxpr.eqns[1].invars[0] == in1
     assert jaxpr.eqns[2].invars[0] == in1
-    assert jaxpr.eqns[3].invars[-1] == in1  # the wire
+    assert jaxpr.eqns[3].invars[-1] == jaxpr.jaxpr.invars[1]  # the wire
 
     assert jaxpr.eqns[0].primitive.name == "mul"
     assert jaxpr.eqns[1].primitive.name == "sqrt"

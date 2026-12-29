@@ -54,13 +54,6 @@ class ApproxTimeEvolution(Operation):
     .. math:: U \ \approx \ \displaystyle\prod_{k \ = \ 1}^{n} \displaystyle\prod_{j} e^{-i H_j t / n},
 
     with the approximation becoming better for larger :math:`n`.
-    The circuit implementing this unitary is of the form:
-
-    .. figure:: ../../_static/templates/subroutines/approx_time_evolution.png
-        :align: center
-        :width: 60%
-        :target: javascript:void(0);
-
     It is also important to note that
     this decomposition is exact for any value of :math:`n` when each term of the Hamiltonian
     commutes with every other term.

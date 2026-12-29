@@ -30,7 +30,7 @@ from pennylane2.labs.estimator_beta.wires_manager.wire_counting import (
     estimate_wires_from_circuit,
     estimate_wires_from_resources,
 )
-from pennylane2.wires import Wires
+from pennylane2.wires import DynamicWire, Wires
 
 any_state = AllocateState.ANY
 
@@ -242,146 +242,104 @@ class TestProcessCircuitLst:
                 ]
             )
 
-    @pytest.mark.parametrize(
-        "circ, expected_processed_circ, expected_circ_wires",
-        (
-            (  # Explicit Wire Labels
-                [
-                    qre.Z(wires=0),
-                    qp.Z(wires=1),
-                    qre.RZ(wires=100),
-                    qp.CNOT(wires=[2, 101]),
-                    qp.RX(1.23, wires=102),
-                ],
-                [
-                    (qre.Z.resource_rep(), Wires(0)),
-                    (qre.Z.resource_rep(), Wires(1)),
-                    (qre.RZ.resource_rep(), Wires(100)),
-                    (qre.CNOT.resource_rep(), Wires([2, 101])),
-                    (qre.RX.resource_rep(), Wires(102)),
-                ],
-                Wires([0, 1, 100, 2, 101, 102]),
-            ),
-            (  # Dynamically Generated
-                [
-                    qre.X(),
-                    qre.CNOT(),
-                    qre.Toffoli(),
-                    qre.MultiControlledX(num_ctrl_wires=3),
-                    qre.QFT(num_wires=5),
-                    qre.ControlledSequence(qre.Z(), num_control_wires=3),
-                    qre.CCZ(),
-                    qre.CZ(),
-                    qre.Z(),
-                ],
-                [
-                    (qre.X.resource_rep(), Wires("__generated_wire0__")),
-                    (
-                        qre.CNOT.resource_rep(),
-                        Wires(["__generated_wire0__", "__generated_wire1__"]),
-                    ),
-                    (
-                        qre.Toffoli.resource_rep(),
-                        Wires(
-                            ["__generated_wire0__", "__generated_wire1__", "__generated_wire2__"]
-                        ),
-                    ),
-                    (
-                        qre.MultiControlledX.resource_rep(3, 0),
-                        Wires(
-                            [
-                                "__generated_wire0__",
-                                "__generated_wire1__",
-                                "__generated_wire2__",
-                                "__generated_wire3__",
-                            ]
-                        ),
-                    ),
-                    (
-                        qre.QFT.resource_rep(5),
-                        Wires(
-                            [
-                                "__generated_wire0__",
-                                "__generated_wire1__",
-                                "__generated_wire2__",
-                                "__generated_wire3__",
-                                "__generated_wire4__",
-                            ]
-                        ),
-                    ),
-                    (
-                        qre.ControlledSequence.resource_rep(qre.Z.resource_rep(), 3),
-                        Wires(
-                            [
-                                "__generated_wire0__",
-                                "__generated_wire1__",
-                                "__generated_wire2__",
-                                "__generated_wire3__",
-                            ]
-                        ),
-                    ),
-                    (
-                        qre.CCZ.resource_rep(),
-                        Wires(
-                            ["__generated_wire0__", "__generated_wire1__", "__generated_wire2__"]
-                        ),
-                    ),
-                    (qre.CZ.resource_rep(), Wires(["__generated_wire0__", "__generated_wire1__"])),
-                    (qre.Z.resource_rep(), Wires("__generated_wire0__")),
-                ],
-                Wires(
-                    [
-                        "__generated_wire0__",
-                        "__generated_wire1__",
-                        "__generated_wire2__",
-                        "__generated_wire3__",
-                        "__generated_wire4__",
-                    ]
-                ),
-            ),
-            (  # Mixed Explicit and Dynamically Generated
-                [
-                    qre.CNOT(wires=[0, 1]),
-                    qre.QFT(num_wires=5),
-                    qp.CZ(wires=[1, 2]),
-                    MarkClean(wires=[0, 1, 2]),
-                    qre.MultiControlledX(num_ctrl_wires=3),
-                    qre.Z(),
-                    qp.Z(wires=1),
-                ],
-                [
-                    (qre.CNOT.resource_rep(), Wires([0, 1])),
-                    (qre.QFT.resource_rep(5), Wires([f"__generated_wire{i}__" for i in range(5)])),
-                    (qre.CZ.resource_rep(), Wires([1, 2])),
-                    (MarkClean(wires=[0, 1, 2]), Wires([0, 1, 2])),
-                    (
-                        qre.MultiControlledX.resource_rep(3, 0),
-                        Wires([f"__generated_wire{i}__" for i in range(4)]),
-                    ),
-                    (qre.Z.resource_rep(), Wires("__generated_wire0__")),
-                    (qre.Z.resource_rep(), Wires(1)),
-                ],
-                Wires(
-                    [
-                        0,
-                        1,
-                        "__generated_wire0__",
-                        "__generated_wire1__",
-                        "__generated_wire2__",
-                        "__generated_wire3__",
-                        "__generated_wire4__",
-                        2,
-                    ]
-                ),
-            ),
-        ),
-    )
-    def test_process_circuit(self, circ, expected_processed_circ, expected_circ_wires):
-        """Test that the processed circuit is correct."""
-        actual_processed_circ, actual_circ_wires = _process_circuit_lst(circ)
+    @pytest.mark.parametrize("as_iterator", [False, True])
+    @pytest.mark.parametrize("explicit_wire", [0, DynamicWire()])
+    def test_generated_wires_do_not_overlap_later_explicit_wires(self, as_iterator, explicit_wire):
+        """Unlabeled operations use a shared register distinct from all explicit wires."""
+        circuit = [qre.CNOT(), qre.X(wires=explicit_wire), qre.Z(), qp.X(wires=1)]
+        processed, circuit_wires = _process_circuit_lst(iter(circuit) if as_iterator else circuit)
 
-        assert actual_circ_wires == expected_circ_wires
-        for elem1, elem2 in zip(actual_processed_circ, expected_processed_circ, strict=True):
+        generated_wires = processed[0][1]
+        assert len(generated_wires) == 2
+        assert all(isinstance(wire, DynamicWire) for wire in generated_wires)
+        assert not set(generated_wires) & {explicit_wire, 1}
+        assert processed[2][1] == generated_wires[:1]
+        assert len(circuit_wires) == 4
+
+    def test_generated_wires_do_not_make_marked_qubits_exist(self):
+        """Generated labels cannot make a mark on an undeclared wire valid."""
+        with pytest.raises(ValueError, match="which don't exist in the circuit wires"):
+            _process_circuit_lst([qre.X(), MarkClean(wires=0)])
+
+    def test_process_circuit_explicit_wires(self):
+        """Explicit labels are preserved when mapping native and resource operators."""
+        circuit = [
+            qre.Z(wires=0),
+            qp.Z(wires=1),
+            qre.RZ(wires=100),
+            qp.CNOT(wires=[2, 101]),
+            qp.RX(1.23, wires=102),
+        ]
+        processed, circuit_wires = _process_circuit_lst(circuit)
+
+        assert circuit_wires == Wires([0, 1, 100, 2, 101, 102])
+        assert processed == [
+            (qre.Z.resource_rep(), Wires(0)),
+            (qre.Z.resource_rep(), Wires(1)),
+            (qre.RZ.resource_rep(), Wires(100)),
+            (qre.CNOT.resource_rep(), Wires([2, 101])),
+            (qre.RX.resource_rep(), Wires(102)),
+        ]
+
+    def test_process_circuit_generated_wires(self):
+        """Unlabeled operators share a dynamic register that grows as needed."""
+        circuit = [
+            qre.X(),
+            qre.CNOT(),
+            qre.Toffoli(),
+            qre.MultiControlledX(num_ctrl_wires=3),
+            qre.QFT(num_wires=5),
+            qre.ControlledSequence(qre.Z(), num_control_wires=3),
+            qre.CCZ(),
+            qre.CZ(),
+            qre.Z(),
+        ]
+        processed, circuit_wires = _process_circuit_lst(circuit)
+
+        assert len(circuit_wires) == 5
+        assert all(isinstance(wire, DynamicWire) for wire in circuit_wires)
+        assert [op for op, _ in processed] == [
+            qre.X.resource_rep(),
+            qre.CNOT.resource_rep(),
+            qre.Toffoli.resource_rep(),
+            qre.MultiControlledX.resource_rep(3, 0),
+            qre.QFT.resource_rep(5),
+            qre.ControlledSequence.resource_rep(qre.Z.resource_rep(), 3),
+            qre.CCZ.resource_rep(),
+            qre.CZ.resource_rep(),
+            qre.Z.resource_rep(),
+        ]
+        assert [wires for _, wires in processed] == [
+            circuit_wires[:size] for size in [1, 2, 3, 4, 5, 4, 3, 2, 1]
+        ]
+
+    def test_process_circuit_mixed_wires(self):
+        """Explicit labels and generated dynamic wires remain separate and ordered."""
+        circuit = [
+            qre.CNOT(wires=[0, 1]),
+            qre.QFT(num_wires=5),
+            qp.CZ(wires=[1, 2]),
+            MarkClean(wires=[0, 1, 2]),
+            qre.MultiControlledX(num_ctrl_wires=3),
+            qre.Z(),
+            qp.Z(wires=1),
+        ]
+        processed, circuit_wires = _process_circuit_lst(circuit)
+        generated_wires = processed[1][1]
+
+        assert len(generated_wires) == 5
+        assert all(isinstance(wire, DynamicWire) for wire in generated_wires)
+        assert circuit_wires == Wires([0, 1, *generated_wires, 2])
+        expected = [
+            (qre.CNOT.resource_rep(), Wires([0, 1])),
+            (qre.QFT.resource_rep(5), generated_wires),
+            (qre.CZ.resource_rep(), Wires([1, 2])),
+            (MarkClean(wires=[0, 1, 2]), Wires([0, 1, 2])),
+            (qre.MultiControlledX.resource_rep(3, 0), generated_wires[:4]),
+            (qre.Z.resource_rep(), generated_wires[:1]),
+            (qre.Z.resource_rep(), Wires(1)),
+        ]
+        for elem1, elem2 in zip(processed, expected, strict=True):
             assert (
                 elem1[0].equal(elem2[0])
                 if isinstance(elem1[0], MarkClean)

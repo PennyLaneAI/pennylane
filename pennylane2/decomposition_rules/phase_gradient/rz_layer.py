@@ -204,7 +204,7 @@ def make_rzlayer_to_phase_gradient_decomp(angle_wires, phase_grad_wires, work_wi
             return qp.state()
 
         circuit = qp.qnode(qp.device("lightning.qubit", wires=13))(rotations)
-        compiled = qp.qjit(qp.decompose(circuit, gate_set=gate_set), capture=True)
+        compiled = qp.qjit(qp.decompose(circuit, gate_set=gate_set))
 
     The rotations use one :class:`~.SemiAdder`, one :class:`~.QROMLoad` and its adjoint, and one
     :class:`~.TemporaryAND`:

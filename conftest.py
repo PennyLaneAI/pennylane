@@ -20,7 +20,7 @@ import pytest
 import scipy as base_scipy
 from sybil import Sybil
 from sybil.parsers.markdown import PythonCodeBlockParser as MarkDownPythonCodeBlockParser
-from sybil.parsers.rest import DocTestParser, PythonCodeBlockParser
+from sybil.parsers.rest import DocTestParser, PythonCodeBlockParser, SkipParser
 
 import pennylane2 as qp
 
@@ -38,7 +38,6 @@ namespace = {
     "qp": qp,
     "np": base_numpy,
     "sp": base_scipy,
-    "pnp": qp.numpy,
     "jax": jax,
     "torch": torch,
     "jnp": getattr(jax, "numpy", None),
@@ -77,6 +76,7 @@ pytest_collect_file = Sybil(
     parsers=[
         DocTestParser(optionflags=ELLIPSIS | NORMALIZE_WHITESPACE),
         PythonCodeBlockParser(),
+        SkipParser(),
         MarkDownPythonCodeBlockParser(),
     ],
     fixtures=["local_decomp_context"],

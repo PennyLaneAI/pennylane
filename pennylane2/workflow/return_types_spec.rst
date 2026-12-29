@@ -96,7 +96,7 @@ array([[1.        , 0.        ],
 (3, 2)
 >>> tape = qp.tape.QuantumScript((op,), [qp.expval(qp.Z(0))])
 >>> result = qp.device('default.qubit').execute(tape)
->>> result
+>>> np.round(result, 4)
 array([1.    , 0.7071..., 0.    ])
 >>> result.shape
 (3,)

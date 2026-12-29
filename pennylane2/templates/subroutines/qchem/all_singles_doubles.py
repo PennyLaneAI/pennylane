@@ -45,22 +45,10 @@ class AllSinglesDoubles(Operation):
     excitation gates and the indices of the qubits they act on are obtained
     using the :func:`~.excitations` function.
 
-    For example, the quantum circuit for the case of two electrons and six qubits
-    is sketched in the figure below:
-
-    |
-
-    .. figure:: ../../_static/templates/subroutines/all_singles_doubles.png
-        :align: center
-        :width: 70%
-        :target: javascript:void(0);
-
-    |
-
-    In this case, we have four single and double excitations that preserve the total-spin
-    projection of the Hartree-Fock state. The :class:`~.pennylane2.SingleExcitation` gate
-    :math:`G` act on the qubits ``[0, 2], [0, 4], [1, 3], [1, 5]`` as indicated by the
-    squares, while the :class:`~.pennylane2.DoubleExcitation` operation :math:`G^{(2)}` is
+    For example, in the case of two electrons and six qubits, there are four single and
+    double excitations that preserve the total-spin projection of the Hartree-Fock state.
+    The :class:`~.pennylane2.SingleExcitation` gate :math:`G` acts on the qubits
+    ``[0, 2], [0, 4], [1, 3], [1, 5]``, while the :class:`~.pennylane2.DoubleExcitation` operation :math:`G^{(2)}` is
     applied to the qubits ``[0, 1, 2, 3], [0, 1, 2, 5], [0, 1, 2, 4], [0, 1, 4, 5]``.
 
     The resulting unitary conserves the number of particles and prepares the

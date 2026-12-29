@@ -31,7 +31,7 @@ from pennylane2.labs.estimator_beta.wires_manager.base_classes import (
     MarkClean,
     MarkQubits,
 )
-from pennylane2.wires import Wires
+from pennylane2.wires import DynamicWire, Wires
 
 
 # pylint: disable-next=too-many-arguments,too-many-branches,too-many-statements
@@ -222,8 +222,7 @@ def _process_circuit_lst(
                 diff = num_wires - num_generated_wires
 
                 if diff > 0:  # generate additional wire labels
-                    for i in range(diff):
-                        generated_wire_labels.append(f"__generated_wire{num_generated_wires + i}__")
+                    generated_wire_labels.extend(DynamicWire() for _ in range(diff))
                     num_generated_wires += diff
 
                 op_wires = Wires(generated_wire_labels[:num_wires])

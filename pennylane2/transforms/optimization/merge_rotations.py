@@ -145,7 +145,7 @@ def merge_rotations(
 
             dev = qp.device("lightning.qubit", wires=1)
 
-            @qp.qjit(capture=True)
+            @qp.qjit
             @qp.transforms.merge_rotations
             @qp.qnode(dev)
             def circuit():
@@ -164,7 +164,6 @@ def merge_rotations(
           - RX: 1
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: Not computed
 
         Additionally, the ``merge_rotations`` transform supports

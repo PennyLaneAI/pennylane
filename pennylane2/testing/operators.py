@@ -24,16 +24,12 @@ import jax
 import numpy as np
 import scipy.sparse as sp
 
-from pennylane2 import capture, math
-from pennylane2 import numpy as pnp
-from pennylane2 import ops, pytrees
-from pennylane2._grad import jacobian
+from pennylane2 import capture, math, ops, pytrees
 from pennylane2.allocation import Allocate
 from pennylane2.core import apply, queuing
 from pennylane2.core.operator import Operator, Operator1, Operator2, abstractify
-from pennylane2.decomposition import has_decomp, list_decomps
-from pennylane2.decomposition.decomposition_rule import _get_registered_decomps
-from pennylane2.decomposition.resources import CompressedResourceOp
+from pennylane2.decomposition import CompressedResourceOp, has_decomp, list_decomps
+from pennylane2.decomposition.global_registry import _get_registered_decomps
 from pennylane2.decomposition.utils import _get_decomp_args, to_name
 from pennylane2.devices import device
 from pennylane2.exceptions import (
@@ -205,11 +201,12 @@ def _check_decomposition_new(op, skip_decomp_matrix_check=False):
     for rule in list_decomps(op):
         assert_valid_decomp_rule(op, rule, check_matrix=check_matrix)
 
-    for rule in list_decomps(f"Adjoint({to_name(op)})"):
+    # Check the modifier rules registered specifically for this operator.
+    for rule in _get_registered_decomps(f"Adjoint({to_name(op)})"):
         adj_op = ops.adjoint(op)
         assert_valid_decomp_rule(adj_op, rule, check_matrix=check_matrix)
 
-    for rule in list_decomps(f"Pow({to_name(op)})"):
+    for rule in _get_registered_decomps(f"Pow({to_name(op)})"):
         for z in [2, 3, 4, 8, 9]:
             pow_op = ops.pow(op, z)
             assert_valid_decomp_rule(pow_op, rule, check_matrix=check_matrix)
@@ -517,18 +514,31 @@ def _check_differentiation(op):
     if op.num_params == 0:
         return
 
-    data, struct = pytrees.flatten(op)
+    with jax.experimental.enable_x64():
+        data, struct = pytrees.flatten(op)
+        params = list(data)
+        argnums = []
+        for index, value in enumerate(data):
+            array = math.toarray(value)
+            kind = np.asarray(array).dtype.kind
+            if kind in ("f", "c"):
+                dtype = np.float64 if kind == "f" else np.complex128
+                params[index] = jax.numpy.asarray(array, dtype=dtype)
+                argnums.append(index)
+        if not argnums:
+            return
 
-    def circuit(*args):
-        apply(pytrees.unflatten(args, struct))
-        return probs(wires=op.wires)
+        def circuit(*args):
+            apply(pytrees.unflatten(args, struct))
+            return probs(wires=op.wires)
 
-    qnode_ref = QNode(circuit, device("default.qubit"), diff_method="backprop")
-    qnode_ps = QNode(circuit, device("default.qubit"), diff_method="parameter-shift")
+        qnode_ref = QNode(circuit, device("default.qubit"), interface="jax", diff_method="backprop")
+        qnode_ps = QNode(
+            circuit, device("default.qubit"), interface="jax", diff_method="parameter-shift"
+        )
 
-    params = [x if isinstance(x, int) else pnp.array(x) for x in data]
-    ps = jacobian(qnode_ps)(*params)
-    expected_bp = jacobian(qnode_ref)(*params)
+        ps = jax.jacobian(qnode_ps, argnums=tuple(argnums))(*params)
+        expected_bp = jax.jacobian(qnode_ref, argnums=tuple(argnums))(*params)
 
     error_msg = (
         "Parameter-shift does not produce the same Jacobian as with backpropagation. "
@@ -536,11 +546,8 @@ def _check_differentiation(op):
         "of backpropagation, in which case, this test can be skipped for this operator."
     )
 
-    if isinstance(ps, tuple):
-        for actual, expected in zip(ps, expected_bp, strict=True):
-            assert math.allclose(actual, expected), error_msg
-    else:
-        assert math.allclose(ps, expected_bp), error_msg
+    for actual, expected in zip(ps, expected_bp, strict=True):
+        assert math.allclose(actual, expected), error_msg
 
 
 def _check_wires(op, skip_wire_mapping):
@@ -663,7 +670,7 @@ def assert_valid(  # pylint: disable=too-many-arguments
                 self._data = data
                 super().__init__(wires=wires)
 
-        op = MyOp(pnp.array(0.5), wires=0)
+        op = MyOp(np.array(0.5), wires=0)
 
     >>> assert_valid(op)
     Traceback (most recent call last):

@@ -20,6 +20,7 @@ from functools import reduce
 
 import numpy as np
 import pytest
+from jax import numpy as jnp
 
 import pennylane2 as qp
 from pennylane2 import SignedOutMultiplier, device, qnode
@@ -32,6 +33,8 @@ from pennylane2.decomposition_rules.templates.subroutines.arithmetic.signed_out_
 )
 from pennylane2.measurements import sample, state
 from pennylane2.ops import CNOT, ctrl
+from pennylane2.ops.op_math.adjoint2 import _adjoint_abstract
+from pennylane2.ops.op_math.change_op_basis2 import _change_op_basis_abstract
 from pennylane2.templates import BasisEmbedding
 from pennylane2.templates.subroutines.arithmetic.incrementer import Incrementer
 from pennylane2.templates.subroutines.arithmetic.out_multiplier import OutMultiplier
@@ -102,6 +105,38 @@ def test_wires_property():
     assert op.wires == qp.wires.Wires([0, 1, 2, 3, 4, 5])
 
 
+@pytest.mark.parametrize("first, second, expected_product", [(-2, -2, 4), (0, -1, 0), (-1, 0, 0)])
+def test_zeroed_full_width_modular_product(first, second, expected_product):
+    """Use every output bit and preserve inputs and the two clean sign wires."""
+
+    @qp.qnode(qp.device("default.qubit", wires=9))
+    def circuit():
+        qp.BasisState(jnp.array([(first >> 1) & 1, first & 1]), wires=[0, 1])
+        qp.BasisState(jnp.array([(second >> 1) & 1, second & 1]), wires=[2, 3])
+        qp.SignedOutMultiplier([0, 1], [2, 3], [4, 5, 6], [7, 8], output_wires_zeroed=True)
+        return qp.state()
+
+    expected_index = ((first % 4) << 7) | ((second % 4) << 5) | (expected_product << 2)
+    expected = jnp.zeros(512, dtype=jnp.complex128).at[expected_index].set(1)
+    assert qp.math.allclose(circuit(), expected, atol=1e-10)
+
+
+def test_zeroed_product_preserves_coherence_across_zero():
+    """Keep the phase and clean workspace for a superposition of zero and negative products."""
+
+    @qp.qnode(qp.device("default.qubit", wires=9))
+    def circuit():
+        qp.H(1)
+        qp.BasisState(jnp.array([1, 1]), wires=[2, 3])
+        qp.SignedOutMultiplier([0, 1], [2, 3], [4, 5, 6], [7, 8], output_wires_zeroed=True)
+        return qp.state()
+
+    expected = jnp.zeros(512, dtype=jnp.complex128)
+    expected = expected.at[0b00_11_000_00].set(qp.math.sqrt(0.5))
+    expected = expected.at[0b01_11_111_00].set(qp.math.sqrt(0.5))
+    assert qp.math.allclose(circuit(), expected, atol=1e-10)
+
+
 def test_signed_out_multiplier_resources():
     """Test resource functions declare expected abstract operator and gate counts."""
     x_wires = [0, 1]
@@ -116,15 +151,15 @@ def test_signed_out_multiplier_resources():
     mult_ops = [key for key in zeroed_resources if isinstance(key, OutMultiplier)]
     assert len(mult_ops) == 1
     mult_op = mult_ops[0]
-    assert mult_op.arguments["mod"] == 2 ** (len(output_wires) - 1)
+    assert mult_op.arguments["mod"] == 2 ** len(output_wires)
     assert len(mult_op.work_wires) == num_incrementer_work_wires
     assert mult_op.arguments["output_wires_zeroed"] is True
-    assert zeroed_resources[CNOT] == 6 + (len(x_wires) + len(y_wires)) * 2 + (len(output_wires) - 1)
+    assert zeroed_resources[CNOT] == 6 + (len(x_wires) + len(y_wires)) * 2 + len(output_wires)
 
     expected_incrementers = Counter()
     for num_wires, count in (
         (len(x_wires), 2),
-        (len(output_wires) - 1, 1),
+        (len(output_wires), 1),
         (len(y_wires), 2),
     ):
         inc_rep = ctrl(Incrementer(Wire[num_wires], Wire[num_incrementer_work_wires]), Wire[1])
@@ -133,19 +168,24 @@ def test_signed_out_multiplier_resources():
     for inc_rep, count in expected_incrementers.items():
         assert zeroed_resources[inc_rep] == count
 
+    work_wires = list(range(7, 14))
     not_zeroed_resources = _signed_out_multiplier_borrowed_resources(
         x_wires, y_wires, output_wires, work_wires
     )
-    nested_ops = [key for key in not_zeroed_resources if isinstance(key, SignedOutMultiplier)]
-    assert len(nested_ops) == 1
-    assert nested_ops[0].arguments["output_wires_zeroed"] is True
-
+    nested_op = SignedOutMultiplier(
+        Wire[len(x_wires)],
+        Wire[len(y_wires)],
+        Wire[len(output_wires)],
+        Wire[2],
+        output_wires_zeroed=True,
+    )
     semi_adder_rep = SemiAdder(
         Wire[len(output_wires)],
         Wire[len(output_wires)],
         Wire[len(output_wires) - 1],
     )
-    assert not_zeroed_resources[semi_adder_rep] == 1
+    expected_op = _change_op_basis_abstract(nested_op, semi_adder_rep, _adjoint_abstract(nested_op))
+    assert not_zeroed_resources == {expected_op: 1}
 
 
 @pytest.mark.parametrize(
@@ -153,6 +193,8 @@ def test_signed_out_multiplier_resources():
     [
         ((0, 1, 2), (3, 4, 5), (6, 7, 8, 9), (10, 11, 12, 13, 14, 15), True),
         ((0, 1), (2, 3), (4, 5, 6, 7, 8), (9, 10), False),
+        ((0,), (1,), (2, 3), (4, 5), True),
+        ((0,), (1,), (2, 3, 4, 5, 6), (7, 8), False),
     ],
 )
 @pytest.mark.usefixtures("enable_and_disable_capture")
@@ -212,6 +254,8 @@ def test_wires_error(x_wires, y_wires, output_wires, work_wires, msg_match):
     [
         ((0, 1, 2), (3, 4, 5), (6, 7, 8, 9), (10, 11, 12, 13, 14, 15), True),
         ((0, 1), (2, 3), (4, 5, 6, 7, 8), (9, 10), False),
+        ((0,), (1,), (2, 3), (4, 5), True),
+        ((0,), (1,), (2, 3, 4, 5, 6), (7, 8), False),
     ],
 )
 @pytest.mark.usefixtures("enable_and_disable_capture")
@@ -233,13 +277,12 @@ def test_decomposition(x_wires, y_wires, work_wires, output_wires, zeroed):
         (
             "borrowed",
             ([0, 1], [2, 3], [9, 10], [4, 5, 6, 7, 8]),
-            {"concatenate": 2, "SignedOutMultiplier": 1},
+            {"concatenate": 2, "ChangeOpBasis2": 1},
         ),
     ],
 )
 def test_decomposition_with_abstract_wires(rule_name, registers, expected_primitives):
     """Test the decomposition rules with every register passed as an abstract wire argument."""
-    jnp = pytest.importorskip("jax.numpy")
     rule = list_decomps(SignedOutMultiplier)[rule_name]
 
     def decomposition(x_wires, y_wires, output_wires, work_wires):
@@ -283,6 +326,17 @@ def test_decomposition_with_abstract_wires(rule_name, registers, expected_primit
             (9, 10),
             [0, 1]  # operand one: 1
             + [0, 1]  # operand two: 1
+            + [0, 0, 0, 0, 0]  # work wires are zeroed
+            + [1, 1],  # output register starts in negative non-zero state!
+            False,
+        ),
+        (
+            (0,),
+            (1,),
+            (2, 3, 4, 5, 6),
+            (7, 8),
+            [1]  # operand one: -1
+            + [1]  # operand two: -1
             + [0, 0, 0, 0, 0]  # work wires are zeroed
             + [1, 1],  # output register starts in negative non-zero state!
             False,
@@ -362,7 +416,7 @@ def test_signed_out_multiplier_correct(  # pylint: disable=too-many-arguments
         x = bin_to_int(x_state)
 
     # get the integer value of the y input
-    if init_state[3] == 1:
+    if init_state[len(x_wires)] == 1:
         # get the value encoded using twos complement if it is negative
         y = twos_complement_value(y_state)
     else:
@@ -383,9 +437,13 @@ def test_signed_out_multiplier_correct(  # pylint: disable=too-many-arguments
 
     # convert to bitstring
     # isclose will not match entries with wrong phase
-    bin_result = int_to_bin(
-        np.where(np.isclose(result, 1.0))[0][0] % (2 ** len(output_wires)), pd=len(output_wires)
-    )
+    index = np.where(np.isclose(result, 1.0))[0][0]
+    bin_result = int_to_bin(index % (2 ** len(output_wires)), pd=len(output_wires))
+
+    # work wires must be returned to |0>
+    all_bits = qp.math.int_to_binary(index, len(dev.wires))
+    num_inputs = len(x_wires) + len(y_wires)
+    assert not any(all_bits[num_inputs : num_inputs + len(work_wires)])
 
     # get the value encoded as a twos complement if the result is negative
     if bin_result[0] == 1:

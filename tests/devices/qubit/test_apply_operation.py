@@ -39,7 +39,6 @@ apply_operation_module = importlib.import_module("pennylane2.devices.qubit.apply
 
 ml_frameworks_list = [
     "numpy",
-    pytest.param("autograd", marks=pytest.mark.autograd),
     pytest.param("jax", marks=pytest.mark.jax),
     pytest.param("torch", marks=pytest.mark.torch),
 ]
@@ -622,23 +621,6 @@ class TestRXCalcGrad:
         assert qp.math.allclose(g[0], g_expected0)
         assert qp.math.allclose(g[1], g_expected1)
 
-    @pytest.mark.autograd
-    @pytest.mark.xfail(reason="differentiating complex values through RX not supported.")
-    def test_rx_grad_autograd(self, method):
-        """Test that the application of an rx gate is differentiable with autograd."""
-
-        state = qp.numpy.array(self.state)
-
-        def f(phi):
-            op = qp.RX(phi, wires=0)
-            return method(op, state)
-
-        phi = qp.numpy.array(0.325 + 0j, requires_grad=True)
-
-        new_state = f(phi)
-        g = qp.jacobian(lambda x: qp.math.real(f(x)))(phi)
-        self.compare_expected_result(phi, state, new_state, g)
-
     @pytest.mark.jax
     @pytest.mark.xfail(reason="differentiating complex values through RX not supported.")
     @pytest.mark.parametrize("use_jit", (True, False))
@@ -943,32 +925,6 @@ class TestApplyGroverOperator:
             assert np.allclose(out, expected_via_mat)
             assert np.allclose(out, expected_via_kernel)
 
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("op_wires, state_wires", [(2, 2), (3, 3), (9, 9), (3, 5), (9, 13)])
-    @pytest.mark.parametrize("batch_dim", [None, 1, 3])
-    def test_correctness_autograd(self, op_wires, state_wires, batch_dim):
-        """Test that apply_operation is correct for GroverOperator for all dispatch branches
-        when applying it to an Autograd state."""
-        batched = batch_dim is not None
-        shape = [batch_dim] + [2] * state_wires if batched else [2] * state_wires
-        # Input state
-        state = np.random.random(shape) + 1j * np.random.random(shape)
-
-        wires = list(range(op_wires))
-        op = qp.GroverOperator(wires)
-        expected_via_mat = apply_operation_tensordot(op, state, batched)
-        if op_wires == state_wires:
-            expected_via_kernel = self.grover_kernel_full_wires(state, wires, batched)
-        else:
-            expected_via_kernel = self.grover_kernel_partial_wires(state, wires, batched)
-
-        # Cast to interface and apply operation
-        state = qp.numpy.array(state)
-        out = apply_operation(op, state, is_state_batched=batched, debugger=None)
-
-        assert qp.math.allclose(out, expected_via_mat)
-        assert qp.math.allclose(out, expected_via_kernel)
-
     @pytest.mark.jax
     @pytest.mark.parametrize("op_wires, state_wires", [(2, 2), (3, 3), (9, 9), (3, 5), (9, 13)])
     @pytest.mark.parametrize("batch_dim", [None, 1, 3])
@@ -1076,20 +1032,6 @@ class TestMultiControlledXKernel:
         state = np.random.random(state_shape).astype(complex)
         jax_state = jnp.array(state)
         out = apply_operation(op, jax_state, is_state_batched=batch_dim is not None, debugger=None)
-        # Compute expected output
-        exp_out = state.copy()
-        exp_out[..., 1, :, :, 1, 1] = np.roll(exp_out[..., 1, :, :, 1, 1], 1, -2)
-        assert qp.math.allclose(out, exp_out)
-
-    @pytest.mark.autograd
-    @pytest.mark.parametrize("batch_dim", [None, 1, 3])
-    def test_with_autograd(self, batch_dim):
-        """Test that the custom kernel works with Autograd."""
-        op = qp.MultiControlledX(wires=[0, 4, 3, 1])
-        state_shape = ([batch_dim] if batch_dim is not None else []) + [2] * 5
-        state = np.random.random(state_shape).astype(complex)
-        ag_state = qp.numpy.array(state)
-        out = apply_operation(op, ag_state, is_state_batched=batch_dim is not None, debugger=None)
         # Compute expected output
         exp_out = state.copy()
         exp_out[..., 1, :, :, 1, 1] = np.roll(exp_out[..., 1, :, :, 1, 1], 1, -2)
@@ -1228,121 +1170,9 @@ class TestConditionalsAndMidMeasure:
             apply_operation(m0, state=input_state, is_state_batched=True)
 
 
-class TestNumpyFastPathAutograd:
+class TestNumpyFastPath:
     """Regression tests ensuring the numpy fast path in _apply_operation_default
-    does not trigger under autograd, which would break gradient tracking."""
-
-    @pytest.mark.autograd
-    def test_rx_autograd_gradient_component0(self):
-        """Test RX gradient through result[0]: Re(cos(phi/2)).
-
-        d/dphi Re(cos(phi/2)) = -0.5 * sin(phi/2).
-        """
-        state = np.array([1.0 + 0j, 0.0], dtype=complex)
-
-        def f(phi):
-            op = qp.RX(phi, wires=0)
-            result = apply_operation(op, state)
-            return qp.math.real(result[0])
-
-        phi = qp.numpy.array(0.5, requires_grad=True)
-        grad = qp.grad(f)(phi)
-        expected_grad = -0.5 * np.sin(0.5 / 2)
-        assert np.allclose(grad, expected_grad, atol=1e-6)
-
-    @pytest.mark.autograd
-    def test_rx_autograd_gradient_component1(self):
-        """Test RX gradient through result[1]: Im(-i*sin(phi/2)) = -sin(phi/2).
-
-        d/dphi Im(-i*sin(phi/2)) = d/dphi (-sin(phi/2)) = -0.5 * cos(phi/2).
-        """
-        state = np.array([1.0 + 0j, 0.0], dtype=complex)
-
-        def f(phi):
-            op = qp.RX(phi, wires=0)
-            result = apply_operation(op, state)
-            return qp.math.imag(result[1])
-
-        phi = qp.numpy.array(0.5, requires_grad=True)
-        grad = qp.grad(f)(phi)
-        expected_grad = -0.5 * np.cos(0.5 / 2)
-        assert np.allclose(grad, expected_grad, atol=1e-6)
-
-    @pytest.mark.autograd
-    def test_ry_autograd_gradient_component0(self):
-        """Test RY gradient through result[0]: cos(phi/2).
-
-        d/dphi cos(phi/2) = -0.5 * sin(phi/2). Same as RX because both
-        have cos(phi/2) as the (0,0) matrix element.
-        """
-        state = np.array([1.0 + 0j, 0.0], dtype=complex)
-
-        def f(phi):
-            op = qp.RY(phi, wires=0)
-            result = apply_operation(op, state)
-            return qp.math.real(result[0])
-
-        phi = qp.numpy.array(0.5, requires_grad=True)
-        grad = qp.grad(f)(phi)
-        expected_grad = -0.5 * np.sin(0.5 / 2)
-        assert np.allclose(grad, expected_grad, atol=1e-6)
-
-    @pytest.mark.autograd
-    def test_ry_autograd_gradient_component1(self):
-        """Test RY gradient through result[1]: Re(sin(phi/2)).
-
-        d/dphi sin(phi/2) = 0.5 * cos(phi/2).
-        """
-        state = np.array([1.0 + 0j, 0.0], dtype=complex)
-
-        def f(phi):
-            op = qp.RY(phi, wires=0)
-            result = apply_operation(op, state)
-            return qp.math.real(result[1])
-
-        phi = qp.numpy.array(0.5, requires_grad=True)
-        grad = qp.grad(f)(phi)
-        expected_grad = 0.5 * np.cos(0.5 / 2)
-        assert np.allclose(grad, expected_grad, atol=1e-6)
-
-    @pytest.mark.autograd
-    def test_rz_autograd_gradient_works(self):
-        """Test that RZ with autograd params on numpy state produces correct gradients."""
-        state = np.array([1.0 + 0j, 0.0], dtype=complex)
-
-        def f(phi):
-            op = qp.RZ(phi, wires=0)
-            result = apply_operation(op, state)
-            return qp.math.real(result[0])
-
-        phi = qp.numpy.array(0.5, requires_grad=True)
-        grad = qp.grad(f)(phi)
-        # d/dphi Re(exp(-i*phi/2)) = -0.5 * sin(phi/2)
-        expected_grad = -0.5 * np.sin(0.5 / 2)
-        assert np.allclose(grad, expected_grad, atol=1e-6)
-
-    @pytest.mark.autograd
-    def test_hadamard_autograd_does_not_break(self):
-        """Test that Hadamard on autograd state works correctly."""
-        state = qp.numpy.array([1.0 + 0j, 0.0], requires_grad=False)
-        op = qp.Hadamard(wires=0)
-        result = apply_operation(op, state)
-        inv_sqrt2 = 1 / np.sqrt(2)
-        assert qp.math.allclose(result, [inv_sqrt2, inv_sqrt2])
-
-    @pytest.mark.autograd
-    def test_default_fastpath_skips_autograd_params(self):
-        """Test that _apply_operation_default does not use numpy fast path
-        when op parameters are autograd-traced, even if state is numpy."""
-        from pennylane2.devices.qubit.apply_operation import _apply_operation_default
-
-        state = np.array([1.0 + 0j, 0.0], dtype=complex)
-        phi = qp.numpy.array(0.5, requires_grad=True)
-        op = qp.RX(phi, wires=0)
-        # This should not raise TypeError from np.asarray on ArrayBox
-        result = _apply_operation_default(op, state, False, None)
-        expected = apply_operation_einsum(op, state)
-        assert qp.math.allclose(result, expected)
+    does not trigger for non-NumPy parameters, which would break gradient tracking."""
 
     @pytest.mark.jax
     def test_rx_jax_param_numpy_state(self):
@@ -1578,16 +1408,6 @@ class TestStateBatchedKernels:
         expected = apply_operation_einsum(op, state, is_state_batched=True)
         assert qp.math.allclose(result, expected)
 
-    @pytest.mark.autograd
-    def test_rz_state_batched_autograd(self):
-        """Test RZ kernel with batched autograd state."""
-        state_np = np.random.randn(3, 2, 2).astype(complex)
-        state = qp.numpy.array(state_np, requires_grad=False)
-        op = qp.RZ(0.5, wires=1)
-        result = apply_operation(op, state, is_state_batched=True)
-        expected = apply_operation_einsum(op, state, is_state_batched=True)
-        assert qp.math.allclose(result, expected)
-
 
 class TestBatchedStateKernels:
     """Test that RX/RY/RZ specialized kernels work with batched parameters."""
@@ -1695,33 +1515,4 @@ class TestMixedInterfaceParams:
         op = qp.RZ(0.5, wires=0)
         result = apply_operation(op, state)
         expected = torch.tensor([np.exp(-0.25j), 0.0], dtype=torch.complex128)
-        assert qp.math.allclose(result, expected, atol=1e-7)
-
-    @pytest.mark.autograd
-    def test_rx_autograd_state_numpy_param(self):
-        """Test RX with autograd state and plain numpy param.
-        This exercises the _align_torch_interfaces no-op path: interfaces
-        differ (autograd vs numpy) but neither is torch, so no conversion
-        is needed."""
-        state = qp.numpy.array([1.0 + 0j, 0.0], requires_grad=False)
-        op = qp.RX(0.5, wires=0)
-        result = apply_operation(op, state)
-        c = np.cos(0.25)
-        s = np.sin(0.25)
-        expected = np.array([c + 0j, -1j * s])
-        assert qp.math.allclose(result, expected, atol=1e-7)
-
-    @pytest.mark.autograd
-    def test_ry_numpy_state_autograd_param(self):
-        """Test RY with numpy state and autograd param (gradient tracking).
-        This exercises the _align_torch_interfaces no-op path: interfaces
-        differ (numpy vs autograd) but neither is torch, so no conversion
-        is needed."""
-        state = np.array([1.0 + 0j, 0.0], dtype=complex)
-        phi = qp.numpy.array(0.5, requires_grad=True)
-        op = qp.RY(phi, wires=0)
-        result = apply_operation(op, state)
-        c = np.cos(0.25)
-        s = np.sin(0.25)
-        expected = np.array([c + 0j, s + 0j])
         assert qp.math.allclose(result, expected, atol=1e-7)

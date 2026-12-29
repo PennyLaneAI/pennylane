@@ -20,7 +20,7 @@ Creating a test
 Every test has to be added to the PennyLane `test folder <https://github.com/PennyLaneAI/pennylane/tree/main/tests>`__.
 The test folder follows the structure of the PennyLane module folder. Therefore, tests needs to be added to the corresponding subfolder of the functionality they are testing.
 
-Most tests typically will not require the use of an interface or autodifferentiation framework (such as Autograd, PyTorch, and JAX). Tests without an interface will be marked
+Most tests typically will not require the use of an interface or autodifferentiation framework (such as PyTorch and JAX). Tests without an interface will be marked
 as a ``core`` test automatically by pytest (the functionality for this is located in ``conftest.py``). For such general tests, you can follow the structure of the example below,
 where it is recommended that you follow general `pytest guidelines <https://docs.pytest.org/>`__:
 
@@ -44,8 +44,6 @@ This test will be marked automatically as a ``core`` test.
 
 On the other hand, some tests require specific interfaces and need to be marked in order to be run on our Github test suite.
 Tests involving interfaces have to be marked with their respective marker:
-
-- ``@pytest.mark.autograd``,
 
 - ``@pytest.mark.torch``, and
 
@@ -149,7 +147,7 @@ if Jax is installed and a developer wants to run only Jax related tests, they co
 
     python -m pytest tests -m "jax"
 
-There exists markers for interfaces (``autograd``, ``torch``, ``tf``, ``jax``), for multiple interfaces (``all_interfaces``) and
+There exists markers for interfaces (``torch``, ``jax``), for multiple interfaces (``all_interfaces``) and
 also for certain PennyLane submodules (``qchem``).
 
 For running ``qchem`` tests, one can run the following:

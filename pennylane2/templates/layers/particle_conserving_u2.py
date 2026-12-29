@@ -62,33 +62,11 @@ class ParticleConservingU2(Operation):
 
     where :math:`\hat{U}^{(i)}_\mathrm{ent}(\vec{\theta}_i, \vec{\phi}_i) =
     \hat{R}_\mathrm{z}(\vec{\theta}_i) \hat{U}_\mathrm{2,\mathrm{ex}}(\vec{\phi}_i)`.
-    The circuit implementing the entangler blocks is shown in the figure below:
-
-    |
-
-    .. figure:: ../../_static/templates/layers/particle_conserving_u2.png
-        :align: center
-        :width: 60%
-        :target: javascript:void(0);
-
-    |
-
     Each layer contains :math:`N` rotation gates :math:`R_\mathrm{z}(\vec{\theta})` and
     :math:`N-1` particle-conserving exchange gates :math:`U_{2,\mathrm{ex}}(\phi)`
-    that act on pairs of nearest-neighbors qubits. The repeated units across several qubits are
-    shown in dotted boxes.  The unitary matrix representing :math:`U_{2,\mathrm{ex}}(\phi)`
+    that act on pairs of nearest-neighbors qubits. The unitary matrix representing :math:`U_{2,\mathrm{ex}}(\phi)`
     (`arXiv:1805.04340 <https://arxiv.org/abs/1805.04340>`_) is decomposed into its elementary
     gates and implemented in the :func:`~.u2_ex_gate` function using PennyLane quantum operations.
-
-    |
-
-    .. figure:: ../../_static/templates/layers/u2_decomposition.png
-        :align: center
-        :width: 60%
-        :target: javascript:void(0);
-
-    |
-
 
     Args:
         weights (tensor_like): Weight tensor of shape ``(D, M)`` where ``D`` is the number of

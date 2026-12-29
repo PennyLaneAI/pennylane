@@ -613,8 +613,9 @@ def givens_decomposition(unitary):
                                     0 & 0 & 0 & \mathbb{I}_{N-m-2}
                                 \end{bmatrix},
 
-    where :math:`\theta \in [0, \pi/2]` is the angle of rotation
-    and :math:`\phi \in [0, 2 \pi]` represents the phase shift.
+    where :math:`\theta` is the angle of rotation and :math:`\phi` represents the phase shift.
+    For complex-valued inputs, :math:`\theta \in [0,\pi/2]` and the phase is defined modulo
+    :math:`2\pi`. For real-valued inputs, :math:`\theta` can also lie outside this interval.
 
     For real-valued matrices with unit determinant, i.e. special orthogonal :math:`U`,
     all phase angles :math:`\phi` vanish and :math:`D` can be fixed to the identity,
@@ -632,21 +633,18 @@ def givens_decomposition(unitary):
                             [-0.21271+0.34938j, -0.38853+0.36497j,  0.61467-0.41317j],
                             [ 0.41356-0.20765j, -0.00651-0.66689j,  0.32839-0.48293j]])
 
-        phase_mat, ordered_rotations = givens_decomposition(unitary)
+        phase_mat, ordered_rotations = qp.math.decomposition.givens_decomposition(unitary)
 
     >>> phase_mat
-    tensor([-0.20604358+0.9785369j , -0.82993272+0.55786114j,
-            0.56230612-0.82692833j], requires_grad=True)
+    array([-0.206...+0.978...j, -0.829... +0.557...j,
+            0.562... -0.826...j])
     >>> ordered_rotations
-    [(tensor([[-0.65087861-0.63937521j, -0.40933651-0.j        ],
-            [-0.29201359-0.28685265j,  0.91238348-0.j        ]], requires_grad=True),
-    (0, 1)),
-    (tensor([[ 0.47970366-0.33308926j, -0.8117487 -0.j        ],
-            [ 0.66677093-0.46298215j,  0.5840069 -0.j        ]], requires_grad=True),
-    (1, 2)),
-    (tensor([[ 0.36147547+0.73779454j, -0.57008306-0.j        ],
-            [ 0.2508207 +0.51194108j,  0.82158706-0.j        ]], requires_grad=True),
-    (0, 1))]
+    [(array([[-0.650... -0.639...j, -0.409...-0.j        ],
+             [-0.292...-0.286...j,  0.912...-0.j        ]]), (0, 1)),
+     (array([[ 0.479...-0.333...j, -0.811...-0.j        ],
+             [ 0.666...-0.462...j  ,  0.584... -0.j        ]]), (1, 2)),
+     (array([[ 0.361...+0.737...j, -0.570...-0.j        ],
+             [ 0.250... +0.511...j,  0.821...-0.j        ]]), (0, 1))]
 
     .. details::
         :title: Theory and Pseudocode

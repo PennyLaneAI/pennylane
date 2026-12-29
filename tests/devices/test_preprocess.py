@@ -178,24 +178,31 @@ def test_no_analytic():
         no_analytic(tape2, name="abc")
 
 
+@pytest.mark.torch
 def test_validate_adjoint_trainable_params_obs_warning():
     """Tests warning raised for validate_adjoint_trainable_params with trainable observables."""
+    import torch
 
-    params = qp.numpy.array(0.123)
+    params = torch.tensor(0.123, requires_grad=True)
     tape = qp.tape.QuantumScript([], [qp.expval(2 * qp.RX(params, wires=0))])
     with pytest.warns(UserWarning, match="Differentiating with respect to the input "):
         validate_adjoint_trainable_params(tape)
 
-    params_non_trainable = qp.numpy.array(0.123, requires_grad=False)
+    params_non_trainable = torch.tensor(0.123, requires_grad=False)
     tape = qp.tape.QuantumScript([], [qp.expval(2 * qp.RX(params_non_trainable, wires=0))])
     with warnings.catch_warnings():
         warnings.simplefilter("error")  # assert no warning raised
         validate_adjoint_trainable_params(tape)
 
 
+@pytest.mark.torch
 def test_validate_adjoint_trainable_params_state_prep_error():
     """Tests error raised for validate_adjoint_trainable_params with trainable state-preps."""
-    tape = qp.tape.QuantumScript([qp.StatePrep(qp.numpy.array([1.0, 0.0]), wires=[0])])
+    import torch
+
+    tape = qp.tape.QuantumScript(
+        [qp.StatePrep(torch.tensor([1.0, 0.0], requires_grad=True), wires=[0])]
+    )
     with pytest.raises(QuantumFunctionError, match="Differentiating with respect to"):
         validate_adjoint_trainable_params(tape)
 

@@ -86,7 +86,7 @@ class SelectSwap(Operator2):
         bitstrings = ["01", "11", "10", "00", "11", "01", "00", "10"]
         wires = {"control_wires": [0, 1, 2], "target_wires": [3, 4], "work_wires": [5, 6, 7]}
 
-        @qp.qnode(qp.device("default.qubit"), shots=1)
+        @qp.qnode(qp.device("lightning.qubit", wires=8), shots=1)
         def circuit(unload=False):
             qp.BasisState([1, 0, 1], wires=[0, 1, 2])
             qp.SelectSwap(bitstrings, **wires)
@@ -129,7 +129,7 @@ class SelectSwap(Operator2):
                 :image: /_static/decomposition_thumbnails/select_swap_adjoint_measurement.svg
                 :lightbox:
                 :region: adjoint
-                :requires: program capture, as with :func:`qjit(capture=True) <.qjit>`,
+                :requires: :func:`~.qjit`,
                     and :math:`c \geq 1` control wires
                 :where: the :math:`nk` target and work wires holding the :math:`k` bitstrings
                     loaded in parallel, with :math:`k` as for ``select_swap``, are measured and

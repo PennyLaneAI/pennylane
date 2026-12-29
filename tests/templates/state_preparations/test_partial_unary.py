@@ -608,7 +608,7 @@ class TestPartialUnaryStatePreparation:
         def dense_state(values):
             return _partial_unary_dense_state(values, bijection, n_subspace)
 
-        compiled = catalyst.qjit(dense_state, capture=True)
+        compiled = catalyst.qjit(dense_state)
 
         assert qp.math.allclose(dense_state(coefficients), expected)
         assert qp.math.allclose(compiled(coefficients), expected)

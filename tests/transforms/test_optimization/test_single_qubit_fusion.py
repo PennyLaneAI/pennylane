@@ -19,7 +19,6 @@ import pytest
 from utils import check_matrix_equivalence, compare_operation_lists
 
 import pennylane2 as qp
-from pennylane2 import numpy as np
 from pennylane2.transforms.optimization import single_qubit_fusion
 from pennylane2.wires import Wires
 
@@ -111,6 +110,37 @@ class TestSingleQubitFusion:
         names_expected = ["Rot", "PauliRot", "Rot", "GlobalPhase"]
         wires_expected = [Wires(0), Wires([0, 1]), Wires([0]), Wires([])]
         compare_operation_lists(transformed_ops, names_expected, wires_expected)
+
+    @pytest.mark.parametrize(
+        "op",
+        [
+            qp.StatePrep([1.0, 0.0], wires=0),
+            qp.BasisState([0], wires=0),
+            qp.QubitDensityMatrix([[1.0, 0.0], [0.0, 0.0]], wires=0),
+            qp.AmplitudeDamping(0.1, wires=0),
+            qp.DepolarizingChannel(0.1, wires=0),
+        ],
+    )
+    @pytest.mark.parametrize("gates_before", [False, True])
+    def test_single_qubit_fusion_preserves_matrix_undefined_ops(self, op, gates_before):
+        """Operations without matrices are preserved and stop fusion on their wire."""
+        before = [qp.RX(0.1, wires=0), qp.RX(0.2, wires=0)] if gates_before else []
+        after = [qp.RX(0.3, wires=0), qp.RX(0.4, wires=0)]
+        tape = qp.tape.QuantumScript(before + [op] + after)
+
+        [transformed], _ = single_qubit_fusion(tape)
+
+        assert len(transformed.operations) == len(before) // 2 + 2
+        assert transformed.operations[int(gates_before)] is op
+        assert isinstance(transformed.operations[-1], qp.Rot)
+        assert qp.math.allclose(
+            qp.matrix(transformed.operations[-1]), qp.matrix(qp.tape.QuantumScript(after))
+        )
+        if gates_before:
+            assert isinstance(transformed.operations[0], qp.Rot)
+            assert qp.math.allclose(
+                qp.matrix(transformed.operations[0]), qp.matrix(qp.tape.QuantumScript(before))
+            )
 
     def test_single_qubit_fusion_exclude_gates(self):
         """Test that fusion is correctly skipped for gates explicitly on an
@@ -214,25 +244,6 @@ expected_wires_list = [
 
 class TestSingleQubitFusionInterfaces:
     """Test that rotation merging works in all interfaces."""
-
-    @pytest.mark.autograd
-    def test_single_qubit_fusion_autograd(self):
-        """Test QNode and gradient in autograd interface."""
-
-        original_qnode = qp.QNode(qfunc_all_ops, dev)
-        transformed_qnode = qp.QNode(transformed_qfunc_all_ops, dev)
-
-        input = np.array([0.1, 0.2, 0.3, 0.4], requires_grad=True)
-
-        # Check that the numerical output is the same
-        assert qp.math.allclose(original_qnode(input), transformed_qnode(input))
-
-        # Check that the gradient is the same
-        assert qp.math.allclose(qp.grad(original_qnode)(input), qp.grad(transformed_qnode)(input))
-
-        # Check operation list
-        tape = qp.workflow.construct_tape(transformed_qnode)(input)
-        compare_operation_lists(tape.operations, expected_op_list, expected_wires_list)
 
     @pytest.mark.torch
     def test_single_qubit_fusion_torch(self):

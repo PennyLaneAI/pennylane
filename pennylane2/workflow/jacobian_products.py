@@ -131,7 +131,7 @@ class JacobianProductCalculator(abc.ABC):
     def compute_vjp(self, tapes: QuantumScriptBatch, dy: Sequence[Sequence[TensorLike]]) -> tuple:
         """Compute the vjp for a given batch of tapes.
 
-        This method is used by autograd and torch to compute VJPs.
+        This method is used by Torch to compute VJPs.
 
         Args:
             tapes (tuple[.QuantumScript]): the batch of tapes to take the derivatives of
@@ -248,10 +248,8 @@ class TransformJacobianProducts(JacobianProductCalculator):
 
     Keyword Args:
         cache_full_jacobian=False (bool): Whether or not to compute the full jacobian and cache it,
-            instead of treating each call as independent. This keyword argument is used to patch problematic
-            autograd behaviour when caching is turned off. In this case, caching will be based on the identity
-            of the batch, rather than the potentially expensive :attr:`~.QuantumScript.hash` that is used
-            by the cache.
+            instead of treating each call as independent. Caching is based on the identity of the batch,
+            rather than the potentially expensive :attr:`~.QuantumScript.hash` that is used by the cache.
 
     >>> inner_execute = qp.device('default.qubit').execute
     >>> gradient_transform = qp.gradients.param_shift
@@ -533,7 +531,7 @@ class DeviceDerivatives(JacobianProductCalculator):
     def compute_vjp(self, tapes, dy):
         """Compute the vjp for a given batch of tapes.
 
-        This method is used by autograd and torch to compute VJPs.
+        This method is used by Torch to compute VJPs.
 
         Args:
             tapes (tuple[`~.QuantumScript`]): the batch of tapes to take the derivatives of

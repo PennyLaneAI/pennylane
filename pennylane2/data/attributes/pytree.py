@@ -115,7 +115,7 @@ def _storable_as_array(leaves: list) -> bool:
     as byte strings of different lengths (``"S2"`` and ``"S3"``, both kind ``"S"``) or integers of
     different sizes, to use the efficient array path.
     """
-    if any(get_interface(leaf) not in ("numpy", "autograd") for leaf in leaves):
+    if any(get_interface(leaf) != "numpy" for leaf in leaves):
         return False
 
     leaf_arrays = [np.asarray(leaf) for leaf in leaves]

@@ -41,26 +41,13 @@ class GateFabric(Operation):
         \hat{U}_{GF}^{(1)}(\vec{\theta}_{1},\vec{\phi}_{1}) \vert HF \rangle,
 
     where each of the gate fabric blocks :math:`\hat{U}_{GF}(\vec{\theta},\vec{\phi})` is comprised of two-parameter four-qubit
-    gates :math:`\hat{Q}(\theta, \phi)` that act on four nearest-neighbour qubits. The circuit implementing a
-    single layer of the gate fabric block for :math:`N = 8` is shown in the figure below:
-
-    .. figure:: ../../_static/templates/layers/gate_fabric_layer.png
-        :align: center
-        :width: 100%
-        :target: javascript:void(0);
+    gates :math:`\hat{Q}(\theta, \phi)` that act on four nearest-neighbour qubits.
 
     The gate element :math:`\hat{Q}(\theta, \phi)` (`Anselmetti et al. (2021) <https://doi.org/10.1088/1367-2630/ac2cb3>`_)
     is composed of a four-qubit spin-adapted spatial orbital rotation gate, which is implemented by the :class:`~.OrbitalRotation()`
     operation and a four-qubit diagonal pair-exchange gate, which is equivalent to the :class:`~.DoubleExcitation()`
     operation. In addition to these two gates, the gate element :math:`\hat{Q}(\theta, \phi)` can also include an optional
     constant :math:`\hat{\Pi} \in \{\hat{I}, \text{OrbitalRotation}(\pi)\}` gate.
-
-    .. figure:: ../../_static/templates/layers/q_gate_decompositon.png
-        :align: center
-        :width: 75%
-        :target: javascript:void(0);
-
-    |
 
     The four-qubit :class:`~.DoubleExcitation()` and :class:`~.OrbitalRotation()` gates given here are equivalent to the
     :math:`\text{QNP}_{PX}(\theta)` and :math:`\text{QNP}_{OR}(\phi)` gates presented in

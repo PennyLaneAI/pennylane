@@ -159,7 +159,7 @@ class SampleMP(SampleMeasurement):
             Dictionary where counts_to_map has been reordered according to wire_order
         """
         with QueuingManager.stop_recording():
-            helper_counts = CountsMP(wires=self.wires, all_outcomes=False)
+            helper_counts = CountsMP(wires=self.wires or None)
         return helper_counts.process_counts(counts_to_map, wire_order)
 
     def _compute_outcome_sample(self, outcome: str) -> list:
@@ -245,7 +245,9 @@ def sample(
                 qp.RX(angle, wires=0)
                 return qp.sample(qp.PauliX(0))
 
-            angle = qp.numpy.array(0.1)
+            import jax.numpy as jnp
+
+            angle = jnp.array(0.1)
             res = qp.jacobian(circuit)(angle)
 
         Consider using :func:`~pennylane2.expval` and a sequence of single shots, like this:
@@ -263,7 +265,7 @@ def sample(
             def cost(angle):
                 return qp.math.hstack(circuit(angle))
 
-            angle = qp.numpy.array(0.1)
+            angle = jnp.array(0.1)
             res = qp.jacobian(cost)(angle)
 
     **Example**
@@ -292,10 +294,10 @@ def sample(
 
     .. code-block:: python
 
-        dev = qp.device("default.qubit", seed=42, wires=2)
+        dev = qp.device("lightning.qubit", wires=2)
 
-        @qp.set_shots(shots=4)
-        @qp.qnode(dev)
+        @qp.qjit(seed=42)
+        @qp.qnode(dev, shots=4)
         def circuit(x):
             qp.RX(x, wires=0)
             qp.Hadamard(wires=1)
@@ -305,10 +307,10 @@ def sample(
     Executing this QNode:
 
     >>> circuit(0.5)
-    array([[0, 1],
+    Array([[0, 0],
            [0, 0],
-           [0, 1],
-           [0, 1]])
+           [0, 0],
+           [0, 1]], dtype=int64)
 
     .. details::
             :title: Setting the precision of the samples

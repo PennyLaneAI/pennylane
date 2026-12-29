@@ -110,13 +110,13 @@ class TestAllocateOp:
 
 
 def test_dynamic_register_not_hashable():
-    """Test that the DynamicRegister is not hashable."""
+    """A register with two wires is unhashable and cannot be used as one wire label."""
 
-    reg = DynamicRegister([DynamicWire()])
+    reg = DynamicRegister([DynamicWire(), DynamicWire()])
     with pytest.raises(TypeError, match="unhashable type"):
         hash(reg)
 
-    with pytest.raises(qp.exceptions.WireError, match="Wires must be hashable"):
+    with pytest.raises(qp.exceptions.WireError, match="Only Wires of length 1"):
         qp.wires.Wires((0, reg))
 
 
@@ -222,7 +222,7 @@ class TestDeallocate:
     def test_error_non_dynamic_wire(self):
         """Test that an error is raised if a non-dynamic wire is attempted to be deallocated."""
         with pytest.raises(ValueError, match="only accepts DynamicWire wires."):
-            deallocate((DynamicWire, 1))
+            deallocate((DynamicWire(), 1))
 
     def test_multiple_dynamic_wires(self):
         """Test multiple dynamic wires can be deallocated."""

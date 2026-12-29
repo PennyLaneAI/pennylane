@@ -13,11 +13,10 @@
 # limitations under the License.
 """Unit tests for density matrices functions."""
 
-import numpy as onp
+import numpy as np
 import pytest
 
 from pennylane2 import math as fn
-from pennylane2 import numpy as np
 
 pytestmark = pytest.mark.all_interfaces
 
@@ -30,34 +29,34 @@ state_01 = [0, 1, 0, 0]
 state_10 = [0, 0, 1, 0]
 state_11 = [0, 0, 0, 1]
 
-state_00_10 = [1, 0, 1, 0] / onp.sqrt(2)
-state_01_11 = [0, 1, 0, 1] / onp.sqrt(2)
+state_00_10 = [1, 0, 1, 0] / np.sqrt(2)
+state_01_11 = [0, 1, 0, 1] / np.sqrt(2)
 
-mat_00 = onp.zeros((4, 4))
+mat_00 = np.zeros((4, 4))
 mat_00[0, 0] = 1
 
-mat_01 = onp.zeros((4, 4))
+mat_01 = np.zeros((4, 4))
 mat_01[1, 1] = 1
 
-mat_10 = onp.zeros((4, 4))
+mat_10 = np.zeros((4, 4))
 mat_10[2, 2] = 1
 
-mat_11 = onp.zeros((4, 4))
+mat_11 = np.zeros((4, 4))
 mat_11[3, 3] = 1
 
-mat_0 = onp.zeros((2, 2))
+mat_0 = np.zeros((2, 2))
 mat_0[0, 0] = 1
 
-mat_1 = onp.zeros((2, 2))
+mat_1 = np.zeros((2, 2))
 mat_1[1, 1] = 1
 
-mat_00_10 = onp.zeros((4, 4))
+mat_00_10 = np.zeros((4, 4))
 mat_00_10[0, 0] = 0.5
 mat_00_10[2, 2] = 0.5
 mat_00_10[0, 2] = 0.5
 mat_00_10[2, 0] = 0.5
 
-mat_01_11 = onp.zeros((4, 4))
+mat_01_11 = np.zeros((4, 4))
 mat_01_11[1, 1] = 0.5
 mat_01_11[3, 3] = 0.5
 mat_01_11[1, 3] = 0.5
@@ -74,7 +73,7 @@ state_vectors = [
     (state_00_10, (mat_0_1, mat_0, mat_00_10)),
     (state_01_11, (mat_0_1, mat_1, mat_01_11))]
 
-array_funcs = [lambda x: x, onp.array, np.array, jnp.array, torch.tensor]
+array_funcs = [lambda x: x, np.array, jnp.array, torch.tensor]
 
 single_wires_list = [
     [0],
@@ -225,10 +224,6 @@ density_matrices = [
     (mat_01, (mat_0, mat_1)),
     (mat_10, (mat_1, mat_0)),
     (mat_11, (mat_1, mat_1)),
-    (onp.array(mat_00), (mat_0, mat_0)),
-    (onp.array(mat_01), (mat_0, mat_1)),
-    (onp.array(mat_10), (mat_1, mat_0)),
-    (onp.array(mat_11), (mat_1, mat_1)),
     (np.array(mat_00), (mat_0, mat_0)),
     (np.array(mat_01), (mat_0, mat_1)),
     (np.array(mat_10), (mat_1, mat_0)),

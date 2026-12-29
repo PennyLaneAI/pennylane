@@ -56,6 +56,7 @@ class Tracker:
     .. code-block:: python
 
         import pennylane2 as qp
+        import torch
 
         dev = qp.device('default.qubit', wires=1, seed=42)
 
@@ -65,10 +66,10 @@ class Tracker:
             qp.RX(x, wires=0)
             return qp.expval(qp.Z(0))
 
-        x = qp.numpy.array(0.1, requires_grad=True)
+        x = torch.tensor(0.1, dtype=torch.float64, requires_grad=True)
 
         with qp.Tracker(dev) as tracker:
-            qp.grad(circuit)(x)
+            circuit(x).backward()
 
     You can then access the tabulated information through ``totals``, ``history``, and ``latest``:
 
@@ -95,7 +96,6 @@ class Tracker:
       - RX: 1
     Measurement processes:
     - expval(PauliZ): 1
-    Total wires: 1
     Circuit Depth: 1
 
     We can see that calculating the gradient of ``circuit`` takes three total evaluations: one
@@ -120,9 +120,9 @@ class Tracker:
         >>> def shots_info(totals, history, latest):
         ...     if 'shots' in latest:
         ...         print("Total shots: ", totals['shots'])
-        >>> x = qp.numpy.array(0.1, requires_grad=True)
+        >>> x = torch.tensor(0.1, dtype=torch.float64, requires_grad=True)
         >>> with qp.Tracker(circuit.device, callback=shots_info) as tracker:
-        ...     _ = qp.grad(circuit)(x)
+        ...     circuit(x).backward()
         Total shots:  100
         Total shots:  200
         Total shots:  300
@@ -160,7 +160,6 @@ class Tracker:
           - RX: 1
         Measurement processes:
         - expval(PauliZ): 1
-        Total wires: 1
         Circuit Depth: 1
     """
 

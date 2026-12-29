@@ -91,8 +91,7 @@ By default, the mechanism is disabled:
     False
 
 .. note::
-    To activate program capture when using :func:`~.qjit`, please set `capture=True`
-    instead of using `qp.capture.enable`. By default, `capture=False`.
+    :func:`~.qjit` enables program capture by default when using Catalyst.
 
 
 **Custom Operator Behaviour**

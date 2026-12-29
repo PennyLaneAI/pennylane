@@ -75,7 +75,7 @@ class Adder(Operator2):
         x_wires =[0,1,2,3]
         work_wires=[4,5]
 
-        dev = qp.device("default.qubit")
+        dev = qp.device("lightning.qubit", wires=6)
         @qp.qnode(dev, shots=1)
         def circuit():
             x_bin = qp.math.int_to_binary(x, len(x_wires))

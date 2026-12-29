@@ -19,7 +19,7 @@ from collections import defaultdict
 from types import SimpleNamespace
 
 from pennylane2.decomposition import add_decomps, register_resources
-from pennylane2.ops import X
+from pennylane2.ops import CNOT, X
 from pennylane2.templates.subroutines.arithmetic import OutSquare, SemiAdder
 from pennylane2.templates.subroutines.arithmetic.signed_out_square import SignedOutSquare
 from pennylane2.templates.subroutines.multix import MultiX
@@ -84,8 +84,12 @@ def _signed_out_square_from_unsigned_resources(
     n = len(x_wires)
     m = len(output_wires)
     num_work_wires = len(work_wires)
-    resources = defaultdict(int)
+    if n == 1:
+        if output_wires_zeroed:
+            return {CNOT: 1}
+        return {SemiAdder(Wire[1], Wire[m], Wire[num_work_wires]): 1}
 
+    resources = defaultdict(int)
     square_op = OutSquare(
         Wire[n - 1], Wire[m], Wire[num_work_wires], output_wires_zeroed=output_wires_zeroed
     )
@@ -118,6 +122,14 @@ def signed_out_square_from_unsigned(
     (with input carry), and a single-bit subtraction.
     See the documentation of SignedOutSquare for details."""
     n = len(x_wires)
+    if n == 1:
+        # A single-bit signed integer is x=-x_s, so that x^2=x_s
+        if output_wires_zeroed:
+            CNOT([x_wires[0], output_wires[-1]])
+        else:
+            SemiAdder(x_wires, output_wires, work_wires)
+        return
+
     m = len(output_wires)
     # Compute (x_u)^2 into output register
     OutSquare(x_wires[1:], output_wires, work_wires, output_wires_zeroed=output_wires_zeroed)

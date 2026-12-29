@@ -136,7 +136,7 @@ class ProbabilityMP(SampleMeasurement, StateMeasurement):
 
     def process_counts(self, counts: dict, wire_order: Wires) -> np.ndarray:
         with QueuingManager.stop_recording():
-            helper_counts = CountsMP(wires=self.wires, all_outcomes=False)
+            helper_counts = CountsMP(wires=self.wires or None)
         mapped_counts = helper_counts.process_counts(counts, wire_order)
 
         num_shots = sum(mapped_counts.values())
@@ -231,8 +231,9 @@ def probs(wires=None, op=None) -> ProbabilityMP:
 
     .. code-block:: python
 
-        dev = qp.device("default.qubit", wires=2)
+        dev = qp.device("lightning.qubit", wires=2)
 
+        @qp.qjit
         @qp.qnode(dev)
         def circuit():
             qp.Hadamard(wires=1)
@@ -241,7 +242,7 @@ def probs(wires=None, op=None) -> ProbabilityMP:
     Executing this QNode:
 
     >>> circuit()
-    array([0.5, 0.5, 0. , 0. ])
+    Array([0.5, 0.5, 0. , 0. ], dtype=float64)
 
     The returned array is in lexicographic order, so corresponds
     to a :math:`50\%` chance of measuring either :math:`|00\rangle`

@@ -22,7 +22,6 @@ import numpy as np
 import pytest
 
 import pennylane2 as qp
-import pennylane2.numpy as pnp
 from pennylane2.core.operator.base import AbstractOperator
 from pennylane2.typing import (
     AbstractArray,
@@ -56,10 +55,6 @@ class TestTensorLike:
     def test_isinstance_numpy_array(self):
         """Tests that a numpy array is a Tensor"""
         assert isinstance(np.array(1), TensorLike)
-
-    def test_isinstance_pennylane_tensor(self):
-        """Tests that a PennyLane numpy tensor is a Tensor"""
-        assert isinstance(pnp.array(1), TensorLike)
 
     @pytest.mark.jax
     def test_isinstance_jax_array_is_tensor_like(self):
@@ -131,10 +126,6 @@ class TestTensorLike:
     def test_subclass_numpy_array(self):
         """Tests that a numpy array is a Tensor"""
         assert issubclass(np.ndarray, TensorLike)
-
-    def test_subclass_pennylane_tensor(self):
-        """Tests that a PennyLane numpy tensor is a Tensor"""
-        assert issubclass(pnp.ndarray, TensorLike)
 
     @pytest.mark.jax
     def test_subclass_jax_array_is_tensor_like(self):
@@ -419,6 +410,9 @@ class TestAbstractArray:  # pylint: disable=too-many-public-methods
         assert a.ndim == 2
         assert a.T.shape == (3, 2)
         assert a.T.dtype == np.float64
+        data = np.ones((3, 2), dtype=np.float32)
+        assert a.T.is_compatible_with(data)
+        assert not AbstractArray((2, 3), np.float64).T.is_compatible_with(data)
 
         assert len(a) == 2
 
@@ -833,8 +827,8 @@ class TestAbstractWires:
             assert isinstance(w, Wire[i])
             assert not isinstance(w, Wire[6])
 
-        # str wire labels
-        l = ["a", "b", "c"]
+        # nonconsecutive integer wire labels
+        l = [3, 5, 7]
 
         for i in range(len(l)):
             w = Wires(l[:i])
@@ -904,6 +898,7 @@ class TestAbstractWires:
     def test_is_compatible_with_sequences(self):
         """Test compatibility checks against sequences and arrays of wire labels."""
         assert AbstractWires(2).is_compatible_with([0, 1])
+        assert AbstractWires(2).is_compatible_with(Wires([7, 8]))
         assert AbstractWires(2).is_compatible_with((3, 4))
         assert AbstractWires(2).is_compatible_with(np.array([0, 1]))
 

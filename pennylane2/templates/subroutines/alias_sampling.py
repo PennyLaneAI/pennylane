@@ -49,7 +49,8 @@ class UniformPrep(Operator2):
         import numpy as np
         import pennylane2 as qp
 
-        @qp.qnode(qp.device("default.qubit", wires=6))
+        @qp.qjit
+        @qp.qnode(qp.device("lightning.qubit", wires=6))
         def circuit():
             qp.UniformPrep(n_states=5, target_wires=range(3), work_wires=range(3, 6))
             return qp.probs(wires=range(3))
@@ -189,7 +190,7 @@ def _validate_probs(probs):
 
 
 class AliasSampling(Operator2):
-    r"""Prepare a state with real and positive amplitudes via coherent alias sampling.
+    r"""Prepare a state with real and non-negative amplitudes via coherent alias sampling.
 
     Starting from all-zeros, the circuit of Figure 11 in
     `arXiv:1805.03662 <https://arxiv.org/abs/1805.03662>`_ prepares
@@ -240,7 +241,8 @@ class AliasSampling(Operator2):
             np.arange(n_wires), np.cumsum([req["target_wires"], req["temp_wires"]])
         )
 
-        @qp.qnode(qp.device("default.qubit", wires=n_wires))
+        @qp.qjit
+        @qp.qnode(qp.device("lightning.qubit", wires=n_wires))
         def circuit():
             qp.AliasSampling(probs, mu, target_wires, temp_wires, work_wires)
             return qp.probs(wires=target_wires)

@@ -86,7 +86,7 @@ class TestTrack:
             catalyst.passes.cancel_inverses, catalyst.passes.merge_rotations
         )
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @pipeline
         @qp.qnode(qp.device("null.qubit", wires=2))
         def circuit(x):
@@ -107,7 +107,7 @@ class TestTrack:
         """Test that track counts device-level resources after a Clifford+T → PPR → PPM
         compilation pipeline, including H/T from lowered magic-state fabrication."""
 
-        @qp.qjit(capture=True)
+        @qp.qjit
         @qp.transforms.ppr_to_ppm
         @qp.transforms.to_ppr
         @qp.decompose(gate_set=qp.gate_sets.CLIFFORD_T)
@@ -144,6 +144,32 @@ class TestTrack:
 
         assert results.shape == (4,)
         assert specs.resources.counts == {"RX": 1, "RY": 1, "CNOT": 1}
+
+    @pytest.mark.parametrize("keyword", ["func", "level", "original_qnode"])
+    @pytest.mark.parametrize("use_partial", [False, True])
+    def test_keyword_name_clashes(self, keyword, use_partial):
+        """Test circuit keywords and partial overrides that match tracking parameters."""
+
+        @qp.qjit(capture=True)
+        @qp.qnode(qp.device("null.qubit", wires=1))
+        def circuit(angle, **kwargs):
+            qp.RX(angle, 0)
+
+            @qp.for_loop(0, kwargs[keyword])
+            def loop(_):
+                qp.X(0)
+
+            loop()
+            return qp.probs()
+
+        if use_partial:
+            tracked = qp.track(partial(circuit, 0.1, **{keyword: 2}))
+            results, specs = tracked(**{keyword: 3})
+        else:
+            results, specs = qp.track(circuit)(0.1, **{keyword: 3})
+
+        assert results.shape == (2,)
+        assert specs.resources.quantum_operations == {"RX": 1, "PauliX": 3}
 
     def test_device_level_number(self, circuit):
         """Test that the device level number is equivalent to level='device'."""

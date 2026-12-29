@@ -42,10 +42,11 @@ class MultiplexerStatePreparation(Operator2):
 
         probs_vector = np.array([0.5, 0., 0.25, 0.25])
 
-        dev = qp.device("default.qubit", wires = 2)
+        dev = qp.device("lightning.qubit", wires = 2)
 
         wires = [0, 1]
 
+        @qp.qjit
         @qp.qnode(dev)
         def circuit():
             qp.MultiplexerStatePreparation(np.sqrt(probs_vector), wires)
@@ -54,7 +55,7 @@ class MultiplexerStatePreparation(Operator2):
     .. code-block:: pycon
 
         >>> np.round(circuit(), 2)
-        array([0.5 , 0.  , 0.25, 0.25])
+        Array([0.5 , 0.  , 0.25, 0.25], dtype=float64)
 
     .. seealso::
 

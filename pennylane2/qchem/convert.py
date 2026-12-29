@@ -143,7 +143,7 @@ def _openfermion_to_pennylane(qubit_operator, wires=None, tol=1.0e-16):
     0.1 [X0] +
     0.2 [Y0 Z2]
     >>> _openfermion_to_pennylane(q_op, wires=[0, 1, 2, 3])
-    (tensor([0.1, 0.2], requires_grad=False), [X(0), Y(0) @ Z(2)])
+    (array([0.1, 0.2]), [X(0), Y(0) @ Z(2)])
     """
     n_wires = (
         1 + max(max(i for i, _ in t) if t else 1 for t in qubit_operator.terms)
