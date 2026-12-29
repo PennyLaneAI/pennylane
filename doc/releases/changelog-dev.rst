@@ -3042,6 +3042,10 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* The errors for a non-integer ``order`` in :class:`~.AQFT` and for an invalid transform in the
+  ``pipeline`` of :func:`~.compile` now show the value that was passed.
+  `(#10875) <https://github.com/PennyLaneAI/pennylane/pull/10875>`__
+
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
 
@@ -3483,6 +3487,7 @@ Ali Asadi,
 Vaibhav Ashoka,
 Gabriel Bottrill,
 Joseph Bowles,
+Samrat Brahmawar,
 Astral Cai,
 Daniel Casota,
 Miguel Cárdenas,
