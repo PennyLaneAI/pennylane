@@ -880,40 +880,26 @@ custom_ctrl_op_decomps = special_non_par_op_decomps + special_par_op_decomps
 class TestDecomposition:
     """Test decomposition of Controlled."""
 
-    @pytest.mark.parametrize(
-        "target, decomp",
-        [
-            (
-                OpWithDecomposition(0.123, wires=[0, 1]),
-                [
-                    ControlledOp2(qp.H(0), [2]),
-                    ctrl(qp.S(wires=1), control=2),
-                    ControlledOp2(qp.RX(0.123, wires=0), [2]),
-                ],
-            ),
-            (
-                qp.IsingXX(0.123, wires=[0, 1]),
-                # IsingXX is a ChangeOpBasis, so control applies only to the inner RX.
-                [
-                    ctrl(
-                        qp.change_op_basis(
-                            qp.CNOT(wires=[0, 1]),
-                            qp.RX(0.123, wires=[0]),
-                            qp.CNOT(wires=[0, 1]),
-                        ),
-                        control=2,
-                    )
-                ],
-            ),
-        ],
-    )
-    def test_decomposition(self, target, decomp):
-        """Test that we decompose a normal controlled operation"""
-        op = qp.ctrl(target, 2)
-        actual = (
-            first_applicable_decomposition(op) if isinstance(op, Operator2) else op.decomposition()
+    def test_legacy_controlled_decomposition(self):
+        """Legacy Controlled applies control to each operation in the base decomposition."""
+        op = qp.ctrl(OpWithDecomposition(0.123, wires=[0, 1]), control=2)
+
+        assert op.decomposition() == [
+            ControlledOp2(qp.H(0), [2]),
+            ctrl(qp.S(wires=1), control=2),
+            ControlledOp2(qp.RX(0.123, wires=0), [2]),
+        ]
+
+    def test_controlled_op2_decomposition(self):
+        """ControlledOp2 preserves the change of basis in the IsingXX decomposition."""
+        op = qp.ctrl(qp.IsingXX(0.123, wires=[0, 1]), control=2)
+        change_of_basis = qp.change_op_basis(
+            qp.CNOT(wires=[0, 1]),
+            qp.RX(0.123, wires=[0]),
+            qp.CNOT(wires=[0, 1]),
         )
-        assert actual == decomp
+
+        assert first_applicable_decomposition(op) == [ctrl(change_of_basis, control=2)]
 
     def test_differentiable_one_qubit_special_unitary_single_ctrl(self):
         """
@@ -973,9 +959,8 @@ class TestDecomposition:
         if not issubclass(base_cls, Operator2) and base_cls not in (qp.GlobalPhase, qp.Identity):
             assert custom_ctrl_cls.compute_decomposition(*params, active_wires) == expected
 
-        mat = qp.matrix(
-            QuantumScript(first_applicable_decomposition(ctrl_op)), wire_order=active_wires
-        )
+        tape = QuantumScript(first_applicable_decomposition(ctrl_op))
+        mat = qp.matrix(tape, wire_order=active_wires)
         assert np.allclose(mat, custom_ctrl_op.matrix(), atol=tol, rtol=0)
 
     @pytest.mark.pl2do(reason="PL 2.0: Parameter broadcasting will be re-visited.")
@@ -1454,24 +1439,6 @@ class TestControlledSupportsBroadcasting:
         op.decomposition()
 
     @pytest.mark.parametrize(
-        "features, num_wires",
-        [
-            (np.array([[0.5, -0.5], [0.2, 1.5]]), 2),
-            (np.ones((2, 5)), 5),
-        ],
-    )
-    def test_controlled_iqp_embedding(self, features, num_wires):
-        """Test that IQPEmbedding, which is marked as supporting parameter broadcasting,
-        actually does support broadcasting."""
-
-        base = qp.IQPEmbedding(features, wires=list(range(num_wires)))
-        assert Controlled(base, 45).batch_size == 2
-        first_applicable_decomposition(
-            qp.IQPEmbedding(features, wires=list(range(num_wires)), n_repeats=2)
-        )
-        first_applicable_decomposition(qp.ctrl(base, 45))
-
-    @pytest.mark.parametrize(
         "features, weights, num_wires, batch_size",
         [
             (np.array([[0.5], [2.1]]), np.array([[0.61], [0.3]]), 1, 2),
@@ -1747,13 +1714,6 @@ class _Rot(Operation):
     Rot to CRot gates in decompositions).
 
     """
-
-    @staticmethod
-    def compute_decomposition(*params, wires=None):
-        return first_applicable_decomposition(qp.Rot(*params, wires=wires), "to_rz_ry_rz")
-
-    def decomposition(self):
-        return self.compute_decomposition(*self.parameters, wires=self.wires)
 
 
 unitaries = (

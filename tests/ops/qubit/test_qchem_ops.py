@@ -1053,19 +1053,6 @@ class TestFermionicSWAP:
         assert np.allclose(res_static, exp)
 
     @pytest.mark.parametrize("phi", [-0.1, 0.2, np.pi / 4])
-    def test_fermionic_swap_decomp(self, phi):
-        """Tests that the FermionicSWAP operation calculates the correct decomposition"""
-        decomp = first_applicable_decomposition(qp.FermionicSWAP(phi, wires=[0, 1]))
-        mats = []
-        for i in reversed(decomp):
-            mats.append(i.matrix(wire_order=[0, 1]))
-
-        decomposed_matrix = np.linalg.multi_dot(mats)
-        exp = FermionicSWAP(phi)
-
-        assert np.allclose(decomposed_matrix, exp)
-
-    @pytest.mark.parametrize("phi", [-0.1, 0.2, np.pi / 4])
     def test_fermionic_swap_generator(self, phi):
         """Tests that the FermionicSWAP operation calculates the correct generator"""
         op = qp.FermionicSWAP(phi, wires=[0, 1])

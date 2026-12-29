@@ -23,7 +23,6 @@ from functools import partial, reduce
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.core.operator import abstractify
@@ -545,18 +544,6 @@ class TestDecomposition:
         assert q.queue == _ops
 
     @pytest.mark.parametrize("ops_lst", ops)
-    def test_decomposition(self, ops_lst):
-        """Test the decomposition of a change_op_basis of operators is a list
-        of the provided factors."""
-        change_op_basis_op = change_op_basis(*ops_lst)
-        decomposition = first_applicable_decomposition(change_op_basis_op)
-        true_decomposition = list(ops_lst)  # reversed list of factors
-
-        assert isinstance(decomposition, list)
-        for op1, op2 in zip(decomposition, true_decomposition):
-            qp.assert_equal(op1, op2)
-
-    @pytest.mark.parametrize("ops_lst", ops)
     def test_decomposition_new(self, ops_lst):
         """Test the qfunc decomposition."""
         change_op_basis_op = ChangeOpBasis2(*ops_lst)
@@ -637,16 +624,14 @@ class TestDecomposition:
 
     @pytest.mark.parametrize("ops_lst", ops)
     def test_decomposition_on_tape(self, ops_lst):
-        """Test the decomposition of a change_op_basis of operators is a list
-        of the provided factors on a tape."""
+        """The basis change rule queues compute, target and uncompute in order."""
         change_op_basis_op = change_op_basis(*ops_lst)
-        true_decomposition = list(ops_lst)  # reversed list of factors
         with qp.queuing.AnnotatedQueue() as q:
             qp.list_decomps(change_op_basis_op)[0](**change_op_basis_op.arguments)
 
         tape = qp.tape.QuantumScript.from_queue(q)
-        for op1, op2 in zip(tape.operations, true_decomposition):
-            qp.assert_equal(op1, op2)
+        for actual, expected in zip(tape.operations, ops_lst, strict=True):
+            qp.assert_equal(actual, expected)
 
 
 def test_callable_validation_doesnt_hide_bugs_with_typeerror():

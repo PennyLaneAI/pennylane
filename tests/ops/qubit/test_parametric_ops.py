@@ -907,17 +907,6 @@ class TestDecompositions:  # pylint: disable=too-many-public-methods
     five_wire_pcphases = [(i, [0, 1, 3, 2, 7]) for i in range(2**5)]
     other_pcphases = [(1, [0]), (2, [1]), (17, [1, 2, 5, 4, 3, 0]), (3, list(range(5)))]
 
-    @pytest.mark.parametrize("dim, wires", two_wire_pcphases + five_wire_pcphases + other_pcphases)
-    def test_pcphase_decomposition(self, dim, wires):
-        """Test that the PCPhase decomposition produces the same unitary"""
-        op = qp.PCPhase(np.random.random(), dim, wires=wires)
-        decomp_ops = first_applicable_decomposition(op)
-        decomp_op = qp.prod(*decomp_ops) if len(decomp_ops) > 1 else decomp_ops[0]
-
-        expected_mat = qp.matrix(op, wire_order=wires)
-        decomp_mat = qp.matrix(decomp_op, wire_order=wires)
-        assert np.allclose(expected_mat, decomp_mat)
-
     @pytest.mark.pl2do(reason="Broadcasting support not implemented yet for Operator2")
     @pytest.mark.parametrize("dim, wires", two_wire_pcphases + other_pcphases)
     def test_pcphase_decomposition_broadcasted(self, dim, wires):

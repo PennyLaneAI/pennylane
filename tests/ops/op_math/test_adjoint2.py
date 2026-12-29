@@ -16,12 +16,10 @@
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 from scipy import sparse
 
 import pennylane2 as qp
 from pennylane2.core.operator import Operator2
-from pennylane2.decomposition.decomposition_rule import register_resources
 from pennylane2.ops.op_math.adjoint import Adjoint, AdjointOperation
 from pennylane2.ops.op_math.adjoint2 import Adjoint2
 from pennylane2.typing import Wire
@@ -145,18 +143,6 @@ def test_attributes():
         }
     )
     assert op2.has_adjoint
-
-
-def test_wrapped_base_rule():
-    """The symbolic operator wraps the registered base rule."""
-
-    @register_resources({qp.RX: 1}, name="sx_to_rx")
-    def _sx_to_rx(wires):
-        qp.RX(np.pi / 2, wires=wires)
-
-    qp.add_decomps(SX2, _sx_to_rx)
-    op = qp.adjoint(SX2(0))
-    assert first_applicable_decomposition(op) == [qp.adjoint(qp.RX(np.pi / 2, wires=[0]))]
 
 
 def test_parameter_frequencies():

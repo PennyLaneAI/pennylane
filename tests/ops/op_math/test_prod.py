@@ -24,7 +24,6 @@ import gate_data as gd  # a file containing matrix rep of each gate
 import jax.numpy as jnp
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2 import math
@@ -275,29 +274,15 @@ class TestInitialization:  # pylint: disable=too-many-public-methods
         assert prod_op.batch_size is None
 
     @pytest.mark.parametrize("ops_lst", ops)
-    def test_decomposition(self, ops_lst):
-        """Test the decomposition of a prod of operators is a list
-        of the provided factors."""
-        prod_op = prod(*ops_lst)
-        decomposition = first_applicable_decomposition(prod_op)
-        true_decomposition = list(ops_lst[::-1])  # reversed list of factors
-
-        assert isinstance(decomposition, list)
-        for op1, op2 in zip(decomposition, true_decomposition):
-            qp.assert_equal(op1, op2)
-
-    @pytest.mark.parametrize("ops_lst", ops)
     def test_decomposition_on_tape(self, ops_lst):
-        """Test the decomposition of a prod of operators is a list
-        of the provided factors on a tape."""
+        """The product rule queues the factors in reverse order."""
         prod_op = prod(*ops_lst)
-        true_decomposition = list(ops_lst[::-1])  # reversed list of factors
         with qp.queuing.AnnotatedQueue() as q:
             qp.list_decomps(prod_op)[0](**prod_op.arguments)
 
         tape = qp.tape.QuantumScript.from_queue(q)
-        for op1, op2 in zip(tape.operations, true_decomposition):
-            qp.assert_equal(op1, op2)
+        for actual, expected in zip(tape.operations, reversed(ops_lst), strict=True):
+            qp.assert_equal(actual, expected)
 
     def test_eigen_caching(self):
         """Test that the eigendecomposition is stored in cache."""
