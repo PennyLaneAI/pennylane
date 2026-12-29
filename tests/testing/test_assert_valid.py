@@ -894,7 +894,7 @@ def create_op_instance(c):
 @pytest.mark.usefixtures("enable_and_disable_capture")
 def test_generated_list_of_ops(class_to_validate):
     """Test every auto-generated operator instance."""
-    if class_to_validate.__module__[10:14] == "ftqc":
+    if class_to_validate.__module__.startswith("pennylane2.ftqc."):
         pytest.skip(reason="skip tests for ftqc ops")
 
     # If you defined a new Operator and this call to `create_op_instance` failed, it might

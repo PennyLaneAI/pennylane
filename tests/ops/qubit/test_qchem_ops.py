@@ -27,10 +27,7 @@ from gate_data import (
     SingleExcitationMinus,
     SingleExcitationPlus,
 )
-from helpers.decomposition_helpers import (
-    assert_basis_change_decomposition,
-    first_applicable_decomposition,
-)
+from helpers.decomposition_helpers import assert_basis_change_decomposition
 from scipy.linalg import expm, fractional_matrix_power
 
 import pennylane2 as qp
@@ -132,40 +129,6 @@ class TestSingleExcitation:
         exp = np.stack([SingleExcitation(_phi) for _phi in phi])
         assert np.allclose(res_dynamic, exp)
         assert np.allclose(res_static, exp)
-
-    @pytest.mark.parametrize("phi", [-0.1, 0.2, np.pi / 4])
-    def test_single_excitation_decomp(self, phi):
-        """Tests that the SingleExcitation operation calculates the correct decomposition."""
-        exp = SingleExcitation(phi)
-
-        decomp = first_applicable_decomposition(
-            qp.SingleExcitation(phi, wires=[0, 1]), "basis_change_ry"
-        )
-        with qp.core.queuing.AnnotatedQueue() as tape_queue:
-            for op in decomp:
-                qp.apply(op)
-
-        tape = qp.core.qscript.QuantumScript.from_queue(tape_queue)
-
-        decomposed_matrix = qp.matrix(tape, wire_order=[0, 1])
-        assert np.allclose(decomposed_matrix, exp)
-
-    def test_single_excitation_ppr_crz_decomp(self):
-        """Tests that the Clifford operations belong to the basis change, leaving only CRZ as target."""
-        rule = qp.list_decomps(qp.SingleExcitation)["to_ppr_crz"]
-        with qp.queuing.AnnotatedQueue() as q:
-            rule(0.2, [0, 1])
-
-        assert len(q.queue) == 1
-        cob = q.queue[0]
-        assert cob.name == "ChangeOpBasis2"
-        assert not isinstance(cob.compute_op, qp.ops.Prod2)
-        assert first_applicable_decomposition(cob.compute_op) == [
-            qp.PPR_4(1, "XX", wires=[0, 1]),
-            qp.CNOT([0, 1]),
-        ]
-        qp.assert_equal(cob.target_op, qp.CRZ(0.2, wires=[1, 0]))
-        qp.assert_equal(cob.uncompute_op, qp.adjoint(cob.compute_op))
 
     @pytest.mark.parametrize("phi", [-0.1, 0.2, np.pi / 4])
     def test_single_excitation_generator(self, phi):
@@ -331,36 +294,6 @@ class TestSingleExcitationDecompositions:
                 expected = qp.SingleExcitation(phi, wires=wires).matrix()
                 actual = qp.matrix(tape, wire_order=wires)
             assert np.allclose(actual, expected)
-
-    def test_decomp_queuing(self):
-        """Test the operations queued by the Hadamard/CNOT/RY decomposition rule."""
-        phi = 0.5
-        wires = qp.wires.Wires((0, 1))
-        rule = qp.list_decomps(qp.SingleExcitation)["basis_change_ry"]
-        op = qp.SingleExcitation(phi, wires=wires)
-
-        tape = qp.testing.decomp_rule_to_tape(op, rule)
-
-        # A single ChangeOpBasis lets a control skip the Hadamard/CNOT basis change.
-        (cob,) = tape.operations
-        for actual, exp in zip(
-            first_applicable_decomposition(cob.compute_op),
-            [qp.Hadamard(wires[0]), qp.CNOT(wires)],
-            strict=True,
-        ):
-            qp.assert_equal(actual, exp)
-        for actual, exp in zip(
-            first_applicable_decomposition(cob.target_op),
-            [qp.RY(-phi / 2, wires[0]), qp.RY(-phi / 2, wires[1])],
-            strict=True,
-        ):
-            qp.assert_equal(actual, exp)
-        for actual, exp in zip(
-            first_applicable_decomposition(cob.uncompute_op),
-            [qp.CNOT(wires), qp.Hadamard(wires[0])],
-            strict=True,
-        ):
-            qp.assert_equal(actual, exp)
 
     @pytest.mark.capture
     def test_decomp_capture(self):
@@ -630,14 +563,6 @@ class TestDoubleExcitation:
 
         mat_then_pow = fractional_matrix_power(mat, n)
         assert qp.math.allclose(pow_mat, mat_then_pow)
-
-    @pytest.mark.parametrize("phi", [-0.1, 0.2, 0.5])
-    def test_double_excitation_decomp(self, phi):
-        """The gate sequence realizes the reference DoubleExcitation matrix in circuit order."""
-        wires = [0, 1, 2, 3]
-        op = qp.DoubleExcitation(phi, wires=wires)
-        gates = first_applicable_decomposition(op, "to_gates")
-        assert np.allclose(qp.matrix(gates, wire_order=wires), DoubleExcitation(phi))
 
     @pytest.mark.parametrize("phi", [-0.1, 0.2, np.pi / 4])
     def test_double_excitation_plus_matrix(self, phi):

@@ -340,7 +340,7 @@ _ABSTRACT_OR_META_TYPES = {
 def get_all_classes(c):
     """Recursive function to generate a flat list of all child classes of ``c``.
     (first called with ``Operator``)."""
-    if c.__module__[:10] != "pennylane2.":
+    if not c.__module__.startswith("pennylane2."):
         return []
     subs = c.__subclasses__()
     classes = [] if c in _ABSTRACT_OR_META_TYPES else [c]

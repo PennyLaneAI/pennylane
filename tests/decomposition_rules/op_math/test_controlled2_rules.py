@@ -15,6 +15,7 @@
 
 import warnings
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
@@ -45,7 +46,24 @@ from tests.decomposition.conftest import to_resources
 
 @pytest.mark.unit
 class TestControlledDecomposition:
-    """Tests applying control on the decomposition of the base operator."""
+    """Tests for generic and gate-specific controlled decomposition rules."""
+
+    @pytest.mark.parametrize(
+        "op, rule_name",
+        [
+            (qp.ctrl(qp.RZ(np.array([0.1, -0.2]), 0), 1, control_values=0), "to_rz_mcx"),
+            (qp.ctrl(qp.PhaseShift(np.array([0.1, -0.2]), 0), 1), "to_pauli_rot"),
+            (
+                qp.ctrl(qp.GlobalPhase(np.array([0.1, -0.2])), 0, control_values=0),
+                "to_controlled_phaseshift",
+            ),
+            (qp.ctrl(qp.GlobalPhase(np.array([0.1, -0.2])), [2, 1, 0]), "to_controlled_phaseshift"),
+        ],
+    )
+    def test_broadcasted_controlled_decomposition(self, op, rule_name):
+        """The controlled rule preserves the matrix of each angle in the batch."""
+        tape = decomp_rule_to_tape(op, qp.list_decomps(op)[rule_name])
+        np.testing.assert_allclose(qp.matrix(tape, wire_order=op.wires), op.matrix(), atol=1e-8)
 
     def test_make_controlled_decomp2(self):
         """Tests the controlled decomp wrapper for ControlledOp2."""

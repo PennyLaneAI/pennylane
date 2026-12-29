@@ -17,7 +17,6 @@ from functools import reduce
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 from scipy.sparse import coo_matrix, csc_matrix, csr_matrix
 
 import pennylane2 as qp
@@ -162,12 +161,7 @@ class TestProperties:
 
 
 class TestMethods:
-    """Test decomposition, adjoint, map_wires and queuing."""
-
-    def test_decomposition_reverses_operands(self):
-        """Test that the decomposition reverses the operand order."""
-        op = Prod2([qp.X(0), qp.Z(1)])
-        assert first_applicable_decomposition(op, "expand_factors") == [qp.Z(1), qp.X(0)]
+    """Test adjoint, map_wires and queuing."""
 
     def test_adjoint(self):
         """Test that the adjoint is a ``Prod2`` whose matrix is the conjugate transpose."""

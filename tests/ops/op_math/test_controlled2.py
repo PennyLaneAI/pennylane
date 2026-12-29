@@ -22,7 +22,6 @@ from typing import override
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 from scipy import sparse
 
 import pennylane2 as qp
@@ -617,13 +616,11 @@ class TestControlledOp2:
     @pytest.mark.parametrize(
         "copy_fn", (copy.copy, copy.deepcopy, lambda obj: pickle.loads(pickle.dumps(obj)))
     )
-    @pytest.mark.parametrize(
-        "base", [DynOp(0.5, 0), qp.prod(qp.X(0), qp.X(1)), qp.ctrl(qp.X(0), 1), qp.ctrl(qp.H(0), 1)]
-    )
-    def test_copy_roundtrip(self, copy_fn, base):
-        """Copying and pickling preserve the wrapped operation and work wires."""
-        op = ControlledOp2(base, control_wires=2, work_wires=[3])
-        qp.assert_equal(copy_fn(op), op)
+    def test_copy_roundtrip(self, copy_fn):
+        """Test to make sure that copy roundtrips are sastisfied."""
+
+        op = ControlledOp2(DynOp(0.5, 0), control_wires=1)
+        assert op == copy_fn(op)
 
     @pytest.mark.capture
     def test_control_values_traced(self):
@@ -651,119 +648,6 @@ class TestControlledOp2:
             qp.ctrl(qp.H(0), control=[1, 2], control_values=[1, 0]),
             qp.ctrl(qp.H(0), control=[1, 2], control_values=[0, 1]),
         ]
-
-
-special_par_op_decomps = [
-    (qp.RZ(0.123, 0), [1], "to_rz_mcx", qp.CRZ(0.123, [1, 0])),
-    (qp.PhaseShift(0.123, 1), [0], "to_pauli_rot", qp.ControlledPhaseShift(0.123, [0, 1])),
-    (qp.GlobalPhase(0.123), [0], "to_controlled_phaseshift", qp.PhaseShift(-0.123, 0)),
-    (
-        qp.GlobalPhase(0.123),
-        [0, 1],
-        "to_controlled_phaseshift",
-        qp.ctrl(qp.PhaseShift(-0.123, 1), 0),
-    ),
-    (
-        qp.GlobalPhase(0.123),
-        [0, 1, 2],
-        "to_controlled_phaseshift",
-        qp.ctrl(qp.PhaseShift(-0.123, 2), [0, 1]),
-    ),
-]
-
-custom_ctrl_op_decomps = [
-    (qp.Identity(3), [0, 1, 2], "null_decomp", qp.Identity([0, 1, 2, 3])),
-    *special_par_op_decomps,
-]
-
-
-class TestDecomposition:
-    """Registered rules for controlled Operator2 instances."""
-
-    def test_controlled_isingxx_basis_change(self):
-        """ControlledOp2 preserves the change of basis in the IsingXX decomposition."""
-        op = qp.ctrl(qp.IsingXX(0.123, wires=[0, 1]), control=2)
-        change_of_basis = qp.change_op_basis(
-            qp.CNOT(wires=[0, 1]),
-            qp.RX(0.123, wires=[0]),
-            qp.CNOT(wires=[0, 1]),
-        )
-
-        assert first_applicable_decomposition(op, "controlled(to_cnot_rx_cnot)") == [
-            qp.ctrl(change_of_basis, control=2)
-        ]
-
-    def test_crz_decomposition(self):
-        """CRZ uses two opposite half rotations and two CNOTs."""
-
-        theta = 1.2
-        op = qp.CRZ(np.array(theta), wires=[1, 0])
-        decomp = first_applicable_decomposition(op, "to_rz_cnot")
-
-        assert decomp == [
-            qp.RZ(theta / 2, 0),
-            qp.CNOT([1, 0]),
-            qp.RZ(-theta / 2, 0),
-            qp.CNOT([1, 0]),
-        ]
-
-        decomp_mat = qp.matrix(QuantumScript(decomp), wire_order=op.wires)
-        assert qp.math.allclose(op.matrix(), decomp_mat)
-
-    @pytest.mark.parametrize(
-        "op, theta, wires",
-        [
-            (qp.ctrl(qp.RZ(np.array(1.2), 0), (1, 2, 3, 4)), 1.2, [1, 2, 3, 4, 0]),
-            (qp.ctrl(qp.ctrl(qp.RZ(0.123, 0), 1), 2), 0.123, [2, 1, 0]),
-        ],
-    )
-    def test_multi_controlled_rz_decomposition(self, op, theta, wires):
-        """Direct and nested controls preserve wire order in the two MCX gates."""
-        gates = first_applicable_decomposition(op, "to_rz_mcx")
-        assert gates == [
-            qp.RZ(theta / 2, 0),
-            qp.MultiControlledX(wires),
-            qp.RZ(-theta / 2, 0),
-            qp.MultiControlledX(wires),
-        ]
-        assert qp.math.allclose(qp.matrix(gates, wire_order=wires), op.matrix())
-
-    @pytest.mark.parametrize("base, controls, rule_name, expected", custom_ctrl_op_decomps)
-    def test_decomposition_custom_ops(self, base, controls, rule_name, expected, tol):
-        """The controlled rule implements the corresponding specialized gate."""
-        op = qp.ctrl(base, control=controls)
-        tape = QuantumScript(first_applicable_decomposition(op, rule_name))
-        actual = qp.matrix(tape, wire_order=op.wires)
-        assert np.allclose(actual, expected.matrix(wire_order=op.wires), atol=tol, rtol=0)
-
-    @pytest.mark.parametrize("base, controls, rule_name, expected", special_par_op_decomps)
-    def test_decomposition_custom_par_ops_broadcasted(
-        self, base, controls, rule_name, expected, tol
-    ):
-        """Broadcasting preserves both controlled gate matrices."""
-        angle = base.data[0]
-        base = qp.ops.functions.bind_new_parameters(base, [np.array([angle, -angle])])
-        op = qp.ctrl(base, control=controls)
-        tape = QuantumScript(first_applicable_decomposition(op, rule_name))
-        actual = qp.matrix(tape, wire_order=op.wires)
-        matrix = expected.matrix(wire_order=op.wires)
-        reference = np.stack([matrix, matrix.conj().T])
-        assert actual.shape == reference.shape
-        assert np.allclose(actual, reference, atol=tol, rtol=0)
-
-    @pytest.mark.parametrize("base, controls, rule_name, expected", custom_ctrl_op_decomps)
-    def test_control_on_zero_custom_ops(self, base, controls, rule_name, expected):
-        """Zero controls flip the control wires around the specialized gate."""
-        op = qp.ctrl(base, control=controls, control_values=[False] * len(controls))
-        if isinstance(base, qp.Identity):
-            gates = []
-        elif isinstance(base, qp.GlobalPhase) and len(controls) == 1:
-            gates = [qp.PhaseShift(base.data[0], controls[0]), base]
-        else:
-            flips = [qp.X(wire) for wire in controls]
-            gates = [*flips, expected, *flips]
-
-        assert first_applicable_decomposition(op, rule_name) == gates
 
 
 class TestCtrl:

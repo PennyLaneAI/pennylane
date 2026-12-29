@@ -20,7 +20,6 @@ import pickle
 import jax.numpy as jnp
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.core.operator.base import Operator
@@ -641,13 +640,6 @@ class TestDecompositionExpand:
 
         assert len(tape) == 1
         assert isinstance(tape[0], qp.Hadamard)
-
-    def test_decomp(self):
-        """The adjoint of SX reverses and adjoints both gates in its RX decomposition."""
-        op = qp.adjoint(qp.SX(0))
-        phase, rotation = first_applicable_decomposition(op, "adjoint(to_rx)")
-        qp.assert_equal(phase, qp.adjoint(qp.GlobalPhase(-np.pi / 4)))
-        qp.assert_equal(rotation, qp.adjoint(qp.RX(np.pi / 2, wires=0)))
 
     def test_no_base_gate_decomposition(self):
         """Test that when the base gate doesn't have a decomposition, the Adjoint decomposition

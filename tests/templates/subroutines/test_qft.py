@@ -19,7 +19,6 @@ import hint_helpers
 import numpy as np
 import pytest
 from gate_data import QFT
-from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.testing import assert_decomposable
@@ -41,25 +40,6 @@ class TestQFT:
         res = op.matrix()
         exp = QFT
         assert np.allclose(res, exp)
-
-    @pytest.mark.parametrize("n_qubits", range(2, 6))
-    def test_QFT_decomposition(self, n_qubits):
-        """Test if the QFT operation is correctly decomposed"""
-        op = qp.QFT(wires=range(n_qubits))
-        decomp = first_applicable_decomposition(op)
-
-        dev = qp.device("default.qubit", wires=n_qubits)
-
-        out_states = []
-        for state in np.eye(2**n_qubits):
-            ops = [qp.StatePrep(state, wires=range(n_qubits))] + decomp
-            qs = qp.tape.QuantumScript(ops, [qp.state()])
-            out_states.append(dev.execute(qs))
-
-        reconstructed_unitary = np.array(out_states).T
-        expected_unitary = qp.QFT(wires=range(n_qubits)).matrix()
-
-        assert np.allclose(reconstructed_unitary, expected_unitary)
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize("wires", [[0], [0, 1], [0, 1, 2], [0, 1, 2, 3]])

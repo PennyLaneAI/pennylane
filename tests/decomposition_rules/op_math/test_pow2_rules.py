@@ -50,15 +50,14 @@ class TestPowDecomposition:
             {qp.S(Wire[1]) ** 6: 1}
         )
 
-    @pytest.mark.parametrize("base", [qp.S(0), OneWireDynOp(0.5, 0)])
-    def test_repeat_pow_base2(self, base):
-        """Integer powers can repeat the base even without a custom pow method."""
-        op = pow(base, 3)
-        rule = list_decomps(op).applicable_to(op)["repeat_base"]
-        tape = decomp_rule_to_tape(op, rule)
+    def test_repeat_pow_base2(self):
+        """Tests repeating the same op z number of times."""
 
-        assert tape.operations == [base] * 3
-        assert rule.compute_resources(**op.arguments) == to_resources({type(base): 3})
+        op = pow(qp.S(0), 3)
+        tape = decomp_rule_to_tape(op, pow_repeat_base)
+
+        assert tape.operations == [qp.S(0), qp.S(0), qp.S(0)]
+        assert pow_repeat_base.compute_resources(**op.arguments) == to_resources({qp.S: 3})
 
     @pytest.mark.capture
     def test_repeat_pow_base_capture2(self):

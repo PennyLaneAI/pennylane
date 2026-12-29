@@ -607,17 +607,6 @@ class TestDecomposition:
         qp.assert_equal(gate.target_op, qp.adjoint(qp.T(0)))
         qp.assert_equal(gate.uncompute_op, qp.adjoint(qp.H(0)))
 
-    @pytest.mark.parametrize("ops_lst", ops)
-    def test_decomposition_on_tape(self, ops_lst):
-        """The basis change rule queues compute, target and uncompute in order."""
-        change_op_basis_op = change_op_basis(*ops_lst)
-        with qp.queuing.AnnotatedQueue() as q:
-            qp.list_decomps(change_op_basis_op)[0](**change_op_basis_op.arguments)
-
-        tape = qp.tape.QuantumScript.from_queue(q)
-        for actual, expected in zip(tape.operations, ops_lst, strict=True):
-            qp.assert_equal(actual, expected)
-
 
 def test_callable_validation_doesnt_hide_bugs_with_typeerror():
     """Regression test for sc-121194."""

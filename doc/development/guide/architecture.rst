@@ -75,26 +75,16 @@ Rot
 >>> op.wires
 Wires(['a'])
 
-Operators can optionally define the transformation they implement via
-symbolic or numerical representations. Here are two examples, and you find more
-details in the documentation on :doc:`adding operations </development/adding_operators>`:
+Operators can also define a matrix representation of the transformation they implement.
 
-* Representation as a product of operators
-
-  >>> op = qp.Rot(0.1, 0.2, 0.3, wires=0)
-  >>> rule = qp.list_decomps(op)["to_rz_ry_rz"]
-  >>> qp.tape.make_qscript(rule)(**op.arguments).operations
-  [RZ(0.1, wires=[0]), RY(0.2, wires=[0]), RZ(0.3, wires=[0])]
-
-* Representation as a matrix
-
-  >>> op = qp.PauliRot(0.2, "X", wires=["b"])
-  >>> op.matrix()
-  [[9.95004177e-01-2.25761781e-18j 2.72169462e-17-9.98334214e-02j]
-   [2.72169462e-17-9.98334214e-02j 9.95004177e-01-2.25761781e-18j]]
+>>> op = qp.PauliRot(0.2, "X", wires=0)
+>>> op.matrix()
+array([[0.99500417+0.j        , 0.        -0.09983342j],
+       [0.        -0.09983342j, 0.99500417+0.j        ]])
 
 Devices query operators for their properties and representations to
-gain information on how to implement the operator.
+gain information on how to implement the operator. For more details, see
+:doc:`adding operations </development/adding_operators>`.
 
 MeasurementProcess
 ******************
