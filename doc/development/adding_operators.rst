@@ -445,6 +445,6 @@ The basic components of operators are the following:
      >>> qp.RX(0.5, wires=0).generator()
      -0.5 * X(0)
 
-   Use :attr:`~.Operator2.has_matrix` to check whether an operator defines a matrix.
-   To find applicable decomposition rules for an instance, use
-   ``qp.list_decomps(op).applicable_to(op)``.
+   Whether a representation is defined can be checked with the class properties
+   :attr:`~.Operator2.has_generator`, :attr:`~.Operator2.has_matrix`, and so
+   on.
