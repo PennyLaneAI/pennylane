@@ -16,8 +16,7 @@ Contains the ArbitraryUnitary template.
 """
 
 from pennylane2 import math
-from pennylane2.core.operator import Operation
-from pennylane2.ops import PauliRot
+from pennylane2.core.operator import Operator2
 
 _PAULIS = ["I", "X", "Y", "Z"]
 
@@ -69,7 +68,7 @@ def _all_pauli_words_but_identity(num_wires):
     yield from (_tuple_to_word(idx_tuple) for idx_tuple in _n_k_gray_code(4, num_wires, start=1))
 
 
-class ArbitraryUnitary(Operation):
+class ArbitraryUnitary(Operator2):
     """Implements an arbitrary unitary on the specified wires.
 
     An arbitrary unitary on :math:`n` wires is parametrized by :math:`4^n - 1`
@@ -93,13 +92,14 @@ class ArbitraryUnitary(Operation):
         wires (Iterable): wires that the template acts on
     """
 
-    grad_method = None
-    num_params = 1
+    dynamic_argnames = ("weights",)
     ndim_params = (1,)
-
-    resource_keys = {"num_wires"}
+    grad_method = None
 
     def __init__(self, weights, wires):
+        if isinstance(weights, (list, tuple)):
+            weights = math.asarray(weights)
+
         shape = math.shape(weights)
         dim = 4 ** len(wires) - 1
         if len(shape) not in (1, 2) or shape[-1] != dim:
@@ -108,35 +108,6 @@ class ArbitraryUnitary(Operation):
             )
 
         super().__init__(weights, wires=wires)
-
-    @property
-    def resource_params(self) -> dict:
-        return {"num_wires": len(self.wires)}
-
-    @staticmethod
-    def compute_decomposition(weights, wires):  # pylint: disable=arguments-differ
-        r"""Representation of the operator as a product of other operators.
-
-        .. math:: O = O_1 O_2 \dots O_n.
-
-
-        .. seealso:: :meth:`~.ArbitraryUnitary.decomposition`.
-
-        Args:
-            weights (tensor_like): The angles of the Pauli word rotations, needs to have length :math:`4^n - 1`
-                    where :math:`n` is the number of wires the template acts upon.
-            wires (int or Iterable[int]): wires that the operator acts on
-
-
-        Returns:
-            list[.Operator]: decomposition of the operator
-        """
-        op_list = []
-
-        for i, pauli_word in enumerate(_all_pauli_words_but_identity(len(wires))):
-            op_list.append(PauliRot(weights[..., i], pauli_word, wires=wires))
-
-        return op_list
 
     @staticmethod
     def shape(n_wires):

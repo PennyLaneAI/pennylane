@@ -117,7 +117,7 @@ class TestDecomposition:
         weights = np.arange(np.prod(shape), dtype=float).reshape(shape)
 
         op = qp.ArbitraryUnitary(weights, wires=[0])
-        queue = op.decomposition()
+        queue = qp.testing.decomp_rule_to_tape(op, qp.list_decomps(op)[0]).operations
 
         for gate in queue:
             assert gate.name == "PauliRot"
@@ -136,7 +136,7 @@ class TestDecomposition:
         weights = np.arange(np.prod(shape), dtype=float).reshape(shape)
 
         op = qp.ArbitraryUnitary(weights, wires=[0, 1])
-        queue = op.decomposition()
+        queue = qp.testing.decomp_rule_to_tape(op, qp.list_decomps(op)[0]).operations
 
         for gate in queue:
             assert gate.name == "PauliRot"
@@ -165,21 +165,9 @@ class TestDecomposition:
             assert op.hyperparameters["pauli_word"] == pauli_words[i]
 
     DECOMP_PARAMS = [
-        (np.arange(np.prod((15,)), dtype=float).reshape((15,)), range(2)),
-        pytest.param(
-            np.arange(np.prod((1, 15)), dtype=float).reshape((1, 15)),
-            range(2),
-            marks=pytest.mark.pl2do(
-                reason="Broadcasting support not fully implemented for Operator2"
-            ),
-        ),
-        pytest.param(
-            np.arange(np.prod((2, 15)), dtype=float).reshape((2, 15)),
-            range(2),
-            marks=pytest.mark.pl2do(
-                reason="Broadcasting support not fully implemented for Operator2"
-            ),
-        ),
+        (np.arange(15, dtype=float), range(2)),
+        (np.arange(15, dtype=float).reshape(1, 15), range(2)),
+        (np.arange(30, dtype=float).reshape(2, 15), range(2)),
         (np.random.random(size=(63,)), range(3)),
     ]
 
@@ -265,7 +253,6 @@ class TestInterfaces:
     def test_jax(self, tol):
         """Tests the jax interface."""
 
-        import jax
         import jax.numpy as jnp
 
         weights = jnp.array(np.random.random(size=(15,)))
@@ -278,10 +265,10 @@ class TestInterfaces:
         res2 = circuit2(weights)
         assert qp.math.allclose(res, res2, atol=tol, rtol=0)
 
-        grad_fn = jax.grad(circuit)
+        grad_fn = qp.grad(circuit)
         grads = grad_fn(weights)
 
-        grad_fn2 = jax.grad(circuit2)
+        grad_fn2 = qp.grad(circuit2)
         grads2 = grad_fn2(weights)
 
         assert np.allclose(grads, grads2, atol=tol, rtol=0)
@@ -303,13 +290,21 @@ class TestInterfaces:
         res2 = circuit2(weights)
         assert qp.math.allclose(res, res2, atol=tol, rtol=0)
 
-        grad_fn = jax.grad(circuit)
+        grad_fn = qp.grad(circuit)
         grads = grad_fn(weights)
 
-        grad_fn2 = jax.grad(circuit2)
+        grad_fn2 = qp.grad(circuit2)
         grads2 = grad_fn2(weights)
 
         assert qp.math.allclose(grads, grads2, atol=tol, rtol=0)
+
+    @pytest.mark.catalyst
+    def test_qjit(self):
+        """Compile dynamic float32 weights without promoting the decomposition signature."""
+        weights = np.linspace(0.1, 0.9, 15, dtype=np.float32)
+        compiled = qp.qjit(qp.QNode(circuit_template, qp.device("lightning.qubit", wires=2)))
+        reference = qp.QNode(circuit_decomposed, qp.device("default.qubit", wires=2))
+        assert np.allclose(compiled(weights), reference(weights), atol=1e-6)
 
     @pytest.mark.torch
     def test_torch(self, tol):
