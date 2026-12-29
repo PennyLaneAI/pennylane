@@ -673,9 +673,9 @@ class CompilePipeline:
         if isinstance(obj, BoundTransform):
             return obj in self._compile_pipeline
         if isinstance(obj, Transform):
-            if isinstance(obj, TapeTransform):
-                return any(obj.tape_transform == t.tape_transform for t in self)
-            return any(t.tape_transform is None and obj.pass_name == t.pass_name for t in self)
+            bound = BoundTransform(obj)
+            key = bound.tape_transform or bound.pass_name
+            return any(key == (t.tape_transform or t.pass_name) for t in self)
         return False
 
     def remove(self, obj: BoundTransform | Transform):

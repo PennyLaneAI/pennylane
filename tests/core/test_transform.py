@@ -888,32 +888,17 @@ class TestTransform:  # pylint: disable=too-many-public-methods
             dispatched_transform(device, index=0)
 
     def test_sphinx_build(self, monkeypatch):
-        """Test that transforms are not created during Sphinx builds"""
+        """Sphinx displays the circuit argument for both kinds of transform."""
         monkeypatch.setenv("SPHINX_BUILD", "1")
 
-        with pytest.warns(UserWarning, match="Transforms have been disabled, as a Sphinx"):
+        def setup_inputs(x, y):
+            return (x, y), {}
 
-            @qp.transform
-            def custom_transform(
-                tape: QuantumScript, index: int
-            ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
-                """A valid transform."""
-                tape = tape.copy()
-                tape._ops.pop(index)  # pylint: disable=protected-access
-                return [tape], lambda x: x
-
-        with pytest.warns(UserWarning, match="Transforms have been disabled, as a Sphinx"):
-
-            def setup_inputs(x, y):
-                return (x, y), {}
-
-            qp.transform(setup_inputs=setup_inputs, pass_name="bla")
-
-        with pytest.warns(UserWarning, match="Transforms have been disabled, as a Sphinx"):
-            with pytest.raises(
-                ValueError, match="tape_transform or setup_inputs for use with sphinx."
-            ):
-                qp.transform(pass_name="bla")
+        compiler_pass = qp.transform(setup_inputs=setup_inputs, pass_name="bla")
+        assert str(inspect.signature(compiler_pass)) == "(qnode, x, y)"
+        assert inspect.signature(qp.transform(first_valid_transform)) == inspect.signature(
+            first_valid_transform
+        )
 
 
 def dummy_fn():
@@ -1045,6 +1030,7 @@ class TestPassName:
 
         t = qp.transform(my_tape_def, "my_pass_name")
         assert isinstance(t, TapeTransform)
+        assert qp.transform(my_tape_def) in CompilePipeline(t)
 
         assert t.tape_transform == my_tape_def
         assert t.pass_name == "my_pass_name"
@@ -1061,8 +1047,10 @@ class TestPassName:
         assert isinstance(t, Transform)
         assert not isinstance(t, TapeTransform)
         assert BoundTransform(t).tape_transform is None
-        assert t in 2 * t
-        assert qp.transform(pass_name="other") not in 2 * t
+        pipeline = 2 * t + qp.compile
+        assert t in pipeline
+        assert qp.compile in pipeline
+        assert qp.transform(pass_name="other") not in pipeline
         assert t.pass_name == "my_pass_name"
 
         assert repr(t) == "<transform: my_pass_name>"

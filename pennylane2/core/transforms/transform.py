@@ -18,11 +18,10 @@ This module defines the data structure that encapsulates a quantum transform.
 from __future__ import annotations
 
 import os
-import warnings
 from collections.abc import Callable, Sequence
 from copy import copy
 from functools import partial, singledispatch, update_wrapper, wraps
-from inspect import Parameter, signature
+from inspect import Parameter, Signature, signature
 
 import jax
 
@@ -98,13 +97,6 @@ def generic_apply_transform(obj, transform, *targs, **tkwargs):
     # with the first argument and any additional args/kwargs stored as transform parameters.
     targs, tkwargs = transform.setup_inputs(obj, *targs, **tkwargs)
     return BoundTransform(transform, args=targs, kwargs=tkwargs)
-
-
-# pragma: no cover
-def _dummy_register(obj):  # just used for sphinx
-    if isinstance(obj, type):  # pragma: no cover
-        return lambda arg: arg  # pragma: no cover
-    return obj  # pragma: no cover
 
 
 def _default_setup_inputs(*targs, **tkwargs):
@@ -411,46 +403,16 @@ def make_transform(
         ValueError: <cancel-inverses()> without a tape definition occurs before tape transform <defer_measurements()>.
     """
 
-    if os.environ.get("SPHINX_BUILD") == "1":
-        # If called during a Sphinx documentation build,
-        # simply return the original function rather than
-        # instantiating the object. This allows the signature to
-        # be correctly displayed in the documentation.
-
-        warnings.warn(
-            "Transforms have been disabled, as a Sphinx "
-            "build has been detected via SPHINX_BUILD='1'. If this is not the "
-            "case, please set the environment variable SPHINX_BUILD='0'.",
-            UserWarning,
-        )
-
-        if tape_transform:
-            tape_transform.custom_qnode_transform = lambda x: x
-            tape_transform.register = _dummy_register
-            return tape_transform
-        if setup_inputs:
-            # NOTE: Prepend "qnode" as an argument to the docstring
-            # so that it's consistent with tape based transform signatures.
-            @wraps(setup_inputs)
-            # pylint: disable-next=unused-argument
-            def _modified_setup_inputs(qnode, *args, **kwargs):
-                return setup_inputs(*args, **kwargs)  # pragma: no cover
-
-            orig_sig = signature(setup_inputs)
-            qnode_param = Parameter("qnode", Parameter.POSITIONAL_OR_KEYWORD)
-            _modified_setup_inputs.__signature__ = orig_sig.replace(
-                parameters=[qnode_param, *orig_sig.parameters.values()]
-            )
-            _modified_setup_inputs.custom_qnode_transform = lambda x: x
-            _modified_setup_inputs.register = _dummy_register
-            return _modified_setup_inputs
-        raise ValueError("needs at least a tape_transform or setup_inputs for use with sphinx.")
-
     if tape_transform is None and pass_name is None:
         raise ValueError("Transforms must define either a tape transform or a pass_name")
 
     if tape_transform is None and expand_transform is None and not is_informative:
-        return Transform(pass_name=pass_name, setup_inputs=setup_inputs)
+        compiler_pass = Transform(pass_name=pass_name, setup_inputs=setup_inputs)
+        if os.environ.get("SPHINX_BUILD") == "1" and setup_inputs:
+            sig = signature(setup_inputs)
+            qnode = Parameter("qnode", Parameter.POSITIONAL_OR_KEYWORD)
+            compiler_pass.__signature__ = sig.replace(parameters=[qnode, *sig.parameters.values()])
+        return compiler_pass
     return TapeTransform(
         tape_transform,
         pass_name,
@@ -463,6 +425,8 @@ def make_transform(
 class Transform:
     """A named compiler pass with optional input processing."""
 
+    __signature__: Signature
+
     def __init__(self, *, pass_name: str, setup_inputs: Callable | None = None):
         self._custom_qnode_transform = None
         self._pass_name = pass_name
@@ -474,7 +438,6 @@ class Transform:
                 setup_inputs,
                 assigned=("__module__", "__annotations__", "__type_params__", "__doc__"),
             )
-
         self._apply_transform = singledispatch(partial(specific_apply_transform, self))
 
     @property
