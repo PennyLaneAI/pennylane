@@ -181,7 +181,7 @@ def compile(
     for p in pipeline:
         p_func = p.func if isinstance(p, partial) else p
         if not isinstance(p_func, Transform):
-            raise ValueError("Invalid transform function {p} passed to compile.")
+            raise ValueError(f"Invalid transform function {p} passed to compile.")
 
     if num_passes < 1 or not isinstance(num_passes, int):
         raise ValueError("Number of passes must be an integer with value at least 1.")
