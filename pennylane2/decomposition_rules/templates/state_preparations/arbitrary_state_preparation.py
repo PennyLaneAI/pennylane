@@ -18,7 +18,6 @@
 from collections import Counter
 
 from pennylane2 import ops
-from pennylane2.control_flow import for_loop
 from pennylane2.decomposition import add_decomps, register_resources
 from pennylane2.templates.state_preparations.arbitrary_state_preparation import (
     ArbitraryStatePreparation,
@@ -27,26 +26,20 @@ from pennylane2.templates.state_preparations.arbitrary_state_preparation import 
 from pennylane2.typing import Float, Wire
 
 
-def _arbitrary_state_preparation_standard_resources(num_wires):
+def _arbitrary_state_preparation_standard_resources(wires, **_):
     return dict(
         Counter(
             ops.PauliRot(Float, pauli_word=pauli_word, wires=Wire[len(pauli_word)])
-            for pauli_word in _state_preparation_pauli_words(num_wires)
+            for pauli_word in _state_preparation_pauli_words(len(wires))
         )
     )
 
 
 @register_resources(_arbitrary_state_preparation_standard_resources, name="pauli_rotations")
-def arbitrary_state_preparation_standard(weights, wires, **_):
+def arbitrary_state_preparation_standard(weights, wires):
     """Decompose ``ArbitraryStatePreparation`` using the ``pauli_rotations`` strategy."""
-    pauli_words = _state_preparation_pauli_words(len(wires))
-
-    @for_loop(len(pauli_words))
-    def pauli_loop(i):
-        pauli_word = pauli_words[i]
+    for i, pauli_word in enumerate(_state_preparation_pauli_words(len(wires))):
         ops.PauliRot(weights[i], pauli_word, wires=wires)
-
-    pauli_loop()  # pylint: disable=no-value-for-parameter
 
 
 add_decomps(ArbitraryStatePreparation, arbitrary_state_preparation_standard)

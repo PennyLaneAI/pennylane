@@ -17,8 +17,8 @@ Contains the ArbitraryStatePreparation template.
 
 import functools
 
-from pennylane2 import math, ops
-from pennylane2.core.operator import Operation
+from pennylane2 import math
+from pennylane2.core.operator import Operator2
 
 
 @functools.lru_cache
@@ -45,7 +45,7 @@ def _state_preparation_pauli_words(num_wires):
     return single_qubit_words + multi_qubit_words
 
 
-class ArbitraryStatePreparation(Operation):
+class ArbitraryStatePreparation(Operator2):
     """Implements an arbitrary state preparation on the specified wires.
 
     An arbitrary state on :math:`n` wires is parametrized by :math:`2^{n+1} - 2`
@@ -81,64 +81,19 @@ class ArbitraryStatePreparation(Operation):
     """
 
     grad_method = None
-
-    resource_keys = {"num_wires"}
+    dynamic_argnames = ("weights",)
+    ndim_params = (1,)
 
     def __init__(self, weights, wires):
+        if isinstance(weights, (list, tuple)):
+            weights = math.stack(weights)
+
         shape = math.shape(weights)
-        if shape != (2 ** (len(wires) + 1) - 2,):
-            raise ValueError(
-                f"Weights tensor must be of shape {(2 ** (len(wires) + 1) - 2,)}; got {shape}."
-            )
+        expected = self.shape(len(wires))
+        if shape != expected:
+            raise ValueError(f"Weights tensor must be of shape {expected}; got {shape}.")
 
         super().__init__(weights, wires=wires)
-
-    @property
-    def resource_params(self) -> dict:
-        return {
-            "num_wires": len(self.wires),
-        }
-
-    @property
-    def num_params(self):
-        return 1
-
-    @staticmethod
-    def compute_decomposition(weights, wires):  # pylint: disable=arguments-differ
-        r"""Representation of the operator as a product of other operators.
-
-        .. math:: O = O_1 O_2 \dots O_n.
-
-
-        .. seealso:: :meth:`~.ArbitraryStatePreparation.decomposition`.
-
-        Args:
-            weights (tensor_like): Angles of the Pauli word rotations. Needs to have length :math:`2^{n+1} - 2`
-                where :math:`n` is the number of wires the template acts upon.
-            wires (int or Iterable[int]): wires that the operator acts on
-
-        Returns:
-            list[.Operator]: decomposition of the operator
-
-        **Example**
-
-        >>> weights = torch.tensor([1., 2., 3., 4., 5., 6.])
-        >>> ops = qp.ArbitraryStatePreparation.compute_decomposition(weights, wires=[0, 1])
-        >>> from pprint import pprint
-        >>> pprint(ops)
-        [PauliRot(theta=1.0, pauli_word=XI, wires=[0, 1]),
-         PauliRot(theta=2.0, pauli_word=YI, wires=[0, 1]),
-         PauliRot(theta=3.0, pauli_word=IX, wires=[0, 1]),
-         PauliRot(theta=4.0, pauli_word=IY, wires=[0, 1]),
-         PauliRot(theta=5.0, pauli_word=XX, wires=[0, 1]),
-         PauliRot(theta=6.0, pauli_word=XY, wires=[0, 1])]
-
-        """
-        op_list = []
-        for i, pauli_word in enumerate(_state_preparation_pauli_words(len(wires))):
-            op_list.append(ops.PauliRot(weights[i], pauli_word, wires=wires))
-
-        return op_list
 
     @staticmethod
     def shape(n_wires):

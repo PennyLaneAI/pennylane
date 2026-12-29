@@ -60,7 +60,6 @@ class TestHelpers:  # pylint: disable=too-few-public-methods
             assert expected_pauli_words[idx] == pauli_word
 
 
-@pytest.mark.xfail_if_capture(reason="Come back to this when we port it to Op2.")
 @pytest.mark.usefixtures("enable_and_disable_capture")
 @pytest.mark.parametrize(
     ("weights", "wires"),
@@ -79,7 +78,6 @@ def test_decomposition_new(weights, wires):
     assert_decomposable(op)
 
 
-@pytest.mark.xfail_if_capture(reason="Come back to this when we port it to Op2.")
 @pytest.mark.usefixtures("enable_and_disable_capture")
 def test_standard_validity():
     """Check the operation using the assert_valid function."""
@@ -99,7 +97,8 @@ class TestDecomposition:
         weights = np.array([0, 1], dtype=float)
 
         op = qp.ArbitraryStatePreparation(weights, wires=[0])
-        queue = op.decomposition()
+        rule = qp.list_decomps(qp.ArbitraryStatePreparation)[0]
+        queue = qp.testing.decomp_rule_to_tape(op, rule).operations
 
         assert queue[0].name == "PauliRot"
 
@@ -117,7 +116,8 @@ class TestDecomposition:
         weights = np.array([0, 1, 2, 3, 4, 5], dtype=float)
 
         op = qp.ArbitraryStatePreparation(weights, wires=[0, 1])
-        queue = op.decomposition()
+        rule = qp.list_decomps(qp.ArbitraryStatePreparation)[0]
+        queue = qp.testing.decomp_rule_to_tape(op, rule).operations
 
         assert queue[0].name == "PauliRot"
 
@@ -265,7 +265,6 @@ class TestInterfaces:
     def test_jax(self, tol):
         """Tests the jax interface."""
 
-        import jax
         import jax.numpy as jnp
 
         weights = jnp.array(np.random.random(size=(6,)))
@@ -279,13 +278,13 @@ class TestInterfaces:
         res2 = circuit2(weights)
         assert qp.math.allclose(res, res2, atol=tol, rtol=0)
 
-        grad_fn = jax.grad(circuit)
+        grad_fn = qp.grad(circuit)
         grads = grad_fn(weights)
 
-        grad_fn2 = jax.grad(circuit2)
+        grad_fn2 = qp.grad(circuit2)
         grads2 = grad_fn2(weights)
 
-        assert np.allclose(grads[0], grads2[0], atol=tol, rtol=0)
+        assert np.allclose(grads, grads2, atol=tol, rtol=0)
 
     @pytest.mark.jax
     def test_jax_jit(self, tol):
@@ -305,13 +304,22 @@ class TestInterfaces:
         res2 = circuit2(weights)
         assert qp.math.allclose(res, res2, atol=tol, rtol=0)
 
-        grad_fn = jax.grad(circuit)
+        grad_fn = qp.grad(circuit)
         grads = grad_fn(weights)
 
-        grad_fn2 = jax.grad(circuit2)
+        grad_fn2 = qp.grad(circuit2)
         grads2 = grad_fn2(weights)
 
         assert qp.math.allclose(grads, grads2, atol=tol, rtol=0)
+
+    @pytest.mark.catalyst
+    def test_qjit_float32(self):
+        """The compiled rule must match the input weights' precision."""
+        weights = np.arange(6, dtype=np.float32) / 7
+        circuit = qp.qjit(qp.QNode(circuit_template, qp.device("lightning.qubit", wires=2)))
+        reference = qp.QNode(circuit_decomposed, qp.device("default.qubit", wires=2))
+
+        assert np.allclose(circuit(weights), reference(weights))
 
     @pytest.mark.torch
     def test_torch(self, tol):
