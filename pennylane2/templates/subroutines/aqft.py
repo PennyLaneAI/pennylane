@@ -125,7 +125,7 @@ class AQFT(Operator2):
             raise ValueError("Order can not be less than 0")
 
         if not isinstance(order, int):
-            raise ValueError("The order must be an integer. Got {order} of type {type(order)}.")
+            raise ValueError(f"The order must be an integer. Got {order} of type {type(order)}.")
 
         if order >= num_wires:
             warnings.warn(
