@@ -1796,7 +1796,7 @@ Breaking changes 💔
 * ``qp.math.grad`` and ``qp.math.jacobian`` have been removed. For JAX inputs, use
   :class:`~pennylane2.grad` and :class:`~pennylane2.jacobian`. For PyTorch inputs, use
   ``torch.autograd``.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10877) <https://github.com/PennyLaneAI/pennylane/pull/10877>`__
 
   .. code-block:: pycon
 
