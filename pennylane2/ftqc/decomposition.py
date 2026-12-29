@@ -22,6 +22,7 @@ import networkx as nx
 from pennylane2 import math
 from pennylane2.core.qscript import QuantumScript
 from pennylane2.core.queuing import AnnotatedQueue
+from pennylane2.core.transforms import Transform, transform
 from pennylane2.decomposition import gate_sets, register_resources
 from pennylane2.devices.preprocess import null_postprocessing
 from pennylane2.measurements import SampleMP, sample
@@ -43,7 +44,6 @@ from pennylane2.ops import (
     measure,
 )
 from pennylane2.transforms import _tape_decompose as decompose
-from pennylane2.transforms import transform
 
 from .conditional_measure import cond_measure
 from .graph_state_preparation import make_graph_state
@@ -151,7 +151,7 @@ def _rot_to_xzx(phi, theta, omega, wires, **__):
     RotXZX(lam, theta, phi, wires)
 
 
-@transform
+@Transform
 def convert_to_mbqc_gateset(tape):
     """Converts a circuit expressed in arbitrary gates to the limited gate set that we can
     convert to the textbook MBQC formalism"""
@@ -159,7 +159,7 @@ def convert_to_mbqc_gateset(tape):
     return tapes, fn
 
 
-@transform
+@Transform
 def convert_to_mbqc_formalism(tape, diagonalize_mcms=False):
     """Convert a circuit to the textbook MBQC formalism based on the procedures outlined in
     Raussendorf et al. 2003, https://doi.org/10.1103/PhysRevA.68.022312. The circuit must

@@ -20,7 +20,7 @@ import numpy as np
 import pytest
 
 import pennylane2 as qp
-from pennylane2.core.transforms import CompilePipeline
+from pennylane2.core.transforms import CompilePipeline, Transform
 from pennylane2.core.transforms.compile_pipeline import DEVICE_PREPROCESSING
 from pennylane2.exceptions import TransformError
 from pennylane2.workflow import get_compile_pipeline
@@ -200,7 +200,7 @@ class TestUserLevel:
         def identity(tape):
             return [tape], lambda results: results[0]
 
-        @qp.transform(identity, expand_transform=expand)
+        @Transform(identity, expand_transform=expand)
         @qp.transforms.merge_rotations(atol=1e-5)
         @qp.transforms.cancel_inverses
         @qp.qnode(qp.device("null.qubit"))

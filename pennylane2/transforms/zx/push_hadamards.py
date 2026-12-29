@@ -19,14 +19,14 @@ to a PennyLane phase-polynomial + Hadamard circuit.
 """
 
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
-from pennylane2.transforms import transform
+from pennylane2.core.transforms import Transform
 from pennylane2.typing import PostprocessingFn
 
 from .helper import _apply_zx_transform, _needs_pyzx
 
 
 @_needs_pyzx
-@transform
+@Transform
 def push_hadamards(tape: QuantumScript) -> tuple[QuantumScriptBatch, PostprocessingFn]:
     """
     Push Hadamard gates as far as possible to one side to cancel them and create fewer larger
@@ -55,7 +55,7 @@ def push_hadamards(tape: QuantumScript) -> tuple[QuantumScriptBatch, Postprocess
 
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
-        the transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        the transformed circuit as described in :class:`~.core.Transform`.
 
     Raises:
         ModuleNotFoundError: if the required ``pyzx`` package is not installed.

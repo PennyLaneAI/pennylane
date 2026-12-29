@@ -19,7 +19,7 @@ from functools import partial
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import QueuingManager
-from pennylane2.core.transforms import Transform, transform
+from pennylane2.core.transforms import Transform
 from pennylane2.decomposition import gate_sets
 from pennylane2.transforms.optimization import (
     cancel_inverses,
@@ -32,7 +32,7 @@ from pennylane2.typing import PostprocessingFn
 default_pipeline = (commute_controlled, cancel_inverses, merge_rotations, remove_barrier)
 
 
-@transform
+@Transform
 def compile(
     tape: QuantumScript,
     pipeline: Sequence[Transform] = default_pipeline,
@@ -78,7 +78,7 @@ def compile(
             such passes can be adjusted.
 
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The compiled circuit. The output type is explained in :func:`qp.transform <pennylane2.transform>`.
+        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The compiled circuit. The output type is explained in :class:`~.core.Transform`.
 
     **Example**
 

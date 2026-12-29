@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Literal
 
 from cachetools import Cache, LRUCache
 
-from pennylane2.core.transforms import CompilePipeline, transform
+from pennylane2.core.transforms import CompilePipeline, Transform
 from pennylane2.math import Interface
 from pennylane2.transforms.convert_to_numpy_parameters import convert_to_numpy_parameters
 
@@ -59,7 +59,7 @@ def _setup_transform_program(
         resolved_execution_config.gradient_method, "expand_transform", False
     ):
         outer_transform_program.add_transform(
-            transform(expand_transform),
+            Transform(expand_transform),
             **resolved_execution_config.gradient_keyword_arguments,
         )
 

@@ -16,6 +16,7 @@
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import QueuingManager
+from pennylane2.core.transforms import Transform
 from pennylane2.measurements import (
     CountsMP,
     ProbabilityMP,
@@ -23,7 +24,6 @@ from pennylane2.measurements import (
 )
 from pennylane2.ops.mid_measure import MeasurementValue, MidMeasure
 from pennylane2.ops.op_math import ctrl
-from pennylane2.transforms import transform
 from pennylane2.typing import PostprocessingFn
 from pennylane2.wires import Wires
 
@@ -95,7 +95,7 @@ def null_postprocessing(results):
     return results[0]
 
 
-@transform
+@Transform
 def defer_measurements(  # pylint: disable=too-many-branches,unused-argument
     tape: QuantumScript,
     reduce_postselected: bool = True,
@@ -159,7 +159,7 @@ def defer_measurements(  # pylint: disable=too-many-branches,unused-argument
 
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The
-            transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+            transformed circuit as described in :class:`~.core.Transform`.
 
     Raises:
         ValueError: If any measurements with no wires or observable are present

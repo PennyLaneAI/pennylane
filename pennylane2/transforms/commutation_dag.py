@@ -21,13 +21,13 @@ from functools import partial
 
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms import Transform
 from pennylane2.ops.op_math import Controlled
-from pennylane2.transforms import transform
 from pennylane2.typing import PostprocessingFn
 from pennylane2.wires import Wires
 
 
-@partial(transform, is_informative=True)
+@partial(Transform, is_informative=True)
 def commutation_dag(tape: QuantumScript) -> tuple[QuantumScriptBatch, PostprocessingFn]:
     r"""Construct the pairwise-commutation DAG (directed acyclic graph) representation of a quantum circuit.
 
@@ -43,7 +43,7 @@ def commutation_dag(tape: QuantumScript) -> tuple[QuantumScriptBatch, Postproces
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
 
-        The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`. Executing this circuit
+        The transformed circuit as described in :class:`~.core.Transform`. Executing this circuit
         will provide the commutation DAG.
 
     **Example**

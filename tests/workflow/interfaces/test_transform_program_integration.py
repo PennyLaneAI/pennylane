@@ -23,6 +23,7 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms import Transform
 from pennylane2.typing import PostprocessingFn
 
 device_suite = (
@@ -64,7 +65,7 @@ class TestCompilePipeline:
         def null_postprocessing(results):
             return results[0]
 
-        @qp.transform
+        @Transform
         def just_pauli_x_out(
             tape: QuantumScript,
         ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -104,7 +105,7 @@ class TestCompilePipeline:
         def null_postprocessing(results):
             return results
 
-        @qp.transform
+        @Transform
         def split_shots(tape):
             tape1 = qp.tape.QuantumScript(
                 tape.operations, tape.measurements, shots=tape.shots.total_shots // 2
@@ -132,7 +133,7 @@ class TestCompilePipeline:
         def sum_measurements(results):
             return sum(results)
 
-        @qp.transform
+        @Transform
         def split_sum_terms(tape):
             sum_obj = tape.measurements[0].obs
             new_tapes = tuple(
@@ -170,13 +171,13 @@ class TestCompilePipeline:
         def null_postprocessing(results):
             return results[0]
 
-        @qp.transform
+        @Transform
         def just_pauli_x_out(
             tape: QuantumScript,
         ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
             return (qp.tape.QuantumScript([qp.PauliX(0)], tape.measurements),), null_postprocessing
 
-        @qp.transform
+        @Transform
         def repeat_operations(
             tape: QuantumScript,
         ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -215,12 +216,12 @@ class TestCompilePipeline:
         def scale_two(results):
             return results[0] * 2.0
 
-        @qp.transform
+        @Transform
         def transform_add(tape: QuantumScript):
             """A valid transform."""
             return (tape,), add_one
 
-        @qp.transform
+        @Transform
         def transform_mul(tape: QuantumScript):
             return (tape,), scale_two
 

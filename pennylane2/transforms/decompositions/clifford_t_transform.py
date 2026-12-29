@@ -21,11 +21,11 @@ from itertools import product
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import QueuingManager
+from pennylane2.core.transforms import Transform
 from pennylane2.ops import Adjoint, MeasurementValue
 from pennylane2.ops.op_math.adjoint import _adjoint_eager
 from pennylane2.ops.op_math.decompositions.ross_selinger import rs_decomposition
 from pennylane2.ops.op_math.decompositions.solovay_kitaev import sk_decomposition
-from pennylane2.transforms.core import transform
 from pennylane2.transforms.optimization import (
     cancel_inverses,
     commute_controlled,
@@ -435,7 +435,7 @@ class _CachedCallable:
         return self.decompose_fn(op)
 
 
-@transform
+@Transform
 def clifford_t_decomposition(  # pylint: disable=too-many-branches,too-many-statements
     tape: QuantumScript,
     epsilon=1e-4,
@@ -478,7 +478,7 @@ def clifford_t_decomposition(  # pylint: disable=too-many-branches,too-many-stat
 
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The transformed circuit as described
-        in the :func:`qp.transform <pennylane2.transform>`.
+        in the :class:`~.core.Transform`.
 
     **Keyword Arguments**
 

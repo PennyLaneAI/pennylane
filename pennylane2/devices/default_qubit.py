@@ -28,7 +28,7 @@ import numpy as np
 from pennylane2 import math, ops
 from pennylane2.core.measurements import MeasurementProcess, SampleMeasurement, StateMeasurement
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch, QuantumScriptOrBatch
-from pennylane2.core.transforms import CompilePipeline, transform
+from pennylane2.core.transforms import CompilePipeline, Transform
 from pennylane2.decomposition.gate_set import GateSet
 from pennylane2.exceptions import DecompositionUndefinedError, DeviceError
 from pennylane2.logging import debug_logger, debug_logger_init
@@ -220,7 +220,7 @@ def all_state_postprocessing(results, measurements, wire_order):
     return result[0] if len(measurements) == 1 else result
 
 
-@transform
+@Transform
 def _conditional_broadcast_expand(tape):
     """Apply conditional broadcast expansion to the tape if needed."""
     # Currently, default.qubit does not support native parameter broadcasting with
@@ -230,7 +230,7 @@ def _conditional_broadcast_expand(tape):
     return (tape,), null_postprocessing
 
 
-@transform
+@Transform
 def no_counts(tape):
     """Throws an error on counts measurements."""
     if any(isinstance(mp, CountsMP) for mp in tape.measurements):
@@ -238,7 +238,7 @@ def no_counts(tape):
     return (tape,), null_postprocessing
 
 
-@transform
+@Transform
 def adjoint_state_measurements(  # pylint: disable=unused-argument
     tape: QuantumScript, device_vjp=False
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:

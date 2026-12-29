@@ -17,7 +17,7 @@ import warnings
 from collections.abc import MutableMapping
 
 from pennylane2.core.qscript import QuantumScript
-from pennylane2.transforms import transform
+from pennylane2.core.transforms import Transform
 from pennylane2.typing import Result, ResultBatch
 
 _CACHED_EXECUTION_WITH_FINITE_SHOTS_WARNINGS = (
@@ -31,7 +31,7 @@ _CACHED_EXECUTION_WITH_FINITE_SHOTS_WARNINGS = (
 """str: warning message to display when cached execution is used with finite shots"""
 
 
-@transform
+@Transform
 def _cache_transform(tape: QuantumScript, cache: MutableMapping):
     """Caches the result of ``tape`` using the provided ``cache``.
 

@@ -131,9 +131,7 @@ for more details.
 Custom transforms
 -----------------
 
-``qp.transform`` can be used to define custom transformations that work with PennyLane QNodes and
-quantum functions; such transformations can map a circuit to one or many new circuits alongside
-associated classical post-processing.
+Use ``qp.transform(pass_name="cancel-inverses")`` to select a compiler pass by name.
 
 .. autosummary::
     :toctree: api
@@ -273,7 +271,7 @@ for a comprehensive overview of transforms and core functionalities, consult the
 
 # Leave as alias for backwards-compatibility
 from pennylane2.core.qscript import make_qscript as make_tape
-from pennylane2.core.transforms import CompilePipeline, transform, Transform
+from pennylane2.core.transforms import CompilePipeline, transform
 from pennylane2.exceptions import TransformError
 from pennylane2._entry_points_utils import _setup_entry_points
 

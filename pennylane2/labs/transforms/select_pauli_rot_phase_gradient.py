@@ -17,15 +17,15 @@ Contains the ``select_pauli_rot_phase_gradient`` transform.
 
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms import Transform
 from pennylane2.decomposition_rules.phase_gradient.select_pauli_rot import (
     _select_pauli_rot_phase_gradient,
 )
-from pennylane2.transforms import transform
 from pennylane2.typing import PostprocessingFn
 from pennylane2.wires import Wires
 
 
-@transform
+@Transform
 def select_pauli_rot_phase_gradient(
     tape: QuantumScript, angle_wires: Wires, phase_grad_wires: Wires, work_wires: Wires
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -60,7 +60,7 @@ def select_pauli_rot_phase_gradient(
             Needs to be at least :math:`b-1` wires.
 
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The transformed circuit as described in :class:`~.core.Transform`.
 
     **Example**
 

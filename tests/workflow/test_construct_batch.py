@@ -21,6 +21,7 @@ import pytest
 from default_qubit_legacy import DefaultQubitLegacy
 
 import pennylane2 as qp
+from pennylane2.core.transforms import Transform
 from pennylane2.workflow import construct_batch
 
 
@@ -253,7 +254,7 @@ class TestConstructBatch:
         def duplicate(tape):
             return [tape, tape], sum
 
-        @qp.transform(duplicate)
+        @Transform(duplicate)
         @qp.transforms.merge_rotations
         @qp.qnode(qp.device("default.qubit"))
         def circuit(x):

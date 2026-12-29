@@ -115,7 +115,7 @@ class Transform:
     r"""Generalizes a function that transforms tapes to work with additional circuit-like
     objects such as a :class:`~.QNode`.
 
-    ``transform`` should be applied to a function that transforms tapes. Once validated,
+    ``Transform`` should be applied to a function that transforms tapes. Once validated,
     the result will be an object that is able to transform PennyLane's range of circuit-like
     objects: :class:`~.QuantumScript`, quantum function and :class:`~.QNode`. A circuit-like
     object can be transformed either via decoration or by passing it functionally through
@@ -177,9 +177,9 @@ class Transform:
             qp.RZ(a, wires=1)
             return qp.expval(qp.Z(0))
 
-    We first apply ``transform`` to ``my_quantum_transform``:
+    We first apply ``Transform`` to ``my_quantum_transform``:
 
-    >>> dispatched_transform = qp.transform(my_quantum_transform)
+    >>> dispatched_transform = qp.core.Transform(my_quantum_transform)
 
     Now you can use the dispatched transform directly on a :class:`pennylane2.QNode`.
 
@@ -382,7 +382,7 @@ class Transform:
 
             from functools import partial
 
-            @partial(qp.transform, pass_name="my-pass-name")
+            @partial(qp.core.Transform, pass_name="my-pass-name")
             def my_transform(tape):
                 return (tape, ), lambda res: res[0]
 
@@ -501,7 +501,7 @@ class Transform:
 
         .. code-block:: python
 
-            @qp.transform
+            @qp.core.Transform
             def printer(tape):
                 print("I have a tape: ", tape)
                 return (tape, ), lambda x: x[0]
@@ -654,7 +654,7 @@ class Transform:
 
         .. code-block:: python3
 
-            @transform
+            @qp.core.Transform
             def my_transform(tape, *targs, **tkwargs):
                 ...
                 return tapes, processing_fn

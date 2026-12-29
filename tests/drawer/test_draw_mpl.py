@@ -24,6 +24,7 @@ import numpy as np
 import pytest
 
 import pennylane2 as qp
+from pennylane2.core.transforms import Transform
 
 mpl = pytest.importorskip("matplotlib")
 plt = pytest.importorskip("matplotlib.pyplot")
@@ -679,7 +680,7 @@ def test_draw_mpl_with_control_in_adjoint():
 def test_applied_transforms():
     """Test that any transforms applied to the qnode are included in the output."""
 
-    @qp.transform
+    @Transform
     def just_pauli_x(_):
         new_tape = qp.tape.QuantumScript([qp.PauliX(0)])
         return (new_tape,), lambda res: res[0]

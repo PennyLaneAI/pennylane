@@ -19,14 +19,14 @@ to a PennyLane circuit.
 """
 
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
-from pennylane2.transforms import transform
+from pennylane2.core.transforms import Transform
 from pennylane2.typing import PostprocessingFn
 
 from .helper import _apply_zx_transform, _needs_pyzx
 
 
 @_needs_pyzx
-@transform
+@Transform
 def reduce_non_clifford(tape: QuantumScript) -> tuple[QuantumScriptBatch, PostprocessingFn]:
     """Reduce the number of non-Clifford gates by applying a combination of phase
     gadgetization strategies and Clifford gate simplification rules.
@@ -59,7 +59,7 @@ def reduce_non_clifford(tape: QuantumScript) -> tuple[QuantumScriptBatch, Postpr
 
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
-        the transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        the transformed circuit as described in :class:`~.core.Transform`.
 
     Raises:
         ModuleNotFoundError: if the required ``pyzx`` package is not installed.

@@ -26,6 +26,7 @@ from pennylane2.core.measurements import MeasurementProcess
 from pennylane2.core.operator import Operator
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import QueuingManager
+from pennylane2.core.transforms import Transform
 from pennylane2.typing import PostprocessingFn
 
 if TYPE_CHECKING:
@@ -44,7 +45,7 @@ def simplify(input: Operator | MeasurementProcess | QuantumScript | QNode | Call
         (Operator or MeasurementProcess or qnode (QNode) or quantum function (Callable)
         or tuple[List[QuantumScript], function]): Simplified input. If an operator or measurement
         process is provided as input, the simplified input is returned directly. Otherwise, the
-        transformed circuit is returned as described in :func:`qp.transform <pennylane2.transform>`.
+        transformed circuit is returned as described in :class:`~.core.Transform`.
 
     **Example**
 
@@ -103,7 +104,7 @@ def simplify(input: Operator | MeasurementProcess | QuantumScript | QNode | Call
     raise ValueError(f"Cannot simplify the object {input} of type {type(input)}.")
 
 
-@qp.transform
+@Transform
 def _simplify_transform(tape: QuantumScript) -> tuple[QuantumScriptBatch, PostprocessingFn]:
     with qp.QueuingManager.stop_recording():
         new_operations = [op.simplify() for op in tape.operations]

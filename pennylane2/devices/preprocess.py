@@ -26,6 +26,7 @@ from copy import copy
 from pennylane2.core.measurements import SampleMeasurement, StateMeasurement
 from pennylane2.core.operator import Operator, StatePrepBase
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms import Transform
 from pennylane2.exceptions import (
     AllocationError,
     DecompositionUndefinedError,
@@ -43,7 +44,6 @@ from pennylane2.transforms import (
     diagonalize_measurements,
     resolve_dynamic_wires,
 )
-from pennylane2.transforms.core import transform
 from pennylane2.transforms.decompose import (
     _construct_and_solve_decomp_graph,
     _operator_decomposition_gen,
@@ -62,7 +62,7 @@ def null_postprocessing(results):
 #######################
 
 
-@transform
+@Transform
 def no_sampling(
     tape: QuantumScript, name: str = "device"
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -75,7 +75,7 @@ def no_sampling(
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[.QuantumScript], function]:
 
-        The unaltered input circuit. The output type is explained in :func:`qp.transform <pennylane2.transform>`.
+        The unaltered input circuit. The output type is explained in :class:`~.core.Transform`.
 
 
     This transform can be added to forbid finite shots. For example, ``default.qubit`` uses it for
@@ -86,7 +86,7 @@ def no_sampling(
     return (tape,), null_postprocessing
 
 
-@transform
+@Transform
 def no_analytic(
     tape: QuantumScript, name: str = "device"
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -96,7 +96,7 @@ def no_analytic(
         name (str): name to use in error message.
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[.QuantumScript], function]:
-        The unaltered input circuit. The output type is explained in :func:`qp.transform <pennylane2.transform>`.
+        The unaltered input circuit. The output type is explained in :class:`~.core.Transform`.
 
 
     This transform can be added to forbid analytic results. This is relevant for devices
@@ -107,7 +107,7 @@ def no_analytic(
     return (tape,), null_postprocessing
 
 
-@transform
+@Transform
 def validate_device_wires(
     tape: QuantumScript, wires: Wires | None = None, name: str = "device"
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -124,7 +124,7 @@ def validate_device_wires(
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
 
-        The unaltered input circuit. The output type is explained in :func:`qp.transform <pennylane2.transform>`.
+        The unaltered input circuit. The output type is explained in :class:`~.core.Transform`.
 
     Raises:
         WireError: if the tape has a wire not present in the provided wires, or if abstract wires are present.
@@ -181,7 +181,7 @@ def validate_device_wires(
     return (tape,), null_postprocessing
 
 
-@transform
+@Transform
 def validate_multiprocessing_workers(
     tape: QuantumScript, max_workers: int, device
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -199,7 +199,7 @@ def validate_multiprocessing_workers(
     Returns:
         qnode (pennylane2.QNode) or quantum function (callable) or tuple[List[.QuantumScript], function]:
 
-        The unaltered input circuit. The output type is explained in :func:`qp.transform <pennylane2.transform>`.
+        The unaltered input circuit. The output type is explained in :class:`~.core.Transform`.
 
     """
     if max_workers is not None:
@@ -238,7 +238,7 @@ def validate_multiprocessing_workers(
     return (tape,), null_postprocessing
 
 
-@transform
+@Transform
 def validate_adjoint_trainable_params(
     tape: QuantumScript,
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -265,7 +265,7 @@ def validate_adjoint_trainable_params(
     return (tape,), null_postprocessing
 
 
-@transform
+@Transform
 def decompose(  # pylint: disable=too-many-arguments
     tape: QuantumScript,
     stopping_condition: Callable[[Operator], bool],
@@ -320,7 +320,7 @@ def decompose(  # pylint: disable=too-many-arguments
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
 
-        The decomposed circuit. The output type is explained in :func:`qp.transform <pennylane2.transform>`.
+        The decomposed circuit. The output type is explained in :class:`~.core.Transform`.
 
     .. seealso::
 
@@ -432,7 +432,7 @@ def decompose(  # pylint: disable=too-many-arguments
     return (tape,), null_postprocessing
 
 
-@transform
+@Transform
 def validate_observables(
     tape: QuantumScript,
     stopping_condition: Callable[[Operator], bool],
@@ -452,7 +452,7 @@ def validate_observables(
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[.QuantumScript], function]:
 
-        The unaltered input circuit. The output type is explained in :func:`qp.transform <pennylane2.transform>`.
+        The unaltered input circuit. The output type is explained in :class:`~.core.Transform`.
 
     Raises:
         ~pennylane2.DeviceError: if an observable is not supported
@@ -478,7 +478,7 @@ def validate_observables(
     return (tape,), null_postprocessing
 
 
-@transform
+@Transform
 def validate_measurements(
     tape: QuantumScript, analytic_measurements=None, sample_measurements=None, name="device"
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -495,7 +495,7 @@ def validate_measurements(
     Returns:
         qnode (pennylane2.QNode) or quantum function (callable) or tuple[List[.QuantumScript], function]:
 
-        The unaltered input circuit. The output type is explained in :func:`qp.transform <pennylane2.transform>`.
+        The unaltered input circuit. The output type is explained in :class:`~.core.Transform`.
 
     Raises:
         ~pennylane2.DeviceError: if a measurement process is not supported.
@@ -561,7 +561,7 @@ def _validate_snapshot_shots(tape, sample_measurements, analytic_measurements, n
                     )
 
 
-@transform
+@Transform
 def measurements_from_samples(tape):
     """Quantum function transform that replaces all terminal measurements from a tape with a single
     :func:`pennylane2.sample` measurement, and adds postprocessing functions for each original measurement.
@@ -583,7 +583,7 @@ def measurements_from_samples(tape):
 
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The
-        transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        transformed circuit as described in :class:`~.core.Transform`.
 
     **Example**
 
@@ -656,7 +656,7 @@ def measurements_from_samples(tape):
     return [new_tape], postprocessing_fn
 
 
-@transform
+@Transform
 def measurements_from_counts(tape):
     r"""Quantum function transform that replaces all terminal measurements from a tape with a single
     :func:`pennylane2.counts` measurement, and adds postprocessing functions for each original measurement.
@@ -678,7 +678,7 @@ def measurements_from_counts(tape):
 
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The
-        transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        transformed circuit as described in :class:`~.core.Transform`.
 
     **Example**
 
@@ -763,7 +763,7 @@ def _get_diagonalized_tape_and_wires(tape):
     return diagonalized_tape, measured_wires
 
 
-@transform
+@Transform
 def device_resolve_dynamic_wires(
     tape: QuantumScript, wires: None | Wires, allow_resets: bool = True
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:

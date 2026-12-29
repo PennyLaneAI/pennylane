@@ -16,11 +16,10 @@ broadcasted tape into multiple tapes."""
 
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms import Transform
 from pennylane2.measurements import SampleMP
 from pennylane2.ops import MidMeasure
 from pennylane2.typing import PostprocessingFn, Result, ResultBatch
-
-from .core import transform
 
 
 def _split_operations(ops, num_tapes):
@@ -56,7 +55,7 @@ def null_postprocessing(results):
     return results[0]
 
 
-@transform
+@Transform
 def broadcast_expand(tape: QuantumScript) -> tuple[QuantumScriptBatch, PostprocessingFn]:
     r"""Expand a broadcasted tape into multiple tapes
     and a function that stacks and squeezes the results.
@@ -71,7 +70,7 @@ def broadcast_expand(tape: QuantumScript) -> tuple[QuantumScriptBatch, Postproce
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
 
-        The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        The transformed circuit as described in :class:`~.core.Transform`.
 
         - If the input is a QNode, the broadcasted input QNode
           that computes the QNode output serially with multiple circuit evaluations and

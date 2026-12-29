@@ -19,11 +19,11 @@ from functools import partial
 import numpy as np
 
 from pennylane2.core.qscript import QuantumScript
-from pennylane2.transforms import transform
+from pennylane2.core.transforms import Transform
 from pennylane2.typing import PostprocessingFn, TensorLike
 
 
-@partial(transform, is_informative=True)
+@partial(Transform, is_informative=True)
 def phase_polynomial(
     circ: QuantumScript, wire_order: Sequence | None = None
 ) -> tuple[tuple[TensorLike, TensorLike, TensorLike], PostprocessingFn]:

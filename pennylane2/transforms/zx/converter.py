@@ -22,9 +22,9 @@ import numpy as np
 import pennylane2 as qp
 from pennylane2.core.operator import Operator
 from pennylane2.core.qscript import QuantumScript
+from pennylane2.core.transforms import Transform
 from pennylane2.decomposition import gate_sets
 from pennylane2.exceptions import QuantumFunctionError
-from pennylane2.transforms import transform
 from pennylane2.wires import Wires
 
 from .helper import _needs_pyzx
@@ -100,7 +100,7 @@ class EdgeType:  # pylint: disable=too-few-public-methods
     HADAMARD = 2
 
 
-@partial(transform, is_informative=True)
+@partial(Transform, is_informative=True)
 @_needs_pyzx
 def to_zx(tape, expand_measurements=False):
     """This transform converts a PennyLane quantum tape to a ZX-Graph in the `PyZX framework <https://pyzx.readthedocs.io/en/latest/>`_.
@@ -113,7 +113,7 @@ def to_zx(tape, expand_measurements=False):
 
     Returns:
         pyzx.Graph or QNode or quantum function (Callable) or tuple[List[QuantumScript], function]:
-            The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`. Executing this circuit
+            The transformed circuit as described in :class:`~.core.Transform`. Executing this circuit
             will provide the ZX graph in the form of a PyZX graph.
 
     Raises:

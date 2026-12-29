@@ -19,7 +19,7 @@ during execution.
 import pennylane2 as qp
 from pennylane2 import math
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
-from pennylane2.transforms import transform
+from pennylane2.core.transforms import Transform
 from pennylane2.typing import PostprocessingFn
 
 
@@ -44,7 +44,7 @@ def _convert_measurement_to_numpy_data(
     return type(m)(obs=new_obs)
 
 
-@transform
+@Transform
 def convert_to_numpy_parameters(tape: QuantumScript) -> tuple[QuantumScriptBatch, PostprocessingFn]:
     """Transforms a circuit to one with purely numpy parameters.
 

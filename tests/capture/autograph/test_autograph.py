@@ -36,6 +36,7 @@ from pennylane2.capture.autograph.transformer import (
     disable_autograph,
     run_autograph,
 )
+from pennylane2.core.transforms import Transform
 
 pytestmark = pytest.mark.capture
 
@@ -536,7 +537,7 @@ class TestIntegration:  # pylint: disable=too-many-public-methods
 
         dev = qp.device("default.qubit", wires=1)
 
-        @qp.transform
+        @Transform
         def my_quantum_transform(tape):
             raise NotImplementedError
 

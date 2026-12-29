@@ -19,12 +19,12 @@ from pennylane2 import math
 from pennylane2.core.operator import Operator
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import QueuingManager
+from pennylane2.core.transforms import Transform
 from pennylane2.ops.qubit.matrix_ops import QubitUnitary
-from pennylane2.transforms import transform
 from pennylane2.typing import PostprocessingFn
 
 
-@transform
+@Transform
 def unitary_to_rot(tape: QuantumScript) -> tuple[QuantumScriptBatch, PostprocessingFn]:
     r"""Decompose all single-qubit and two-qubit :class:`~.QubitUnitary` operations to parametrized single-qubit operations and CNOTs.
 
@@ -42,7 +42,7 @@ def unitary_to_rot(tape: QuantumScript) -> tuple[QuantumScriptBatch, Postprocess
         tape (QNode or QuantumScript or Callable): A quantum circuit (QNode or quantum function).
 
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The transformed circuit as described in :class:`~.core.Transform`.
 
     **Example**
 

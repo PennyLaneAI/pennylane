@@ -19,7 +19,7 @@ from unittest.mock import MagicMock
 from cachetools import LRUCache
 
 import pennylane2 as qp
-from pennylane2.core.transforms import BoundTransform, CompilePipeline
+from pennylane2.core.transforms import BoundTransform, CompilePipeline, Transform
 from pennylane2.devices import ExecutionConfig
 from pennylane2.workflow._setup_transform_program import _setup_transform_program
 
@@ -36,7 +36,7 @@ def mock_user_transform(tape):
     return [tape], null_postprocessing
 
 
-@qp.transform
+@Transform
 def device_transform(tape):
     """Mock user transform function"""
     return [tape], null_postprocessing
@@ -50,7 +50,7 @@ def test_gradient_expand_transform():
 
     full_tp, _ = _setup_transform_program(device, config)
 
-    assert full_tp == CompilePipeline(qp.transform(qp.gradients.param_shift.expand_transform))
+    assert full_tp == CompilePipeline(Transform(qp.gradients.param_shift.expand_transform))
 
 
 def test_device_transform_program():

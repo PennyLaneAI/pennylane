@@ -22,6 +22,7 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms import Transform
 from pennylane2.core.transforms.compile_pipeline import (
     DEVICE_PREPROCESSING,
     ProtectedLevel,
@@ -29,12 +30,7 @@ from pennylane2.core.transforms.compile_pipeline import (
     _batch_postprocessing,
     null_postprocessing,
 )
-from pennylane2.transforms.core import (
-    BoundTransform,
-    CompilePipeline,
-    TransformError,
-    transform,
-)
+from pennylane2.transforms.core import BoundTransform, CompilePipeline, TransformError
 from pennylane2.typing import PostprocessingFn, Result, ResultBatch
 
 
@@ -122,14 +118,14 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
         empty_prog = CompilePipeline()
         assert not empty_prog
 
-        transform1 = BoundTransform(qp.transform(first_valid_transform))
+        transform1 = BoundTransform(Transform(first_valid_transform))
         populated_prog = CompilePipeline((transform1,))
         assert populated_prog
 
     def test_iter_pipeline(self):
         """Test iteration over the compile pipeline."""
         compile_pipeline = CompilePipeline()
-        transform1 = BoundTransform(qp.transform(first_valid_transform))
+        transform1 = BoundTransform(Transform(first_valid_transform))
 
         for _ in range(10):
             compile_pipeline.append(transform1)
@@ -143,9 +139,9 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
     def test_getitem(self):
         """Tests for the getitem dunder."""
 
-        t0 = BoundTransform(qp.transform(first_valid_transform))
-        t1 = BoundTransform(qp.transform(second_valid_transform))
-        t2 = BoundTransform(qp.transform(informative_transform))
+        t0 = BoundTransform(Transform(first_valid_transform))
+        t1 = BoundTransform(Transform(second_valid_transform))
+        t2 = BoundTransform(Transform(informative_transform))
         pipeline = CompilePipeline([t0, t1, t2])
 
         assert pipeline[0] == t0
@@ -158,9 +154,9 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
     def test_contains(self):
         """Test that we can check whether a transform or transform container exists in a transform."""
 
-        t0 = BoundTransform(qp.transform(first_valid_transform))
-        t1 = BoundTransform(qp.transform(second_valid_transform))
-        t2 = BoundTransform(qp.transform(informative_transform))
+        t0 = BoundTransform(Transform(first_valid_transform))
+        t1 = BoundTransform(Transform(second_valid_transform))
+        t2 = BoundTransform(Transform(informative_transform))
         pipeline = CompilePipeline([t0, t1, t2])
 
         assert t0 in pipeline
@@ -183,72 +179,72 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
         [
             # container + container -> pipeline with 1 then 2
             pytest.param(
-                BoundTransform(qp.transform(first_valid_transform)),
-                BoundTransform(qp.transform(second_valid_transform)),
+                BoundTransform(Transform(first_valid_transform)),
+                BoundTransform(Transform(second_valid_transform)),
                 first_valid_transform,
                 second_valid_transform,
                 id="container+container",
             ),
             # dispatcher + dispatcher -> pipeline with 1 then 2
             pytest.param(
-                qp.transform(first_valid_transform),
-                qp.transform(second_valid_transform),
+                Transform(first_valid_transform),
+                Transform(second_valid_transform),
                 first_valid_transform,
                 second_valid_transform,
                 id="dispatcher+dispatcher",
             ),
             # dispatcher + container -> pipeline with dispatcher then container
             pytest.param(
-                qp.transform(first_valid_transform),
-                BoundTransform(qp.transform(second_valid_transform)),
+                Transform(first_valid_transform),
+                BoundTransform(Transform(second_valid_transform)),
                 first_valid_transform,
                 second_valid_transform,
                 id="dispatcher+container",
             ),
             # container + dispatcher -> pipeline with container then dispatcher
             pytest.param(
-                BoundTransform(qp.transform(first_valid_transform)),
-                qp.transform(second_valid_transform),
+                BoundTransform(Transform(first_valid_transform)),
+                Transform(second_valid_transform),
                 first_valid_transform,
                 second_valid_transform,
                 id="container+dispatcher",
             ),
             # pipeline + container -> new pipeline with container at end
             pytest.param(
-                CompilePipeline([BoundTransform(qp.transform(first_valid_transform))]),
-                BoundTransform(qp.transform(second_valid_transform)),
+                CompilePipeline([BoundTransform(Transform(first_valid_transform))]),
+                BoundTransform(Transform(second_valid_transform)),
                 first_valid_transform,
                 second_valid_transform,
                 id="pipeline+container",
             ),
             # pipeline + dispatcher -> new pipeline with dispatcher at end
             pytest.param(
-                CompilePipeline([BoundTransform(qp.transform(first_valid_transform))]),
-                qp.transform(second_valid_transform),
+                CompilePipeline([BoundTransform(Transform(first_valid_transform))]),
+                Transform(second_valid_transform),
                 first_valid_transform,
                 second_valid_transform,
                 id="pipeline+dispatcher",
             ),
             # dispatcher + pipeline -> pipeline with dispatcher first, then pipeline contents
             pytest.param(
-                qp.transform(first_valid_transform),
-                CompilePipeline([BoundTransform(qp.transform(second_valid_transform))]),
+                Transform(first_valid_transform),
+                CompilePipeline([BoundTransform(Transform(second_valid_transform))]),
                 first_valid_transform,
                 second_valid_transform,
                 id="dispatcher+pipeline",
             ),
             # container + pipeline -> pipeline with container first, then pipeline contents
             pytest.param(
-                BoundTransform(qp.transform(first_valid_transform)),
-                CompilePipeline([BoundTransform(qp.transform(second_valid_transform))]),
+                BoundTransform(Transform(first_valid_transform)),
+                CompilePipeline([BoundTransform(Transform(second_valid_transform))]),
                 first_valid_transform,
                 second_valid_transform,
                 id="container+pipeline",
             ),
             # pipeline + pipeline -> new pipeline with one followed by two
             pytest.param(
-                CompilePipeline([BoundTransform(qp.transform(first_valid_transform))]),
-                CompilePipeline([BoundTransform(qp.transform(second_valid_transform))]),
+                CompilePipeline([BoundTransform(Transform(first_valid_transform))]),
+                CompilePipeline([BoundTransform(Transform(second_valid_transform))]),
                 first_valid_transform,
                 second_valid_transform,
                 id="pipeline+pipeline",
@@ -267,23 +263,23 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
         "first, second, expected",
         [
             pytest.param(
-                qp.transform(first_valid_transform, expand_transform=expand_transform),
-                qp.transform(second_valid_transform),
+                Transform(first_valid_transform, expand_transform=expand_transform),
+                Transform(second_valid_transform),
                 [expand_transform, first_valid_transform, second_valid_transform],
             ),
             pytest.param(
-                qp.transform(first_valid_transform),
-                qp.transform(second_valid_transform, expand_transform=expand_transform),
+                Transform(first_valid_transform),
+                Transform(second_valid_transform, expand_transform=expand_transform),
                 [first_valid_transform, expand_transform, second_valid_transform],
             ),
             pytest.param(
-                qp.transform(first_valid_transform, expand_transform=expand_transform),
-                CompilePipeline([BoundTransform(qp.transform(second_valid_transform))]),
+                Transform(first_valid_transform, expand_transform=expand_transform),
+                CompilePipeline([BoundTransform(Transform(second_valid_transform))]),
                 [expand_transform, first_valid_transform, second_valid_transform],
             ),
             pytest.param(
-                CompilePipeline([BoundTransform(qp.transform(second_valid_transform))]),
-                qp.transform(first_valid_transform, expand_transform=expand_transform),
+                CompilePipeline([BoundTransform(Transform(second_valid_transform))]),
+                Transform(first_valid_transform, expand_transform=expand_transform),
                 [second_valid_transform, expand_transform, first_valid_transform],
             ),
         ],
@@ -299,9 +295,9 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
     @pytest.mark.parametrize(
         "obj",
         [
-            BoundTransform(qp.transform(first_valid_transform)),
-            qp.transform(first_valid_transform),
-            CompilePipeline([BoundTransform(qp.transform(first_valid_transform))]),
+            BoundTransform(Transform(first_valid_transform)),
+            Transform(first_valid_transform),
+            CompilePipeline([BoundTransform(Transform(first_valid_transform))]),
         ],
         ids=["container", "dispatcher", "pipeline"],
     )
@@ -323,7 +319,7 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
     def test_multiplication_with_expand_transform(self):
         """Tests that the expand_transform is multiplied with the original transform."""
 
-        result = qp.transform(first_valid_transform, expand_transform=expand_transform) * 3
+        result = Transform(first_valid_transform, expand_transform=expand_transform) * 3
         assert len(result) == 6
         for i in range(0, 6, 2):
             assert result[i].tape_transform == expand_transform
@@ -334,8 +330,8 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
     @pytest.mark.parametrize(
         "obj",
         [
-            qp.transform(first_valid_transform),
-            BoundTransform(qp.transform(first_valid_transform)),
+            Transform(first_valid_transform),
+            BoundTransform(Transform(first_valid_transform)),
         ],
         ids=["dispatcher", "container"],
     )
@@ -348,8 +344,8 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
     @pytest.mark.parametrize(
         "obj",
         [
-            qp.transform(first_valid_transform),
-            BoundTransform(qp.transform(first_valid_transform)),
+            Transform(first_valid_transform),
+            BoundTransform(Transform(first_valid_transform)),
         ],
         ids=["dispatcher", "container"],
     )
@@ -362,9 +358,9 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
     @pytest.mark.parametrize(
         "obj",
         [
-            qp.transform(first_valid_transform),
-            BoundTransform(qp.transform(first_valid_transform)),
-            CompilePipeline([BoundTransform(qp.transform(first_valid_transform))]),
+            Transform(first_valid_transform),
+            BoundTransform(Transform(first_valid_transform)),
+            CompilePipeline([BoundTransform(Transform(first_valid_transform))]),
         ],
         ids=["dispatcher", "container", "pipeline"],
     )
@@ -381,9 +377,9 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
     @pytest.mark.parametrize(
         "obj",
         [
-            qp.transform(first_valid_transform),
-            BoundTransform(qp.transform(first_valid_transform)),
-            CompilePipeline([BoundTransform(qp.transform(first_valid_transform))]),
+            Transform(first_valid_transform),
+            BoundTransform(Transform(first_valid_transform)),
+            CompilePipeline([BoundTransform(Transform(first_valid_transform))]),
         ],
         ids=["dispatcher", "container", "pipeline"],
     )
@@ -394,8 +390,8 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
 
     def test_pipeline_rmul_informative_transform_error(self):
         """Test that multiplying a pipeline with an informative transform raises an error."""
-        transform1 = BoundTransform(qp.transform(first_valid_transform))
-        transform2 = BoundTransform(qp.transform(second_valid_transform, is_informative=True))
+        transform1 = BoundTransform(Transform(first_valid_transform))
+        transform2 = BoundTransform(Transform(second_valid_transform, is_informative=True))
         pipeline = CompilePipeline([transform1, transform2])
 
         with pytest.raises(
@@ -406,8 +402,8 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
 
     def test_add_two_pipelines(self):
         """Test adding two compile pipelines"""
-        transform1 = BoundTransform(qp.transform(first_valid_transform))
-        transform2 = BoundTransform(qp.transform(second_valid_transform))
+        transform1 = BoundTransform(Transform(first_valid_transform))
+        transform2 = BoundTransform(Transform(second_valid_transform))
 
         compile_pipeline1 = CompilePipeline()
         compile_pipeline1.append(transform1)
@@ -440,8 +436,8 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
     def test_add_both_informative_compile_pipelines(self):
         """Test that an error is raised if two pipelines are added when both have
         informative transforms"""
-        transform1 = BoundTransform(qp.transform(first_valid_transform))
-        transform2 = BoundTransform(qp.transform(second_valid_transform, is_informative=True))
+        transform1 = BoundTransform(Transform(first_valid_transform))
+        transform2 = BoundTransform(Transform(second_valid_transform, is_informative=True))
 
         compile_pipeline1 = CompilePipeline()
         compile_pipeline1.append(transform1)
@@ -459,8 +455,8 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
     def test_add_pipelines_with_one_informative_transform(self):
         """Test that compile pipelines are added correctly when one of them has an informative
         transform."""
-        transform1 = BoundTransform(qp.transform(first_valid_transform))
-        transform2 = BoundTransform(qp.transform(second_valid_transform, is_informative=True))
+        transform1 = BoundTransform(Transform(first_valid_transform))
+        transform2 = BoundTransform(Transform(second_valid_transform, is_informative=True))
 
         compile_pipeline1 = CompilePipeline()
         compile_pipeline1.append(transform1)
@@ -497,18 +493,18 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
         "right",
         [
             pytest.param(
-                BoundTransform(qp.transform(second_valid_transform, is_informative=True)),
+                BoundTransform(Transform(second_valid_transform, is_informative=True)),
                 id="pipeline+container_informative",
             ),
             pytest.param(
-                qp.transform(second_valid_transform, is_informative=True),
+                Transform(second_valid_transform, is_informative=True),
                 id="pipeline+dispatcher_informative",
             ),
         ],
     )
     def test_pipeline_add_with_both_informative_transform_error(self, right):
         """Test that a pipeline cannot contain two informative transforms."""
-        container1 = BoundTransform(qp.transform(first_valid_transform, is_informative=True))
+        container1 = BoundTransform(Transform(first_valid_transform, is_informative=True))
         pipeline = CompilePipeline([container1])
 
         with pytest.raises(TransformError, match="already has an informative transform"):
@@ -526,8 +522,8 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
 
     def test_dispatcher_add_container_both_informative_error(self):
         """Test that adding an informative container to an informative dispatcher raises an error."""
-        dispatcher = qp.transform(first_valid_transform, is_informative=True)
-        container = BoundTransform(qp.transform(second_valid_transform, is_informative=True))
+        dispatcher = Transform(first_valid_transform, is_informative=True)
+        container = BoundTransform(Transform(second_valid_transform, is_informative=True))
         with pytest.raises(
             TransformError, match="are informative transforms and cannot be combined"
         ):
@@ -535,7 +531,7 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
 
     def test_dispatcher_mul_informative_transform_error(self):
         """Test that multiplying an informative dispatcher by n > 1 raises an error."""
-        dispatcher = qp.transform(first_valid_transform, is_informative=True)
+        dispatcher = Transform(first_valid_transform, is_informative=True)
         with pytest.raises(
             TransformError, match="is an informative transform and cannot be applied more than once"
         ):
@@ -543,8 +539,8 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
 
     def test_container_add_container_both_informative_error(self):
         """Test that adding two informative containers raises an error."""
-        container1 = BoundTransform(qp.transform(first_valid_transform, is_informative=True))
-        container2 = BoundTransform(qp.transform(second_valid_transform, is_informative=True))
+        container1 = BoundTransform(Transform(first_valid_transform, is_informative=True))
+        container2 = BoundTransform(Transform(second_valid_transform, is_informative=True))
         with pytest.raises(
             TransformError, match="are informative transforms and cannot be combined"
         ):
@@ -552,8 +548,8 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
 
     def test_container_add_dispatcher_both_informative_error(self):
         """Test that adding an informative dispatcher to an informative container raises an error."""
-        container = BoundTransform(qp.transform(first_valid_transform, is_informative=True))
-        dispatcher = qp.transform(second_valid_transform, is_informative=True)
+        container = BoundTransform(Transform(first_valid_transform, is_informative=True))
+        dispatcher = Transform(second_valid_transform, is_informative=True)
         with pytest.raises(
             TransformError, match="are informative transforms and cannot be combined"
         ):
@@ -561,7 +557,7 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
 
     def test_container_mul_informative_transform_error(self):
         """Test that multiplying an informative container by n > 1 raises an error."""
-        container = BoundTransform(qp.transform(first_valid_transform, is_informative=True))
+        container = BoundTransform(Transform(first_valid_transform, is_informative=True))
         with pytest.raises(
             TransformError, match="is an informative transform and cannot be applied more than once"
         ):
@@ -572,15 +568,15 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
         "left",
         [
             pytest.param(
-                BoundTransform(qp.transform(first_valid_transform)),
+                BoundTransform(Transform(first_valid_transform)),
                 id="container+pipeline",
             ),
-            pytest.param(qp.transform(first_valid_transform), id="dispatcher+pipeline"),
+            pytest.param(Transform(first_valid_transform), id="dispatcher+pipeline"),
         ],
     )
     def test_pipeline_radd(self, left):
         """Test that __radd__ prepends a transform to a pipeline."""
-        container2 = BoundTransform(qp.transform(second_valid_transform))
+        container2 = BoundTransform(Transform(second_valid_transform))
         pipeline = CompilePipeline([container2])
 
         result = left + pipeline
@@ -591,8 +587,8 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
 
     def test_pipeline_radd_with_informative_transform_error(self):
         """Test that __radd__ raises an error when both operands are informative."""
-        container1 = BoundTransform(qp.transform(first_valid_transform, is_informative=True))
-        container2 = BoundTransform(qp.transform(second_valid_transform, is_informative=True))
+        container1 = BoundTransform(Transform(first_valid_transform, is_informative=True))
+        container2 = BoundTransform(Transform(second_valid_transform, is_informative=True))
         pipeline = CompilePipeline([container2])
 
         with pytest.raises(TransformError, match="already has an informative transform"):
@@ -602,8 +598,8 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
 
     def test_pipeline_iadd_container(self):
         """Test that __iadd__ appends a container in place."""
-        container1 = BoundTransform(qp.transform(first_valid_transform))
-        container2 = BoundTransform(qp.transform(second_valid_transform))
+        container1 = BoundTransform(Transform(first_valid_transform))
+        container2 = BoundTransform(Transform(second_valid_transform))
         pipeline = CompilePipeline([container1])
 
         original_id = id(pipeline)
@@ -616,8 +612,8 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
 
     def test_pipeline_iadd_dispatcher(self):
         """Test that __iadd__ appends a dispatcher in place."""
-        container1 = BoundTransform(qp.transform(first_valid_transform))
-        dispatcher = qp.transform(second_valid_transform)
+        container1 = BoundTransform(Transform(first_valid_transform))
+        dispatcher = Transform(second_valid_transform)
         pipeline = CompilePipeline([container1])
 
         original_id = id(pipeline)
@@ -630,8 +626,8 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
 
     def test_pipeline_iadd_pipeline(self):
         """Test that __iadd__ extends with another pipeline in place."""
-        container1 = BoundTransform(qp.transform(first_valid_transform))
-        container2 = BoundTransform(qp.transform(second_valid_transform))
+        container1 = BoundTransform(Transform(first_valid_transform))
+        container2 = BoundTransform(Transform(second_valid_transform))
         pipeline1 = CompilePipeline([container1])
         pipeline2 = CompilePipeline([container2])
 
@@ -645,8 +641,8 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
 
     def test_pipeline_iadd_with_both_informative_transform_error(self):
         """Test that __iadd__ raises an error when both operands are informative."""
-        container1 = BoundTransform(qp.transform(first_valid_transform, is_informative=True))
-        container2 = BoundTransform(qp.transform(second_valid_transform, is_informative=True))
+        container1 = BoundTransform(Transform(first_valid_transform, is_informative=True))
+        container2 = BoundTransform(Transform(second_valid_transform, is_informative=True))
         pipeline = CompilePipeline([container1])
 
         with pytest.raises(TransformError, match="already has an informative transform"):
@@ -654,8 +650,8 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
 
     def test_pipeline_iadd_pipeline_with_both_informative_transform_error(self):
         """Test that __iadd__ raises an error when both pipelines are informative."""
-        container1 = BoundTransform(qp.transform(first_valid_transform, is_informative=True))
-        container2 = BoundTransform(qp.transform(second_valid_transform, is_informative=True))
+        container1 = BoundTransform(Transform(first_valid_transform, is_informative=True))
+        container2 = BoundTransform(Transform(second_valid_transform, is_informative=True))
         pipeline1 = CompilePipeline([container1])
         pipeline2 = CompilePipeline([container2])
 
@@ -664,7 +660,7 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
 
     def test_pipeline_iadd_invalid_type_raises_error(self):
         """Test that __iadd__ with invalid type raises TypeError."""
-        container = BoundTransform(qp.transform(first_valid_transform))
+        container = BoundTransform(Transform(first_valid_transform))
         pipeline = CompilePipeline([container])
 
         with pytest.raises(TypeError):
@@ -675,7 +671,7 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
 
     def test_pipeline_add_invalid_type_raises_error(self):
         """Test that __add__ with invalid type raises TypeError."""
-        container = BoundTransform(qp.transform(first_valid_transform))
+        container = BoundTransform(Transform(first_valid_transform))
         pipeline = CompilePipeline([container])
 
         with pytest.raises(TypeError):
@@ -686,7 +682,7 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
 
     def test_pipeline_radd_invalid_type_raises_error(self):
         """Test that __radd__ with invalid type raises TypeError."""
-        container = BoundTransform(qp.transform(first_valid_transform))
+        container = BoundTransform(Transform(first_valid_transform))
         pipeline = CompilePipeline([container])
 
         with pytest.raises(TypeError):
@@ -701,8 +697,8 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
 
         assert repr(compile_pipeline) == "CompilePipeline()"
 
-        transform1 = BoundTransform(qp.transform(first_valid_transform))
-        transform2 = BoundTransform(qp.transform(second_valid_transform))
+        transform1 = BoundTransform(Transform(first_valid_transform))
+        transform2 = BoundTransform(Transform(second_valid_transform))
 
         compile_pipeline.append(transform1)
         compile_pipeline.append(transform2)
@@ -725,8 +721,8 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
     def test_ipython_display(self, capsys):
         """Test that the ipython display prints the string representation of a CompilePipeline instance."""
 
-        transform1 = BoundTransform(qp.transform(first_valid_transform))
-        transform2 = BoundTransform(qp.transform(second_valid_transform))
+        transform1 = BoundTransform(Transform(first_valid_transform))
+        transform2 = BoundTransform(Transform(second_valid_transform))
 
         compile_pipeline = CompilePipeline()
         compile_pipeline.append(transform1)
@@ -744,7 +740,7 @@ class TestCompilePipelineDunders:  # pylint: disable=too-many-public-methods
         assert str(compile_pipeline) == "CompilePipeline()"
 
         # Tape transform
-        transform1 = BoundTransform(qp.transform(first_valid_transform))
+        transform1 = BoundTransform(Transform(first_valid_transform))
         # MLIR pass
         transform2 = BoundTransform(qp.transform(pass_name="cancel-inverses"))
 
@@ -881,15 +877,15 @@ class TestCompilePipeline:
     def test_get_last(self):
         """Tests the get_last method"""
         pipeline = CompilePipeline()
-        pipeline.add_transform(transform(first_valid_transform))
-        pipeline.add_transform(transform(second_valid_transform))
-        assert pipeline[-1] == BoundTransform(transform(second_valid_transform))
+        pipeline.add_transform(Transform(first_valid_transform))
+        pipeline.add_transform(Transform(second_valid_transform))
+        assert pipeline[-1] == BoundTransform(Transform(second_valid_transform))
 
     def test_append(self):
         """Test to push back multiple transforms into a pipeline and also the different methods of a pipeline."""
         compile_pipeline = CompilePipeline()
 
-        transform1 = BoundTransform(transform(first_valid_transform))
+        transform1 = BoundTransform(Transform(first_valid_transform))
         compile_pipeline.append(transform1)
 
         assert compile_pipeline
@@ -897,7 +893,7 @@ class TestCompilePipeline:
         assert isinstance(compile_pipeline[0], BoundTransform)
         assert compile_pipeline[0].tape_transform is first_valid_transform
 
-        transform2 = BoundTransform(transform(second_valid_transform))
+        transform2 = BoundTransform(Transform(second_valid_transform))
         compile_pipeline.append(transform2)
 
         assert compile_pipeline
@@ -919,8 +915,8 @@ class TestCompilePipeline:
     def test_append_with_list_raises_helpful_error(self):
         """Test that append with a list raises an error pointing to extend."""
         pipeline = CompilePipeline()
-        t1 = transform(first_valid_transform)
-        t2 = transform(second_valid_transform)
+        t1 = Transform(first_valid_transform)
+        t2 = Transform(second_valid_transform)
 
         with pytest.raises(TypeError, match="Use extend\\(\\) to add multiple transforms"):
             pipeline.append([t1, t2])
@@ -931,8 +927,8 @@ class TestCompilePipeline:
     def test_extend_list(self):
         """Test extending a pipeline with a list of transforms."""
         pipeline = CompilePipeline()
-        t1 = transform(first_valid_transform)
-        t2 = transform(second_valid_transform)
+        t1 = Transform(first_valid_transform)
+        t2 = Transform(second_valid_transform)
 
         # Extend with a list of transforms
         pipeline.extend([t1, t2])
@@ -944,8 +940,8 @@ class TestCompilePipeline:
     def test_extend_list_with_bound_transforms(self):
         """Test extending with a list containing both Transform and BoundTransform."""
         pipeline = CompilePipeline()
-        t1 = transform(first_valid_transform)
-        t2_bound = BoundTransform(transform(second_valid_transform))
+        t1 = Transform(first_valid_transform)
+        t2_bound = BoundTransform(Transform(second_valid_transform))
 
         pipeline.extend([t1, t2_bound])
 
@@ -956,7 +952,7 @@ class TestCompilePipeline:
     def test_extend_multiplied_transform(self):
         """Test extending with a multiplied transform (which returns a CompilePipeline)."""
         pipeline = CompilePipeline()
-        t1 = BoundTransform(transform(first_valid_transform))
+        t1 = BoundTransform(Transform(first_valid_transform))
 
         # Multiplying a BoundTransform returns a CompilePipeline
         multiplied = 2 * t1
@@ -971,10 +967,10 @@ class TestCompilePipeline:
     def test_extend_compile_pipeline(self):
         """Test extending a CompilePipeline with another CompilePipeline."""
         pipeline1 = CompilePipeline()
-        pipeline1.append(BoundTransform(transform(first_valid_transform)))
+        pipeline1.append(BoundTransform(Transform(first_valid_transform)))
 
         pipeline2 = CompilePipeline()
-        pipeline2.append(BoundTransform(transform(second_valid_transform)))
+        pipeline2.append(BoundTransform(Transform(second_valid_transform)))
 
         pipeline1.extend(pipeline2)
 
@@ -985,8 +981,8 @@ class TestCompilePipeline:
     def test_extend_tuple(self):
         """Test extending a pipeline with a tuple of transforms."""
         pipeline = CompilePipeline()
-        t1 = transform(first_valid_transform)
-        t2 = transform(second_valid_transform)
+        t1 = Transform(first_valid_transform)
+        t2 = Transform(second_valid_transform)
 
         # Extend with a tuple of transforms
         pipeline.extend((t1, t2))
@@ -998,8 +994,8 @@ class TestCompilePipeline:
     def test_extend_list_with_multiplied_transform(self):
         """Test extending with a list containing a multiplied transform (CompilePipeline)."""
         pipeline = CompilePipeline()
-        t1 = transform(first_valid_transform)
-        t2 = transform(second_valid_transform)
+        t1 = Transform(first_valid_transform)
+        t2 = Transform(second_valid_transform)
 
         # t2 * 2 creates a CompilePipeline, which should be flattened when inside a list
         pipeline.extend([t1, t2 * 2])
@@ -1013,7 +1009,7 @@ class TestCompilePipeline:
         """Test to add multiple transforms into a pipeline and also the different methods of a pipeline."""
         compile_pipeline = CompilePipeline()
 
-        transform1 = transform(first_valid_transform)
+        transform1 = Transform(first_valid_transform)
         compile_pipeline.add_transform(transform1)
 
         assert compile_pipeline
@@ -1021,7 +1017,7 @@ class TestCompilePipeline:
         assert isinstance(compile_pipeline[0], BoundTransform)
         assert compile_pipeline[0].tape_transform is first_valid_transform
 
-        transform2 = transform(second_valid_transform)
+        transform2 = Transform(second_valid_transform)
         compile_pipeline.add_transform(transform2)
 
         assert compile_pipeline
@@ -1044,7 +1040,7 @@ class TestCompilePipeline:
         """Test to add a transform with expand into a pipeline."""
         compile_pipeline = CompilePipeline()
 
-        transform1 = transform(first_valid_transform, expand_transform=expand_transform)
+        transform1 = Transform(first_valid_transform, expand_transform=expand_transform)
         compile_pipeline.add_transform(transform1)
 
         assert compile_pipeline
@@ -1058,8 +1054,8 @@ class TestCompilePipeline:
     def test_pop(self):
         """Test the pop method of the compile pipeline."""
 
-        first = qp.transform(first_valid_transform)
-        second = qp.transform(second_valid_transform, expand_transform=expand_transform)
+        first = Transform(first_valid_transform)
+        second = Transform(second_valid_transform, expand_transform=expand_transform)
         pipeline = first + second + second
 
         assert len(pipeline) == 5
@@ -1077,7 +1073,7 @@ class TestCompilePipeline:
         """Test to insert a transform (container) at the beginning of a compile pipeline."""
         compile_pipeline = CompilePipeline()
 
-        transform1 = BoundTransform(transform(first_valid_transform))
+        transform1 = BoundTransform(Transform(first_valid_transform))
         compile_pipeline.append(transform1)
 
         assert compile_pipeline
@@ -1085,7 +1081,7 @@ class TestCompilePipeline:
         assert isinstance(compile_pipeline[0], BoundTransform)
         assert compile_pipeline[0].tape_transform is first_valid_transform
 
-        transform2 = BoundTransform(transform(second_valid_transform))
+        transform2 = BoundTransform(Transform(second_valid_transform))
         compile_pipeline.insert(0, transform2)
 
         assert compile_pipeline
@@ -1095,7 +1091,7 @@ class TestCompilePipeline:
         assert isinstance(compile_pipeline[1], BoundTransform)
         assert compile_pipeline[1] is transform1
 
-        transform3 = BoundTransform(transform(second_valid_transform, is_informative=True))
+        transform3 = BoundTransform(Transform(second_valid_transform, is_informative=True))
 
         with pytest.raises(TransformError, match="can only be added to the end"):
             compile_pipeline.insert(0, transform3)
@@ -1105,7 +1101,7 @@ class TestCompilePipeline:
 
         compile_pipeline = CompilePipeline()
 
-        transform1 = transform(first_valid_transform)
+        transform1 = Transform(first_valid_transform)
         compile_pipeline.insert(0, transform1)
 
         assert compile_pipeline
@@ -1113,7 +1109,7 @@ class TestCompilePipeline:
         assert isinstance(compile_pipeline[0], BoundTransform)
         assert compile_pipeline[0].tape_transform is first_valid_transform
 
-        transform2 = transform(second_valid_transform)
+        transform2 = Transform(second_valid_transform)
         compile_pipeline.insert(0, transform2)
 
         assert compile_pipeline
@@ -1123,7 +1119,7 @@ class TestCompilePipeline:
         assert isinstance(compile_pipeline[1], BoundTransform)
         assert compile_pipeline[1].tape_transform is first_valid_transform
 
-        transform3 = transform(second_valid_transform, is_informative=True)
+        transform3 = Transform(second_valid_transform, is_informative=True)
 
         with pytest.raises(TransformError, match="can only be added to the end"):
             compile_pipeline.insert(0, transform3)
@@ -1132,7 +1128,7 @@ class TestCompilePipeline:
         """Test to insert front a transform with expand into a pipeline."""
         compile_pipeline = CompilePipeline()
 
-        transform1 = transform(first_valid_transform, expand_transform=expand_transform)
+        transform1 = Transform(first_valid_transform, expand_transform=expand_transform)
         compile_pipeline.insert(0, transform1)
 
         assert compile_pipeline
@@ -1146,16 +1142,16 @@ class TestCompilePipeline:
     def test_valid_transforms(self):
         """Test adding transforms to a pipeline with an informative transform."""
         compile_pipeline = CompilePipeline()
-        transform1 = BoundTransform(qp.transform(first_valid_transform, is_informative=True))
+        transform1 = BoundTransform(Transform(first_valid_transform, is_informative=True))
         compile_pipeline.append(transform1)
 
-        t_normal = BoundTransform(qp.transform(second_valid_transform))
+        t_normal = BoundTransform(Transform(second_valid_transform))
         compile_pipeline.append(t_normal)
         assert len(compile_pipeline) == 2
         assert compile_pipeline[0] is transform1
         assert compile_pipeline[1] is t_normal
 
-        t_normal2 = BoundTransform(qp.transform(first_valid_transform))
+        t_normal2 = BoundTransform(Transform(first_valid_transform))
         compile_pipeline.append(t_normal2)
         assert compile_pipeline[0] is transform1
         assert compile_pipeline[1] is t_normal
@@ -1168,7 +1164,7 @@ class TestCompilePipeline:
 
     def test_remove_by_container(self):
         """Test removing a specific TransformContainer from a program."""
-        dispatched_transform = transform(first_valid_transform)
+        dispatched_transform = Transform(first_valid_transform)
         container1 = BoundTransform(dispatched_transform)
         container2 = BoundTransform(dispatched_transform, args=(1,))
 
@@ -1182,7 +1178,7 @@ class TestCompilePipeline:
     def test_remove_by_dispatcher(self):
         """Test removing all containers matching a Transform from a program."""
 
-        dispatched_transform = transform(first_valid_transform)
+        dispatched_transform = Transform(first_valid_transform)
         container1 = BoundTransform(dispatched_transform)
         container2 = BoundTransform(dispatched_transform, args=(1,))
 
@@ -1195,8 +1191,8 @@ class TestCompilePipeline:
     def test_remove_with_expand_transform(self):
         """Tests that the expand_transform is removed with the original transform."""
 
-        first = qp.transform(first_valid_transform)
-        second = qp.transform(second_valid_transform, expand_transform=expand_transform)
+        first = Transform(first_valid_transform)
+        second = Transform(second_valid_transform, expand_transform=expand_transform)
 
         pipeline = second + first + second + second
         assert len(pipeline) == 7
@@ -1207,7 +1203,7 @@ class TestCompilePipeline:
 
     def test_remove_invalid_type(self):
         """Test that removing an invalid type raises TypeError."""
-        dispatched_transform = transform(first_valid_transform)
+        dispatched_transform = Transform(first_valid_transform)
         container = BoundTransform(dispatched_transform)
         program = CompilePipeline([container])
 
@@ -1275,7 +1271,7 @@ class TestCompilePipelineCall:
                 qp.tape.QuantumScript(new_ops, tape.measurements, shots=tape.shots),
             ), single_null_postprocessing
 
-        container = BoundTransform(transform(remove_operation_at_index), kwargs={"index": 1})
+        container = BoundTransform(Transform(remove_operation_at_index), kwargs={"index": 1})
         prog = CompilePipeline((container,))
 
         tape0 = qp.tape.QuantumScript(
@@ -1319,8 +1315,8 @@ class TestCompilePipelineCall:
         def transform_mul(tape: qp.core.qscript.QuantumScript):
             return (tape,), scale_two
 
-        container1 = BoundTransform(transform(transform_add))
-        container2 = BoundTransform(transform(transform_mul))
+        container1 = BoundTransform(Transform(transform_add))
+        container2 = BoundTransform(Transform(transform_mul))
         prog = CompilePipeline((container1, container2))
 
         tape0 = qp.tape.QuantumScript([], [qp.expval(qp.PauliZ(0))], shots=100)
@@ -1403,7 +1399,7 @@ class TestCompilePipelineCall:
 
             return new_tapes, sum_measurements
 
-        container = BoundTransform(transform(split_sum_terms))
+        container = BoundTransform(Transform(split_sum_terms))
         prog = CompilePipeline((container,))
 
         op = qp.Rot(1.2, 2.3, 3.4, wires=0)
@@ -1443,7 +1439,7 @@ class TestCompilePipelineCall:
             """A transform that returns the tape unchanged."""
             return (tape,), lambda results: results[0]
 
-        container = BoundTransform(transform(identity_transform))
+        container = BoundTransform(Transform(identity_transform))
         prog = CompilePipeline((container,))
 
         # Create a single QuantumScript (not wrapped in a tuple)
@@ -1468,7 +1464,7 @@ class TestCompilePipelineCall:
 
         program = CompilePipeline()
         program += qp.transforms.cancel_inverses
-        program += transform(first_valid_transform)(0)
+        program += Transform(first_valid_transform)(0)
 
         dev = qp.device("default.qubit", wires=2)
 
@@ -1496,7 +1492,7 @@ class TestCompilePipelineCall:
         """Test that a CompilePipeline can be applied to a QNode that already has transforms."""
 
         program = CompilePipeline()
-        program += transform(first_valid_transform)(0)
+        program += Transform(first_valid_transform)(0)
 
         dev = qp.device("default.qubit", wires=2)
 
@@ -1542,7 +1538,7 @@ class TestCompilePipelineCall:
         """Test that a CompilePipeline can be applied to a callable using the fallback."""
 
         program = CompilePipeline()
-        program += transform(first_valid_transform)(0)
+        program += Transform(first_valid_transform)(0)
 
         def qfunc():
             qp.Hadamard(wires=0)
@@ -1569,8 +1565,8 @@ class TestCompilePipelineCall:
             return [tape], lambda x: x[0]
 
         program = CompilePipeline()
-        program += transform(tracking_transform_1)
-        program += transform(tracking_transform_2)
+        program += Transform(tracking_transform_1)
+        program += Transform(tracking_transform_2)
 
         dev = qp.device("default.qubit", wires=1)
 
@@ -1591,7 +1587,7 @@ class TestCompilePipelineCall:
         """Test that a CompilePipeline applied to a QNode actually transforms execution."""
 
         program = CompilePipeline()
-        program += transform(qp.transforms.cancel_inverses)
+        program += Transform(qp.transforms.cancel_inverses)
 
         dev = qp.device("default.qubit", wires=2)
 
@@ -1639,8 +1635,8 @@ class TestCompilePipelineCall:
 
         # Create a program with transforms
         program = CompilePipeline()
-        program += transform(qp.transforms.cancel_inverses)
-        program += transform(first_valid_transform)(0)
+        program += Transform(qp.transforms.cancel_inverses)
+        program += Transform(first_valid_transform)(0)
 
         # Apply the program to the device
         transformed_dev = program(original_dev)
@@ -1677,7 +1673,7 @@ class TestCompilePipelineIntegration:
     def test_qnode_integration(self):
         """Test the integration with QNode wiht two similar transforms."""
 
-        dispatched_transform = transform(first_valid_transform)
+        dispatched_transform = Transform(first_valid_transform)
 
         dev = qp.device("default.qubit", wires=2)
 
@@ -1706,8 +1702,8 @@ class TestCompilePipelineIntegration:
     def test_qnode_integration_informative_transform(self):
         """Test the integration with QNode with two transforms, one of which is
         informative."""
-        dispatched_transform_1 = transform(first_valid_transform)
-        dispatched_transform_2 = transform(informative_transform, is_informative=True)
+        dispatched_transform_1 = Transform(first_valid_transform)
+        dispatched_transform_2 = Transform(informative_transform, is_informative=True)
 
         dev = qp.device("default.qubit", wires=2)
 
@@ -1737,8 +1733,8 @@ class TestCompilePipelineIntegration:
     def test_qnode_integration_different_transforms(self):
         """Test the integration with QNode with two different transforms."""
 
-        dispatched_transform_1 = transform(first_valid_transform)
-        dispatched_transform_2 = transform(second_valid_transform)
+        dispatched_transform_1 = Transform(first_valid_transform)
+        dispatched_transform_2 = Transform(second_valid_transform)
 
         dev = qp.device("default.qubit", wires=2)
 
@@ -1771,9 +1767,9 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
         """Tests that add_marker method works."""
 
         pipeline = CompilePipeline()
-        pipeline.add_transform(transform(first_valid_transform))
+        pipeline.add_transform(Transform(first_valid_transform))
         pipeline.add_marker("test")
-        pipeline.add_transform(transform(second_valid_transform))
+        pipeline.add_transform(Transform(second_valid_transform))
 
         # add after the fact with index
         pipeline.add_marker("initial", 0)
@@ -1787,11 +1783,11 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
 
         pipeline = CompilePipeline()
         pipeline.add_marker("m0")
-        pipeline.add_transform(transform(first_valid_transform))
+        pipeline.add_transform(Transform(first_valid_transform))
         pipeline.add_marker("m1")
         pipeline.add_marker("m2")
-        pipeline.add_transform(transform(first_valid_transform))
-        pipeline.add_transform(transform(second_valid_transform))
+        pipeline.add_transform(Transform(first_valid_transform))
+        pipeline.add_transform(Transform(second_valid_transform))
         pipeline.add_marker("m3")
 
         # pylint: disable=protected-access
@@ -1801,9 +1797,9 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
         """Tests that remove_marker method works."""
 
         pipeline = CompilePipeline()
-        pipeline.add_transform(transform(first_valid_transform))
+        pipeline.add_transform(Transform(first_valid_transform))
         pipeline.add_marker("test")
-        pipeline.add_transform(transform(second_valid_transform))
+        pipeline.add_transform(Transform(second_valid_transform))
 
         assert pipeline.markers == ["test"]
         assert pipeline.get_marker_level("test") == 1
@@ -1831,7 +1827,7 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
         """Tests that adding a marker on an undefined level raises an error."""
 
         pipeline = CompilePipeline()
-        pipeline.add_transform(transform(first_valid_transform))
+        pipeline.add_transform(Transform(first_valid_transform))
         with pytest.raises(
             ValueError,
             match="Marker level must be an integer between 0 and the number of transforms in the pipeline",
@@ -1843,7 +1839,7 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
         """Test that adding a marker with a protected name raises an error."""
 
         pipeline = CompilePipeline()
-        pipeline.add_transform(transform(first_valid_transform))
+        pipeline.add_transform(Transform(first_valid_transform))
         with pytest.raises(
             ValueError,
             match=f"Found marker for protected level '{protected_name}'",
@@ -1854,9 +1850,9 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
         """Test that adding a duplicate marker raises an error."""
 
         pipeline = CompilePipeline()
-        pipeline.add_transform(transform(first_valid_transform))
+        pipeline.add_transform(Transform(first_valid_transform))
         pipeline.add_marker("test")
-        pipeline.add_transform(transform(second_valid_transform))
+        pipeline.add_transform(Transform(second_valid_transform))
         with pytest.raises(
             ValueError, match="Found multiple markers for level 'test'. Markers must be unique."
         ):
@@ -1866,7 +1862,7 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
         """Tests that markers are preserved when pipelines are duplicated with *."""
 
         pipeline = CompilePipeline()
-        pipeline.add_transform(transform(first_valid_transform))
+        pipeline.add_transform(Transform(first_valid_transform))
         pipeline.add_marker("test_marker")
 
         pipeline *= 3
@@ -1878,11 +1874,11 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
         """Tests that markers are preserved when pipelines are combined with +=."""
 
         pipeline1 = CompilePipeline()
-        pipeline1.add_transform(transform(first_valid_transform))
+        pipeline1.add_transform(Transform(first_valid_transform))
         pipeline1.add_marker("marker1")
 
         pipeline2 = CompilePipeline()
-        pipeline2.add_transform(transform(second_valid_transform))
+        pipeline2.add_transform(Transform(second_valid_transform))
         pipeline2.add_marker("marker2")
 
         pipeline1 += pipeline2
@@ -1895,11 +1891,11 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
         """Tests that markers are preserved when pipelines are combined with +."""
 
         pipeline1 = CompilePipeline()
-        pipeline1.add_transform(transform(first_valid_transform))
+        pipeline1.add_transform(Transform(first_valid_transform))
         pipeline1.add_marker("marker1")
 
         pipeline2 = CompilePipeline()
-        pipeline2.add_transform(transform(second_valid_transform))
+        pipeline2.add_transform(Transform(second_valid_transform))
         pipeline2.add_marker("marker2")
 
         combined_pipeline = pipeline1 + pipeline2
@@ -1912,11 +1908,11 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
         """Tests that markers are preserved when pipelines are combined with + in reverse order."""
 
         pipeline1 = CompilePipeline()
-        pipeline1.add_transform(transform(first_valid_transform))
+        pipeline1.add_transform(Transform(first_valid_transform))
         pipeline1.add_marker("marker1")
 
         pipeline2 = CompilePipeline()
-        pipeline2.add_transform(transform(second_valid_transform))
+        pipeline2.add_transform(Transform(second_valid_transform))
         pipeline2.add_marker("marker2")
 
         combined_pipeline = pipeline2 + pipeline1
@@ -1929,7 +1925,7 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
         """Tests that markers are preserved when inserting transforms into a pipeline."""
 
         compile_pipeline = CompilePipeline()
-        transform1 = transform(second_valid_transform)
+        transform1 = Transform(second_valid_transform)
         compile_pipeline.add_transform(transform1)
         compile_pipeline *= 2  # Duplicate to have two transforms
         compile_pipeline.add_marker("test_marker")
@@ -1937,7 +1933,7 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
         assert compile_pipeline.get_marker_level("test_marker") == 2
 
         # insert a new transform in between at position 1
-        compile_pipeline.insert(1, transform(first_valid_transform))
+        compile_pipeline.insert(1, Transform(first_valid_transform))
 
         assert compile_pipeline.markers == ["test_marker"]
         # marker gets bumped to level 3
@@ -1961,7 +1957,7 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
         pipeline_str = str(compile_pipeline)
         assert pipeline_str == "CompilePipeline(\n   └─▶ marker0, marker1\n)"
 
-        compile_pipeline.add_transform(transform(first_valid_transform))
+        compile_pipeline.add_transform(Transform(first_valid_transform))
         compile_pipeline.add_marker("marker2")
 
         # First markers have bar, second marker has a bent arrow
@@ -1971,7 +1967,7 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
             == "CompilePipeline(\n   ├─▶ marker0, marker1\n  [0] first_valid_transform()\n   └─▶ marker2\n)"
         )
 
-        compile_pipeline.add_transform(transform(second_valid_transform))
+        compile_pipeline.add_transform(Transform(second_valid_transform))
         compile_pipeline.add_marker("marker3")
 
         # Only final marker has the bent arrow, rest have bars
@@ -1998,7 +1994,7 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
         pipeline_repr = repr(compile_pipeline)
         assert pipeline_repr == "CompilePipeline(\n   └─▶ marker0, marker1\n)"
 
-        compile_pipeline.add_transform(transform(first_valid_transform))
+        compile_pipeline.add_transform(Transform(first_valid_transform))
         compile_pipeline.add_marker("marker2")
 
         # First markers have bar, second marker has a bent arrow
@@ -2007,7 +2003,7 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
             pipeline_repr
             == "CompilePipeline(\n   ├─▶ marker0, marker1\n  [0] <first_valid_transform()>\n   └─▶ marker2\n)"
         )
-        compile_pipeline.add_transform(transform(second_valid_transform))
+        compile_pipeline.add_transform(Transform(second_valid_transform))
         compile_pipeline.add_marker("marker3")
 
         pipeline_repr = repr(compile_pipeline)
@@ -2020,9 +2016,9 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
         """Tests that copying a pipeline preserves markers."""
 
         compile_pipeline = CompilePipeline()
-        compile_pipeline.add_transform(transform(first_valid_transform))
+        compile_pipeline.add_transform(Transform(first_valid_transform))
         compile_pipeline.add_marker("marker1")
-        compile_pipeline.add_transform(transform(second_valid_transform))
+        compile_pipeline.add_transform(Transform(second_valid_transform))
         compile_pipeline.add_marker("marker2")
 
         copied_pipeline = copy(compile_pipeline)
@@ -2035,9 +2031,9 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
         """Test that popping a transform shifts subsequent markers."""
         pipeline = CompilePipeline()
         pipeline.add_marker("start")  # level 0
-        pipeline.add_transform(transform(first_valid_transform))
+        pipeline.add_transform(Transform(first_valid_transform))
         pipeline.add_marker("after-first")  # level 1
-        pipeline.add_transform(transform(second_valid_transform))
+        pipeline.add_transform(Transform(second_valid_transform))
         pipeline.add_marker("after-second")  # level 2
 
         pipeline.pop(0)  # Remove first transform
@@ -2053,11 +2049,11 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
         """Test that popping a transform with a negative index shifts subsequent markers."""
         pipeline = CompilePipeline()
         pipeline.add_marker("start")  # level 0
-        pipeline.add_transform(transform(first_valid_transform))
+        pipeline.add_transform(Transform(first_valid_transform))
         pipeline.add_marker("after-first")  # level 1
-        pipeline.add_transform(transform(second_valid_transform))
+        pipeline.add_transform(Transform(second_valid_transform))
         pipeline.add_marker("after-second")  # level 2
-        pipeline.add_transform(transform(first_valid_transform))
+        pipeline.add_transform(Transform(first_valid_transform))
         pipeline.add_marker("after-third")  # level 3
 
         pipeline.pop(-2)  # Remove second last transform
@@ -2074,9 +2070,9 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
         """Test that popping a transform shifts subsequent markers."""
         pipeline = CompilePipeline()
         pipeline.add_marker("start")  # level 0
-        pipeline.add_transform(transform(first_valid_transform))
+        pipeline.add_transform(Transform(first_valid_transform))
         pipeline.add_marker("after-first")  # level 1
-        pipeline.add_transform(transform(first_valid_transform, expand_transform=expand_transform))
+        pipeline.add_transform(Transform(first_valid_transform, expand_transform=expand_transform))
         pipeline.add_marker("after-second")  # level 2
 
         assert len(pipeline) == 3
@@ -2093,12 +2089,12 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
         """Test that removing a transform shifts subsequent markers."""
         pipeline = CompilePipeline()
         pipeline.add_marker("start")  # level 0
-        pipeline += BoundTransform(transform(first_valid_transform))
+        pipeline += BoundTransform(Transform(first_valid_transform))
         pipeline.add_marker("after-first")  # level 1
-        pipeline += BoundTransform(transform(second_valid_transform))
+        pipeline += BoundTransform(Transform(second_valid_transform))
         pipeline.add_marker("after-second")  # level 2
 
-        pipeline.remove(BoundTransform(transform(first_valid_transform)))  # Remove first transform
+        pipeline.remove(BoundTransform(Transform(first_valid_transform)))  # Remove first transform
 
         assert len(pipeline) == 1
         assert pipeline[0].tape_transform is second_valid_transform
@@ -2113,10 +2109,10 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
         """Test that a marker at level 0 stays at 0 during prepending."""
         p1 = CompilePipeline()
         p1.add_marker("start")
-        p1.add_transform(transform(first_valid_transform))
+        p1.add_transform(Transform(first_valid_transform))
 
         p2 = CompilePipeline()
-        p2.add_transform(transform(second_valid_transform))
+        p2.add_transform(Transform(second_valid_transform))
 
         combined = p2 + p1
         # 'start' should now be at level 1 of the combined pipeline.
@@ -2126,11 +2122,11 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
         """Tests that markers in the original pipelines don't mutate during addition."""
 
         pipeline1 = CompilePipeline()
-        pipeline1.add_transform(transform(first_valid_transform))
+        pipeline1.add_transform(Transform(first_valid_transform))
         pipeline1.add_marker("marker1")
 
         pipeline2 = CompilePipeline()
-        pipeline2.add_transform(transform(second_valid_transform))
+        pipeline2.add_transform(Transform(second_valid_transform))
         pipeline2.add_marker("marker2")
 
         combined = pipeline1 + pipeline2
@@ -2164,9 +2160,9 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
 
         pipeline = CompilePipeline()
         pipeline.add_marker("marker0")
-        pipeline.add_transform(transform(first_valid_transform))
+        pipeline.add_transform(Transform(first_valid_transform))
         pipeline.add_marker("marker1")
-        pipeline.add_transform(transform(second_valid_transform))
+        pipeline.add_transform(Transform(second_valid_transform))
         pipeline.add_marker("marker2")
 
         sliced = pipeline[:]
@@ -2178,22 +2174,22 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
 
         pipeline = CompilePipeline()
         pipeline.add_marker("marker0")
-        pipeline.add_transform(transform(first_valid_transform))
+        pipeline.add_transform(Transform(first_valid_transform))
         pipeline.add_marker("marker1")
-        pipeline.add_transform(transform(second_valid_transform))
+        pipeline.add_transform(Transform(second_valid_transform))
         pipeline.add_marker("marker2")
 
         slice1 = pipeline[:1]
         expected_slice1 = CompilePipeline()
         expected_slice1.add_marker("marker0")
-        expected_slice1.add_transform(transform(first_valid_transform))
+        expected_slice1.add_transform(Transform(first_valid_transform))
         assert slice1 == expected_slice1
         assert slice1._markers == expected_slice1._markers
 
         slice2 = pipeline[1:]
         expected_slice2 = CompilePipeline()
         expected_slice2.add_marker("marker1")
-        expected_slice2.add_transform(transform(second_valid_transform))
+        expected_slice2.add_transform(Transform(second_valid_transform))
         # Preserve final marker as it's slicing until the end
         expected_slice2.add_marker("marker2")
         assert slice2 == expected_slice2
@@ -2207,28 +2203,28 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
 
         pipeline = CompilePipeline()
         pipeline.add_marker("marker0")
-        pipeline.add_transform(transform(first_valid_transform))
+        pipeline.add_transform(Transform(first_valid_transform))
         pipeline.add_marker("marker1")
-        pipeline.add_transform(transform(second_valid_transform))
+        pipeline.add_transform(Transform(second_valid_transform))
         pipeline.add_marker("marker2")
-        pipeline.add_transform(transform(first_valid_transform))
+        pipeline.add_transform(Transform(first_valid_transform))
         pipeline.add_marker("marker3")
-        pipeline.add_transform(transform(second_valid_transform))
+        pipeline.add_transform(Transform(second_valid_transform))
         pipeline.add_marker("marker4")
 
         slice1 = pipeline[1:3]
         expected_slice1 = CompilePipeline()
         expected_slice1.add_marker("marker1")
-        expected_slice1.add_transform(transform(second_valid_transform))
+        expected_slice1.add_transform(Transform(second_valid_transform))
         expected_slice1.add_marker("marker2")
-        expected_slice1.add_transform(transform(first_valid_transform))
+        expected_slice1.add_transform(Transform(first_valid_transform))
         assert slice1 == expected_slice1
         assert slice1._markers == expected_slice1._markers
 
         slice2 = pipeline[3:]
         expected_slice2 = CompilePipeline()
         expected_slice2.add_marker("marker3")
-        expected_slice2.add_transform(transform(second_valid_transform))
+        expected_slice2.add_transform(Transform(second_valid_transform))
         expected_slice2.add_marker("marker4")
         assert slice2 == expected_slice2
         assert slice2._markers == expected_slice2._markers
@@ -2239,13 +2235,13 @@ class TestMarkers:  # pylint: disable=too-many-public-methods
         """Test that a step other than one raises a warning."""
 
         pipeline = CompilePipeline()
-        pipeline.add_transform(transform(first_valid_transform))
+        pipeline.add_transform(Transform(first_valid_transform))
         pipeline.add_marker("marker1")
-        pipeline.add_transform(transform(second_valid_transform))
+        pipeline.add_transform(Transform(second_valid_transform))
         pipeline.add_marker("marker2")
-        pipeline.add_transform(transform(first_valid_transform))
+        pipeline.add_transform(Transform(first_valid_transform))
         pipeline.add_marker("marker3")
-        pipeline.add_transform(transform(second_valid_transform))
+        pipeline.add_transform(Transform(second_valid_transform))
         pipeline.add_marker("marker4")
 
         with pytest.warns(

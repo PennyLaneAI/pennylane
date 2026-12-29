@@ -308,7 +308,7 @@ class Device(abc.ABC):
                 from pennylane2.core.qscript import QuantumScriptBatch
                 from pennylane2.typing import PostprocessingFn
 
-                @qp.transform
+                @qp.core.Transform
                 def my_preprocessing_transform(tape: qp.tape.QuantumScript) -> tuple[QuantumScriptBatch, PostprocessingFn]:
                     # e.g. valid the measurements, expand the tape for the hardware execution, ...
 
@@ -411,7 +411,7 @@ class Device(abc.ABC):
             from pennylane2.core.qscript import QuantumScriptBatch
             from pennylane2.typing import PostprocessingFn
 
-            @qp.transform
+            @qp.core.Transform
             def my_preprocessing_transform(tape: qp.tape.QuantumScript) -> tuple[QuantumScriptBatch, PostprocessingFn]:
                 # e.g. valid the measurements, expand the tape for the hardware execution, ...
 

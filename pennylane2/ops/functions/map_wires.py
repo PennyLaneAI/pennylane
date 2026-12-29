@@ -21,11 +21,11 @@ from collections.abc import Callable
 from typing import overload
 
 import pennylane2 as qp
-from pennylane2 import transform
 from pennylane2.core.measurements import MeasurementProcess
 from pennylane2.core.operator import Operator
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import QueuingManager
+from pennylane2.core.transforms import Transform
 from pennylane2.typing import PostprocessingFn
 from pennylane2.workflow import QNode
 
@@ -54,7 +54,7 @@ def map_wires(
 def map_wires(
     input: QuantumScriptBatch, wire_map: dict, queue: bool = False, replace: bool = False
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]: ...
-@transform
+@Transform
 def map_wires(  # pylint: disable=unused-argument
     input: Operator | MeasurementProcess | QuantumScript | QNode | Callable | QuantumScriptBatch,
     wire_map: dict,
@@ -74,7 +74,7 @@ def map_wires(  # pylint: disable=unused-argument
     Returns:
         operator (Operator) or qnode (QNode) or quantum function (Callable) or tuple[List[.QuantumScript], function]:
 
-        The transformed circuit or operator with updated wires in :func:`qp.transform <pennylane2.transform>`.
+        The transformed circuit or operator with updated wires in :class:`~.core.Transform`.
 
     .. note::
 

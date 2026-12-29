@@ -29,11 +29,11 @@ from scipy.special import factorial
 from pennylane2 import math, pytrees
 from pennylane2.core.operator import Operator
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms import Transform
 from pennylane2.decomposition import gate_sets
 from pennylane2.devices.preprocess import decompose
 from pennylane2.exceptions import DecompositionUndefinedError, TransformError
 from pennylane2.measurements import ProbabilityMP
-from pennylane2.transforms.core import transform
 from pennylane2.typing import PostprocessingFn
 
 from .general_shift_rules import generate_shifted_tapes
@@ -301,7 +301,7 @@ def _expand_transform_finite_diff(  # pylint: disable=too-many-arguments,unused-
     return [new_tape], postprocessing
 
 
-@partial(transform, expand_transform=_expand_transform_finite_diff)
+@partial(Transform, expand_transform=_expand_transform_finite_diff)
 def finite_diff(  # pylint: disable=too-many-arguments,too-many-statements
     tape: QuantumScript,
     argnum=None,

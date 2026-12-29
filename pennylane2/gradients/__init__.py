@@ -233,27 +233,6 @@ gradient transform is applied to the flat list of results returned
 from executing the gradient tapes.
 
 
-Custom gradient transforms
---------------------------
-
-Using the :func:`qp.transform <pennylane2.transform>` decorator, custom gradient transforms
-can be created:
-
-.. code-block:: python
-
-    from pennylane2.core.qscript import QuantumScriptBatch
-    from pennylane2.typing import PostprocessingFn
-
-    @qp.transform
-    def my_custom_gradient(tape: qp.tape.QuantumScript, **kwargs) -> tuple[QuantumScriptBatch, PostprocessingFn]:
-        ...
-        return gradient_tapes, processing_fn
-
-Pass the custom gradient transform as ``diff_method=my_custom_gradient`` when creating
-the QNode.
-
-For more details, please see the :func:`qp.transform <pennylane2.transform>`
-documentation.
 """
 
 from . import finite_difference, parameter_shift

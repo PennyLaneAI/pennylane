@@ -13,17 +13,23 @@
 # limitations under the License.
 r"""This module contains the experimental transforms building blocks (core)."""
 
-import inspect
+from collections.abc import Callable
 from .transform import Transform, BoundTransform
 from .compile_pipeline import CompilePipeline
 
 
-def transform(*args, **kwargs):
-    """placeholder"""
-    return Transform(*args, **kwargs)
+def transform(*, pass_name: str, setup_inputs: Callable | None = None) -> Transform:
+    """Create a transform that runs a named compiler pass.
 
+    Args:
+        pass_name (str): name of the compiler pass
+        setup_inputs (Callable or None): function that prepares the pass arguments
 
-transform.__doc__ = Transform.__doc__
-transform.__signature__ = inspect.signature(Transform)
+    **Example**
+
+    >>> cancel = qp.transform(pass_name="cancel-inverses")
+    """
+    return Transform(pass_name=pass_name, setup_inputs=setup_inputs)
+
 
 __all__ = ["transform", "Transform", "BoundTransform", "CompilePipeline"]

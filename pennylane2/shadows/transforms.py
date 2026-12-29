@@ -23,14 +23,14 @@ from pennylane2 import math
 from pennylane2.core.apply import apply
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import AnnotatedQueue
+from pennylane2.core.transforms import Transform
 from pennylane2.measurements import shadow_expval
-from pennylane2.transforms.core import transform
 from pennylane2.typing import PostprocessingFn
 
 from .classical_shadow import ClassicalShadow
 
 
-@transform
+@Transform
 def _replace_obs(
     tape: QuantumScript, obs, *args, **kwargs
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -119,7 +119,7 @@ def _shadow_state_undiffable(tape, wires):
     return [tape], post_processing
 
 
-@transform
+@Transform
 def shadow_state(
     tape: QuantumScript, wires, diffable=False
 ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
@@ -140,7 +140,7 @@ def shadow_state(
     Returns:
         qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]:
 
-        The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`. Executing this circuit
+        The transformed circuit as described in :class:`~.core.Transform`. Executing this circuit
         will provide the reconstructed state in the form of a tensor.
 
     **Example**

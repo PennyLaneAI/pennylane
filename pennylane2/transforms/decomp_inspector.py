@@ -20,11 +20,11 @@ from typing import override
 
 from pennylane2.core.operator import Operator, abstractify
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms import Transform
 from pennylane2.decomposition import DecompGraphSolution, DecompositionGraph
 from pennylane2.decomposition.decomposition_graph import _DecompositionNode, _OperatorNode
 from pennylane2.decomposition.inspection import _DecompInfo, _DecompInfoCollection
 from pennylane2.decomposition.resources import _gate_count_dict_to_str
-from pennylane2.transforms.core import transform
 from pennylane2.typing import PostprocessingFn
 
 from .decompose import _resolve_gate_set
@@ -287,7 +287,7 @@ class DecompGraphInspector:  # pylint: disable=too-few-public-methods
         return op_node
 
 
-@partial(transform, is_informative=True)
+@partial(Transform, is_informative=True)
 def decomp_inspector(  # pylint: disable=too-many-arguments
     tape: QuantumScript,
     *,

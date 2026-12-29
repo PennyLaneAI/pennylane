@@ -15,7 +15,7 @@
 """Transform that eliminates the swap operators by reordering the wires."""
 
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
-from pennylane2.transforms import transform
+from pennylane2.core.transforms import Transform
 from pennylane2.typing import PostprocessingFn
 
 
@@ -26,7 +26,7 @@ def null_postprocessing(results):
     return results[0]
 
 
-@transform
+@Transform
 def undo_swaps(tape: QuantumScript) -> tuple[QuantumScriptBatch, PostprocessingFn]:
     """Quantum function transform to remove SWAP gates by running from right to left through the
     circuit changing the position of the qubits accordingly.
@@ -35,7 +35,7 @@ def undo_swaps(tape: QuantumScript) -> tuple[QuantumScriptBatch, PostprocessingF
         tape (QNode or QuantumScript or Callable): A quantum circuit (QNode or quantum function).
 
     Returns:
-        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The transformed circuit as described in :func:`qp.transform <pennylane2.transform>`.
+        qnode (QNode) or quantum function (Callable) or tuple[List[QuantumScript], function]: The transformed circuit as described in :class:`~.core.Transform`.
 
     **Example**
 

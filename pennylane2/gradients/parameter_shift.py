@@ -24,6 +24,7 @@ import numpy as np
 from pennylane2 import math
 from pennylane2.core.operator import Operation, Operator, Operator2
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
+from pennylane2.core.transforms import Transform
 from pennylane2.decomposition import gate_sets
 from pennylane2.exceptions import (
     GeneratorUndefinedError,
@@ -52,7 +53,6 @@ from pennylane2.ops.functions import eigvals, generator
 from pennylane2.ops.op_math.adjoint2 import Adjoint2
 from pennylane2.transforms import _tape_decompose as decompose
 from pennylane2.transforms import split_to_single_terms
-from pennylane2.transforms.core import transform
 from pennylane2.typing import PostprocessingFn
 
 from .finite_difference import finite_diff
@@ -831,7 +831,7 @@ def _expand_transform_param_shift(  # pylint: disable=too-many-arguments,unused-
     return batch, postprocessing
 
 
-@partial(transform, expand_transform=_expand_transform_param_shift)
+@partial(Transform, expand_transform=_expand_transform_param_shift)
 def param_shift(  # pylint: disable=too-many-arguments
     tape: QuantumScript,
     argnum=None,

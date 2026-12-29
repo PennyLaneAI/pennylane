@@ -16,6 +16,7 @@
 import pytest
 
 import pennylane2 as qp
+from pennylane2.core.transforms import Transform
 from pennylane2.workflow import get_best_diff_method
 
 
@@ -110,7 +111,7 @@ class TestValidation:
 
         original_method = get_best_diff_method(circuit)(x)
 
-        @qp.transform
+        @Transform
         def finite_shots(tape):
             return [tape.copy(shots=100)], lambda results: results[0]
 
