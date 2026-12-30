@@ -58,9 +58,6 @@ def _layer_qfunc1(weight, s, r, q, p, set_cnot_wires):
     Returns:
           list[.Operator]: sequence of operators defined by this function
     """
-    if capture.enabled():
-        set_cnot_wires = jnp.array(set_cnot_wires)
-
     # U_1, U_2, U_3, U_4 acting on wires 's', 'r', 'q' and 'p'
     Hadamard(wires=s)
     Hadamard(wires=r)
@@ -112,9 +109,6 @@ def _layer_qfunc2(weight, s, r, q, p, set_cnot_wires):
     Returns:
         list[.Operator]: sequence of operators defined by this function
     """
-    if capture.enabled():
-        set_cnot_wires = jnp.array(set_cnot_wires)
-
     # U_1, U_2, U_3, U_4 acting on wires 's', 'r', 'q' and 'p'
     RX(-np.pi / 2, wires=s)
     Hadamard(wires=r)
@@ -166,9 +160,6 @@ def _layer_qfunc3(weight, s, r, q, p, set_cnot_wires):
     Returns:
         list[.Operator]: sequence of operators defined by this function
     """
-    if capture.enabled():
-        set_cnot_wires = jnp.array(set_cnot_wires)
-
     # U_1, U_2, U_3, U_4 acting on wires 's', 'r', 'q' and 'p'
     Hadamard(wires=s)
     RX(-np.pi / 2, wires=r)
@@ -220,9 +211,6 @@ def _layer_qfunc4(weight, s, r, q, p, set_cnot_wires):
     Returns:
         list[.Operator]: sequence of operators defined by this function
     """
-    if capture.enabled():
-        set_cnot_wires = jnp.array(set_cnot_wires)
-
     # U_1, U_2, U_3, U_4 acting on wires 's', 'r', 'q' and 'p'
     Hadamard(wires=s)
     Hadamard(wires=r)
@@ -274,9 +262,6 @@ def _layer_qfunc5(weight, s, r, q, p, set_cnot_wires):
     Returns:
         list[.Operator]: sequence of operators defined by this function
     """
-    if capture.enabled():
-        set_cnot_wires = jnp.array(set_cnot_wires)
-
     # U_1, U_2, U_3, U_4 acting on wires 's', 'r', 'q' and 'p'
     RX(-np.pi / 2, wires=s)
     Hadamard(wires=r)
@@ -328,9 +313,6 @@ def _layer_qfunc6(weight, s, r, q, p, set_cnot_wires):
     Returns:
         list[.Operator]: sequence of operators defined by this function
     """
-    if capture.enabled():
-        set_cnot_wires = jnp.array(set_cnot_wires)
-
     # U_1, U_2, U_3, U_4 acting on wires 's', 'r', 'q' and 'p'
     Hadamard(wires=s)
     RX(-np.pi / 2, wires=r)
@@ -382,9 +364,6 @@ def _layer_qfunc7(weight, s, r, q, p, set_cnot_wires):
     Returns:
         list[.Operator]: sequence of operators defined by this function
     """
-    if capture.enabled():
-        set_cnot_wires = jnp.array(set_cnot_wires)
-
     # U_1, U_2, U_3, U_4 acting on wires 's', 'r', 'q' and 'p'
     RX(-np.pi / 2, wires=s)
     RX(-np.pi / 2, wires=r)
@@ -436,9 +415,6 @@ def _layer_qfunc8(weight, s, r, q, p, set_cnot_wires):
     Returns:
         list[.Operator]: sequence of operators defined by this function
     """
-    if capture.enabled():
-        set_cnot_wires = jnp.array(set_cnot_wires)
-
     # U_1, U_2, U_3, U_4 acting on wires 's', 'r', 'q' and 'p'
     RX(-np.pi / 2, wires=s)
     RX(-np.pi / 2, wires=r)
@@ -477,11 +453,12 @@ def fermionic_double_excitation_standard(weight, wires1, wires2):
     q = wires2[0]
     p = wires2[-1]
 
-    # Sequence of the wires entering the CNOTs
-    cnots_occ = [list(wires1[l : l + 2]) for l in range(len(wires1) - 1)]
-    cnots_unocc = [list(wires2[l : l + 2]) for l in range(len(wires2) - 1)]
-
-    set_cnot_wires = cnots_occ + [[r, q]] + cnots_unocc
+    if capture.enabled():
+        wires = jnp.concatenate((jnp.asarray(wires1), jnp.asarray(wires2)))
+        set_cnot_wires = jnp.stack((wires[:-1], wires[1:]), axis=1)
+    else:
+        wires = tuple(wires1) + tuple(wires2)
+        set_cnot_wires = list(zip(wires[:-1], wires[1:], strict=True))
 
     _layer_qfunc1(weight, s, r, q, p, set_cnot_wires)
     _layer_qfunc2(weight, s, r, q, p, set_cnot_wires)
