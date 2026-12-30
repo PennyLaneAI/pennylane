@@ -3056,6 +3056,10 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed :func:`~.transforms.single_qubit_fusion` and :func:`~.transforms.merge_rotations` raising an
+  error or returning wrong angles for operations with broadcasted parameters.
+  `(#10883) <https://github.com/PennyLaneAI/pennylane/pull/10883>`__
+
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
 
