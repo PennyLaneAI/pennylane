@@ -623,6 +623,44 @@ class TestQNodeIntegration:
         expected_dimension = shot_dimension + parameter_dimension
         assert qp.math.shape(res) == expected_dimension
 
+    @pytest.mark.parametrize("grouping_strategy", ["default", None, "qwc", "wires"])
+    @pytest.mark.parametrize("batch_size", [1, 2])
+    def test_batch_dimension_is_preserved(self, grouping_strategy, batch_size):
+        """Tests that the batch dimension is kept, also if it has size one."""
+
+        @split_non_commuting(grouping_strategy=grouping_strategy)
+        @qp.qnode(qp.device("default.qubit", wires=1))
+        def circuit(x):
+            qp.RX(x, wires=0)
+            return (
+                qp.expval(qp.X(0) + 0.3 * qp.Z(0) + 0.5 * qp.I(0)),
+                qp.expval(2.0 * qp.Z(0)),
+                qp.expval(1.5 * qp.I(0)),
+            )
+
+        x = np.linspace(0.3, 0.4, batch_size)
+        result = circuit(x)
+
+        assert [qp.math.shape(res) for res in result] == [(batch_size,)] * 3
+        assert qp.math.allclose(result[0], 0.3 * np.cos(x) + 0.5)
+        assert qp.math.allclose(result[1], 2 * np.cos(x))
+        assert qp.math.allclose(result[2], 1.5)
+
+    @pytest.mark.parametrize("batch_size", [1, 2])
+    def test_batch_dimension_is_preserved_single_hamiltonian(self, batch_size):
+        """Tests that the batch dimension is kept when a single Hamiltonian is grouped."""
+
+        @split_non_commuting
+        @qp.qnode(qp.device("default.qubit", wires=1))
+        def circuit(x):
+            qp.RX(x, wires=0)
+            return qp.expval(qp.X(0) + 0.3 * qp.Z(0))
+
+        x = np.linspace(0.3, 0.4, batch_size)
+        result = circuit(x)
+        assert qp.math.shape(result) == (batch_size,)
+        assert qp.math.allclose(result, 0.3 * np.cos(x))
+
     @pytest.mark.parametrize("grouping_strategy", [None, "qwc", "wires"])
     @pytest.mark.parametrize("shots", [10, [10, 20, 30]])
     @pytest.mark.parametrize(
