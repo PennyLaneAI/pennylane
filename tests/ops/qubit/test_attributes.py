@@ -74,14 +74,15 @@ class TestAttribute:
 
     def test_inclusion_after_addition(self):
         """Test that we can add operators to the set in multiple ways."""
-        new_attribute.add("RX")
-        new_attribute.add(qp.PhaseShift(0.5, wires=0))
-        new_attribute.add(qp.RY)
+        attribute = Attribute(["PauliX", "PauliY", "PauliZ", "Hadamard", "RZ"])
+        attribute.add("RX")
+        attribute.add(qp.PhaseShift(0.5, wires=0))
+        attribute.add(qp.RY)
 
-        assert "RX" in new_attribute
-        assert "PhaseShift" in new_attribute
-        assert "RY" in new_attribute
-        assert len(new_attribute) == 8
+        assert "RX" in attribute
+        assert "PhaseShift" in attribute
+        assert "RY" in attribute
+        assert len(attribute) == 8
 
 
 single_scalar_single_wire_ops = [
