@@ -1128,7 +1128,7 @@ class U2(Operator2):
         if _can_replace(delta, np.pi / 2) and _can_replace(phi, 3 * np.pi / 2):
             return RX(np.pi / 2, wires=wires)
         if _can_replace(delta, 3 * np.pi / 2) and _can_replace(phi, np.pi / 2):
-            return RX(3 * np.pi / 2, wires=wires)
+            return RX(-np.pi / 2, wires=wires)
 
         return U2(phi, delta, wires=wires)
 

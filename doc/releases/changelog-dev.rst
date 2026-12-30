@@ -3056,6 +3056,10 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed a sign error when simplifying ``U2(pi/2, -pi/2)`` that changed the relative
+  phase of the controlled operation.
+  `(#10867) <https://github.com/PennyLaneAI/pennylane/pull/10867>`__
+
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
 
