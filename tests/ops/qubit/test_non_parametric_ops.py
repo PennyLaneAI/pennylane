@@ -1374,6 +1374,8 @@ class TestPauliRep:
     )
     def test_lazy_implementation(self, op, _):
         """Checks if the ._pauli_rep attribute is only computed when needed."""
+        # a new operator, since other tests may have computed the pauli_rep of the shared one
+        op = type(op)(wires=op.wires)
         assert op._pauli_rep is None  # pylint: disable=protected-access
         pauli_rep = op.pauli_rep  # pylint: disable=unused-variable
         assert op._pauli_rep is not None  # pylint: disable=protected-access
