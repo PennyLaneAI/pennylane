@@ -1040,6 +1040,12 @@ class TestPassName:
         c = BoundTransform(t)
         assert repr(c) == "<my_tape_def()>"
 
+    def test_pass_with_expansion(self):
+        """A pass with only an expansion callback keeps its compiler pass name."""
+        transform = qp.transform(pass_name="my_pass", expand_transform=first_valid_transform)
+        assert transform.expand_transform is first_valid_transform
+        assert repr(transform) == "<transform: my_pass>"
+
     def test_providing_pass_name_without_tape_def(self):
         """Test that a transform can be defined by a pass_name without a tape based transform."""
 
