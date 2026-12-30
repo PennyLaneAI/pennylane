@@ -24,7 +24,7 @@ import pennylane2 as qp
 from pennylane2.shadows import ClassicalShadow, median_of_means, pauli_expval
 
 wires = range(3)
-shots = 10000
+shots = 20000
 dev = qp.device("default.qubit", wires=wires)
 
 
