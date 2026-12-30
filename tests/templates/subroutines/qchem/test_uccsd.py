@@ -186,12 +186,26 @@ test_data_decomposition_new = [
 ]
 
 
-@pytest.mark.xfail_if_capture(
-    reason="Come back to this when we migrate UCCSD [sc-129958]",
-    strict=False,  # not all parametrized configurations fail.
-)
+def _validity_case(case):
+    """Only ragged wire groups prevent capture from building rectangular arrays."""
+    singles, doubles, *_ = case
+    if (singles and len({len(w) for w in singles}) > 1) or (
+        doubles and len({len(w) for pair in doubles for w in pair}) > 1
+    ):
+        return pytest.param(
+            *case,
+            marks=pytest.mark.xfail_if_capture(
+                reason="Capture requires uniform wire group lengths [sc-129958]"
+            ),
+        )
+    return case
+
+
 @pytest.mark.usefixtures("enable_and_disable_capture")
-@pytest.mark.parametrize("s_wires, d_wires, weights, n_repeats, _", test_data_decomposition)
+@pytest.mark.parametrize(
+    "s_wires, d_wires, weights, n_repeats, _",
+    [_validity_case(case) for case in test_data_decomposition],
+)
 def test_standard_validity(s_wires, d_wires, weights, n_repeats, _):
     """Test standard validity criteria using assert_valid."""
     cnots = 0

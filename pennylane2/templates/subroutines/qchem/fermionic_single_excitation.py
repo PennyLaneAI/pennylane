@@ -58,7 +58,7 @@ class FermionicSingleExcitation(Operator2):
     information.
 
     Args:
-        weight (float): angle :math:`\theta` entering the Z rotation acting on wire ``p``
+        weight (TensorLike): angle :math:`\theta` entering the Z rotation acting on wire ``p``
         wires (WiresLike): Wires that the template acts on.
             The wires represent the subset of orbitals in the interval ``[r, p]``. Must be of
             minimum length 2. The first wire is interpreted as ``r`` and the last wire as ``p``.

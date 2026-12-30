@@ -1319,7 +1319,7 @@ def _handle_adjoint2(op: Adjoint2):
 
 @parameter_frequencies.register
 def _handle_excitation(
-    op: SingleExcitation | FermionicSingleExcitation | FermionicDoubleExcitation,
+    op: SingleExcitation | DoubleExcitation | FermionicSingleExcitation | FermionicDoubleExcitation,
 ):
     return [(0.5, 1.0)]
 
@@ -1327,10 +1327,6 @@ def _handle_excitation(
 @parameter_frequencies.register
 def _handle_orbital_rotation(op: OrbitalRotation):
     return [(0.5, 1.0, 1.5, 2.0)]
-
-
-def _handle_double_excitation(op: DoubleExcitation):  # pylint: disable=unused-argument
-    return [(0.5, 1.0)]
 
 
 @parameter_frequencies.register

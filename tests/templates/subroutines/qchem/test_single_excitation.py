@@ -28,6 +28,7 @@ def test_standard_validity():
     weight = np.pi / 3
     op = qp.FermionicSingleExcitation(weight, wires=[0, 1, 2])
     qp.testing.assert_valid(op)
+    assert qp.gradients.parameter_frequencies(op) == [(0.5, 1.0)]
 
 
 class TestDecomposition:
@@ -161,6 +162,7 @@ def test_single_excitation_unitary_exceptions(weight, single_wires, msg_match):
 
 
 def circuit_template(weight):
+    qp.X(0)
     qp.FermionicSingleExcitation(weight, wires=[0, 1])
     return qp.expval(qp.PauliZ(0))
 
@@ -180,11 +182,7 @@ class TestInterfaces:
 
         circuit = qp.QNode(circuit_template, dev)
 
-        circuit(weight)
-        grad_fn = qp.grad(circuit)
-
-        # check that the gradient is computed without error
-        grad_fn(weight)
+        assert qp.math.allclose(qp.grad(circuit)(weight), jnp.sin(weight))
 
     @pytest.mark.jax
     def test_jax_jit(self):

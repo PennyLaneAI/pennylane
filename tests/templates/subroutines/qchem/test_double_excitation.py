@@ -30,6 +30,7 @@ def test_standard_validity():
     wires2 = qp.wires.Wires((2, 3, 4))
     op = qp.FermionicDoubleExcitation(weight, wires1=wires1, wires2=wires2)
     qp.testing.assert_valid(op)
+    assert qp.gradients.parameter_frequencies(op) == [(0.5, 1.0)]
 
 
 class TestDecomposition:
@@ -270,6 +271,8 @@ def test_double_excitation_unitary_exceptions(weight, wires1, wires2, msg_match)
 
 
 def circuit_template(weight):
+    qp.X(0)
+    qp.X(1)
     qp.FermionicDoubleExcitation(weight, wires1=[0, 1], wires2=[2, 3])
     return qp.expval(qp.PauliZ(0))
 
@@ -290,11 +293,7 @@ class TestInterfaces:
 
         circuit = qp.QNode(circuit_template, dev)
 
-        circuit(weight)
-        grad_fn = qp.grad(circuit)
-
-        # check that the gradient is computed without error
-        grad_fn(weight)
+        assert qp.math.allclose(qp.grad(circuit)(weight), jnp.sin(weight))
 
     @pytest.mark.jax
     def test_jax_jit(self):
