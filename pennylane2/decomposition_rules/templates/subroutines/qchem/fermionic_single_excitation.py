@@ -27,12 +27,13 @@ from pennylane2.templates.subroutines.qchem.fermionic_single_excitation import (
 )
 
 
-def _fermionic_single_excitation_standard_resources(num_wires):
-    return {RX: 4, Hadamard: 4, CNOT: 4 * (num_wires - 1), RZ: 2}
+def _fermionic_single_excitation_standard_resources(weight, wires):
+    del weight
+    return {RX: 4, Hadamard: 4, CNOT: 4 * (len(wires) - 1), RZ: 2}
 
 
 @register_resources(_fermionic_single_excitation_standard_resources, name="jordan_wigner_rotations")
-def fermionic_single_excitation_standard(weight, wires, **_):
+def fermionic_single_excitation_standard(weight, wires):
     # pylint: disable=no-value-for-parameter
     # Interpret first and last wire as r and p
     """Decompose ``FermionicSingleExcitation`` using the ``jordan_wigner_rotations`` strategy."""
@@ -40,7 +41,7 @@ def fermionic_single_excitation_standard(weight, wires, **_):
     p = wires[-1]
 
     # Sequence of the wires entering the CNOTs between wires 'r' and 'p'
-    set_cnot_wires = [list(wires.labels[l : l + 2]) for l in range(len(wires) - 1)]
+    set_cnot_wires = [list(wires[l : l + 2]) for l in range(len(wires) - 1)]
 
     if capture.enabled():
         set_cnot_wires = jnp.array(set_cnot_wires)

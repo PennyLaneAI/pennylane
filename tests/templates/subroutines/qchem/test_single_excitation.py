@@ -99,7 +99,7 @@ class TestDecomposition:
         cnots = 4 * (len(single_wires) - 1)
         weight = np.pi / 3
         op = qp.FermionicSingleExcitation(weight, wires=single_wires)
-        queue = op.decomposition()
+        queue = qp.testing.decomp_rule_to_tape(op, qp.list_decomps(op)[0]).operations
 
         assert len(queue) == sqg + cnots
 
@@ -173,7 +173,6 @@ class TestInterfaces:
     def test_jax(self):
         """Tests the jax interface."""
 
-        import jax
         import jax.numpy as jnp
 
         weight = jnp.array(0.5)
@@ -182,7 +181,7 @@ class TestInterfaces:
         circuit = qp.QNode(circuit_template, dev)
 
         circuit(weight)
-        grad_fn = jax.grad(circuit)
+        grad_fn = qp.grad(circuit)
 
         # check that the gradient is computed without error
         grad_fn(weight)
@@ -201,9 +200,23 @@ class TestInterfaces:
         jit_circuit = jax.jit(circuit)
         assert qp.math.allclose(circuit(weight), jit_circuit(weight))
 
-        grad_fn = jax.grad(circuit)
-        grad_jit = jax.grad(jit_circuit)
+        grad_fn = qp.grad(circuit)
+        grad_jit = qp.grad(jit_circuit)
         assert qp.math.allclose(grad_fn(weight), grad_jit(weight))
+
+    @pytest.mark.catalyst
+    def test_qjit(self):
+        """Compile a single-precision excitation and measure the occupied orbital."""
+
+        @qp.qjit
+        @qp.qnode(qp.device("lightning.qubit", wires=3))
+        def circuit(weight):
+            qp.X(0)
+            qp.FermionicSingleExcitation(weight, wires=[0, 1, 2])
+            return qp.expval(qp.Z(0))
+
+        weight = np.float32(0.7)
+        assert np.allclose(circuit(weight), -np.cos(weight))
 
     @pytest.mark.torch
     def test_torch(self):

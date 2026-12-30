@@ -15,15 +15,13 @@ r"""
 Contains the FermionicSingleExcitation template.
 """
 
-import numpy as np
-
 from pennylane2 import math
-from pennylane2.core.operator import Operation
-from pennylane2.ops import CNOT, RX, RZ, Hadamard
+from pennylane2.core.operator import Operator2
+from pennylane2.typing import TensorLike
 from pennylane2.wires import Wires, WiresLike
 
 
-class FermionicSingleExcitation(Operation):
+class FermionicSingleExcitation(Operator2):
     r"""Circuit to exponentiate the tensor product of Pauli matrices representing the
     single-excitation operator entering the Unitary Coupled-Cluster Singles
     and Doubles (UCCSD) ansatz. UCCSD is a VQE ansatz commonly used to run quantum
@@ -101,12 +99,10 @@ class FermionicSingleExcitation(Operation):
 
     """
 
-    grad_method = "A"
-    parameter_frequencies = [(0.5, 1.0)]
+    dynamic_argnames = ("weight",)
+    ndim_params = (0,)
 
-    resource_keys = {"num_wires"}
-
-    def __init__(self, weight: float, wires: WiresLike):
+    def __init__(self, weight: TensorLike, wires: WiresLike):
         wires = Wires(wires)
         if len(wires) < 2:
             raise ValueError(f"expected at least two wires; got {len(wires)}")
@@ -115,83 +111,4 @@ class FermionicSingleExcitation(Operation):
         if shape != ():
             raise ValueError(f"Weight must be a scalar tensor {()}; got shape {shape}.")
 
-        super().__init__(weight, wires=wires)
-
-    @property
-    def resource_params(self) -> dict:
-        return {"num_wires": len(self.wires)}
-
-    @property
-    def num_params(self):
-        return 1
-
-    @staticmethod
-    def compute_decomposition(weight, wires):  # pylint: disable=arguments-differ
-        r"""Representation of the operator as a product of other operators.
-
-        .. math:: O = O_1 O_2 \dots O_n.
-
-
-        .. seealso:: :meth:`~.FermionicSingleExcitation.decomposition`.
-
-        Args:
-            weight (float): angle entering the Z rotation
-            wires (int or Iterable[int]): wires that the operator acts on
-
-        Returns:
-            list[.Operator]: decomposition of the operator
-        """
-
-        # Interpret first and last wire as r and p
-        r = wires[0]
-        p = wires[-1]
-
-        # Sequence of the wires entering the CNOTs between wires 'r' and 'p'
-        set_cnot_wires = [wires[l : l + 2] for l in range(len(wires) - 1)]
-
-        op_list = []
-        # ------------------------------------------------------------------
-        # Apply the first layer
-
-        # U_1, U_2 acting on wires 'r' and 'p'
-        op_list.append(RX(-np.pi / 2, wires=r))
-        op_list.append(Hadamard(wires=p))
-
-        # Applying CNOTs between wires 'r' and 'p'
-        for cnot_wires in set_cnot_wires:
-            op_list.append(CNOT(wires=cnot_wires))
-
-        # Z rotation acting on wire 'p'
-        op_list.append(RZ(weight / 2, wires=p))
-
-        # Applying CNOTs in reverse order
-        for cnot_wires in reversed(set_cnot_wires):
-            op_list.append(CNOT(wires=cnot_wires))
-
-        # U_1^+, U_2^+ acting on wires 'r' and 'p'
-        op_list.append(RX(np.pi / 2, wires=r))
-        op_list.append(Hadamard(wires=p))
-
-        # ------------------------------------------------------------------
-        # Apply the second layer
-
-        # U_1, U_2 acting on wires 'r' and 'p'
-        op_list.append(Hadamard(wires=r))
-        op_list.append(RX(-np.pi / 2, wires=p))
-
-        # Applying CNOTs between wires 'r' and 'p'
-        for cnot_wires in set_cnot_wires:
-            op_list.append(CNOT(wires=cnot_wires))
-
-        # Z rotation acting on wire 'p'
-        op_list.append(RZ(-weight / 2, wires=p))
-
-        # Applying CNOTs in reverse order
-        for cnot_wires in reversed(set_cnot_wires):
-            op_list.append(CNOT(wires=cnot_wires))
-
-        # U_1^+, U_2^+ acting on wires 'r' and 'p'
-        op_list.append(Hadamard(wires=r))
-        op_list.append(RX(np.pi / 2, wires=p))
-
-        return op_list
+        super().__init__(weight, wires)

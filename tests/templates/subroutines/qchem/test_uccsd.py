@@ -267,7 +267,7 @@ class TestDecomposition:
         queue = []
         for op in raw_queue:
             if op.name in ["FermionicSingleExcitation", "FermionicDoubleExcitation"]:
-                queue.extend(op.decomposition())
+                queue.extend(qp.testing.decomp_rule_to_tape(op, qp.list_decomps(op)[0]).operations)
             else:
                 queue.append(op)
 
@@ -289,11 +289,6 @@ class TestDecomposition:
             assert np.allclose(res_weight, exp_weight)
 
     @pytest.mark.parametrize("s_wires, d_wires, weights, n_repeats", test_data_decomposition_new)
-    # Note: UCCSD is not capture compatible
-    @pytest.mark.xfail_if_capture(
-        reason="Come back to this when we migrate UCCSD [sc-129958]",
-        strict=False,  # not all parametrized configurations fail.
-    )
     @pytest.mark.usefixtures("enable_and_disable_capture")
     def test_decomposition_new(self, s_wires, d_wires, weights, n_repeats):
         """Tests the decomposition rule implemented with the new system."""

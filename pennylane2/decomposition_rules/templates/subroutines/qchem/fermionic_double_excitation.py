@@ -30,8 +30,9 @@ from pennylane2.templates.subroutines.qchem.fermionic_double_excitation import (
 )
 
 
-def _fermionic_double_excitation_standard_resources(num_wires_1, num_wires_2):
-    num_set_cnot_wires = num_wires_1 + num_wires_2 - 1
+def _fermionic_double_excitation_standard_resources(weight, wires1, wires2):
+    del weight
+    num_set_cnot_wires = len(wires1) + len(wires2) - 1
 
     return {Hadamard: 32, RX: 32, CNOT: 16 * num_set_cnot_wires, RZ: 8}
 
@@ -469,8 +470,7 @@ def _layer_qfunc8(weight, s, r, q, p, set_cnot_wires):
 
 
 @register_resources(_fermionic_double_excitation_standard_resources, name="jordan_wigner_rotations")
-# pylint: disable-next=unused-argument
-def fermionic_double_excitation_standard(weight, wires, wires1, wires2):
+def fermionic_double_excitation_standard(weight, wires1, wires2):
     """Decompose ``FermionicDoubleExcitation`` using the ``jordan_wigner_rotations`` strategy."""
     s = wires1[0]
     r = wires1[-1]
@@ -478,8 +478,8 @@ def fermionic_double_excitation_standard(weight, wires, wires1, wires2):
     p = wires2[-1]
 
     # Sequence of the wires entering the CNOTs
-    cnots_occ = [list(wires1.labels[l : l + 2]) for l in range(len(wires1) - 1)]
-    cnots_unocc = [list(wires2.labels[l : l + 2]) for l in range(len(wires2) - 1)]
+    cnots_occ = [list(wires1[l : l + 2]) for l in range(len(wires1) - 1)]
+    cnots_unocc = [list(wires2[l : l + 2]) for l in range(len(wires2) - 1)]
 
     set_cnot_wires = cnots_occ + [[r, q]] + cnots_unocc
 
