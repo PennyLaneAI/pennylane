@@ -16,7 +16,7 @@ Tests for the LinearCombination class.
 """
 
 from collections.abc import Iterable
-from copy import copy
+from copy import copy, deepcopy
 
 import numpy as np
 import pytest
@@ -543,6 +543,7 @@ class TestLinearCombination:  # pylint: disable=too-many-public-methods
     @pytest.mark.parametrize("coeffs, ops, true_pauli", PAULI_REPS)
     def test_pauli_rep(self, coeffs, ops, true_pauli, simplify):
         """Test the pauli rep is correctly constructed"""
+        true_pauli = deepcopy(true_pauli)
         if simplify:
             H = qp.ops.LinearCombination(coeffs, ops).simplify()
         else:
