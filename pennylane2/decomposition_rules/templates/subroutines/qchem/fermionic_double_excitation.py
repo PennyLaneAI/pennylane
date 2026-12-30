@@ -30,8 +30,8 @@ from pennylane2.templates.subroutines.qchem.fermionic_double_excitation import (
 )
 
 
+# pylint: disable-next=unused-argument
 def _fermionic_double_excitation_standard_resources(weight, wires1, wires2):
-    del weight
     num_set_cnot_wires = len(wires1) + len(wires2) - 1
 
     return {Hadamard: 32, RX: 32, CNOT: 16 * num_set_cnot_wires, RZ: 8}

@@ -27,8 +27,8 @@ from pennylane2.templates.subroutines.qchem.fermionic_single_excitation import (
 )
 
 
+# pylint: disable-next=unused-argument
 def _fermionic_single_excitation_standard_resources(weight, wires):
-    del weight
     return {RX: 4, Hadamard: 4, CNOT: 4 * (len(wires) - 1), RZ: 2}
 
 
