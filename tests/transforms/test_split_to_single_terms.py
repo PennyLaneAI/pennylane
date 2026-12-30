@@ -539,6 +539,23 @@ class TestIntegration:
         assert dev.tracker.totals["simulations"] == 1
         assert qp.math.allclose(res, 1, atol=0.01)
 
+    @pytest.mark.parametrize("batch_size", [1, 2])
+    def test_batch_dimension_is_preserved(self, batch_size):
+        """Tests that the batch dimension is kept, also if it has size one."""
+
+        @split_to_single_terms
+        @qp.qnode(qp.device("default.qubit", wires=1))
+        def circuit(x):
+            qp.RX(x, wires=0)
+            return qp.expval(qp.Y(0) + 0.3 * qp.Z(0)), qp.expval(1.5 * qp.I(0))
+
+        x = np.linspace(0.3, 0.4, batch_size)
+        result = circuit(x)
+
+        assert [qp.math.shape(res) for res in result] == [(batch_size,)] * 2
+        assert qp.math.allclose(result[0], -np.sin(x) + 0.3 * np.cos(x))
+        assert qp.math.allclose(result[1], 1.5)
+
 
 class TestDifferentiability:
     """Tests the differentiability of the ``split_to_single_terms`` transform"""

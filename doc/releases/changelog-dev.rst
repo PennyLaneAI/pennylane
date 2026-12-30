@@ -3056,6 +3056,10 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* Fixed :func:`~.transforms.split_non_commuting` and :func:`~.transforms.split_to_single_terms`
+  dropping the batch dimension of broadcasted parameters when the batch size is one.
+  `(#10884) <https://github.com/PennyLaneAI/pennylane/pull/10884>`__
+
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
 
@@ -3506,6 +3510,7 @@ Marcus Edwards,
 Sümeyye Nur Esin,
 Thomas C. Fraser,
 Connor Gambla,
+Miguel García-Mier García,
 Vellala Gowthami,
 Pragati Gupta,
 Sengthai Heng,

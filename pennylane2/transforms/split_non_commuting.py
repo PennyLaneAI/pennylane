@@ -799,7 +799,7 @@ def _processing_fn_no_grouping(
             res_batch_for_each_mp[mp_idx].append(res[smp_idx])
             coeffs_for_each_mp[mp_idx].append(coeff)
 
-    result_shape = (batch_size,) if batch_size and batch_size > 1 else ()
+    result_shape = () if batch_size is None else (batch_size,)
     # Sum up the results for each original measurement
 
     res_for_each_mp = [
@@ -856,7 +856,7 @@ def _processing_fn_with_grouping(
             res_batch_for_each_mp[mp_idx].append(sub_res)
             coeffs_for_each_mp[mp_idx].append(coeff)
 
-    result_shape = (batch_size,) if batch_size and batch_size > 1 else ()
+    result_shape = () if batch_size is None else (batch_size,)
 
     # Sum up the results for each original measurement
     res_for_each_mp = [
@@ -894,7 +894,10 @@ def _sum_terms(
     for c, r in zip(coeffs, res, strict=True):
         if isinstance(r, (list, tuple)):
             r = qp.math.stack(r)
-        dot_products.append(qp.math.dot(c, qp.math.squeeze(r)))
+        if not shape:
+            # Without broadcasting, the result is a scalar, up to dimensions of size one.
+            r = qp.math.squeeze(r)
+        dot_products.append(qp.math.dot(c, r))
     if len(dot_products) == 0:
         return qp.math.ones(shape) * offset
     summed_dot_products = qp.math.sum(qp.math.stack(dot_products), axis=0)
