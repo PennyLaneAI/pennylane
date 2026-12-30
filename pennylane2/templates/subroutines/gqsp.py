@@ -151,7 +151,7 @@ class GQSP(Operator2):
 
         .. code-block:: pycon
 
-            >>> print(np.round(matrix, 3)[:2, :2])
+            >>> print(np.round(matrix, 3)[:2, :2] + 0)  # + 0 turns -0. into 0.
             [[0.396+0.2j  0.   -0.03j]
              [0.   -0.03j 0.396+0.2j ]]
     """

@@ -25,7 +25,7 @@ import jax
 import numpy as np
 import scipy
 from jax import jacobian, jit, vmap
-from numpy.polynomial import Polynomial, chebyshev
+from numpy.polynomial import chebyshev
 
 from pennylane2 import math, ops
 from pennylane2.core.operator import Operator, Operator2
@@ -44,6 +44,10 @@ if util.find_spec("optax") is not None:  # pragma: no cover
 else:
     is_optax_available = False
     optax = None
+
+
+# Largest accepted error of the polynomial encoded by the angles
+_ANGLES_ATOL = 1e-4
 
 
 def _pauli_rep_process(A, poly, encoding_wires, block_encoding, angle_solver="root-finding"):
@@ -538,33 +542,56 @@ def _complementary_poly(poly_coeffs):
 
         |P(e^{i\theta})|^2 + |Q(e^{i\theta})|^2 = 1, \quad \forall \quad \theta \in \left[0, 2\pi\right]
 
-    The method is based on computing an auxiliary polynomial R, finding its roots,
-    and reconstructing Q by using information extracted from the roots.
-    For more details see `arXiv:2308.01501 <https://arxiv.org/abs/2308.01501>`_.
+    Q is computed from the Fourier series of :math:`\log(1 - |P|^2)` with Algorithm 1 in
+    `arXiv:2406.04246 <https://arxiv.org/abs/2406.04246>`_. The paper returns the solution without zeros
+    inside the unit disk. We keep the other half of the Fourier series, which gives the mirrored solution
+    :math:`z^d \overline{Q(1/\bar{z})}` with all zeros in the closed disk, because the layer stripping
+    starts from the leading coefficient. It is stable for this choice if :math:`|P|` stays below 1
+    (Theorem 5.5 in `arXiv:2505.12615 <https://arxiv.org/abs/2505.12615>`_, stated for stripping from the
+    constant coefficient).
 
     Args:
         poly_coeffs (tensor-like): coefficients of the complex polynomial P
 
     Returns:
         tensor-like: coefficients of the complementary polynomial Q
+
+    Raises:
+        ValueError: if :math:`|P|` exceeds 1 on the unit circle
     """
-    poly_degree = len(poly_coeffs) - 1
+    poly_coeffs = math.array(poly_coeffs, like="numpy", dtype=complex)
+    degree = len(poly_coeffs) - 1
 
-    # Build the polynomial R(z) = z^degree * (1 - conj(P(1/z)) * P(z)), deduced from (eq.33) and (eq.34) of
-    # `arXiv:2308.01501 <https://arxiv.org/abs/2308.01501>`_.
-    # Note that conj(P(1/z)) * P(z) could be expressed as z^-degree * conj(P(z)[::-1]) * P(z)
-    R = Polynomial.basis(poly_degree) - Polynomial(poly_coeffs) * Polynomial(
-        np.conj(poly_coeffs[::-1])
-    )
-    r_roots = R.roots()
+    # The error decays exponentially once num_points >> degree / sqrt(1 - max|P|^2). If |P| touches 1
+    # it only decays algebraically, so the grid is capped (2^22 points need up to about 1 GB).
+    num_points = 2 ** math.ceil_log2(8 * (degree + 1))
+    max_points = min(2**22, 2**16 * (degree + 1))
 
-    inside_circle = [root for root in r_roots if np.abs(root) <= 1]
-    outside_circle = [root for root in r_roots if np.abs(root) > 1]
+    while True:
+        abs_squared = math.abs(math.fft.fft(poly_coeffs, num_points)) ** 2
+        max_squared = math.max(abs_squared)
+        if math.isnan(max_squared) or max_squared > (1 + _ANGLES_ATOL) ** 2:
+            raise ValueError(
+                "The angles cannot be computed because the polynomial P(z) that defines them reaches "
+                f"|P(z)| = {math.sqrt(max_squared):.6g} > 1 on the unit circle. Rescale the "
+                "polynomial or, for the routines 'QSP' and 'QSVT', use angle_solver='iterative'."
+            )
+        # Dividing by the maximum absorbs violations of |P| <= 1 that are within the tolerance.
+        # The floor 1e-8 keeps the logarithm finite where |P| = 1. It is small enough to change P by
+        # only about 5e-9, and large enough to keep |Q| >= 1e-4 well above rounding errors.
+        gap = math.maximum(1 - abs_squared / max(1, max_squared), 1e-8)
 
-    scale_factor = np.sqrt(np.abs(R.coef[-1] * np.prod(outside_circle)))
-    Q_poly = scale_factor * Polynomial.fromroots(inside_circle)
+        # With log(1 - |P|^2) = sum_k c_k z^k on the unit circle, keep the half k <= 0 of the series:
+        # z^-degree Q(z) = exp(c_0 / 2 + sum_{k<0} c_k z^k) has no zeros outside the unit disk
+        log_coeffs = math.fft.rfft(math.log(gap), norm="forward")
+        log_coeffs[[0, -1]] /= 2
+        values = math.exp(math.fft.ifft(log_coeffs, num_points, norm="forward"))
+        coeffs = math.fft.fft(values, norm="forward")
 
-    return Q_poly.coef
+        # Coefficients beyond the degree are pure discretization error
+        if math.sum(math.abs(coeffs[degree + 1 :])) < 1e-10 or 2 * num_points > max_points:
+            return coeffs[degree::-1]
+        num_points *= 2
 
 
 def _compute_qsp_angle(poly_coeffs):
@@ -950,13 +977,16 @@ def _compute_gqsp_angles(poly_coeffs):
     Computes the Generalized Quantum Signal Processing (GQSP) angles given the coefficients of a polynomial P.
 
     The method for computing the GQSP angles is based on the algorithm described in [`arXiv:2406.04246 <https://arxiv.org/abs/2406.04246>`_].
-    The complementary polynomial is calculated using root-finding methods.
+    The complementary polynomial is calculated with fast Fourier transforms.
 
     Args:
         poly_coeffs (tensor-like): Coefficients of the input polynomial P.
 
     Returns:
         (tensor-like): QSP angles corresponding to the input polynomial P. The shape is (3, P-degree)
+
+    Raises:
+        ValueError: if the angles are not guaranteed to reproduce P to an accuracy of ``1e-4``
     """
 
     complementary = _complementary_poly(poly_coeffs)
@@ -966,6 +996,10 @@ def _compute_gqsp_angles(poly_coeffs):
     num_elements = input_data.shape[1]
 
     angles_theta, angles_phi, angles_lambda = math.zeros([3, num_elements])
+
+    # Every layer is unitary on the unit circle, so the norms of the terms that are neglected below
+    # add up to a bound on the error of the encoded polynomial.
+    error = 0.0
 
     for idx in range(num_elements - 1, -1, -1):
         component_a, component_b = input_data[:, idx]
@@ -977,12 +1011,23 @@ def _compute_gqsp_angles(poly_coeffs):
         )
 
         if idx == 0:
-            angles_lambda[0] = math.angle(component_b)
+            # If b vanishes, its phase is only noise, but the phase of a is still needed
+            angles_lambda[0] = math.angle(component_b if abs(component_b) > 1e-10 else component_a)
+            gate = _gqsp_u3_gate(angles_theta[0], angles_phi[0], angles_lambda[0])
+            error += math.linalg.norm(gate[:, 0] - input_data[:, 0])
         else:
             updated_matrix = (
                 _gqsp_u3_gate(angles_theta[idx], angles_phi[idx], 0).conj().T @ input_data
             )
+            error += math.abs(updated_matrix[0][0]) + math.abs(updated_matrix[1][idx])
             input_data = math.array([updated_matrix[0][1 : idx + 1], updated_matrix[1][0:idx]])
+
+    if error > _ANGLES_ATOL:
+        raise ValueError(
+            f"The GQSP angles could not be computed accurately: the error bound {error:.1e} exceeds "
+            f"{_ANGLES_ATOL}. This happens if the absolute value of the polynomial gets very close to 1 "
+            "or slightly exceeds it on the unit circle. Multiply the polynomial by a factor such as 0.999."
+        )
 
     return angles_theta, angles_phi, angles_lambda
 
@@ -1103,6 +1148,9 @@ def poly_to_angles(poly, routine, angle_solver="root-finding", **kwargs):
               Uses JAX and Optax. Requires ``jax`` and ``optax`` installed
               and JAX enabled in 64-bit mode.
 
+            For ``"GQSP"`` the solver is ignored and high degrees are supported. The polynomial must
+            satisfy :math:`|P(z)| \leq 1` on the whole unit circle :math:`|z| = 1`.
+
         **kwargs: Additional keyword arguments passed to the underlying solver.
 
     Returns:
@@ -1110,7 +1158,8 @@ def poly_to_angles(poly, routine, angle_solver="root-finding", **kwargs):
 
     Raises:
         AssertionError: if ``poly`` is not valid
-        ValueError: if ``angle_solver`` is not supported
+        ValueError: if ``angle_solver`` is not supported, if the ``"root-finding"`` solver does not apply to
+            ``poly``, or if the ``"GQSP"`` angles may not reproduce ``poly`` to an accuracy of ``1e-4``
 
     **Example**
 

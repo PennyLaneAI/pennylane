@@ -21,6 +21,7 @@ import numpy as np
 import pytest
 from numpy.linalg import matrix_power
 from numpy.polynomial.chebyshev import Chebyshev
+from scipy.special import jv
 
 import pennylane2 as qp
 from pennylane2.core.queuing import AnnotatedQueue
@@ -77,6 +78,13 @@ def generate_polynomial_coeffs(degree, parity=None):
         )
 
     raise ValueError(f"parity must be None, 0 or 1 but got {parity}")
+
+
+def random_poly_on_circle(degree, max_abs):
+    """Random complex polynomial with the given maximum absolute value on the unit circle."""
+    rng = np.random.default_rng(degree)
+    poly = rng.normal(size=degree + 1) + 1j * rng.normal(size=degree + 1)
+    return poly * max_abs / np.abs(np.fft.fft(poly, 2**20)).max()
 
 
 @pytest.mark.unit
@@ -779,6 +787,7 @@ class TestRootFindingSolver:
             ([0.1, 0, 0.3, 0, -0.1]),
             ([0, 0.2, 0, 0.3]),
             ([-0.4, 0, 0.4, 0, -0.1, 0, 0.1]),
+            random_poly_on_circle(1000, 0.5),
         ],
     )
     def test_complementary_polynomial(self, P):
@@ -798,6 +807,48 @@ class TestRootFindingSolver:
             Q_magnitude_squared = np.abs(Q_val) ** 2
 
             assert np.isclose(P_magnitude_squared + Q_magnitude_squared, 1, atol=1e-7)
+
+    @pytest.mark.parametrize(
+        ("poly", "atol"),
+        [
+            (random_poly_on_circle(1000, 0.999), 1e-10),
+            # |P| = 1 somewhere on the unit circle
+            (random_poly_on_circle(20, 1.0), 1e-8),
+            # |P| = 1 everywhere on the unit circle
+            ([0, 1], 1e-8),
+            # |P| = 1 up to rounding errors: Jacobi-Anger expansion of exp(20i cos(x)), times exp(50ix)
+            ((1 - 1e-14) * 1j ** np.arange(-50, 51) * jv(np.arange(-50, 51), 20), 1e-8),
+            # the same for exp(142i cos(x)), where |P| is close to 1 everywhere and the degree is high
+            ((1 - 1e-11) * 1j ** np.arange(-209, 210) * jv(np.arange(-209, 210), 142), 1e-7),
+            # vanishing constant coefficient
+            ([0, 0.5, 0.2], 1e-10),
+        ],
+    )
+    def test_correctness_GQSP_angles(self, poly, atol):
+        """Test that the GQSP angles encode the polynomial on the unit circle."""
+        angles = qp.poly_to_angles(poly, "GQSP")
+        for x in [0.0, 0.7, np.pi / 2, 4.0]:
+            op = qp.GQSP(qp.PhaseShift(x, wires=1), angles, control=0)
+            output = qp.matrix(op, wire_order=[0, 1])[1, 1]
+            assert np.isclose(output, np.polyval(poly[::-1], np.exp(1j * x)), rtol=0, atol=atol)
+
+    def test_GQSP_error_too_large_on_circle(self):
+        """Test that an error is raised if |P| > 1 on the unit circle but not at -1, 0, 1."""
+        with pytest.raises(ValueError, match=r"reaches \|P\(z\)\| = 1.2 > 1"):
+            qp.poly_to_angles([0.6, 0, -0.6], "GQSP")
+
+    def test_GQSP_error_inaccurate_angles(self):
+        """Test that an error is raised instead of returning inaccurate angles."""
+        with pytest.raises(ValueError, match="could not be computed accurately"):
+            qp.poly_to_angles(random_poly_on_circle(100, 1 + 9e-5), "GQSP")
+
+    def test_QSP_error_root_finding_not_applicable(self):
+        """Test that an error is raised if |F(x)| <= 1 on [-1, 1], but the polynomial P(z) of the
+        root-finding solver exceeds 1 on the unit circle. The iterative solver still applies."""
+        poly = np.polynomial.chebyshev.cheb2poly([0.42, 0, 0.63, 0, -0.42])
+        with pytest.raises(ValueError, match="use angle_solver='iterative'"):
+            qp.poly_to_angles(poly, "QSP")
+        assert len(qp.poly_to_angles(poly, "QSP", angle_solver="iterative")) == 5
 
     @pytest.mark.parametrize(
         "angles",
