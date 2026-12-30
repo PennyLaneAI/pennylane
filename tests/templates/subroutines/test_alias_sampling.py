@@ -242,9 +242,10 @@ class TestAliasSampling:
     """Test the alias sampling circuit."""
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
-    def test_assert_valid_and_decomposition(self):
+    @pytest.mark.parametrize("L", [3, 4])
+    def test_assert_valid_and_decomposition(self, L):
         """Test that AliasSampling is a valid Operator2 and decomposes, with and without capture."""
-        w, wires, temp, work, _ = _alias_registers(4, 3)
+        w, wires, temp, work, _ = _alias_registers(L, 3)
         op = qp.AliasSampling(_as_probs(w), 3, wires, temp, work)
         assert_valid(op, skip_differentiation=True)
         assert_decomposable(op)

@@ -219,7 +219,7 @@ def _alias_sampling_standard_resources(probs, mu, target_wires, temp_wires, work
         Hadamard: mu,
         qrom: 1,
         lqc: 1,
-        cswap: min(n_target, logL),
+        cswap: logL,
     }
 
 
