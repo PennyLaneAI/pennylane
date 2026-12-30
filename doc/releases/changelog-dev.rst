@@ -1064,6 +1064,10 @@ Improvements 🛠
   :class:`~.Rot` and a :class:`~.GlobalPhase`, which is cheaper than ``to_phaseshift_rot`` when
   the gate is decomposed further into arbitrary rotations.
 
+* The ``qrom_comparator_swap`` decomposition of :class:`~.AliasSampling` passes its zeroed
+  ``work_wires`` to the controlled swaps, which can then use a :class:`~.TemporaryAND` instead
+  of a :class:`~.CSWAP`.
+
 * :func:`~pennylane2.draw` and :func:`~pennylane2.draw_mpl` now show the adjoint of a controlled
   gate with a dot on each control wire and a dagger (†) on the target gate.
   `(#10711) <https://github.com/PennyLaneAI/pennylane/pull/10711>`__

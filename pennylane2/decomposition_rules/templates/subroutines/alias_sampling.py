@@ -23,7 +23,7 @@ from pennylane2 import capture, compiler, math
 from pennylane2.control_flow import for_loop
 from pennylane2.decomposition import add_decomps, register_resources
 from pennylane2.math import ceil_log2
-from pennylane2.ops import CSWAP, RZ, GlobalPhase, Hadamard, adjoint, ctrl
+from pennylane2.ops import RZ, SWAP, GlobalPhase, Hadamard, adjoint, ctrl
 from pennylane2.templates.subroutines.alias_sampling import AliasSampling, UniformPrep
 from pennylane2.templates.subroutines.arithmetic.left_classical_comparator import (
     LeftClassicalComparator,
@@ -208,12 +208,18 @@ def _alias_sampling_standard_resources(probs, mu, target_wires, temp_wires, work
         work_wires=Wire[max(n_work - 1, 0)],
     )
     lqc = LeftQuantumComparator(Wire[mu], Wire[mu], Wire[1], Wire[max(mu - 1, 0)], comparator="<=")
+    cswap = ctrl(
+        SWAP(wires=Wire[2]),
+        control=Wire[1],
+        work_wires=Wire[n_work],
+        work_wire_type="zeroed",
+    )
     return {
         UniformPrep(L, Wire[n_target], Wire[n_work]): 1,
         Hadamard: mu,
         qrom: 1,
         lqc: 1,
-        CSWAP: logL,
+        cswap: min(n_target, logL),
     }
 
 
@@ -242,9 +248,15 @@ def alias_sampling_standard(probs, mu, target_wires, temp_wires, work_wires, **_
         target_wires = math.array(target_wires, like="jax")
         alt_wires = math.array(alt_wires, like="jax")
 
+    # ``UniformPrep`` and ``QROMLoad`` return ``work_wires`` to zero, so the swaps can use them
     @for_loop(n_swap)
     def _swap(i):
-        CSWAP(wires=[flag, target_wires[i], alt_wires[i]])
+        ctrl(
+            SWAP(wires=[target_wires[i], alt_wires[i]]),
+            control=[flag],
+            work_wires=work_wires,
+            work_wire_type="zeroed",
+        )
 
     _swap()  # pylint: disable=no-value-for-parameter
 

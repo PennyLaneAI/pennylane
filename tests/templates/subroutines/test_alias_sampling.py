@@ -18,7 +18,8 @@ import pytest
 
 import pennylane2 as qp
 from pennylane2.decomposition_rules.templates.subroutines.alias_sampling import _build_alias_tables
-from pennylane2.testing import assert_decomposable, assert_valid
+from pennylane2.testing import assert_decomposable, assert_valid, decomp_rule_to_tape
+from pennylane2.testing.decompositions import assert_valid_decomp_rule
 from pennylane2.typing import AbstractWires
 
 
@@ -254,6 +255,20 @@ class TestAliasSampling:
         w, wires, temp, work, _ = _alias_registers(4, 3)
         op = qp.adjoint(qp.AliasSampling(_as_probs(w), 3, wires, temp, work))
         assert_decomposable(op)
+
+    @pytest.mark.parametrize("L", [3, 4, 5])
+    def test_swaps_use_zeroed_work_wires(self, L):
+        """Test that the alias swaps are controlled SWAPs that may use the zeroed work wires."""
+        w, wires, temp, work, _ = _alias_registers(L, 2)
+        op = qp.AliasSampling(_as_probs(w), 2, wires, temp, work)
+        rule = qp.list_decomps(qp.AliasSampling)["qrom_comparator_swap"]
+        tape = decomp_rule_to_tape(op, rule)
+        swaps = [o for o in tape.operations if o.name == "C(SWAP)"]
+        assert len(swaps) == min(len(wires), (L - 1).bit_length())
+        assert all(s.work_wires == qp.wires.Wires(work) for s in swaps)
+        assert all(s.work_wire_type == "zeroed" for s in swaps)
+        assert not any(o.name == "CSWAP" for o in tape.operations)
+        assert_valid_decomp_rule(op, rule)
 
     @pytest.mark.parametrize("L", [2, 3, 4, 5, 6])
     def test_marginal_matches_reconstruction(self, L):
