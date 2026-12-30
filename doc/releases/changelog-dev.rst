@@ -3059,7 +3059,7 @@ Bug fixes 🐛
 * Fixed :func:`~.poly_to_angles` returning wrong ``"GQSP"`` angles, mainly for polynomials of high degree.
   A ``ValueError`` is now raised if the ``"GQSP"`` angles cannot be computed accurately, or if the
   ``"root-finding"`` solver for ``"QSP"`` and ``"QSVT"`` does not apply to the polynomial.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10886) <https://github.com/PennyLaneAI/pennylane/pull/10886>`__
 
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
