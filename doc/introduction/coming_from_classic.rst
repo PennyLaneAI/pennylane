@@ -499,7 +499,6 @@ As operators are migrated, this list will be updated.
         * `AmplitudeEmbedding <https://docs.pennylane.ai/en/stable/code/api/pennylane.AmplitudeEmbedding.html>`__
         * `AngleEmbedding <https://docs.pennylane.ai/en/stable/code/api/pennylane.AngleEmbedding.html>`__
         * `ApproxTimeEvolution <https://docs.pennylane.ai/en/stable/code/api/pennylane.ApproxTimeEvolution.html>`__
-        * `ArbitraryStatePreparation <https://docs.pennylane.ai/en/stable/code/api/pennylane.ArbitraryStatePreparation.html>`__
         * `ArbitraryUnitary <https://docs.pennylane.ai/en/stable/code/api/pennylane.ArbitraryUnitary.html>`__
         * `BasicEntanglerLayers <https://docs.pennylane.ai/en/stable/code/api/pennylane.BasicEntanglerLayers.html>`__
         * `BBQRAM <https://docs.pennylane.ai/en/stable/code/api/pennylane.BBQRAM.html>`__

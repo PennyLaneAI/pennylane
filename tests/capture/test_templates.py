@@ -160,14 +160,7 @@ unmodified_templates_cases = [
     ),
     (qp.ArbitraryStatePreparation, (jnp.ones(6), [2, 3]), {}),
     (qp.ArbitraryStatePreparation, (jnp.zeros(14),), {"wires": [3, 2, 0]}),
-    pytest.param(
-        qp.ArbitraryStatePreparation,
-        (),
-        {"weights": jnp.ones(2), "wires": [1]},
-        marks=pytest.mark.xfail(
-            reason="arrays should never have been in the metadata, [sc-104808]"
-        ),
-    ),
+    (qp.ArbitraryStatePreparation, (), {"weights": jnp.ones(2), "wires": [1]}),
     (qp.CosineWindow, ([2, 3],), {}),
     (qp.CosineWindow, (), {"wires": [2, 0, 1]}),
     (qp.PhaseGradientStatePrep, ([2, 3],), {}),
