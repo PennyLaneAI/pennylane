@@ -18,11 +18,10 @@ This module defines the data structure that encapsulates a quantum transform.
 from __future__ import annotations
 
 import os
-import warnings
 from collections.abc import Callable, Sequence
 from copy import copy
 from functools import partial, singledispatch, update_wrapper, wraps
-from inspect import Parameter, signature
+from inspect import Parameter, Signature, signature
 
 import jax
 
@@ -100,18 +99,18 @@ def generic_apply_transform(obj, transform, *targs, **tkwargs):
     return BoundTransform(transform, args=targs, kwargs=tkwargs)
 
 
-# pragma: no cover
-def _dummy_register(obj):  # just used for sphinx
-    if isinstance(obj, type):  # pragma: no cover
-        return lambda arg: arg  # pragma: no cover
-    return obj  # pragma: no cover
-
-
 def _default_setup_inputs(*targs, **tkwargs):
     return targs, tkwargs
 
 
-class Transform:
+def make_transform(
+    tape_transform: Callable | None = None,
+    pass_name: None | str = None,
+    *,
+    setup_inputs: Callable | None = None,
+    expand_transform: Callable | None = None,
+    is_informative: bool = False,
+) -> Transform:
     r"""Generalizes a function that transforms tapes to work with additional circuit-like
     objects such as a :class:`~.QNode`.
 
@@ -404,89 +403,41 @@ class Transform:
         ValueError: <cancel-inverses()> without a tape definition occurs before tape transform <defer_measurements()>.
     """
 
-    def __new__(
-        cls,
-        tape_transform: Callable | None = None,
-        pass_name: None | str = None,
-        *,
-        setup_inputs: Callable | None = None,
-        expand_transform: Callable | None = None,
-        is_informative: bool = False,
-    ) -> Transform:
-        if os.environ.get("SPHINX_BUILD") == "1":
-            # If called during a Sphinx documentation build,
-            # simply return the original function rather than
-            # instantiating the object. This allows the signature to
-            # be correctly displayed in the documentation.
+    if tape_transform is None and pass_name is None:
+        raise ValueError("Transforms must define either a tape transform or a pass_name")
 
-            warnings.warn(
-                "Transforms have been disabled, as a Sphinx "
-                "build has been detected via SPHINX_BUILD='1'. If this is not the "
-                "case, please set the environment variable SPHINX_BUILD='0'.",
-                UserWarning,
-            )
+    if tape_transform is None and expand_transform is None and not is_informative:
+        compiler_pass = Transform(pass_name=pass_name, setup_inputs=setup_inputs)
+        if os.environ.get("SPHINX_BUILD") == "1" and setup_inputs:
+            sig = signature(setup_inputs)
+            qnode = Parameter("qnode", Parameter.POSITIONAL_OR_KEYWORD)
+            compiler_pass.__signature__ = sig.replace(parameters=[qnode, *sig.parameters.values()])
+        return compiler_pass
+    return TapeTransform(
+        tape_transform,
+        pass_name,
+        setup_inputs=setup_inputs,
+        expand_transform=expand_transform,
+        is_informative=is_informative,
+    )
 
-            if tape_transform:
-                tape_transform.custom_qnode_transform = lambda x: x
-                tape_transform.register = _dummy_register
-                return tape_transform
-            if setup_inputs:
-                # NOTE: Prepend "qnode" as an argument to the docstring
-                # so that it's consistent with tape based transform signatures.
-                @wraps(setup_inputs)
-                # pylint: disable-next=unused-argument
-                def _modified_setup_inputs(qnode, *args, **kwargs):
-                    return setup_inputs(*args, **kwargs)  # pragma: no cover
 
-                orig_sig = signature(setup_inputs)
-                qnode_param = Parameter("qnode", Parameter.POSITIONAL_OR_KEYWORD)
-                _modified_setup_inputs.__signature__ = orig_sig.replace(
-                    parameters=[qnode_param, *orig_sig.parameters.values()]
-                )
-                _modified_setup_inputs.custom_qnode_transform = lambda x: x
-                _modified_setup_inputs.register = _dummy_register
-                return _modified_setup_inputs
-            raise ValueError("needs at least a tape_transform or setup_inputs for use with sphinx.")
+class Transform:
+    """A named compiler pass with optional input processing."""
 
-        return super().__new__(cls)
+    __signature__: Signature
 
-    def __init__(
-        self,
-        tape_transform: Callable | None = None,
-        pass_name: None | str = None,
-        *,
-        setup_inputs: None | Callable = None,
-        expand_transform: Callable | None = None,
-        is_informative: bool = False,
-    ):
-        if tape_transform is not None and not callable(tape_transform):
-            raise TransformError(
-                f"The function to register, {tape_transform}, does "
-                "not appear to be a valid Python function or callable."
-            )
-
-        if expand_transform is not None and not callable(expand_transform):
-            raise TransformError("The expand function must be a valid Python function.")
-
-        if tape_transform is None and pass_name is None:
-            raise ValueError("Transforms must define either a tape transform or a pass_name")
-
-        self._tape_transform = tape_transform
-        self._expand_transform = expand_transform
-        self._is_informative = is_informative
+    def __init__(self, *, pass_name: str, setup_inputs: Callable | None = None):
         self._custom_qnode_transform = None
         self._pass_name = pass_name
 
         self._setup_inputs = setup_inputs or _default_setup_inputs
-        if tape_transform:
-            update_wrapper(self, tape_transform)
-        elif setup_inputs:
+        if setup_inputs:
             update_wrapper(
                 self,
                 setup_inputs,
                 assigned=("__module__", "__annotations__", "__type_params__", "__doc__"),
             )
-
         self._apply_transform = singledispatch(partial(specific_apply_transform, self))
 
     @property
@@ -587,8 +538,7 @@ class Transform:
         return self._apply_transform(*args, **kwargs)
 
     def __repr__(self):
-        name = self._tape_transform.__name__ if self._tape_transform else self.pass_name
-        return f"<transform: {name}>"
+        return f"<transform: {self.pass_name}>"
 
     def __add__(self, other):
         """Add two transforms to create a CompilePipeline."""
@@ -603,21 +553,11 @@ class Transform:
                 f"Both {self} and {other} are informative transforms and cannot be combined."
             )
 
-        if self.expand_transform:
-            from .compile_pipeline import CompilePipeline  # pylint: disable=import-outside-toplevel
-
-            return CompilePipeline(self, other)
-
         # Convert this transform to a BoundTransform (no args/kwargs) and delegate
         return BoundTransform(self) + other
 
     def __mul__(self, n):
         """Multiply by an integer to create a compile pipeline with this transform repeated."""
-        if self.expand_transform:
-            from .compile_pipeline import CompilePipeline  # pylint: disable=import-outside-toplevel
-
-            return CompilePipeline(self) * n
-
         # Convert to container (no args/kwargs) and delegate
         return BoundTransform(self) * n
 
@@ -633,19 +573,9 @@ class Transform:
             raise TypeError(new_message) from e
 
     @property
-    def tape_transform(self):
-        """The tape transform."""
-        return self._tape_transform
-
-    @property
-    def expand_transform(self):
-        """The expand transform."""
-        return self._expand_transform
-
-    @property
     def is_informative(self):
         """``True`` if the transform is informative."""
-        return self._is_informative
+        return False
 
     def custom_qnode_transform(self, fn):
         """Register a custom QNode execution wrapper function for the batch transform.
@@ -691,6 +621,54 @@ class Transform:
         qnode = copy(qnode)
         qnode.compile_pipeline.append(BoundTransform(self, args=targs, kwargs=tkwargs))
         return qnode
+
+
+class TapeTransform(Transform):
+    """A tape callback that may also provide a named compiler pass."""
+
+    def __init__(
+        self,
+        tape_transform: Callable | None,
+        pass_name: None | str = None,
+        *,
+        setup_inputs: None | Callable = None,
+        expand_transform: Callable | None = None,
+        is_informative: bool = False,
+    ):
+        if tape_transform is not None and not callable(tape_transform):
+            raise TransformError(
+                f"The function to register, {tape_transform}, does "
+                "not appear to be a valid Python function or callable."
+            )
+
+        if expand_transform is not None and not callable(expand_transform):
+            raise TransformError("The expand function must be a valid Python function.")
+
+        super().__init__(pass_name=pass_name, setup_inputs=setup_inputs)
+        self._tape_transform = tape_transform
+        self._expand_transform = expand_transform
+        self._is_informative = is_informative
+        if tape_transform is not None:
+            update_wrapper(self, tape_transform)
+
+    def __repr__(self):
+        if self.tape_transform is None:
+            return super().__repr__()
+        return f"<transform: {self.tape_transform.__name__}>"
+
+    @property
+    def tape_transform(self):
+        """The tape transform."""
+        return self._tape_transform
+
+    @property
+    def expand_transform(self):
+        """The expand transform."""
+        return self._expand_transform
+
+    @property
+    def is_informative(self):
+        return self._is_informative
 
 
 class BoundTransform:
@@ -773,7 +751,7 @@ class BoundTransform:
         **transform_config,
     ):
         if not isinstance(transform, Transform):
-            transform = Transform(transform, **transform_config)
+            transform = make_transform(transform, **transform_config)
         elif transform_config:
             raise ValueError(
                 f"transform_config kwargs {transform_config} cannot be passed if a transform is provided."
@@ -804,7 +782,7 @@ class BoundTransform:
     def __iter__(self):
         return iter(
             (
-                self._transform.tape_transform,
+                self.tape_transform,
                 self._args,
                 self._kwargs,
                 self._transform.is_informative,
@@ -825,12 +803,14 @@ class BoundTransform:
     @property
     def tape_transform(self) -> Callable | None:
         """The raw tape transform definition for the transform."""
-        return self._transform.tape_transform
+        if isinstance(self._transform, TapeTransform):
+            return self._transform.tape_transform
+        return None
 
     @property
     def expand_transform(self) -> BoundTransform | None:
         """The expand_transform associated with this transform."""
-        if not self._transform.expand_transform:
+        if not isinstance(self._transform, TapeTransform) or not self._transform.expand_transform:
             return None
         return BoundTransform(
             self._transform.expand_transform,
@@ -901,7 +881,7 @@ class BoundTransform:
 
 @Transform.generic_register
 def _apply_to_tape(obj: QuantumScript, transform, *targs, **tkwargs):
-    if transform.tape_transform is None:
+    if not isinstance(transform, TapeTransform) or transform.tape_transform is None:
         raise NotImplementedError(
             f"Transform {transform} has no defined tape implementation, "
             "and can only be applied when decorating the entire workflow "

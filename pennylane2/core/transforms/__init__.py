@@ -13,17 +13,7 @@
 # limitations under the License.
 r"""This module contains the experimental transforms building blocks (core)."""
 
-import inspect
-from .transform import Transform, BoundTransform
+from .transform import Transform, BoundTransform, make_transform as transform
 from .compile_pipeline import CompilePipeline
-
-
-def transform(*args, **kwargs):
-    """placeholder"""
-    return Transform(*args, **kwargs)
-
-
-transform.__doc__ = Transform.__doc__
-transform.__signature__ = inspect.signature(Transform)
 
 __all__ = ["transform", "Transform", "BoundTransform", "CompilePipeline"]

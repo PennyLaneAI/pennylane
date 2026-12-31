@@ -25,6 +25,7 @@ import pennylane2 as qp
 from pennylane2.core.qscript import QuantumScript, QuantumScriptBatch
 from pennylane2.core.queuing import AnnotatedQueue
 from pennylane2.core.transforms import BoundTransform, CompilePipeline, Transform
+from pennylane2.core.transforms.transform import TapeTransform
 from pennylane2.exceptions import TransformError
 from pennylane2.typing import PostprocessingFn, TensorLike
 
@@ -887,32 +888,17 @@ class TestTransform:  # pylint: disable=too-many-public-methods
             dispatched_transform(device, index=0)
 
     def test_sphinx_build(self, monkeypatch):
-        """Test that transforms are not created during Sphinx builds"""
+        """Sphinx displays the circuit argument for both kinds of transform."""
         monkeypatch.setenv("SPHINX_BUILD", "1")
 
-        with pytest.warns(UserWarning, match="Transforms have been disabled, as a Sphinx"):
+        def setup_inputs(x, y):
+            return (x, y), {}
 
-            @qp.transform
-            def custom_transform(
-                tape: QuantumScript, index: int
-            ) -> tuple[QuantumScriptBatch, PostprocessingFn]:
-                """A valid transform."""
-                tape = tape.copy()
-                tape._ops.pop(index)  # pylint: disable=protected-access
-                return [tape], lambda x: x
-
-        with pytest.warns(UserWarning, match="Transforms have been disabled, as a Sphinx"):
-
-            def setup_inputs(x, y):
-                return (x, y), {}
-
-            qp.transform(setup_inputs=setup_inputs, pass_name="bla")
-
-        with pytest.warns(UserWarning, match="Transforms have been disabled, as a Sphinx"):
-            with pytest.raises(
-                ValueError, match="tape_transform or setup_inputs for use with sphinx."
-            ):
-                qp.transform(pass_name="bla")
+        compiler_pass = qp.transform(setup_inputs=setup_inputs, pass_name="bla")
+        assert str(inspect.signature(compiler_pass)) == "(qnode, x, y)"
+        assert inspect.signature(qp.transform(first_valid_transform)) == inspect.signature(
+            first_valid_transform
+        )
 
 
 def dummy_fn():
@@ -1043,6 +1029,8 @@ class TestPassName:
             return (tape,), lambda x: x[0]
 
         t = qp.transform(my_tape_def, "my_pass_name")
+        assert isinstance(t, TapeTransform)
+        assert qp.transform(my_tape_def) in CompilePipeline(t)
 
         assert t.tape_transform == my_tape_def
         assert t.pass_name == "my_pass_name"
@@ -1052,11 +1040,23 @@ class TestPassName:
         c = BoundTransform(t)
         assert repr(c) == "<my_tape_def()>"
 
+    def test_pass_with_expansion(self):
+        """A pass with only an expansion callback keeps its compiler pass name."""
+        transform = qp.transform(pass_name="my_pass", expand_transform=first_valid_transform)
+        assert transform.expand_transform is first_valid_transform
+        assert repr(transform) == "<transform: my_pass>"
+
     def test_providing_pass_name_without_tape_def(self):
         """Test that a transform can be defined by a pass_name without a tape based transform."""
 
         t = qp.transform(pass_name="my_pass_name")
-        assert t.tape_transform is None
+        assert isinstance(t, Transform)
+        assert not isinstance(t, TapeTransform)
+        assert BoundTransform(t).tape_transform is None
+        pipeline = 2 * t + qp.compile
+        assert t in pipeline
+        assert qp.compile in pipeline
+        assert qp.transform(pass_name="other") not in pipeline
         assert t.pass_name == "my_pass_name"
 
         assert repr(t) == "<transform: my_pass_name>"

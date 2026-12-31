@@ -47,7 +47,7 @@ class TestDecompose:
     def test_pass_name(self):
         """Makes sure the ``decompose`` transform's ``pass_name`` is set correctly."""
         assert qp.decompose.pass_name == "graph-decomposition"
-        assert qp.decompose.tape_transform is None
+        assert qp.core.BoundTransform(qp.decompose).tape_transform is None
         assert _tape_decompose.pass_name is None
         assert _tape_decompose.tape_transform is not None
 
