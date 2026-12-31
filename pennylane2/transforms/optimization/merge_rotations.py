@@ -227,10 +227,9 @@ def merge_rotations(
             # If next gate is of the same type, we can merge the angles
             if isinstance(current_gate, type(next_gate)) and current_gate.wires == next_gate.wires:
                 list_copy.pop(next_gate_idx + 1)
+                # Don't cast to the dtype of ``cumulative_angles``: if it is an integer dtype, float
+                # angles would be truncated. The additions below promote the dtypes.
                 next_params = qp.math.stack(next_gate.parameters, like=interface)
-                # jax-jit does not support cast_like
-                if not qp.math.is_tracer(cumulative_angles):
-                    next_params = qp.math.cast_like(next_params, cumulative_angles)
 
                 # The Rot gate must be treated separately
                 if isinstance(current_gate, qp.Rot):
