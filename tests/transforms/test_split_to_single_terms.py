@@ -523,6 +523,25 @@ class TestIntegration:
         res = circuit()
         assert qp.math.allclose(res, 4.0)
 
+    def test_non_expval_of_identity(self):
+        """Tests that only expectation values of Identity are replaced by a constant."""
+
+        measurements = [
+            qp.var(qp.I(0)),
+            qp.sample(qp.I(0)),
+            qp.counts(qp.I(0)),
+            qp.expval(qp.X(0) + 2 * qp.I(0)),
+        ]
+        tape = qp.tape.QuantumScript([qp.Hadamard(0)], measurements, shots=5)
+
+        tapes, fn = split_to_single_terms(tape)
+        var, sample, counts, expval = fn(qp.execute(tapes, qp.device("default.qubit")))
+
+        assert qp.math.allclose(var, 0)
+        assert qp.math.allclose(sample, np.ones(5))
+        assert counts == {1.0: 5}
+        assert qp.math.allclose(expval, 3)
+
     def test_non_pauli_obs_in_circuit(self):
         """Tests that the tape is executed correctly with non-pauli observables"""
 
