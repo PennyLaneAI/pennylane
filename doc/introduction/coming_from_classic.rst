@@ -514,8 +514,6 @@ As operators are migrated, this list will be updated.
         * `Evolution <https://docs.pennylane.ai/en/stable/code/api/pennylane.ops.op_math.Evolution.html>`__
         * `Exp <https://docs.pennylane.ai/en/stable/code/api/pennylane.ops.op_math.Exp.html>`__
         * `FABLE <https://docs.pennylane.ai/en/stable/code/api/pennylane.FABLE.html>`__
-        * `FermionicDoubleExcitation <https://docs.pennylane.ai/en/stable/code/api/pennylane.FermionicDoubleExcitation.html>`__
-        * `FermionicSingleExcitation <https://docs.pennylane.ai/en/stable/code/api/pennylane.FermionicSingleExcitation.html>`__
         * `FirstQuantization <https://docs.pennylane.ai/en/stable/code/api/pennylane.estimator.qpe_resources.FirstQuantization.html>`__
         * `FromBloq <https://docs.pennylane.ai/en/stable/code/api/pennylane.FromBloq.html>`__
         * `GateFabric <https://docs.pennylane.ai/en/stable/code/api/pennylane.GateFabric.html>`__

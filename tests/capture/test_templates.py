@@ -635,29 +635,20 @@ class TestModifiedTemplates:  # pylint: disable=too-many-public-methods
 
         kwargs = {"wires1": [0, 6], "wires2": [2, 3]}
 
-        def qfunc(weight):
-            qp.FermionicDoubleExcitation(weight, **kwargs)
+        def qfunc(weight, wires1, wires2):
+            qp.FermionicDoubleExcitation(weight, wires1, wires2)
 
-        # Validate inputs
-        qfunc(weight)
-
-        # Actually test primitive bind
-        jaxpr = jax.make_jaxpr(qfunc)(weight)
-
-        assert len(jaxpr.eqns) == 1
-
-        eqn = jaxpr.eqns[0]
-        assert eqn.primitive == qp.FermionicDoubleExcitation._primitive
+        jaxpr = jax.make_jaxpr(qfunc)(weight, **kwargs)
+        (eqn,) = jaxpr.eqns
+        assert_eqn_matches_op(eqn, qp.FermionicDoubleExcitation)
         assert eqn.invars == jaxpr.jaxpr.invars
-        assert normalize_for_comparison(eqn.params) == normalize_for_comparison(kwargs)
         assert len(eqn.outvars) == 1
         assert isinstance(eqn.outvars[0], jax.core.DropVar)
 
-        with qp.queuing.AnnotatedQueue() as q:
-            jax.core.eval_jaxpr(jaxpr.jaxpr, jaxpr.consts, weight)
-
-        assert len(q) == 1
-        assert q.queue[0] == qp.FermionicDoubleExcitation(weight, **kwargs)
+        tape = plxpr_to_tape(
+            jaxpr.jaxpr, jaxpr.consts, weight, *kwargs["wires1"], *kwargs["wires2"]
+        )
+        assert tape.operations == [qp.FermionicDoubleExcitation(weight, **kwargs)]
 
     @pytest.mark.parametrize("template", [qp.HilbertSchmidt, qp.LocalHilbertSchmidt])
     def test_hilbert_schmidt(self, template):

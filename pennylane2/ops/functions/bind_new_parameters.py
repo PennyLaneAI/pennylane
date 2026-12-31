@@ -45,7 +45,6 @@ from pennylane2.templates.subroutines import (
     ApproxTimeEvolution,
     CommutingEvolution,
     ControlledSequence,
-    FermionicDoubleExcitation,
     PrepSelPrep,
     QDrift,
     Select,
@@ -131,16 +130,6 @@ def bind_new_parameters_qdrift(op: QDrift, params: Sequence[TensorLike]):
     seed = op.hyperparameters["seed"]
 
     return QDrift(new_hamiltonian, time, n=n, seed=seed)
-
-
-@bind_new_parameters.register
-def bind_new_parameters_fermionic_double_excitation(
-    op: FermionicDoubleExcitation, params: Sequence[TensorLike]
-):
-    wires1 = op.hyperparameters["wires1"]
-    wires2 = op.hyperparameters["wires2"]
-
-    return FermionicDoubleExcitation(params[0], wires1=wires1, wires2=wires2)
 
 
 @bind_new_parameters.register

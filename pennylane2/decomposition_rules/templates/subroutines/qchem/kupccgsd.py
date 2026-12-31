@@ -21,7 +21,7 @@
 from collections import defaultdict
 
 from pennylane2.control_flow import for_loop
-from pennylane2.decomposition import add_decomps, register_resources, resource_rep
+from pennylane2.decomposition import add_decomps, register_resources
 from pennylane2.ops.qubit import BasisState
 from pennylane2.templates.subroutines.qchem.fermionic_double_excitation import (
     FermionicDoubleExcitation,
@@ -30,7 +30,7 @@ from pennylane2.templates.subroutines.qchem.fermionic_single_excitation import (
     FermionicSingleExcitation,
 )
 from pennylane2.templates.subroutines.qchem.kupccgsd import kUpCCGSD
-from pennylane2.typing import Bool, Wire
+from pennylane2.typing import Bool, Float, Wire
 from pennylane2.wires import WiresLike
 
 
@@ -40,12 +40,10 @@ def _kupccgsd_standard_resources(num_wires: int, k: int, d_wires: list, s_wires:
 
     for _ in range(k):
         for w1, w2 in d_wires:
-            resources[
-                resource_rep(FermionicDoubleExcitation, num_wires_1=len(w1), num_wires_2=len(w2))
-            ] += 1
+            resources[FermionicDoubleExcitation(Float, Wire[len(w1)], Wire[len(w2)])] += 1
 
         for s_wires_ in s_wires:
-            resources[resource_rep(FermionicSingleExcitation, num_wires=len(s_wires_))] += 1
+            resources[FermionicSingleExcitation(Float, Wire[len(s_wires_)])] += 1
 
     return resources
 

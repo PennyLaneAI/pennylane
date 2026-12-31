@@ -50,6 +50,7 @@ from pennylane2.ops import (
 )
 from pennylane2.ops.functions import eigvals, generator
 from pennylane2.ops.op_math.adjoint2 import Adjoint2
+from pennylane2.templates import FermionicDoubleExcitation, FermionicSingleExcitation
 from pennylane2.transforms import _tape_decompose as decompose
 from pennylane2.transforms import split_to_single_terms
 from pennylane2.transforms.core import transform
@@ -1317,17 +1318,15 @@ def _handle_adjoint2(op: Adjoint2):
 
 
 @parameter_frequencies.register
-def _handle_single_excitation(op: SingleExcitation):
+def _handle_excitation(
+    op: SingleExcitation | DoubleExcitation | FermionicSingleExcitation | FermionicDoubleExcitation,
+):
     return [(0.5, 1.0)]
 
 
 @parameter_frequencies.register
 def _handle_orbital_rotation(op: OrbitalRotation):
     return [(0.5, 1.0, 1.5, 2.0)]
-
-
-def _handle_double_excitation(op: DoubleExcitation):  # pylint: disable=unused-argument
-    return [(0.5, 1.0)]
 
 
 @parameter_frequencies.register
