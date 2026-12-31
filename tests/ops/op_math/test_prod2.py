@@ -50,7 +50,7 @@ class TestProdDispatch:
         assert isinstance(prod(), Prod)
 
     def test_mixed_operators_stays_legacy(self):
-        class LegacyOp(qp.core.operator.Operator):  # pylint: disable=too-few-public-methods
+        class LegacyOp(qp.core.operator.Operator):
             pass
 
         assert not isinstance(LegacyOp(0), Operator2)
@@ -502,7 +502,8 @@ class TestCapture:
         eqn = jaxpr.eqns[0]
         assert_eqn_matches_op(eqn, Prod2)
 
-    def test_decomposition_does_not_leak_tracers(self):
+    @pytest.mark.parametrize("rule", qp.list_decomps(Prod2), ids=lambda rule: rule.name)
+    def test_decomposition_does_not_leak_tracers(self, rule):
         """Regression test for tracer leak in #10086"""
 
         import jax
@@ -510,7 +511,6 @@ class TestCapture:
         op1, op2 = qp.RX(0.3, 1), qp.RZ(0.6, 1)
         custom_prod = Prod2([op1, op2])
 
-        rule = qp.list_decomps(custom_prod)["expand_factors"]
         jaxpr = jax.make_jaxpr(lambda: rule(**custom_prod.arguments))()
 
         assert len(jaxpr.eqns) == 2

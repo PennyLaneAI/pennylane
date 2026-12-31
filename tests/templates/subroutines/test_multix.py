@@ -279,9 +279,10 @@ class TestDecomposition:
         "bitstring, wires",
         [([0, 0, 0], [0, 1, 2]), ([1, 0, 1, 1], [3, 0, 2, 1])],
     )
-    def test_decomposition(self, bitstring, wires):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.MultiX), ids=lambda rule: rule.name)
+    def test_decomposition(self, bitstring, wires, rule):
         """Validate an empty expansion and a nontrivial bit pattern on reordered wires."""
-        assert_decomposable(qp.MultiX(bitstring, wires=wires))
+        qp.testing.assert_valid_decomp_rule(qp.MultiX(bitstring, wires=wires), rule)
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     def test_decomposition_capture_compatibility(self):
@@ -385,11 +386,18 @@ class TestDecomposition:
 
         assert_decomposable(op)
 
-    @pytest.mark.parametrize("control_value", [0, 1])
-    def test_controlled_all_zero_bitstring(self, control_value):
+    @pytest.mark.parametrize(
+        "op, rule",
+        [
+            pytest.param(op, rule, id=f"control-{value}-{rule.name}")
+            for value in (0, 1)
+            for op in [qp.ctrl(qp.MultiX([0, 0, 0], wires=[1, 2, 3]), 0, [value])]
+            for rule in qp.list_decomps(op).applicable_to(op)
+        ],
+    )
+    def test_controlled_all_zero_bitstring(self, op, rule):
         """An all-zero bitstring acts as the identity for either control value."""
-        op = qp.ctrl(qp.MultiX([0, 0, 0], wires=[1, 2, 3]), 0, [control_value])
-        assert_decomposable(op)
+        qp.testing.assert_valid_decomp_rule(op, rule)
 
     @pytest.mark.parametrize("num_controls", [1, 2, 3])
     def test_controlled_default_decomposition_during_compilation(self, num_controls, mocker):

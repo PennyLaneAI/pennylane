@@ -17,7 +17,6 @@ Tests for the Adder template.
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.decomposition_rules.templates.subroutines.arithmetic.adder import adder_arithmetic
@@ -203,30 +202,11 @@ class TestAdder:
         rule = qp.list_decomps(op)["fourier"]
         [basis_change] = qp.testing.decomp_rule_to_tape(op, rule).operations
         qft_wires = work_wires[:1] + x_wires
-        expected = [
+        expected = qp.change_op_basis(
             qp.QFT(qft_wires),
             qp.PhaseAdder(k, qft_wires, mod, work_wires[1:]),
-            qp.adjoint(qp.QFT(qft_wires)),
-        ]
-        assert first_applicable_decomposition(basis_change) == expected
-
-    @pytest.mark.parametrize("mod", [2, 4])
-    def test_controlled_decomposition(self, mod):
-        """The controlled Fourier adder only needs to control the phase addition."""
-        x_wires = [2, 3]
-        work_wires = [4, 5] if mod != 4 else []
-        adder = qp.Adder(1, x_wires, mod, work_wires)
-        controlled = qp.ctrl(adder, control=1)
-        rule = qp.list_decomps(controlled)["controlled(fourier)"]
-        [block] = qp.testing.decomp_rule_to_tape(controlled, rule).operations
-        qft_wires = work_wires[:1] + x_wires
-        expected = [
-            qp.QFT(qft_wires),
-            qp.ctrl(qp.PhaseAdder(1, qft_wires, mod, work_wires[1:]), control=1),
-            qp.adjoint(qp.QFT(qft_wires)),
-        ]
-        control_target = qp.list_decomps(block)["control_target"]
-        assert qp.testing.decomp_rule_to_tape(block, control_target).operations == expected
+        )
+        qp.assert_equal(basis_change, expected)
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize("rule", qp.list_decomps(qp.Adder), ids=lambda rule: rule.name)

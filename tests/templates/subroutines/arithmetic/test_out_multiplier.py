@@ -17,7 +17,6 @@ Tests for the OutMultiplier template.
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.core.operator import abstractify
@@ -521,7 +520,8 @@ class TestOutMultiplier:
             ),
             qp.adjoint(qp.QFT(qft_wires)),
         ]
-        assert first_applicable_decomposition(basis_change) == expected
+        expand = qp.list_decomps(basis_change)["expand_basis_change"]
+        assert qp.testing.decomp_rule_to_tape(basis_change, expand).operations == expected
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize("num_output_wires", [1, 2])

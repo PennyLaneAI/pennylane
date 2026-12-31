@@ -35,8 +35,6 @@ def test_standard_validity():
 class TestDecomposition:
     """Tests that the template defines the correct decomposition."""
 
-    RULE = qp.list_decomps(qp.IQPEmbedding)["to_h_rz_multirz"]
-
     QUEUES = [
         (2, ["Hadamard", "RZ", "Hadamard", "RZ", "MultiRZ"], [[0], [0], [1], [1], [0, 1]]),
         (
@@ -51,7 +49,8 @@ class TestDecomposition:
         """Each layer encodes individual features and their pairwise products."""
         features = np.arange(1, n_wires + 1)
         op = qp.IQPEmbedding(features, wires=range(n_wires))
-        gates = qp.testing.decomp_rule_to_tape(op, self.RULE).operations
+        rule = qp.list_decomps(op)["to_h_rz_multirz"]
+        gates = qp.testing.decomp_rule_to_tape(op, rule).operations
         assert [gate.name for gate in gates] == expected_names
         assert [gate.wires.tolist() for gate in gates] == expected_wires
         for gate in gates:
@@ -65,7 +64,8 @@ class TestDecomposition:
         features = np.arange(n_wires * 3).reshape((3, n_wires))
         op = qp.IQPEmbedding(features, wires=range(n_wires), n_repeats=n_repeats)
         assert op.batch_size == 3
-        gates = qp.testing.decomp_rule_to_tape(op, self.RULE).operations
+        rule = qp.list_decomps(op)["to_h_rz_multirz"]
+        gates = qp.testing.decomp_rule_to_tape(op, rule).operations
         assert [gate.name for gate in gates] == expected_names * n_repeats
         assert [gate.wires.tolist() for gate in gates] == expected_wires * n_repeats
         for gate in gates:
@@ -81,7 +81,8 @@ class TestDecomposition:
 
         _, names, wires = self.QUEUES[1]
         op = qp.IQPEmbedding(features, wires=range(3), n_repeats=2)
-        gates = qp.testing.decomp_rule_to_tape(op, self.RULE).operations
+        rule = qp.list_decomps(op)["to_h_rz_multirz"]
+        gates = qp.testing.decomp_rule_to_tape(op, rule).operations
         assert [gate.name for gate in gates] == names * 2
         assert [gate.wires.tolist() for gate in gates] == wires * 2
 
@@ -97,7 +98,8 @@ class TestDecomposition:
     def test_custom_pattern_uses_indices_into_wires(self):
         """The entanglers follow the requested order of wire positions."""
         op = qp.IQPEmbedding([1.0, 2.0, 3.0], wires=[7, 5, 6], pattern=[[0, 2], [0, 1]])
-        tape = qp.testing.decomp_rule_to_tape(op, self.RULE)
+        rule = qp.list_decomps(op)["to_h_rz_multirz"]
+        tape = qp.testing.decomp_rule_to_tape(op, rule)
         entanglers = [gate for gate in tape.operations if isinstance(gate, qp.MultiRZ)]
         assert entanglers == [qp.MultiRZ(3.0, [7, 6]), qp.MultiRZ(2.0, [7, 5])]
 

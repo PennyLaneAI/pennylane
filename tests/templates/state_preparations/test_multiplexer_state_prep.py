@@ -123,11 +123,14 @@ class TestMultiplexerStatePreparation:
 
         assert np.allclose(state, output, atol=1e-5)
 
-    def test_nearly_real_state_skips_diagonal(self):
-        """The complex rule can prepare signed real amplitudes without a phase correction."""
-        state = _REAL_STATE + 1e-13j
+    @pytest.mark.parametrize(
+        "state, rule_name", [(_REAL_STATE, "real"), (_REAL_STATE + 1e-13j, "complex")]
+    )
+    def test_nearly_real_state_skips_diagonal(self, state, rule_name):
+        """Real and nearly real amplitudes preserve their signs without a phase correction."""
         op = qp.MultiplexerStatePreparation(state, wires=range(2))
-        rule = qp.list_decomps(op)["complex"]
+        rule = qp.list_decomps(op)[rule_name]
+        assert rule.is_applicable(**op.arguments)
         tape = qp.testing.decomp_rule_to_tape(op, rule)
         assert not any(isinstance(gate, qp.DiagonalQubitUnitary) for gate in tape.operations)
         np.testing.assert_allclose(qp.matrix(tape, wire_order=op.wires)[:, 0], state, atol=1e-8)

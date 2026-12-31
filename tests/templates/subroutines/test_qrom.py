@@ -308,7 +308,10 @@ class TestQROM:
         qp.assert_equal(load, qp.MultiX([1, 0], wires=[0, 1]))
 
     @pytest.mark.jax
-    def test_traced_wires(self):
+    @pytest.mark.parametrize(
+        "rule_name", ["unary_iteration", pytest.param("measurement", marks=pytest.mark.capture)]
+    )
+    def test_traced_wires(self, rule_name):
         """Test that QROM construction and decomposition do not raise TracerBoolConversionError
         when wires are JAX tracers."""
 
@@ -316,10 +319,9 @@ class TestQROM:
 
         def build_and_decompose(bitstrings, control_wires, target_wires, work_wires):
             op = qp.QROM(bitstrings, control_wires, target_wires, work_wires)
-            rules = qp.list_decomps(op).applicable_to(op)
-            assert rules
-            for rule in rules:
-                rule(**op.arguments)
+            rule = qp.list_decomps(op)[rule_name]
+            assert rule.is_applicable(**op.arguments)
+            rule(**op.arguments)
             return True
 
         n, m, w = 2, 2, 1

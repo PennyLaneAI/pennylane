@@ -84,13 +84,13 @@ def test_qjit():
 
 
 @pytest.mark.parametrize("n, num_ands, num_cnots", GATE_COUNTS)
-def test_gate_counts(n, num_ands, num_cnots):
+@pytest.mark.parametrize("rule", qp.list_decomps(_HammingWeight), ids=lambda rule: rule.name)
+def test_gate_counts(n, num_ands, num_cnots, rule):
     """Test that the circuit uses n - popcount(n) ANDs, each with its own carry wire as target, and
     5n - 4 * n.bit_length() - popcount(n) CNOTs, and no other gates, matching the registered
     resources."""
     carry_wires = list(range(n, n + num_ands))
     op = _HammingWeight(range(n), carry_wires)
-    [rule] = qp.list_decomps(op)
     qp.testing.assert_valid_decomp_rule(op, rule, check_matrix=False)
     ops = qp.testing.decomp_rule_to_tape(op, rule).operations
     counts = Counter(type(op) for op in ops)

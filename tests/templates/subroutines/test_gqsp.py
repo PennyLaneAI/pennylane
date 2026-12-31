@@ -91,7 +91,8 @@ class TestGQSP:
         assert op.work_wires == qp.wires.Wires(work_wires)
 
     @pytest.mark.parametrize("work_wire_type", ["borrowed", "zeroed"])
-    def test_work_wires_are_forwarded_to_controlled_unitary(self, work_wire_type):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.GQSP), ids=lambda rule: rule.name)
+    def test_work_wires_are_forwarded_to_controlled_unitary(self, work_wire_type, rule):
         """Test that work_wires reach the controlled unitary, the only gate of the
         decomposition that can use them, and that they stay out of ``op.wires``."""
         angles = np.array([[1, 2], [3, 4], [5, 6]])
@@ -99,7 +100,6 @@ class TestGQSP:
         assert op.work_wires == qp.wires.Wires([2, 3])
         assert op.wires == qp.wires.Wires([0, 1])
 
-        rule = qp.list_decomps(op)["controlled_unitary_rotations"]
         tape = qp.testing.decomp_rule_to_tape(op, rule)
         [controlled] = [gate for gate in tape.operations if gate.wires == op.wires]
         qp.assert_equal(

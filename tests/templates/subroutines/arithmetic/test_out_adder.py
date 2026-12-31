@@ -17,9 +17,11 @@ Tests for the OutAdder template.
 
 import numpy as np
 import pytest
-from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
+from pennylane2.decomposition_rules.templates.subroutines.arithmetic.out_adder import (
+    _OutAdderTarget,
+)
 from pennylane2.testing import assert_decomposable
 
 
@@ -174,7 +176,7 @@ class TestOutAdder:
             )
 
     def test_decomposition(self):
-        """Test that decomposition works as expected."""
+        """Check the Fourier basis change and the phase addition controlled by each input."""
         x_wires, y_wires, output_wires, mod, work_wires = (
             [0, 1, 2],
             [3, 4, 5],
@@ -183,18 +185,23 @@ class TestOutAdder:
             [9, 10],
         )
         op = qp.OutAdder(x_wires, y_wires, output_wires, mod, work_wires)
-        [basis_change] = op.decomposition()
-        compute, target, uncompute = first_applicable_decomposition(basis_change)
+        rule = qp.list_decomps(op)["fourier_phase_adders"]
+        [basis_change] = qp.testing.decomp_rule_to_tape(op, rule).operations
         qft_wires = work_wires[:1] + output_wires
-        qp.assert_equal(compute, qp.QFT(qft_wires))
-        qp.assert_equal(uncompute, qp.adjoint(qp.QFT(qft_wires)))
-        expected = [
+        expected = qp.change_op_basis(
+            qp.QFT(qft_wires),
+            _OutAdderTarget(x_wires, y_wires, qft_wires, mod, work_wires[1:]),
+        )
+        qp.assert_equal(basis_change, expected)
+
+        target = basis_change.target_op
+        target_rule = qp.list_decomps(target)["OutAdderTarget_decomp"]
+        assert qp.testing.decomp_rule_to_tape(target, target_rule).operations == [
             qp.ControlledSequence(
                 qp.PhaseAdder(1, qft_wires, mod, work_wires[1:]), control=register
             )
             for register in (x_wires, y_wires)
         ]
-        assert first_applicable_decomposition(target) == expected
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize("mod", [7, 8])

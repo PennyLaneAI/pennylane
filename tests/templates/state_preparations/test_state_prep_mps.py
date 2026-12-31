@@ -503,7 +503,8 @@ class TestMPSPrep:
             ),
         ],
     )
-    def test_correctness(self, mps, state, num_wires, num_work_wires):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.MPSPrep), ids=lambda rule: rule.name)
+    def test_correctness(self, mps, state, num_wires, num_work_wires, rule):
         """Test correctness of the state approximation with MPS
 
         Developer Note:
@@ -516,6 +517,7 @@ class TestMPSPrep:
             state (Array): target state that the mps is approaching
             num_wires(int): number of wires to encode the state
             num_work_wires(int): number of auxiliary wires used in the mps decomposition
+            rule: Decomposition rule used to prepare the state.
         """
 
         wires = qp.registers({"work": num_work_wires, "state": num_wires})
@@ -524,13 +526,12 @@ class TestMPSPrep:
         op = qp.MPSPrep(
             mps, wires=wires["state"], work_wires=wires["work"], right_canonicalize=True
         )
-        rules = qp.list_decomps(op).applicable_to(op)
-        assert rules
-        for rule in rules:
-            tape = qp.testing.decomp_rule_to_tape(op, rule)
-            qs = qp.tape.QuantumScript(tape.operations, [qp.state()])
-            output = dev.execute(qs)[: 2**num_wires]
-            assert np.allclose(state, output, rtol=0.01)
+        assert rule.is_applicable(**op.arguments)
+        tape = qp.testing.decomp_rule_to_tape(op, rule)
+        qs = qp.tape.QuantumScript(tape.operations, [qp.state()])
+        output = dev.execute(qs)[: 2**num_wires]
+
+        assert np.allclose(state, output, rtol=0.01)
 
     @pytest.mark.parametrize(
         ("mps", "num_wires"),
@@ -772,7 +773,8 @@ class TestMPSPrep:
             contraction_matrix = np.tensordot(tensor, tensor.conj(), axes=([1, 2], [1, 2]))
             assert qp.math.allclose(contraction_matrix, qp.math.eye(tensor.shape[0]))
 
-    def test_immutable_input(self):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.MPSPrep), ids=lambda rule: rule.name)
+    def test_immutable_input(self, rule):
         """Verifies that the input MPS remains unchanged after processing."""
 
         n_sites = 4
@@ -791,7 +793,7 @@ class TestMPSPrep:
         op = qp.MPSPrep(
             mps, wires=wires["state"], work_wires=wires["work"], right_canonicalize=True
         )
-        assert_decomposable(op)
+        qp.testing.assert_valid_decomp_rule(op, rule)
         for tensor1, tensor2 in zip(mps, mps_copy, strict=True):
             assert qp.math.allclose(tensor1, tensor2)
 

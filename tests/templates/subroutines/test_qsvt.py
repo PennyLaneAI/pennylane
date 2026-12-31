@@ -356,10 +356,9 @@ class TestQSVTIntegration:
 
         tape = qp.tape.QuantumScript.from_queue(q)
 
+        rule = qp.list_decomps(qp.QSVT)["alternating_block_encodings"]
         with qp.queuing.AnnotatedQueue() as q:
-            qp.list_decomps(qp.QSVT)["alternating_block_encodings"](
-                UA=U_A, projectors=lst_projectors
-            )
+            rule(UA=U_A, projectors=lst_projectors)
 
         tape2 = qp.tape.QuantumScript.from_queue(q)
 

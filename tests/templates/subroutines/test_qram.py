@@ -1402,15 +1402,13 @@ def test_ffqram_init_validation_errors(amplitudes, address, error_msg):
         np.array([[0.0, 0.0], [np.sqrt(0.3), np.sqrt(0.7)]]),
     ],
 )
-def test_ffqram_decomposition_zero_norm_error(amplitudes):
+@pytest.mark.parametrize("rule", qp.list_decomps(FFQRAM), ids=lambda rule: rule.name)
+def test_ffqram_decomposition_zero_norm_error(amplitudes, rule):
     """Check that FFQRAM cannot normalize zero-norm amplitudes."""
     op = FFQRAM(amplitudes, wires=[0, 1, 2, 3], address=["000", "001"])
 
-    rules = qp.list_decomps(op).applicable_to(op)
-    assert rules
-    for rule in rules:
-        with pytest.raises(ValueError, match="The amplitudes must have a non-zero norm."):
-            rule(**op.arguments)
+    with pytest.raises(ValueError, match="The amplitudes must have a non-zero norm."):
+        rule(**op.arguments)
 
 
 def _ffqram_expected_state(amplitudes, address):
@@ -1464,7 +1462,8 @@ class TestFFQRAMDecomposition:
         assert np.allclose(res, _ffqram_expected_state(amplitudes, address))
 
     @pytest.mark.pl2do(reason="we will come back to broadcasting later")
-    def test_decomposition_broadcasted(self):
+    @pytest.mark.parametrize("rule", qp.list_decomps(FFQRAM), ids=lambda rule: rule.name)
+    def test_decomposition_broadcasted(self, rule):
         """Each batch entry prepares its own amplitudes at the requested addresses."""
         amplitudes = np.sqrt([[0.3, 0.7], [0.2, 0.8]])
         address = ((0, 0, 0), (0, 0, 1))
@@ -1472,9 +1471,6 @@ class TestFFQRAMDecomposition:
         assert op.batch_size == 2
         expected = np.stack([_ffqram_expected_state(row, address) for row in amplitudes])
 
-        rules = qp.list_decomps(op).applicable_to(op)
-        assert rules
-        for rule in rules:
-            tape = decomp_rule_to_tape(op, rule)
-            prepared = qp.matrix(tape, wire_order=op.wires)[..., 0]
-            np.testing.assert_allclose(prepared, expected, atol=1e-8)
+        tape = decomp_rule_to_tape(op, rule)
+        prepared = qp.matrix(tape, wire_order=op.wires)[..., 0]
+        np.testing.assert_allclose(prepared, expected, atol=1e-8)

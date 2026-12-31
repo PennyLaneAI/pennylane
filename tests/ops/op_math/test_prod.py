@@ -124,7 +124,7 @@ def compare_and_expand_mat(mat1, mat2):
     return smaller_mat, larger_mat
 
 
-class MyOp(qp.RX):  # pylint: disable=too-few-public-methods
+class MyOp(qp.RX):
     """Variant of qp.RX that claims to not have `adjoint` or a matrix defined."""
 
     has_matrix = False
@@ -277,8 +277,9 @@ class TestInitialization:  # pylint: disable=too-many-public-methods
     def test_decomposition_on_tape(self, ops_lst):
         """The product rule queues the factors in reverse order."""
         prod_op = prod(*ops_lst)
+        rule = qp.list_decomps(prod_op)["expand_factors"]
         with qp.queuing.AnnotatedQueue() as q:
-            qp.list_decomps(prod_op)[0](**prod_op.arguments)
+            rule(**prod_op.arguments)
 
         tape = qp.tape.QuantumScript.from_queue(q)
         for actual, expected in zip(tape.operations, reversed(ops_lst), strict=True):
@@ -855,7 +856,7 @@ class TestMatrix:  # pylint: disable=too-many-public-methods
         """Test that an error is raised when the sparse matrix method
         is undefined for any of the factors."""
 
-        class DummyOp(qp.operation.Operation):  # pylint: disable=too-few-public-methods
+        class DummyOp(qp.operation.Operation):
             num_wires = 1
 
             def sparse_matrix(self, wire_order=None):
@@ -1368,9 +1369,7 @@ class TestIntegration:
 
         results = my_circ()
 
-        assert sum(results.values()) == 20
-        assert 1 in results
-        assert -1 not in results
+        assert results == {1: 20}
 
     @pytest.mark.jax
     def test_differentiable_measurement_process(self):

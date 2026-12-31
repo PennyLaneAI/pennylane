@@ -241,23 +241,22 @@ class TestPhaseAdder:
         with pytest.raises(ValueError, match=msg_match):
             qp.PhaseAdder(k, x_wires, mod, work_wire)
 
-    def test_decomposition(self):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.PhaseAdder), ids=lambda rule: rule.name)
+    def test_decomposition(self, rule):
         """Modular addition must preserve relative phases and return the work wire to zero."""
         k, mod = 4, 7
         x_wires = [1, 2, 3, 4]
         work_wire = [0]
         op = qp.PhaseAdder(k, x_wires, mod, work_wire)
-        rules = qp.list_decomps(op).applicable_to(op)
-        assert rules
+        tape = qp.testing.decomp_rule_to_tape(op, rule)
+        gates = [qp.QFT(x_wires), *tape.operations, qp.adjoint(qp.QFT(x_wires))]
+
         # With the work wire last, the even indices have a clean work qubit.
         inputs = np.arange(mod)
         order = x_wires + work_wire
         expected = np.eye(2 ** len(order))[:, 2 * ((inputs + k) % mod)]
-        for rule in rules:
-            tape = qp.testing.decomp_rule_to_tape(op, rule)
-            gates = [qp.QFT(x_wires), *tape.operations, qp.adjoint(qp.QFT(x_wires))]
-            matrix = qp.matrix(gates, wire_order=order)
-            np.testing.assert_allclose(matrix[:, 2 * inputs], expected, atol=1e-8)
+        matrix = qp.matrix(gates, wire_order=order)
+        np.testing.assert_allclose(matrix[:, 2 * inputs], expected, atol=1e-8)
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize("mod", [7, 8])

@@ -111,10 +111,10 @@ class TestAQFT:
         assert hint_helpers.loop_hints(plxpr.jaxpr, skip_none=True) == [expected_hint]
 
     @pytest.mark.parametrize("order,wires", [(o, w) for w in range(2, 10) for o in range(w)])
-    def test_gates(self, order, wires):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.AQFT), ids=lambda rule: rule.name)
+    def test_gates(self, order, wires, rule):
         """Each retained interaction distance d contributes wires - d phase shifts."""
         op = qp.AQFT(order=order, wires=range(wires))
-        rule = qp.list_decomps(op)["truncated_controlled_phases"]
         gates = qp.testing.decomp_rule_to_tape(op, rule).operations
         assert Counter(type(gate) for gate in gates) == Counter(
             {

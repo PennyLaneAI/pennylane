@@ -324,41 +324,42 @@ class TestParameterFrequencies:  # pylint: disable=too-few-public-methods
         assert np.allclose(freqs, freqs_from_gen, atol=tol)
 
 
-def _assert_broadcasted_matrices(op):
-    """Check every applicable rule against the full batch in the original wire order."""
-    rules = qp.list_decomps(op).applicable_to(op)
-    assert rules
+def _assert_broadcasted_matrices(op, rule):
+    """Check the full batch in the original wire order."""
+    tape = decomp_rule_to_tape(op, rule)
     expected = op.matrix()
-    for rule in rules:
-        tape = decomp_rule_to_tape(op, rule)
-        actual = qp.matrix(tape, wire_order=op.wires)
-        assert actual.shape == expected.shape
-        np.testing.assert_allclose(actual, expected, atol=1e-8)
+    actual = qp.matrix(tape, wire_order=op.wires)
+    assert actual.shape == expected.shape
+    np.testing.assert_allclose(actual, expected, atol=1e-8)
 
 
 class TestDecompositions:
     @pytest.mark.parametrize(
-        "op",
+        "op, rule",
         [
-            qp.PhaseShift(np.array([0.4, 2.1]), 0),
-            qp.Rot(np.array([0.1, 2.1]), np.array([0.4, -0.2]), np.array([1.1, 0.2]), 0),
-            qp.U1(np.array([0.1, 2.1]), 0),
-            qp.U2(np.array([0.1, 2.1]), np.array([1.2, 4.9]), 0),
-            qp.U3(np.array([0.1, 2.1]), np.array([1.2, 4.9]), np.array([0.3, -0.2]), 0),
-            qp.IsingXX(np.array([-0.1, 0.2]), [3, 2]),
-            qp.IsingYY(np.array([-0.1, 0.2]), [3, 2]),
-            qp.IsingZZ(np.array([-0.1, 0.2]), [3, 2]),
-            qp.PauliRot(np.array([0.4, 0.9]), "II", wires=[0, 1]),
-            qp.PauliRot(np.array([0.4, 0.9]), "ZZ", wires=[0, 1]),
-            qp.PauliRot(np.array([0.4, 0.9]), "XY", wires=[0, 1]),
-            qp.PauliRot(np.array([0.4, 0.9]), "XIYZ", wires=[0, 1, 2, 3]),
-            qp.MultiRZ(np.array([0.4, 0.9]), wires=[0, 2]),
-            qp.MultiRZ(np.array([0.4, 0.9]), wires=[0, 2, 3]),
+            pytest.param(op, rule, id=f"{op}-{rule.name}")
+            for op in (
+                qp.PhaseShift(np.array([0.4, 2.1]), 0),
+                qp.Rot(np.array([0.1, 2.1]), np.array([0.4, -0.2]), np.array([1.1, 0.2]), 0),
+                qp.U1(np.array([0.1, 2.1]), 0),
+                qp.U2(np.array([0.1, 2.1]), np.array([1.2, 4.9]), 0),
+                qp.U3(np.array([0.1, 2.1]), np.array([1.2, 4.9]), np.array([0.3, -0.2]), 0),
+                qp.IsingXX(np.array([-0.1, 0.2]), [3, 2]),
+                qp.IsingYY(np.array([-0.1, 0.2]), [3, 2]),
+                qp.IsingZZ(np.array([-0.1, 0.2]), [3, 2]),
+                qp.PauliRot(np.array([0.4, 0.9]), "II", wires=[0, 1]),
+                qp.PauliRot(np.array([0.4, 0.9]), "ZZ", wires=[0, 1]),
+                qp.PauliRot(np.array([0.4, 0.9]), "XY", wires=[0, 1]),
+                qp.PauliRot(np.array([0.4, 0.9]), "XIYZ", wires=[0, 1, 2, 3]),
+                qp.MultiRZ(np.array([0.4, 0.9]), wires=[0, 2]),
+                qp.MultiRZ(np.array([0.4, 0.9]), wires=[0, 2, 3]),
+            )
+            for rule in qp.list_decomps(op).applicable_to(op)
         ],
     )
-    def test_broadcasted_decomposition(self, op):
+    def test_broadcasted_decomposition(self, op, rule):
         """The decomposition preserves the full batch of matrices in the original wire order."""
-        _assert_broadcasted_matrices(op)
+        _assert_broadcasted_matrices(op, rule)
 
     def test_pswap_decomposition(self, tol):
         """Tests that the decomposition of the PSWAP gate is correct"""
@@ -576,10 +577,11 @@ class TestDecompositions:
 
     @pytest.mark.pl2do(reason="Broadcasting support not implemented yet for Operator2")
     @pytest.mark.parametrize("dim, wires", two_wire_pcphases + other_pcphases)
-    def test_pcphase_decomposition_broadcasted(self, dim, wires):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.PCPhase), ids=lambda rule: rule.name)
+    def test_pcphase_decomposition_broadcasted(self, dim, wires, rule):
         """Test that the broadcasted PCPhase decomposition produces the same unitary"""
         op = qp.PCPhase(np.random.random(3), dim, wires=wires)
-        _assert_broadcasted_matrices(op)
+        _assert_broadcasted_matrices(op, rule)
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.unit
@@ -2320,8 +2322,9 @@ class TestPauliRot:
 
     @pytest.mark.jax
     @pytest.mark.parametrize("angle", tuple(jnp.linspace(0, 2 * np.pi, 7)))
-    def test_decomposition_integration(self, angle):
-        """Test that the decompositon of PauliRot yields the same results."""
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.PauliRot), ids=lambda rule: rule.name)
+    def test_decomposition_integration(self, angle, rule):
+        """Each PauliRot decomposition preserves the expectation value and its gradient."""
 
         dev = qp.device("default.qubit", wires=2)
 
@@ -2332,7 +2335,6 @@ class TestPauliRot:
 
         @qp.qnode(dev)
         def decomp_circuit(theta):
-            rule = qp.list_decomps(qp.PauliRot)["basis_change_multirz"]
             rule(theta, wires=[0, 1], pauli_word="XX")
             return qp.expval(qp.PauliZ(0))
 
@@ -2591,8 +2593,9 @@ class TestMultiRZ:
 
     @pytest.mark.jax
     @pytest.mark.parametrize("angle", tuple(jnp.linspace(0, 2 * np.pi, 7)))
-    def test_decomposition_integration(self, angle):
-        """Test that the decompositon of MultiRZ yields the same results."""
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.MultiRZ), ids=lambda rule: rule.name)
+    def test_decomposition_integration(self, angle, rule):
+        """Each MultiRZ decomposition preserves the expectation value and its gradient."""
         angle = jnp.asarray(angle)
         dev = qp.device("default.qubit", wires=2)
 
@@ -2606,7 +2609,7 @@ class TestMultiRZ:
         @qp.qnode(dev)
         def decomp_circuit(theta):
             qp.Hadamard(0)
-            qp.list_decomps(qp.MultiRZ)["cnot_ladder"](theta, wires=[0, 1])
+            rule(theta, wires=[0, 1])
 
             return qp.expval(qp.PauliX(0))
 
