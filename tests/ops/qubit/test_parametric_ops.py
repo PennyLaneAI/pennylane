@@ -143,10 +143,6 @@ def dot_broadcasted(a, b):
     return np.einsum("...ij,...jk->...ik", a, b)
 
 
-def multi_dot_broadcasted(matrices):
-    return reduce(dot_broadcasted, matrices)
-
-
 class TestSparseOperators:  # pylint: disable=too-few-public-methods
     @pytest.mark.parametrize("op", SPARSE_OPERATIONS)
     def test_validity(self, op):
@@ -328,164 +324,42 @@ class TestParameterFrequencies:  # pylint: disable=too-few-public-methods
         assert np.allclose(freqs, freqs_from_gen, atol=tol)
 
 
-class TestDecompositions:  # pylint: disable=too-many-public-methods
+def _assert_broadcasted_matrices(op, rule):
+    """Check the full batch in the original wire order."""
+    tape = decomp_rule_to_tape(op, rule)
+    expected = op.matrix()
+    actual = qp.matrix(tape, wire_order=op.wires)
+    assert actual.shape == expected.shape
+    np.testing.assert_allclose(actual, expected, atol=1e-8)
+
+
+class TestDecompositions:
     @pytest.mark.parametrize(
-        "phi",
+        "op, rule",
         [
-            0.3,
-            pytest.param(
-                np.array([0.4, 2.1, 0.2]),
-                marks=pytest.mark.pl2do(
-                    reason="PL 2.0: Parameter broadcasting will be re-visited in the future."
-                ),
-            ),
+            pytest.param(op, rule, id=f"{op}-{rule.name}")
+            for op in (
+                qp.PhaseShift(np.array([0.4, 2.1]), 0),
+                qp.Rot(np.array([0.1, 2.1]), np.array([0.4, -0.2]), np.array([1.1, 0.2]), 0),
+                qp.U1(np.array([0.1, 2.1]), 0),
+                qp.U2(np.array([0.1, 2.1]), np.array([1.2, 4.9]), 0),
+                qp.U3(np.array([0.1, 2.1]), np.array([1.2, 4.9]), np.array([0.3, -0.2]), 0),
+                qp.IsingXX(np.array([-0.1, 0.2]), [3, 2]),
+                qp.IsingYY(np.array([-0.1, 0.2]), [3, 2]),
+                qp.IsingZZ(np.array([-0.1, 0.2]), [3, 2]),
+                qp.PauliRot(np.array([0.4, 0.9]), "II", wires=[0, 1]),
+                qp.PauliRot(np.array([0.4, 0.9]), "ZZ", wires=[0, 1]),
+                qp.PauliRot(np.array([0.4, 0.9]), "XY", wires=[0, 1]),
+                qp.PauliRot(np.array([0.4, 0.9]), "XIYZ", wires=[0, 1, 2, 3]),
+                qp.MultiRZ(np.array([0.4, 0.9]), wires=[0, 2]),
+                qp.MultiRZ(np.array([0.4, 0.9]), wires=[0, 2, 3]),
+            )
+            for rule in qp.list_decomps(op).applicable_to(op)
         ],
     )
-    def test_phase_decomposition(self, phi, tol):
-        """Tests that the decomposition of the Phase gate is correct"""
-        op = qp.PhaseShift(phi, wires=0)
-        res = op.decomposition()
-
-        assert len(res) == 2
-
-        assert res[0].name == "RZ"
-
-        assert res[0].wires == Wires([0])
-        assert np.allclose(res[0].data[0], phi)
-
-        decomposed_matrix = res[0].matrix()
-        global_phase = np.exp(1j * phi / 2)[..., np.newaxis, np.newaxis]
-
-        assert res[1].name == "GlobalPhase"
-        assert np.allclose(qp.matrix(res[1]), global_phase)
-
-        assert np.allclose(decomposed_matrix, (1 / global_phase) * op.matrix(), atol=tol, rtol=0)
-        assert np.allclose(op.matrix(), qp.prod(*res[::-1]).matrix())
-
-    def test_Rot_decomposition(self):
-        """Test the decomposition of Rot."""
-        phi = 0.432
-        theta = 0.654
-        omega = -5.43
-
-        ops1 = qp.Rot.compute_decomposition(phi, theta, omega, wires=0)
-        ops2 = qp.Rot(phi, theta, omega, wires=0).decomposition()
-
-        assert len(ops1) == len(ops2) == 3
-
-        classes = [qp.RZ, qp.RY, qp.RZ]
-        params = [[phi], [theta], [omega]]
-
-        for ops in [ops1, ops2]:
-            for c, p, op in zip(classes, params, ops):
-                assert isinstance(op, c)
-                assert op.parameters == p
-
-    def test_Rot_decomposition_broadcasted(self):
-        """Test the decomposition of broadcasted Rot."""
-        phi = np.array([0.1, 2.1])
-        theta = np.array([0.4, -0.2])
-        omega = np.array([1.1, 0.2])
-
-        ops1 = qp.Rot.compute_decomposition(phi, theta, omega, wires=0)
-        ops2 = qp.Rot(phi, theta, omega, wires=0).decomposition()
-
-        assert len(ops1) == len(ops2) == 3
-
-        classes = [qp.RZ, qp.RY, qp.RZ]
-        params = [[phi], [theta], [omega]]
-
-        for ops in [ops1, ops2]:
-            for c, p, op in zip(classes, params, ops):
-                assert isinstance(op, c)
-                assert op.parameters == p
-
-    def test_U1_decomposition(self):
-        """Test the decomposition for U1."""
-        phi = 0.432
-        res = qp.U1(phi, wires=0).decomposition()
-        res2 = qp.U1.compute_decomposition(phi, wires=0)
-
-        assert len(res) == len(res2) == 1
-        assert res[0].name == res2[0].name == "PhaseShift"
-        assert res[0].parameters == res2[0].parameters == [phi]
-
-    def test_U1_decomposition_broadcasted(self):
-        """Test the decomposition for broadcasted U1."""
-        phi = np.array([0.6, 1.2, 9.5])
-        res = qp.U1(phi, wires=0).decomposition()
-        res2 = qp.U1.compute_decomposition(phi, wires=0)
-
-        assert len(res) == len(res2) == 1
-        assert res[0].name == res2[0].name == "PhaseShift"
-        assert qp.math.allclose(res[0].parameters[0], phi)
-        assert qp.math.allclose(res2[0].parameters[0], phi)
-
-    def test_U2_decomposition(self):
-        """Test the decomposition for U2."""
-        phi = 0.432
-        lam = 0.654
-
-        ops1 = qp.U2.compute_decomposition(phi, lam, wires=0)
-        ops2 = qp.U2(phi, lam, wires=0).decomposition()
-
-        classes = [qp.Rot, qp.PhaseShift, qp.PhaseShift]
-        params = [[lam, np.ones_like(lam) * np.pi / 2, -lam], [lam], [phi]]
-
-        for ops in [ops1, ops2]:
-            for op, c, p in zip(ops, classes, params):
-                assert isinstance(op, c)
-                assert op.parameters == p
-
-    def test_U2_decomposition_broadcasted(self):
-        """Test the decomposition for broadcasted U2."""
-        phi = np.array([0.1, 2.1])
-        lam = np.array([1.2, 4.9])
-
-        ops1 = qp.U2.compute_decomposition(phi, lam, wires=0)
-        ops2 = qp.U2(phi, lam, wires=0).decomposition()
-
-        classes = [qp.Rot, qp.PhaseShift, qp.PhaseShift]
-        params = [[lam, np.ones_like(lam) * np.pi / 2, -lam], [lam], [phi]]
-
-        for ops in [ops1, ops2]:
-            for op, c, p in zip(ops, classes, params):
-                assert isinstance(op, c)
-                assert np.allclose(op.parameters, p)
-
-    def test_U3_decomposition(self):
-        """Test the decomposition for U3."""
-        theta = 0.654
-        phi = 0.432
-        lam = 0.654
-
-        ops1 = qp.U3.compute_decomposition(theta, phi, lam, wires=0)
-        ops2 = qp.U3(theta, phi, lam, wires=0).decomposition()
-
-        classes = [qp.Rot, qp.PhaseShift, qp.PhaseShift]
-        params = [[lam, theta, -lam], [lam], [phi]]
-
-        for ops in [ops1, ops2]:
-            for op, c, p in zip(ops, classes, params):
-                assert isinstance(op, c)
-                assert op.parameters == p
-
-    def test_U3_decomposition_broadcasted(self):
-        """Test the decomposition for broadcasted U3."""
-        theta = np.array([0.1, 2.1])
-        phi = np.array([1.2, 4.9])
-        lam = np.array([-1.7, 3.2])
-
-        ops1 = qp.U3.compute_decomposition(theta, phi, lam, wires=0)
-        ops2 = qp.U3(theta, phi, lam, wires=0).decomposition()
-
-        classes = [qp.Rot, qp.PhaseShift, qp.PhaseShift]
-        params = [[lam, theta, -lam], [lam], [phi]]
-
-        for ops in [ops1, ops2]:
-            for op, c, p in zip(ops, classes, params):
-                assert isinstance(op, c)
-                assert np.allclose(op.parameters, p)
+    def test_broadcasted_decomposition(self, op, rule):
+        """The decomposition preserves the full batch of matrices in the original wire order."""
+        _assert_broadcasted_matrices(op, rule)
 
     def test_pswap_decomposition(self, tol):
         """Tests that the decomposition of the PSWAP gate is correct"""
@@ -514,216 +388,6 @@ class TestDecompositions:  # pylint: disable=too-many-public-methods
                 mats.append(i.matrix())
 
         decomposed_matrix = np.linalg.multi_dot(mats)
-
-        assert np.allclose(decomposed_matrix, op.matrix(), atol=tol, rtol=0)
-
-    def test_isingxx_decomposition(self, tol):
-        """Tests that the decomposition of the IsingXX gate is correct"""
-        param = 0.1234
-        op = qp.IsingXX(param, wires=[3, 2])
-        # IsingXX decomposes into a single ChangeOpBasis;
-        # expand one more level to get at the three underlying gates.
-        res = op.decomposition()[0].decomposition()
-
-        assert len(res) == 3
-
-        assert res[0].wires == Wires([3, 2])
-        assert res[1].wires == Wires([3])
-        assert res[2].wires == Wires([3, 2])
-
-        assert res[0].name == "CNOT"
-        assert res[1].name == "RX"
-        assert res[2].name == "CNOT"
-
-        mats = []
-        for i in reversed(res):
-            if i.wires == Wires([3]):
-                # RX gate
-                mats.append(np.kron(i.matrix(), np.eye(2)))
-            else:
-                mats.append(i.matrix())
-
-        decomposed_matrix = np.linalg.multi_dot(mats)
-
-        assert np.allclose(decomposed_matrix, op.matrix(), atol=tol, rtol=0)
-
-    def test_isingxy_decomposition(self, tol):
-        """Tests that the decomposition of the IsingXY gate is correct"""
-        param = 0.1234
-        op = qp.IsingXY(param, wires=[3, 2])
-        (cob,) = op.decomposition()
-
-        compute = cob.compute_op.decomposition()
-        target_rotations = cob.target_op.decomposition()
-        uncompute = cob.uncompute_op.decomposition()
-        assert [gate.name for gate in compute] == ["Hadamard", "CY"]
-        assert [gate.wires for gate in compute] == [Wires([3]), Wires([3, 2])]
-
-        assert [gate.name for gate in target_rotations] == ["RY", "RX"]
-        assert [gate.wires for gate in target_rotations] == [Wires([3]), Wires([2])]
-
-        assert [gate.name for gate in uncompute] == ["CY", "Hadamard"]
-        assert [gate.wires for gate in uncompute] == [
-            Wires([3, 2]),
-            Wires([3]),
-        ]
-
-        decomposed_matrix = qp.matrix(qp.tape.QuantumScript([cob]), wire_order=[3, 2])
-        assert np.allclose(decomposed_matrix, op.matrix(), atol=tol, rtol=0)
-
-    def test_isingxx_decomposition_broadcasted(self, tol):
-        """Tests that the decomposition of the broadcasted IsingXX gate is correct"""
-        param = np.array([-0.1, 0.2, 0.5])
-        op = qp.IsingXX(param, wires=[3, 2])
-        # IsingXX decomposes into a single ChangeOpBasis;
-        # expand one more level to get at the three underlying gates.
-        res = op.decomposition()[0].decomposition()
-
-        assert len(res) == 3
-
-        assert res[0].wires == Wires([3, 2])
-        assert res[1].wires == Wires([3])
-        assert res[2].wires == Wires([3, 2])
-
-        assert res[0].name == "CNOT"
-        assert res[1].name == "RX"
-        assert res[2].name == "CNOT"
-
-        mats = []
-        for i in reversed(res):
-            mat = i.matrix()
-            if i.wires == Wires([3]):
-                # RX gate
-                I = np.eye(2)[np.newaxis] if len(mat.shape) == 3 else np.eye(2)
-                mats.append(np.kron(mat, I))
-            else:
-                mats.append(mat)
-
-        decomposed_matrix = multi_dot_broadcasted(mats)
-
-        assert np.allclose(decomposed_matrix, op.matrix(), atol=tol, rtol=0)
-
-    def test_isingyy_decomposition(self, tol):
-        """Tests that the decomposition of the IsingYY gate is correct"""
-        param = 0.1234
-        op = qp.IsingYY(param, wires=[3, 2])
-        # IsingYY decomposes into a single ChangeOpBasis;
-        # expand one more level to get at the three underlying gates.
-        res = op.decomposition()[0].decomposition()
-
-        assert len(res) == 3
-
-        assert res[0].wires == Wires([3, 2])
-        assert res[1].wires == Wires([3])
-        assert res[2].wires == Wires([3, 2])
-
-        assert res[0].name == "CY"
-        assert res[1].name == "RY"
-        assert res[2].name == "CY"
-
-        mats = []
-        for i in reversed(res):
-            if i.wires == Wires([3]):
-                # RY gate
-                mats.append(np.kron(i.matrix(), np.eye(2)))
-            else:
-                mats.append(i.matrix())
-
-        decomposed_matrix = np.linalg.multi_dot(mats)
-
-        assert np.allclose(decomposed_matrix, op.matrix(), atol=tol, rtol=0)
-
-    def test_isingyy_decomposition_broadcasted(self, tol):
-        """Tests that the decomposition of the broadcasted IsingYY gate is correct"""
-        param = np.array([-0.1, 0.2, 0.5])
-        op = qp.IsingYY(param, wires=[3, 2])
-        # IsingYY decomposes into a single ChangeOpBasis;
-        # expand one more level to get at the three underlying gates.
-        res = op.decomposition()[0].decomposition()
-
-        assert len(res) == 3
-
-        assert res[0].wires == Wires([3, 2])
-        assert res[1].wires == Wires([3])
-        assert res[2].wires == Wires([3, 2])
-
-        assert res[0].name == "CY"
-        assert res[1].name == "RY"
-        assert res[2].name == "CY"
-
-        mats = []
-        for i in reversed(res):
-            mat = i.matrix()
-            if i.wires == Wires([3]):
-                # RY gate
-                I = np.eye(2)[np.newaxis] if len(mat.shape) == 3 else np.eye(2)
-                mats.append(np.kron(mat, I))
-            else:
-                mats.append(mat)
-
-        decomposed_matrix = multi_dot_broadcasted(mats)
-
-        assert np.allclose(decomposed_matrix, op.matrix(), atol=tol, rtol=0)
-
-    def test_isingzz_decomposition(self, tol):
-        """Tests that the decomposition of the IsingZZ gate is correct"""
-        param = 0.1234
-        op = qp.IsingZZ(param, wires=[3, 2])
-        # IsingZZ decomposes into a single ChangeOpBasis;
-        # expand one more level to get at the three underlying gates.
-        res = op.decomposition()[0].decomposition()
-
-        assert len(res) == 3
-
-        assert res[0].wires == Wires([3, 2])
-        assert res[1].wires == Wires([2])
-        assert res[2].wires == Wires([3, 2])
-
-        assert res[0].name == "CNOT"
-        assert res[1].name == "RZ"
-        assert res[2].name == "CNOT"
-
-        mats = []
-        for i in reversed(res):
-            if i.wires == Wires([2]):
-                # RZ gate
-                mats.append(np.kron(np.eye(2), i.matrix()))
-            else:
-                mats.append(i.matrix())
-
-        decomposed_matrix = np.linalg.multi_dot(mats)
-
-        assert np.allclose(decomposed_matrix, op.matrix(), atol=tol, rtol=0)
-
-    def test_isingzz_decomposition_broadcasted(self, tol):
-        """Tests that the decomposition of the broadcasted IsingZZ gate is correct"""
-        param = np.array([-0.1, 0.2, 0.5])
-        op = qp.IsingZZ(param, wires=[3, 2])
-        # IsingZZ decomposes into a single ChangeOpBasis;
-        # expand one more level to get at the three underlying gates.
-        res = op.decomposition()[0].decomposition()
-
-        assert len(res) == 3
-
-        assert res[0].wires == Wires([3, 2])
-        assert res[1].wires == Wires([2])
-        assert res[2].wires == Wires([3, 2])
-
-        assert res[0].name == "CNOT"
-        assert res[1].name == "RZ"
-        assert res[2].name == "CNOT"
-
-        mats = []
-        for i in reversed(res):
-            mat = i.matrix()
-            if i.wires == Wires([2]):
-                # RX gate
-                I = np.eye(2)[np.newaxis] if len(mat.shape) == 3 else np.eye(2)
-                mats.append(np.kron(I, mat))
-            else:
-                mats.append(mat)
-
-        decomposed_matrix = multi_dot_broadcasted(mats)
 
         assert np.allclose(decomposed_matrix, op.matrix(), atol=tol, rtol=0)
 
@@ -911,30 +575,13 @@ class TestDecompositions:  # pylint: disable=too-many-public-methods
     five_wire_pcphases = [(i, [0, 1, 3, 2, 7]) for i in range(2**5)]
     other_pcphases = [(1, [0]), (2, [1]), (17, [1, 2, 5, 4, 3, 0]), (3, list(range(5)))]
 
-    @pytest.mark.parametrize("dim, wires", two_wire_pcphases + five_wire_pcphases + other_pcphases)
-    def test_pcphase_decomposition(self, dim, wires):
-        """Test that the PCPhase decomposition produces the same unitary"""
-        op = qp.PCPhase(np.random.random(), dim, wires=wires)
-        decomp_ops = op.decomposition()
-        decomp_op = qp.prod(*decomp_ops) if len(decomp_ops) > 1 else decomp_ops[0]
-
-        expected_mat = qp.matrix(op, wire_order=wires)
-        decomp_mat = qp.matrix(decomp_op, wire_order=wires)
-        assert np.allclose(expected_mat, decomp_mat)
-
     @pytest.mark.pl2do(reason="Broadcasting support not implemented yet for Operator2")
     @pytest.mark.parametrize("dim, wires", two_wire_pcphases + other_pcphases)
-    def test_pcphase_decomposition_broadcasted(self, dim, wires):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.PCPhase), ids=lambda rule: rule.name)
+    def test_pcphase_decomposition_broadcasted(self, dim, wires, rule):
         """Test that the broadcasted PCPhase decomposition produces the same unitary"""
         op = qp.PCPhase(np.random.random(3), dim, wires=wires)
-        decomp_ops = op.decomposition()
-        decomp_op = qp.prod(*decomp_ops) if len(decomp_ops) >= 1 else decomp_ops[0]
-
-        expected_mats = qp.matrix(op, wire_order=wires)
-        decomp_mats = qp.matrix(decomp_op, wire_order=wires)
-
-        for expected_mat, decomp_mat in zip(expected_mats, decomp_mats):
-            assert np.allclose(expected_mat, decomp_mat)
+        _assert_broadcasted_matrices(op, rule)
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.unit
@@ -957,26 +604,6 @@ class TestDecompositions:  # pylint: disable=too-many-public-methods
         )
         mat = qp.matrix(decomp, wire_order=[0, 1, 2, 3, 4, 5, 6, 7, 8])
         assert qp.math.allclose(mat, expected_matrix)
-
-    @pytest.mark.parametrize("phi", [-0.1, 0.2, 0.5])
-    @pytest.mark.parametrize(
-        "cphase_op,lam_pos",
-        [
-            (qp.CPhaseShift00, 0),
-            (qp.CPhaseShift01, 1),
-            (qp.CPhaseShift10, 2),
-        ],
-    )
-    def test_c_phase_shift_decomp(self, phi, cphase_op, lam_pos):
-        """Tests that the CPhaseShift operations
-        calculate the correct decomposition"""
-        op = cphase_op(phi, wires=[0, 2])
-        decomposed_matrix = qp.matrix(op.decomposition, wire_order=op.wires)()
-        lam = np.exp(1j * phi)
-        exp = np.eye(4, dtype=complex)
-        exp[..., lam_pos, lam_pos] = lam
-
-        assert np.allclose(decomposed_matrix, exp)
 
 
 @pytest.mark.parametrize("cphase_op", [qp.CPhaseShift00, qp.CPhaseShift01, qp.CPhaseShift10])
@@ -2544,7 +2171,7 @@ PAULI_ROT_MATRIX_TEST_DATA = [
 ]
 
 
-class TestPauliRot:  # pylint: disable=too-many-public-methods
+class TestPauliRot:
     """Test the PauliRot operation."""
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
@@ -2633,19 +2260,11 @@ class TestPauliRot:  # pylint: disable=too-many-public-methods
 
         theta = 0.4
         op = qp.PauliRot(theta, "Z", wires=0)
-        decomp_ops = qp.PauliRot.compute_decomposition(theta, wires=0, pauli_word="Z")
 
         assert np.allclose(
             op.eigvals(), np.array([np.exp(-1j * theta / 2), np.exp(1j * theta / 2)])
         )
         assert np.allclose(op.matrix(), np.diag([np.exp(-1j * theta / 2), np.exp(1j * theta / 2)]))
-
-        assert len(decomp_ops) == 1
-
-        assert decomp_ops[0].name == "MultiRZ"
-
-        assert decomp_ops[0].wires == Wires([0])
-        assert decomp_ops[0].data[0] == theta
 
     @pytest.mark.jax
     def test_PauliRot_jax_traced_wires_jit_compatible(self, tol):
@@ -2659,98 +2278,6 @@ class TestPauliRot:  # pylint: disable=too-many-public-methods
         expected = circuit()
 
         assert np.allclose(np.asarray(traced_mat), expected, atol=tol, rtol=tol)
-
-    def test_PauliRot_all_Identity(self):
-        """Test handling of the all-identity Pauli."""
-
-        theta = 0.4
-        op = qp.PauliRot(theta, "II", wires=[0, 1])
-        decomp_ops = op.decomposition()
-
-        assert len(decomp_ops) == 1
-
-        decomp_op = decomp_ops[0]
-
-        qp.assert_equal(decomp_op, qp.GlobalPhase(theta / 2))
-
-        assert qp.math.allclose(op.matrix(), decomp_op.matrix() * np.eye(4))
-
-    def test_PauliRot_all_Identity_broadcasted(self):
-        """Test handling of the broadcasted all-identity Pauli."""
-
-        theta = np.array([0.4, 0.9, 1.2])
-        op = qp.PauliRot(theta, "II", wires=[0, 1])
-        decomp_ops = op.decomposition()
-
-        assert len(decomp_ops) == 1
-
-        decomp_op = decomp_ops[0]
-        qp.assert_equal(decomp_op, qp.GlobalPhase(theta / 2))
-
-        op_matrices = op.matrix()
-        decomp_op_matrices = decomp_op.matrix(wire_order=[0, 1])
-        assert qp.math.allclose(op_matrices, decomp_op_matrices)
-
-    @pytest.mark.parametrize("theta", [0.4, np.array([np.pi / 3, 0.1, -0.9])])
-    def test_PauliRot_decomposition_ZZ(self, theta):
-        """Test that the decomposition for a ZZ rotation is correct."""
-        op = qp.PauliRot(theta, "ZZ", wires=[0, 1])
-        decomp_ops = op.decomposition()
-
-        assert len(decomp_ops) == 1
-        qp.assert_equal(decomp_ops[0], qp.MultiRZ(theta, wires=[0, 1]))
-
-    @pytest.mark.parametrize("theta", [0.4, np.array([np.pi / 3, 0.1, -0.9])])
-    def test_PauliRot_decomposition_XY(self, theta):
-        """Test that the decomposition for a XY rotation is correct."""
-
-        op = qp.PauliRot(theta, "XY", wires=[0, 1])
-        (cob,) = op.decomposition()
-
-        compute = cob.compute_op.decomposition()
-        uncompute = cob.uncompute_op.decomposition()
-        assert [gate.name for gate in compute] == ["Hadamard", "PPR_4"]
-        qp.assert_equal(compute[0], qp.Hadamard(wires=0))
-        qp.assert_equal(compute[1], qp.PPR_4(1, "X", wires=1))
-
-        qp.assert_equal(cob.target_op, qp.MultiRZ(theta, wires=[0, 1]))
-
-        assert [gate.name for gate in uncompute] == ["Hadamard", "PPR_4"]
-        qp.assert_equal(uncompute[0], qp.Hadamard(wires=0))
-        qp.assert_equal(uncompute[1], qp.PPR_4(-1, "X", wires=1))
-
-    @pytest.mark.parametrize("theta", [0.4, np.array([np.pi / 3, 0.1, -0.9])])
-    def test_PauliRot_decomposition_XIYZ(self, theta):
-        """Test that the decomposition for a XIYZ rotation is correct."""
-
-        op = qp.PauliRot(theta, "XIYZ", wires=[0, 1, 2, 3])
-        (cob,) = op.decomposition()
-
-        compute = cob.compute_op.decomposition()
-        uncompute = cob.uncompute_op.decomposition()
-        assert [gate.name for gate in compute] == ["Hadamard", "PPR_4"]
-        qp.assert_equal(compute[0], qp.Hadamard(wires=0))
-        qp.assert_equal(compute[1], qp.PPR_4(1, "X", wires=2))
-
-        qp.assert_equal(cob.target_op, qp.MultiRZ(theta, wires=[0, 2, 3]))
-
-        assert [gate.name for gate in uncompute] == ["Hadamard", "PPR_4"]
-        qp.assert_equal(uncompute[0], qp.Hadamard(wires=0))
-        qp.assert_equal(uncompute[1], qp.PPR_4(-1, "X", wires=2))
-
-    def test_PauliRot_single_basis_gate(self):
-        """Test that basis subcircuits for single-qubit Pauli words decompose correctly."""
-        theta = 0.4
-        (cob,) = qp.PauliRot(theta, "X", wires=0).decomposition()
-
-        qp.assert_equal(cob.compute_op.decomposition()[0], qp.Hadamard(0))
-        qp.assert_equal(cob.target_op, qp.MultiRZ(theta, wires=[0]))
-        qp.assert_equal(cob.uncompute_op.decomposition()[0], qp.Hadamard(0))
-
-        (cob,) = qp.PauliRot(theta, "Y", wires=0).decomposition()
-        qp.assert_equal(cob.compute_op.decomposition()[0], qp.PPR_4(1, "X", wires=0))
-        qp.assert_equal(cob.target_op, qp.MultiRZ(theta, wires=[0]))
-        qp.assert_equal(cob.uncompute_op.decomposition()[0], qp.PPR_4(-1, "X", wires=0))
 
     @pytest.mark.jax
     @pytest.mark.parametrize("angle", tuple(jnp.linspace(0, 2 * np.pi, 7)))
@@ -2795,20 +2322,20 @@ class TestPauliRot:  # pylint: disable=too-many-public-methods
 
     @pytest.mark.jax
     @pytest.mark.parametrize("angle", tuple(jnp.linspace(0, 2 * np.pi, 7)))
-    def test_decomposition_integration(self, angle):
-        """Test that the decompositon of PauliRot yields the same results."""
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.PauliRot), ids=lambda rule: rule.name)
+    def test_decomposition_integration(self, angle, rule):
+        """Each PauliRot decomposition preserves the expectation value and its gradient."""
 
         dev = qp.device("default.qubit", wires=2)
 
         @qp.qnode(dev)
         def circuit(theta):
             qp.PauliRot(theta, "XX", wires=[0, 1])
-
             return qp.expval(qp.PauliZ(0))
 
         @qp.qnode(dev)
         def decomp_circuit(theta):
-            qp.PauliRot.compute_decomposition(theta, wires=[0, 1], pauli_word="XX")
+            rule(theta, wires=[0, 1], pauli_word="XX")
             return qp.expval(qp.PauliZ(0))
 
         assert np.allclose(circuit(angle), decomp_circuit(angle))
@@ -2985,53 +2512,6 @@ class TestMultiRZ:
         assert np.allclose(res_static, expected, atol=tol, rtol=0)
         assert np.allclose(res_dynamic, expected, atol=tol, rtol=0)
 
-    def test_MultiRZ_decomposition_one_wire(self):
-        """Test that a one-wire MultiRZ directly decomposes to RZ."""
-        theta = 0.4
-        (decomp_op,) = qp.MultiRZ(theta, wires=0).decomposition()
-
-        qp.assert_equal(decomp_op, qp.RZ(theta, wires=0))
-
-    @pytest.mark.parametrize("theta", [0.4, np.array([np.pi / 3, 0.1, -0.9])])
-    def test_MultiRZ_decomposition_ZZ(self, theta):
-        """Test that the decomposition for a ZZ rotation is correct."""
-
-        op = qp.MultiRZ(theta, wires=[0, 1])
-        # MultiRZ decomposes into a single ChangeOpBasis conjugating an RZ with a CNOT ladder,
-        # which is what lets a control skip the ladder entirely.
-        (cob,) = op.decomposition()
-
-        (compute,) = cob.compute_op.decomposition()
-        assert compute.name == "CNOT"
-        assert compute.wires == Wires([1, 0])
-
-        assert cob.target_op.name == "RZ"
-        assert cob.target_op.wires == Wires([0])
-        assert np.allclose(cob.target_op.data[0], theta)
-
-        qp.assert_equal(cob.uncompute_op.decomposition()[0], qp.CNOT(wires=[1, 0]))
-
-    @pytest.mark.parametrize("theta", [0.4, np.array([np.pi / 3, 0.1, -0.9])])
-    def test_MultiRZ_decomposition_ZZZ(self, theta):
-        """Test that the decomposition for a ZZZ rotation is correct."""
-
-        op = qp.MultiRZ(theta, wires=[0, 2, 3])
-        # MultiRZ decomposes into a single ChangeOpBasis conjugating an RZ with a CNOT ladder,
-        # which is what lets a control skip the ladder entirely.
-        (cob,) = op.decomposition()
-
-        ladder = cob.compute_op.decomposition()
-        assert [gate.name for gate in ladder] == ["CNOT", "CNOT"]
-        assert [gate.wires for gate in ladder] == [Wires([3, 2]), Wires([2, 0])]
-
-        assert cob.target_op.name == "RZ"
-        assert cob.target_op.wires == Wires([0])
-        assert np.allclose(cob.target_op.data[0], theta)
-
-        unladder = cob.uncompute_op.decomposition()
-        assert [gate.name for gate in unladder] == ["CNOT", "CNOT"]
-        assert [gate.wires for gate in unladder] == [Wires([2, 0]), Wires([3, 2])]
-
     @pytest.mark.usefixtures("enable_and_disable_capture")
     def test_MultiRZ_assert_valid(self):
         """Tests that MultiRZ is valid."""
@@ -3113,8 +2593,9 @@ class TestMultiRZ:
 
     @pytest.mark.jax
     @pytest.mark.parametrize("angle", tuple(jnp.linspace(0, 2 * np.pi, 7)))
-    def test_decomposition_integration(self, angle):
-        """Test that the decompositon of MultiRZ yields the same results."""
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.MultiRZ), ids=lambda rule: rule.name)
+    def test_decomposition_integration(self, angle, rule):
+        """Each MultiRZ decomposition preserves the expectation value and its gradient."""
         angle = jnp.asarray(angle)
         dev = qp.device("default.qubit", wires=2)
 
@@ -3128,7 +2609,7 @@ class TestMultiRZ:
         @qp.qnode(dev)
         def decomp_circuit(theta):
             qp.Hadamard(0)
-            qp.MultiRZ.compute_decomposition(theta, wires=[0, 1])
+            rule(theta, wires=[0, 1])
 
             return qp.expval(qp.PauliX(0))
 

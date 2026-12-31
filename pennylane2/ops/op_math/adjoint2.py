@@ -23,7 +23,7 @@ from pennylane2.core.operator import Operator, Operator2, abstractify
 from pennylane2.core.operator.operator2 import operator_p  # tach-ignore
 from pennylane2.core.pauli import PauliSentence
 from pennylane2.core.queuing import remove_from_program
-from pennylane2.decomposition import CompressedResourceOp, adjoint_resource_rep, list_decomps
+from pennylane2.decomposition import CompressedResourceOp, adjoint_resource_rep
 from pennylane2.decomposition.resources import AbstractOperatorLike
 from pennylane2.decomposition.utils import to_name
 
@@ -128,10 +128,6 @@ class Adjoint2(SymbolicOp2):
     @override
     def generator(self):
         return -1 * self.base.generator()
-
-    @property
-    def has_decomposition(self):  # pylint: disable=arguments-differ,invalid-overridden-method
-        return any(rule.is_applicable(**self.arguments) for rule in list_decomps(self))
 
     @override
     def _bind_primitive(self):

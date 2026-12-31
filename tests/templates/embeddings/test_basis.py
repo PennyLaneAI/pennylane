@@ -34,14 +34,12 @@ class TestDecomposition:
 
     @pytest.mark.parametrize("features", [[1, 0, 1], [1, 1, 1], [0, 1, 0]])
     def test_expansion(self, features):
-        """Checks the queue."""
+        """For concrete input, only the set bits need an X gate."""
 
         op = qp.BasisEmbedding(features, wires=range(3))
-        tape = qp.tape.QuantumScript(op.decomposition())
-
-        assert len(tape.operations) == features.count(1)
-        for gate in tape.operations:
-            assert gate.name == "PauliX"
+        expected = [qp.X(i) for i, bit in enumerate(features) if bit]
+        rule = qp.list_decomps(op)["to_x"]
+        assert qp.testing.decomp_rule_to_tape(op, rule).operations == expected
 
     @pytest.mark.parametrize("state", [[0, 1], [1, 1], [1, 0], [0, 0]])
     def test_state(self, state):

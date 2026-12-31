@@ -52,7 +52,8 @@ class BasisRotationPair(Operator2):
 
     >>> U = np.array([[0.6, -0.8], [0.8, 0.6]])
     >>> op = qp.BasisRotationPair(U, wires_up=[0, 2], wires_down=[1, 3])
-    >>> [(o.name, o.wires) for o in op.decomposition()]
+    >>> rule = qp.list_decomps(op)["to_basis_rotations"]
+    >>> [(o.name, o.wires) for o in qp.tape.make_qscript(rule)(**op.arguments).operations]
     [('BasisRotation', Wires([0, 2])), ('BasisRotation', Wires([1, 3]))]
 
     Alternatively, the ``real`` and ``complex`` rules apply each Givens rotation to both spins as

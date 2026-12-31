@@ -371,7 +371,10 @@ class TestAliasSamplingTHC:
         assert np.allclose(probs, recon, atol=1e-9)
 
     @pytest.mark.parametrize(("M", "N"), [(2, 2), (3, 2), (5, 2), (8, 4)])
-    def test_qrom_uses_minimal_address_space(self, M, N):
+    @pytest.mark.parametrize(
+        "rule", qp.list_decomps(qp.AliasSamplingTHC), ids=lambda rule: rule.name
+    )
+    def test_qrom_uses_minimal_address_space(self, M, N, rule):
         """Test that the QROM is controlled on the minimal number of address wires.
 
         The contiguous address never exceeds ``d - 1``, so ``ceil(log2(d))`` control
@@ -388,11 +391,11 @@ class TestAliasSamplingTHC:
         zeta, t_ell = _static_coeffs(np.ones((M, M)), np.ones(N // 2))
 
         op = qp.AliasSamplingTHC(M, N, zeta, t_ell, mu_wires, nu_wires, 2 * n, work_wires, aleph)
-        qroms = [g for g in op.decomposition() if isinstance(g, qp.QROMLoad)]
-        assert len(qroms) == 1
+        tape = qp.testing.decomp_rule_to_tape(op, rule)
+        [qrom] = [gate for gate in tape.operations if isinstance(gate, qp.QROMLoad)]
 
         d = N // 2 + M * (M + 1) // 2
-        assert len(qroms[0].control_wires) == int(np.ceil(np.log2(d)))
+        assert len(qrom.control_wires) == int(np.ceil(np.log2(d)))
 
     def test_ancillas_returned_to_zero(self, seed):
         """Test that the comparator flag and the scratch above it are left in |0>.

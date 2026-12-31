@@ -19,6 +19,9 @@ import numpy as np
 import pytest
 
 import pennylane2 as qp
+from pennylane2.decomposition_rules.templates.subroutines.arithmetic.out_adder import (
+    _OutAdderTarget,
+)
 from pennylane2.testing import assert_decomposable
 
 
@@ -173,7 +176,7 @@ class TestOutAdder:
             )
 
     def test_decomposition(self):
-        """Test that decomposition works as expected."""
+        """Check the Fourier basis change and the phase addition controlled by each input."""
         x_wires, y_wires, output_wires, mod, work_wires = (
             [0, 1, 2],
             [3, 4, 5],
@@ -181,39 +184,24 @@ class TestOutAdder:
             7,
             [9, 10],
         )
-        _adder_fourier = (
-            qp.OutAdder(x_wires, y_wires, output_wires, mod, work_wires)
-            .decomposition()[0]
-            .decomposition()
+        op = qp.OutAdder(x_wires, y_wires, output_wires, mod, work_wires)
+        rule = qp.list_decomps(op)["fourier_phase_adders"]
+        [basis_change] = qp.testing.decomp_rule_to_tape(op, rule).operations
+        qft_wires = work_wires[:1] + output_wires
+        expected = qp.change_op_basis(
+            qp.QFT(qft_wires),
+            _OutAdderTarget(x_wires, y_wires, qft_wires, mod, work_wires[1:]),
         )
-        adder_decomposition = [
-            _adder_fourier[0],
-            *_adder_fourier[1].decomposition(),
-            _adder_fourier[2],
+        qp.assert_equal(basis_change, expected)
+
+        target = basis_change.target_op
+        target_rule = qp.list_decomps(target)["OutAdderTarget_decomp"]
+        assert qp.testing.decomp_rule_to_tape(target, target_rule).operations == [
+            qp.ControlledSequence(
+                qp.PhaseAdder(1, qft_wires, mod, work_wires[1:]), control=register
+            )
+            for register in (x_wires, y_wires)
         ]
-
-        op_list = []
-        if mod != 2 ** len(output_wires) and mod is not None:
-            qft_new_output_wires = work_wires[:1] + output_wires
-            work_wire = work_wires[1:]
-        else:
-            qft_new_output_wires = output_wires
-            work_wire = None
-        op_list.append(qp.QFT(wires=qft_new_output_wires))
-        op_list.append(
-            qp.ControlledSequence(
-                qp.PhaseAdder(1, qft_new_output_wires, mod, work_wire), control=x_wires
-            )
-        )
-        op_list.append(
-            qp.ControlledSequence(
-                qp.PhaseAdder(1, qft_new_output_wires, mod, work_wire), control=y_wires
-            )
-        )
-        op_list.append(qp.adjoint(qp.QFT)(wires=qft_new_output_wires))
-
-        for op1, op2 in zip(adder_decomposition, op_list):
-            qp.assert_equal(op1, op2)
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize("mod", [7, 8])

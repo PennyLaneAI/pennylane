@@ -160,16 +160,16 @@ class TestSemiAdder:
             qp.SemiAdder(x_wires, y_wires, work_wires)
 
     def test_decomposition(self):
-        """Test that compute_decomposition and decomposition work as expected."""
+        """Check the gates produced by the registered decomposition rule."""
         x_wires, y_wires, work_wires = (
             [0, 1, 2, 3, 4],
             [5, 6, 7, 8, 9],
             [10, 11, 12, 13],
         )
 
-        adder_decomposition = qp.SemiAdder(x_wires, y_wires, work_wires).compute_decomposition(
-            x_wires, y_wires, work_wires
-        )
+        op = qp.SemiAdder(x_wires, y_wires, work_wires)
+        rule = qp.list_decomps(op)["carry_ladder"]
+        adder_decomposition = qp.testing.decomp_rule_to_tape(op, rule).operations
 
         names = [op.name for op in adder_decomposition]
 

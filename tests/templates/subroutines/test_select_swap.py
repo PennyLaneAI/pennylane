@@ -104,12 +104,14 @@ def test_decomposition():
     """Test that the decomposition loads four bitstrings in parallel and swaps the right one into
     the target register, without cleaning up afterwards."""
     bitstrings = [[(i // 3) % 2] for i in range(32)]
-    decomposition = qp.SelectSwap(
+    op = qp.SelectSwap(
         bitstrings,
         control_wires=[0, 1, 2, 3, 4],
         target_wires=[5],
         work_wires=[6, 7, 8, 9, 10],
-    ).decomposition()
+    )
+    rule = qp.list_decomps(op)["select_swap"]
+    decomposition = qp.testing.decomp_rule_to_tape(op, rule).operations
 
     # Four bitstrings are loaded in parallel, into the target wire and three work wires
     columns = [sum(bitstrings[4 * i : 4 * i + 4], []) for i in range(8)]

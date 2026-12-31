@@ -374,12 +374,13 @@ def _su2_zxz_decomp(U, wires, **__):
 zxz_decomp_rule = make_one_qubit_unitary_rule(_su2_zxz_decomp, {ops.RZ: 2, ops.RX: 1}, "zxz")
 
 
-# Worst-case resource estimate for the two-qubit unitary decomposition.
+# Per-gate upper bounds across all branches. Only the two-CNOT branch uses RX.
 @register_condition(lambda U, wires, **_: len(wires) == 2)
 @register_resources(
     {
         QubitUnitary(Complex[2, 2], wires=Wire[1]): 4,
         ops.CNOT: 3,
+        ops.RX: 1,
         ops.RZ: 1,
         ops.RY: 2,
         ops.GlobalPhase: 1,

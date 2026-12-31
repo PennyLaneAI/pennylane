@@ -157,7 +157,7 @@ class TestHardcodedDecompositions:
 class TestStateVector:
     """Test the state_vector() method."""
 
-    @pytest.mark.parametrize("num_wires", [1, 2, 3, 5])
+    @pytest.mark.parametrize("num_wires", [1, 2, 3, 4, 5])
     def test_state_vector(self, num_wires):
         """Tests that the state vector is correct."""
         res = qp.PhaseGradientStatePrep(wires=range(num_wires)).state_vector()
@@ -188,13 +188,6 @@ class TestStateVector:
         expected_10 = qp.PhaseGradientStatePrep([0, 1]).state_vector(wire_order=[1, 0])
         expected = np.stack([expected_10, np.zeros_like(expected_10)])
         assert np.allclose(res, expected)
-
-    @pytest.mark.parametrize("num_wires", [1, 2, 4])
-    def test_state_vector_matches_decomposition(self, num_wires):
-        """Test that the state vector matches the decomposition."""
-        op = qp.PhaseGradientStatePrep(wires=range(num_wires))
-        state = qp.matrix(op.decomposition, wire_order=range(num_wires))()[:, 0]
-        assert np.allclose(np.reshape(op.state_vector(), (-1,)), state)
 
 
 @pytest.mark.parametrize("num_wires, value", [(1, 1), (2, 1), (3, 5), (4, 11)])

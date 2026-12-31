@@ -446,5 +446,5 @@ The basic components of operators are the following:
      -0.5 * X(0)
 
    Whether a representation is defined can be checked with the class properties
-   :attr:`~.Operator2.has_decomposition`, :attr:`~.Operator2.has_matrix`, and so
+   :attr:`~.Operator2.has_generator`, :attr:`~.Operator2.has_matrix`, and so
    on.

@@ -14,8 +14,6 @@
 
 """Tests for the Pow2 class."""
 
-# pylint: disable=too-few-public-methods
-
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -27,7 +25,6 @@ from pennylane2.core.operator import Operator2
 from pennylane2.decomposition.resources import pow_resource_rep, resource_rep
 from pennylane2.exceptions import (
     AdjointUndefinedError,
-    DecompositionUndefinedError,
     PowUndefinedError,
     SparseMatrixUndefinedError,
 )
@@ -51,23 +48,11 @@ class NoPowOp(Operator2):
 
     arg_specs = {"wires": Wire[1]}
 
-    def __init__(self, wires):  # pylint: disable=useless-parent-delegation
+    def __init__(self, wires):
         super().__init__(wires)
 
     def pow(self, z):
         raise PowUndefinedError
-
-
-class BadPowOp(Operator2):
-    """A base operator whose ``pow`` raises a generic (non-``Pow``) error."""
-
-    arg_specs = {"wires": Wire[1]}
-
-    def __init__(self, wires):  # pylint: disable=useless-parent-delegation
-        super().__init__(wires)
-
-    def pow(self, z):
-        raise ValueError("bad pow")
 
 
 class RealPowOp(Operator2):
@@ -77,7 +62,7 @@ class RealPowOp(Operator2):
 
     arg_specs = {"wires": Wire[1]}
 
-    def __init__(self, phi, wires):  # pylint: disable=useless-parent-delegation
+    def __init__(self, phi, wires):
         super().__init__(phi, wires)
 
     def pow(self, z):
@@ -171,46 +156,18 @@ def test_compute_sparse_matrix():
         pow(SX2(0), z=0.5).sparse_matrix()
 
 
-def test_has_decomposition():
-    """Tests the has_decomposition property across all branches."""
+def test_custom_power_rule():
+    """Fractional powers of custom operators use explicitly registered rules."""
+    op = pow(RealPowOp(2.0, wires=0), z=0.5)
+    assert not qp.list_decomps(op).applicable_to(op)
 
-    # positive integer power always has a decomposition
-    assert pow(NoPowOp(0), z=2).has_decomposition
+    @qp.register_resources(lambda base, z: {base: 1})
+    def scale_angle(base, z):
+        RealPowOp(base.phi * z, base.wires)
 
-    # base.pow succeeds for a non-integer power
-    assert pow(RealPowOp(0.5, wires=0), z=0.5).has_decomposition
-
-    # base.pow raises PowUndefinedError
-    assert not pow(NoPowOp(0), z=0.5).has_decomposition
-
-    # base.pow raises a generic error with a batched (non-scalar) z
-    assert not pow(BadPowOp(0), z=[0.5, 0.5]).has_decomposition
-
-    # base.pow raises a generic error with a scalar z, which is re-raised
-    with pytest.raises(ValueError, match="bad pow"):
-        _ = pow(BadPowOp(0), z=0.5).has_decomposition
-
-
-def test_compute_decomposition():
-    """Tests the decomposition method across all branches."""
-
-    # base.pow defines the decomposition directly
-    decomp = Pow2.compute_decomposition(RealPowOp(2.0, wires=0), z=3)
-    qp.assert_equal(decomp[0], RealPowOp(6.0, wires=0))
-
-    # PowUndefinedError with a positive integer power repeats the base
-    with qp.queuing.AnnotatedQueue():
-        repeated = Pow2.compute_decomposition(NoPowOp(0), z=3)
-    assert len(repeated) == 3
-    assert all(isinstance(op, NoPowOp) for op in repeated)
-
-    # PowUndefinedError with a non positive-integer power is undefined
-    with pytest.raises(DecompositionUndefinedError):
-        Pow2.compute_decomposition(NoPowOp(0), z=0.5)
-
-    # a generic (non-Pow) error during base.pow is wrapped in DecompositionUndefinedError
-    with pytest.raises(DecompositionUndefinedError):
-        Pow2.compute_decomposition(BadPowOp(0), z=0.5)
+    qp.add_decomps("Pow(RealPowOp)", scale_angle)
+    [rule] = qp.list_decomps(op).applicable_to(op)
+    assert rule is scale_angle
 
 
 def test_diagonalizing_gates():

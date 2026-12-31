@@ -287,7 +287,6 @@ class MyOp(qp.RX):  # pylint: disable=too-few-public-methods
 
     has_matrix = False
     has_adjoint = False
-    has_decomposition = False
     has_diagonalizing_gates = False
 
 
@@ -351,22 +350,6 @@ class TestInitialization:
 
         change_op_basis_op = change_op_basis(*factors)
         assert change_op_basis_op.has_adjoint is True
-
-    @pytest.mark.parametrize(
-        "factors",
-        (
-            [qp.PauliX(wires=0), qp.PauliZ(wires=0)],
-            [qp.PauliX(wires=0), qp.RZ(0.612, 8)],
-            [qp.PauliZ(wires=0), qp.PauliX(wires=0)],
-            [MyOp(3.1, 0), qp.CNOT([0, 2])],
-        ),
-    )
-    def test_has_decomposition_true_always(self, factors):
-        """Test that a change_op_basis of operators that have `has_decomposition=True`
-        has `has_decomposition=True` as well."""
-
-        change_op_basis_op = change_op_basis(*factors)
-        assert change_op_basis_op.has_decomposition is True
 
     def test_has_diagonalizing_gates_false_via_factor(self):
         """Test that a change_op_basis of operators of which one has
@@ -546,18 +529,6 @@ class TestDecomposition:
         assert q.queue == _ops
 
     @pytest.mark.parametrize("ops_lst", ops)
-    def test_decomposition(self, ops_lst):
-        """Test the decomposition of a change_op_basis of operators is a list
-        of the provided factors."""
-        change_op_basis_op = change_op_basis(*ops_lst)
-        decomposition = change_op_basis_op.decomposition()
-        true_decomposition = list(ops_lst)  # reversed list of factors
-
-        assert isinstance(decomposition, list)
-        for op1, op2 in zip(decomposition, true_decomposition):
-            qp.assert_equal(op1, op2)
-
-    @pytest.mark.parametrize("ops_lst", ops)
     def test_decomposition_new(self, ops_lst):
         """Test the qfunc decomposition."""
         change_op_basis_op = ChangeOpBasis2(*ops_lst)
@@ -635,19 +606,6 @@ class TestDecomposition:
         qp.assert_equal(gate.compute_op, qp.H(0))
         qp.assert_equal(gate.target_op, qp.adjoint(qp.T(0)))
         qp.assert_equal(gate.uncompute_op, qp.adjoint(qp.H(0)))
-
-    @pytest.mark.parametrize("ops_lst", ops)
-    def test_decomposition_on_tape(self, ops_lst):
-        """Test the decomposition of a change_op_basis of operators is a list
-        of the provided factors on a tape."""
-        change_op_basis_op = change_op_basis(*ops_lst)
-        true_decomposition = list(ops_lst)  # reversed list of factors
-        with qp.queuing.AnnotatedQueue() as q:
-            change_op_basis_op.decomposition()
-
-        tape = qp.tape.QuantumScript.from_queue(q)
-        for op1, op2 in zip(tape.operations, true_decomposition):
-            qp.assert_equal(op1, op2)
 
 
 def test_callable_validation_doesnt_hide_bugs_with_typeerror():

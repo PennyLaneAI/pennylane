@@ -670,7 +670,7 @@ Decompositions
     * - ``compute_decomposition`` of :class:`~.AmplitudeAmplification`,
         :class:`~.Multiplier`, :class:`~.OutAdder` and
         :class:`~.QAOAEmbedding`
-      - ``op.decomposition()`` uses their registered decomposition rules
+      - Use ``qp.list_decomps(op)`` to access their registered decomposition rules
     * - Phase gradient decomposition rules for ``RZ``, ``CRZ`` and
         ``SelectPauliRot`` in ``qp.labs``
       - ``pennylane2.transforms.decompositions``

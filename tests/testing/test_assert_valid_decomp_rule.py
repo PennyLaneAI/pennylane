@@ -26,7 +26,7 @@ import pennylane2 as qp
 from pennylane2.core.operator import Operator
 from pennylane2.testing import assert_decomposable, assert_valid_decomp_rule, decomp_rule_to_tape
 from pennylane2.typing import Wire
-from tests.core.operator.operator2_utils import OneWireDynOp
+from tests.core.operator.operator2_utils import FullOp, OneWireDynOp
 
 
 @qp.register_resources({qp.H: 2, qp.CZ: 1}, name="cnot_to_cz")
@@ -76,17 +76,19 @@ class TestDecompRuleToTape:
         _assert_ops_equal(tape.operations, [qp.H(1), qp.CZ([0, 1]), qp.H(1)])
 
     @pytest.mark.parametrize("capture", [False, pytest.param(True, marks=pytest.mark.capture)])
-    def test_operator2_dynamic_args(self, capture):
-        """Test that the dynamic arguments of an Operator2 reach the rule."""
+    def test_operator2_arguments(self, capture):
+        """The rule receives dynamic, static, hybrid and wire arguments in both modes."""
 
-        @qp.register_resources({OneWireDynOp: 2}, name="rule")
-        def rule(phi, wires):
-            OneWireDynOp(phi, wires=wires)
-            OneWireDynOp(2 * phi, wires=wires)
+        @qp.register_resources({qp.RX: 1, qp.RY: 1})
+        def rule(phi, static, hybrid, wires):
+            assert static == "spin"
+            qp.RX(phi, wires)
+            qp.RY(hybrid * phi, wires)
 
         assert qp.capture.enabled() is capture
-        tape = decomp_rule_to_tape(OneWireDynOp(0.5, wires=0), rule)
-        _assert_ops_equal(tape.operations, [OneWireDynOp(0.5, 0), OneWireDynOp(1.0, 0)])
+        op = FullOp(0.5, "spin", 2, wires=2)
+        tape = decomp_rule_to_tape(op, rule)
+        _assert_ops_equal(tape.operations, [qp.RX(0.5, 2), qp.RY(1.0, 2)])
 
     @pytest.mark.capture
     def test_operator1_hyperparameters_captured(self):

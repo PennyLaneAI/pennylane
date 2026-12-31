@@ -299,7 +299,6 @@ class MyOp(qp.RX):
 
     has_matrix = False
     has_adjoint = False
-    has_decomposition = False
     has_diagonalizing_gates = False
 
 
@@ -351,22 +350,6 @@ class TestInitialization:
 
         change_op_basis_op = ChangeOpBasis(*factors)
         assert change_op_basis_op.has_adjoint is True
-
-    @pytest.mark.parametrize(
-        "factors",
-        (
-            [qp.PauliX(wires=0), qp.PauliZ(wires=0)],
-            [qp.PauliX(wires=0), qp.RZ(0.612, 7)],
-            [qp.PauliZ(wires=0), qp.PauliX(wires=0)],
-            [MyOp(3.1, 0), qp.CNOT([0, 2])],
-        ),
-    )
-    def test_has_decomposition_true_always(self, factors):
-        """Test that a change_op_basis of operators that have `has_decomposition=True`
-        has `has_decomposition=True` as well."""
-
-        change_op_basis_op = change_op_basis(*factors)
-        assert change_op_basis_op.has_decomposition is True
 
     def test_has_diagonalizing_gates_false_via_factor(self):
         """Test that a change_op_basis of operators of which one has

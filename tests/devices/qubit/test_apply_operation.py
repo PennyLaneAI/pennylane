@@ -21,6 +21,7 @@ import numpy as np
 import pytest
 from dummy_debugger import Debugger
 from gate_data import I, X, Y, Z
+from helpers.decomposition_helpers import first_applicable_decomposition
 from scipy.sparse import csr_matrix, kron
 from scipy.stats import unitary_group
 
@@ -70,7 +71,7 @@ def test_custom_operator_with_matrix():
         ]
     )
 
-    class CustomOp(Operation):  # pylint: disable=too-few-public-methods
+    class CustomOp(Operation):
         """Custom Operation"""
 
         num_wires = 1
@@ -826,7 +827,7 @@ class TestLargerOperations:
         state_v1 = method(op, self.state)
 
         state_v2 = self.state
-        for d_op in op.decomposition():
+        for d_op in first_applicable_decomposition(op):
             state_v2 = method(d_op, state_v2)
 
         assert qp.math.allclose(state_v1, state_v2)

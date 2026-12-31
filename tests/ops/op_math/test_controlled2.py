@@ -11,7 +11,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tests for the Controlled2 class."""
+"""Tests for Controlled2, ControlledOp2 and the public ctrl transform."""
 
 # pylint: disable=too-few-public-methods
 
@@ -21,17 +21,17 @@ from typing import override
 
 import numpy as np
 import pytest
+from scipy import sparse
 
 import pennylane2 as qp
 from pennylane2.core import Operator2
-from pennylane2.decomposition.decomposition_rule import register_resources
 from pennylane2.operation import abstractify
 from pennylane2.ops.op_math.controlled import Controlled, ControlledOp
 from pennylane2.ops.op_math.controlled2 import Controlled2, ControlledOp2
 from pennylane2.testing.operators import _check_eigendecomposition
 from pennylane2.typing import Bool, Float, Wire
 from pennylane2.wires import Wires
-from tests.core.operator.operator2_utils import DynOp, NonParametricOp, OneWireDynOp
+from tests.core.operator.operator2_utils import DynOp, OneWireDynOp
 
 
 class CustomBase(Operator2):
@@ -603,9 +603,11 @@ class TestControlledOp2:
     def test_create_controlled_op2(self):
         """Tests qp.ctrl on Operator2 creates a ControlledOp2."""
 
-        op = OneWireDynOp(0.5, wires=[0])
-        op = qp.ctrl(OneWireDynOp(0.5, wires=[0]), control=[1], control_values=0)
+        base = OneWireDynOp(0.5, wires=[0])
+        op = qp.ctrl(base, control=[1], control_values=0)
         assert isinstance(op, ControlledOp2)
+        assert op.base is base
+        assert op.control_values.tolist() == [False]
 
     @pytest.mark.parametrize(
         "copy_fn", (copy.copy, copy.deepcopy, lambda obj: pickle.loads(pickle.dumps(obj)))
@@ -643,14 +645,296 @@ class TestControlledOp2:
             qp.ctrl(qp.H(0), control=[1, 2], control_values=[0, 1]),
         ]
 
-    def test_old_decomp_integration(self):
-        """Tests that ControlledOp2 is compatible with the old decomposition convention."""
 
-        @register_resources({qp.RX: 1}, name="custom_decomp")
-        def _custom_decomp(wires):
-            qp.RX(np.pi / 2, wires=wires)
+class TestCtrl:
+    """Tests for the ctrl transform."""
 
-        qp.add_decomps(NonParametricOp, _custom_decomp)
-        op = qp.ctrl(NonParametricOp(0), control=1)
-        assert op.has_decomposition
-        assert op.decomposition() == [ControlledOp2(qp.RX(np.pi / 2, wires=0), [1])]
+    @pytest.mark.usefixtures("enable_and_disable_capture")
+    @pytest.mark.parametrize("op", [qp.RX(0.123, wires=0), qp.RX])
+    def test_empty_controls(self, op):
+        """Empty controls return the original operator or callable."""
+        assert qp.ctrl(op, control=[]) is op
+
+    def test_empty_controls_queueing(self):
+        """Empty controls apply the original operator exactly once."""
+        with qp.queuing.AnnotatedQueue() as queue:
+            base = qp.RX(0.123, wires=0)
+            op = qp.ctrl(base, control=[])
+
+        assert queue.queue == [op]
+        qp.assert_equal(op, base)
+
+    def test_sparse_qubit_unitary(self):
+        """Check that controlling a sparse QubitUnitary gives the same matrix as controlling
+        its dense equivalent."""
+        data = sparse.csr_matrix(qp.Y.compute_matrix())
+        op = qp.QubitUnitary(data, wires=2)
+        c_op = qp.ctrl(op, 3)
+
+        data_dense = data.toarray()
+        op_dense = qp.QubitUnitary(data_dense, wires=2)
+        c_op_dense = qp.ctrl(op_dense, 3)
+
+        assert qp.math.allclose(c_op.sparse_matrix(), c_op_dense.matrix())
+
+    def test_no_redundant_queue(self):
+        """Controlling an existing unitary replaces the base in the queue."""
+        with qp.queuing.AnnotatedQueue() as q:
+            qp.ctrl(qp.QubitUnitary(np.eye(2), 0), 1)
+
+        [op] = q.queue
+        assert isinstance(op, ControlledOp2)
+        assert isinstance(op.base, qp.QubitUnitary)
+
+    @pytest.mark.parametrize(
+        "op, match",
+        [
+            (1, r"<class 'int'> is not an Operator or callable\."),
+            (None, "apply ctrl to the output of a Subroutine"),
+        ],
+    )
+    def test_invalid_input_error(self, op, match):
+        """Invalid inputs raise a ValueError with specific guidance for None."""
+        with pytest.raises(ValueError, match=match):
+            qp.ctrl(op, control=2)
+
+    def test_ctrl_barrier_queueing(self):
+        """Test that a ctrl Barrier is queued where the ctrl happens."""
+
+        with qp.queuing.AnnotatedQueue() as q:
+            op = qp.Barrier()
+            qp.X(0)
+            qp.ctrl(op, [1])
+
+        assert len(q.queue) == 2
+        assert q.queue[0] == qp.X(0)
+        assert q.queue[1] == qp.Barrier()
+
+    def test_nested_controls(self):
+        """Flattening three controls keeps the outer wires first and queues only the result."""
+        with qp.queuing.AnnotatedQueue() as queue:
+            inner = qp.ctrl(qp.S(0), control=1)
+            middle = qp.ctrl(inner, control=2, control_values=0)
+            op = qp.ctrl(middle, control=3)
+
+        [queued] = queue.queue
+        assert queued is op
+        assert op.base == qp.S(0)
+        assert op.control_wires == Wires([3, 2, 1])
+        assert op.control_values.tolist() == [True, False, True]
+
+    @pytest.mark.parametrize(
+        "inner_work_wires, inner_type, outer_work_wires, outer_type, expected_type",
+        [
+            # Only one side has work wires: its type wins, regardless of the other
+            # (wireless, hence irrelevant) side's type.
+            ([], "borrowed", [5], "zeroed", "zeroed"),
+            ([5], "zeroed", [], "borrowed", "zeroed"),
+            # Both sides have work wires: "borrowed" poisons the result, else "zeroed".
+            ([5], "borrowed", [6], "zeroed", "borrowed"),
+            ([5], "zeroed", [6], "borrowed", "borrowed"),
+            # Neither side has any work wires: falls back to the type being newly applied
+            # (outer). Must not spuriously flip a "borrowed" default to "zeroed" (#8718) nor
+            # collapse an explicit "zeroed" down to "borrowed".
+            ([], "borrowed", [], "borrowed", "borrowed"),
+            ([], "borrowed", [], "zeroed", "zeroed"),
+        ],
+    )
+    def test_nested_controls_work_wires(
+        self,
+        inner_work_wires,
+        inner_type,
+        outer_work_wires,
+        outer_type,
+        expected_type,
+    ):
+        """Tests that nested ``ctrl`` wraps merge work wire types via ``resolve_work_wire_type``
+        the same way as a single wrap that already specifies both sets of work wires."""
+
+        op = qp.ctrl(
+            qp.ctrl(
+                qp.H(0),
+                control=[1, 2],
+                work_wires=inner_work_wires,
+                work_wire_type=inner_type,
+            ),
+            control=[3, 4],
+            work_wires=outer_work_wires,
+            work_wire_type=outer_type,
+        )
+        assert op.work_wires == Wires(outer_work_wires + inner_work_wires)
+        assert op.work_wire_type == expected_type
+
+    @pytest.mark.parametrize(
+        "controlled, base",
+        [
+            (qp.CRX(0.123, [1, 0]), qp.RX(0.123, 0)),
+            (qp.CRY(0.123, [1, 0]), qp.RY(0.123, 0)),
+            (qp.CRZ(0.123, [1, 0]), qp.RZ(0.123, 0)),
+            (qp.CRot(0.123, 0.234, 0.456, [1, 0]), qp.Rot(0.123, 0.234, 0.456, 0)),
+            (qp.ControlledPhaseShift(0.123, [1, 0]), qp.PhaseShift(0.123, 0)),
+            (qp.CNOT([1, 0]), qp.X(0)),
+            (
+                qp.ControlledQubitUnitary(qp.X.compute_matrix(), wires=[1, 0]),
+                qp.QubitUnitary(qp.X.compute_matrix(), wires=0),
+            ),
+        ],
+    )
+    def test_nested_custom_controls(self, controlled, base):
+        """Control a specialized gate twice and check the flattened base and control order."""
+        op = qp.ctrl(qp.ctrl(controlled, control=2, control_values=0), control=3)
+        assert isinstance(op, ControlledOp2)
+        qp.assert_equal(op.base, base)
+        assert op.control_wires == Wires([3, 2, 1])
+        assert op.control_values.tolist() == [True, False, True]
+
+    @pytest.mark.parametrize("work_wire_type", ["zeroed", "borrowed"])
+    def test_qfunc_ctrl_forwards_work_wire_type(self, work_wire_type):
+        """``qp.ctrl`` of a qfunc must pass ``work_wire_type`` to each inner operator."""
+
+        def f():
+            qp.X(0)
+            qp.X(1)
+
+        with qp.queuing.AnnotatedQueue() as q:
+            qp.ctrl(f, control=[2, 3], work_wires=[4], work_wire_type=work_wire_type)()
+
+        assert len(q.queue) == 2
+        for i, op in enumerate(q.queue):
+            assert op.base == qp.X(i)
+            assert op.control_wires == Wires([2, 3])
+            assert op.work_wire_type == work_wire_type
+            assert op.work_wires == Wires([4])
+
+    def test_correct_queued_operators(self):
+        """Controlling a callable removes its operator arguments from the outer queue."""
+
+        with qp.queuing.AnnotatedQueue() as q:
+            qp.ctrl(qp.QSVT, control=0)(qp.X(1), [qp.Z(1)])
+
+        [op] = q.queue
+        assert isinstance(op, ControlledOp2)
+        assert isinstance(op.base, qp.QSVT)
+
+    def test_ctrl_on_abstract_controlled_op(self):
+        """Tests that applying `ctrl` on abstract controlled op works."""
+
+        op = qp.ctrl(DynOp(Float, Wire[2]), control=[0], control_values=1)
+        assert isinstance(op, ControlledOp2)
+        assert op.base == DynOp(Float, Wire[2])
+        assert op.wires == Wire[3]
+        assert op.control_wires == Wires([0])
+        assert op.control_values.tolist() == [True]
+
+        new_op = qp.ctrl(op, control=[3, 4], work_wires=[5])
+        assert isinstance(new_op, ControlledOp2)
+        assert new_op.base == DynOp(Float, Wire[2])
+        assert new_op.wires == Wire[5]
+        assert new_op.control_wires == Wires([3, 4, 0])
+        assert qp.math.allclose(new_op.control_values, [1, 1, 1])
+        assert new_op.work_wires == Wires([5])
+
+    def test_control_on_zero_qfunc(self):
+        """A single pair of X gates flips the control around the entire quantum function."""
+
+        def circuit():
+            qp.RX(0.123, 0)
+            qp.RY(0.456, 2)
+
+        with qp.queuing.AnnotatedQueue() as queue:
+            qp.ctrl(circuit, control=1, control_values=0)()
+
+        assert queue.queue == [
+            qp.X(1),
+            ControlledOp2(qp.RX(0.123, 0), 1),
+            ControlledOp2(qp.RY(0.456, 2), 1),
+            qp.X(1),
+        ]
+
+    def test_adjoint_of_ctrl(self):
+        """Taking the adjoint before or after controlling a function gives the same operations."""
+
+        def circuit(phi, theta):
+            qp.RX(phi, 0)
+            qp.RY(theta, 0)
+
+        with qp.queuing.AnnotatedQueue() as adjoint_of_ctrl:
+            qp.simplify(qp.adjoint(qp.ctrl(circuit, 1)))(0.123, theta=0.456)
+        with qp.queuing.AnnotatedQueue() as ctrl_of_adjoint:
+            qp.simplify(qp.ctrl(qp.adjoint(circuit), 1))(0.123, theta=0.456)
+
+        assert len(adjoint_of_ctrl.queue) == 2
+        assert adjoint_of_ctrl.queue == ctrl_of_adjoint.queue
+
+    def test_ctrl_template_and_operations(self):
+        """A mixed circuit uses the appropriate controlled wrapper for each operator."""
+
+        def circuit():
+            qp.X(1)
+            qp.BasicEntanglerLayers(np.ones((1, 2)), wires=[1, 2])
+
+        with qp.queuing.AnnotatedQueue() as queue:
+            qp.ctrl(circuit, control=0)()
+
+        gate, template = queue.queue
+        assert isinstance(gate, ControlledOp2)
+        assert template.__class__ is ControlledOp
+        assert gate.control_wires == template.control_wires == Wires([0])
+
+
+@pytest.mark.parametrize("diff_method", ["backprop", "parameter-shift", "finite-diff"])
+class TestCtrlTransformDifferentiation:
+    """Tests for differentiation"""
+
+    @pytest.mark.torch
+    def test_torch(self, diff_method):
+        """Test differentiation using torch"""
+        import torch
+
+        dev = qp.device("default.qubit", wires=2)
+        init_state = torch.tensor(
+            [1.0, -1.0], requires_grad=False, dtype=torch.complex128
+        ) / np.sqrt(2)
+
+        @qp.qnode(dev, diff_method=diff_method)
+        def circuit(b):
+            qp.StatePrep(init_state, wires=0)
+            qp.ctrl(qp.RY, control=0)(b, wires=[1])
+            return qp.expval(qp.PauliX(0))
+
+        b = torch.tensor(0.123, requires_grad=True, dtype=torch.float64)
+        loss = circuit(b)
+        loss.backward()
+
+        res = b.grad.detach()
+        expected = np.sin(b.detach() / 2) / 2
+
+        assert np.allclose(res, expected)
+
+    @pytest.mark.jax
+    @pytest.mark.parametrize("control_callable", [True, False])
+    @pytest.mark.parametrize("jax_interface", ["auto", "jax"])
+    def test_jax(self, diff_method, jax_interface, control_callable):
+        """Test differentiation using JAX"""
+
+        import jax
+
+        jnp = jax.numpy
+
+        dev = qp.device("default.qubit", wires=2)
+
+        @qp.qnode(dev, diff_method=diff_method, interface=jax_interface)
+        def circuit(b):
+            init_state = np.array([1.0, -1.0]) / np.sqrt(2)
+            qp.StatePrep(init_state, wires=0)
+            if control_callable:
+                qp.ctrl(qp.RY, control=0)(b, wires=[1])
+            else:
+                qp.ctrl(qp.RY(b, wires=1), control=0)
+            return qp.expval(qp.PauliX(0))
+
+        b = jnp.array(0.123)
+        res = jax.grad(circuit)(b)
+        expected = np.sin(b / 2) / 2
+
+        assert np.allclose(res, expected)

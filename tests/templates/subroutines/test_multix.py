@@ -273,33 +273,16 @@ class TestOperatorArithmetic:
 
 
 class TestDecomposition:
-    """Tests for registered and operator-level decompositions."""
+    """Tests for MultiX decomposition rules."""
 
     @pytest.mark.parametrize(
-        ("bitstring", "wires"),
-        [
-            ([0], [0]),
-            ([1], [0]),
-            ([1, 0], [0, 1]),
-            ([0, 1, 1], [0, 1, 2]),
-            ([False, True, False], [0, 1, 2]),
-            ([1, 0, 1, 1], [0, 1, 2, 3]),
-        ],
+        "bitstring, wires",
+        [([0, 0, 0], [0, 1, 2]), ([1, 0, 1, 1], [3, 0, 2, 1])],
     )
-    def test_decomposition(self, bitstring, wires):
-        """Tests that MultiX decomposition contains X gates at the locations in the bitstring marked by 1."""
-
-        op = qp.MultiX(bitstring, wires=wires)
-        assert op.has_decomposition
-        decomp = op.decomposition()
-        assert len(decomp) == sum(bitstring)  # each bit contributes one X gate
-
-        # checking that the decomposed PauliX gates have the correct wire indices
-        decomp_idx = 0
-        for i, bit in enumerate(bitstring):
-            if bit == 1:
-                qp.assert_equal(decomp[decomp_idx], qp.X(wires[i]))
-                decomp_idx += 1
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.MultiX), ids=lambda rule: rule.name)
+    def test_decomposition(self, bitstring, wires, rule):
+        """Validate an empty expansion and a nontrivial bit pattern on reordered wires."""
+        qp.testing.assert_valid_decomp_rule(qp.MultiX(bitstring, wires=wires), rule)
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     def test_decomposition_capture_compatibility(self):
@@ -380,15 +363,6 @@ class TestDecomposition:
         tape = qp.tape.QuantumScript.from_queue(q)
         assert len(tape.operations) == 2
 
-    def test_adjoint_decomposition(self):
-        """Tests that Adjoint(MultiX) decomposes to MultiX."""
-        op = qp.MultiX([1, 0, 1], wires=[0, 1, 2])
-
-        decomposition = qp.adjoint(op).decomposition()
-
-        assert len(decomposition) == 1
-        qp.assert_equal(decomposition[0], op)
-
     @pytest.mark.usefixtures("enable_and_disable_capture")
     def test_adjoint_decomposition_capture_compatibility(self):
         """Tests that the MultiX decomposition rule is capture compatible."""
@@ -396,18 +370,6 @@ class TestDecomposition:
         adjoint_op = qp.adjoint(op)
 
         assert_decomposable(adjoint_op)
-
-    @pytest.mark.parametrize("exponent", [0, 1, 2, 3, 4, 5])
-    def test_pow_decomposition(self, exponent):
-        """Tests non-negative integer powers for Pow(MultiX)."""
-        op = qp.MultiX([1, 0, 1], wires=[0, 1, 2])
-
-        decomposition = qp.pow(op, exponent).decomposition()
-        if exponent % 2 == 0:  # even
-            assert len(decomposition) == 0
-        else:  # odd
-            assert len(decomposition) == 1
-            qp.assert_equal(decomposition[0], op)
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     def test_pow_decomposition_capture_compatibility(self):
@@ -424,13 +386,18 @@ class TestDecomposition:
 
         assert_decomposable(op)
 
-    @pytest.mark.parametrize("control_value", [0, 1])
-    @pytest.mark.parametrize("bitstring", [[0, 0, 0], [1, 0, 1]])
-    def test_controlled_default_decomposition(self, bitstring, control_value):
-        """The default decomposition remains unitary without auxiliary wires."""
-        op = qp.ctrl(qp.MultiX(bitstring, wires=[1, 2, 3]), 0, [control_value])
-        tape = qp.tape.QuantumScript(op.decomposition())
-        assert np.allclose(qp.matrix(tape, wire_order=op.wires), op.matrix())
+    @pytest.mark.parametrize(
+        "op, rule",
+        [
+            pytest.param(op, rule, id=f"control-{value}-{rule.name}")
+            for value in (0, 1)
+            for op in [qp.ctrl(qp.MultiX([0, 0, 0], wires=[1, 2, 3]), 0, [value])]
+            for rule in qp.list_decomps(op).applicable_to(op)
+        ],
+    )
+    def test_controlled_all_zero_bitstring(self, op, rule):
+        """An all-zero bitstring acts as the identity for either control value."""
+        qp.testing.assert_valid_decomp_rule(op, rule)
 
     @pytest.mark.parametrize("num_controls", [1, 2, 3])
     def test_controlled_default_decomposition_during_compilation(self, num_controls, mocker):

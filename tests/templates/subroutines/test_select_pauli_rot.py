@@ -20,6 +20,7 @@ from functools import partial
 
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.decomposition_rules.templates.subroutines.select_pauli_rot import (
@@ -202,45 +203,32 @@ class TestSelectPauliRot:
         np.random.seed(seed)
         shape = (2**n,) if batch_dim is None else (batch_dim, 2**n)
         x = np.random.random(shape)
-        decomposition = qp.SelectPauliRot.compute_decomposition(
-            x, control_wires=range(n), target_wire=n, rot_axis=axis
-        )
-        decomposition_2 = qp.SelectPauliRot(
-            x, control_wires=range(n), target_wire=n, rot_axis=axis
-        ).decomposition()
-
+        op = qp.SelectPauliRot(x, control_wires=range(n), target_wire=n, rot_axis=axis)
+        rule = qp.list_decomps(op)["gray_code"]
+        dec = qp.testing.decomp_rule_to_tape(op, rule).operations
         if axis in "XY":
-            decomp_1 = decomposition[0].decomposition()
-            decomp_2 = decomposition_2[0].decomposition()
-            decomposition, decomposition_2 = [], []
-            for op1, op2 in zip(decomp_1, decomp_2):
-                decomposition.extend(
-                    op1.decomposition()
-                    if type(op1) in (_UniformRZ, _SelectPauliRotYBasis)
-                    else [op1]
-                )
-                decomposition_2.extend(
-                    op2.decomposition()
-                    if type(op2) in (_UniformRZ, _SelectPauliRotYBasis)
-                    else [op2]
-                )
+            [basis_change] = dec
+            dec = []
+            for gate in first_applicable_decomposition(basis_change):
+                if type(gate) in (_UniformRZ, _SelectPauliRotYBasis):
+                    dec.extend(first_applicable_decomposition(gate))
+                else:
+                    dec.append(gate)
 
-        for dec in [decomposition, decomposition_2]:
-            if axis == "Y":
-                assert dec[0].name == "Adjoint(S)"
-                assert dec[-1].name == "S"
-                dec = dec[1:-1]
-            if axis in "XY":
-                assert dec[0].name == "Hadamard"
-                assert dec[-1].name == "Hadamard"
-                dec = dec[1:-1]
-            # Remaining decomposition is the same for all axis types
-            assert len(dec) == 2 * 2**n
-            for gate in dec[::2]:
-                assert gate.name == "RZ"
-                assert gate.batch_size == batch_dim
-            for gate in dec[1::2]:
-                assert gate.name == "CNOT"
+        if axis == "Y":
+            assert dec[0].name == "Adjoint(S)"
+            assert dec[-1].name == "S"
+            dec = dec[1:-1]
+        if axis in "XY":
+            assert dec[0].name == "Hadamard"
+            assert dec[-1].name == "Hadamard"
+            dec = dec[1:-1]
+        assert len(dec) == 2 * 2**n
+        for gate in dec[::2]:
+            assert gate.name == "RZ"
+            assert gate.batch_size == batch_dim
+        for gate in dec[1::2]:
+            assert gate.name == "CNOT"
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize("n", [0, 1, 2, 3, 4])

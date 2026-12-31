@@ -26,7 +26,6 @@ from pennylane2 import math
 from pennylane2.core.operator import Operator, Operator2, abstractify
 from pennylane2.core.pauli import PauliWord
 from pennylane2.core.queuing import AnnotatedQueue
-from pennylane2.exceptions import DecompositionUndefinedError
 from pennylane2.ops.op_math import CompositeOp2
 from pennylane2.testing import assert_valid
 from pennylane2.typing import Float, Wire
@@ -226,13 +225,6 @@ class TestConstruction:
             assert op.operands == self.simple_operands
         assert op in q.queue
         assert len(q.queue) == 1
-
-    def test_decomposition_raises_error(self):
-        """Test that calling decomposition() raises a ValueError."""
-        op = ValidOp(self.simple_operands)
-
-        with pytest.raises(DecompositionUndefinedError):
-            op.decomposition()
 
     def test_diagonalizing_gates_non_overlapping(self):
         """Test that the diagonalizing gates are correct when wires do not overlap."""

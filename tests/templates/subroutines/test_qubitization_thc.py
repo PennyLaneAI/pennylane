@@ -15,6 +15,7 @@
 
 import numpy as np
 import pytest
+from helpers.decomposition_helpers import first_applicable_decomposition
 
 import pennylane2 as qp
 from pennylane2.decomposition.gate_sets import ROTATIONS_PLUS_CNOT
@@ -263,7 +264,10 @@ class TestQubitizationTHC:
         got = _run(zeta, t_ell, chi, tev, aleph, beth, psi, num_walks=2)
         assert np.allclose(got, chebyshev_2 @ psi, atol=1e-8)
 
-    def test_reflection_scope(self):
+    @pytest.mark.parametrize(
+        "rule", qp.list_decomps(qp.QubitizationTHC), ids=lambda rule: rule.name
+    )
+    def test_reflection_scope(self, rule):
         """Test that the reflection acts on exactly the ``2 n + aleph + 4`` wires that
         ``PREPARE`` puts in superposition: the index, the amplitude amplification wire of
         ``SuperpositionTHC``, the ``aleph + 1`` wires ``AliasSamplingTHC`` applies a
@@ -275,14 +279,15 @@ class TestQubitizationTHC:
         wires = qp.registers(qp.qubitization_thc_wires(M, N, aleph, beth))
         op = qp.QubitizationTHC(zeta, t_ell, chi, t_eigenvectors, aleph, beth, **wires)
 
-        tape = qp.testing.decomp_rule_to_tape(op, qp.list_decomps(qp.QubitizationTHC)[0])
+        tape = qp.testing.decomp_rule_to_tape(op, rule)
         sandwich, reflection = tape.operations[:2]
         assert isinstance(reflection, qp.FlipSign)
         assert reflection.hyperparameters["state"] == (0,) * len(reflection.wires)
 
-        prepare_ops = sandwich.compute_op.decomposition()
+        prepare_ops = first_applicable_decomposition(sandwich.compute_op)
         alias = next(o for o in prepare_ops if isinstance(o, qp.AliasSamplingTHC))
-        alias_hadamards = [o.wires[0] for o in alias.decomposition() if isinstance(o, qp.Hadamard)]
+        alias_ops = first_applicable_decomposition(alias)
+        alias_hadamards = [o.wires[0] for o in alias_ops if isinstance(o, qp.Hadamard)]
         assert len(alias_hadamards) == aleph + 1
         garbage = wires["prep_garbage_wires"]
         expected = list(wires["index_wires"]) + [garbage[0]] + alias_hadamards + list(garbage[-2:])

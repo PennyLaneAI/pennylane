@@ -176,21 +176,19 @@ def make_op(
     )
 
 
-def decomposition_queue(op):
-    """Return the queued operations of an operator's decomposition."""
-    with qp.queuing.AnnotatedQueue() as q:
-        op.compute_decomposition(**op.arguments)
-    return q.queue
+def decomposition_queue(op, rule):
+    """Return the operations emitted by the given rule."""
+    return qp.testing.decomp_rule_to_tape(op, rule).operations
 
 
-def assert_resources_match_decomposition(op):
+def assert_resources_match_decomposition(op, rule):
     """Assert that the resource function reproduces the operations of the decomposition, except
     for the upper bounds of the electronic diagonalization."""
-    rule = qp.list_decomps(qp.TrotterVibronic)[0]
     estimated = Counter()
     for rep, count in rule.compute_resources(**op.arguments).gate_counts.items():
         estimated[rep.name] += count
-    actual = Counter(o.name for o in decomposition_queue(op))
+    tape = qp.testing.decomp_rule_to_tape(op, rule)
+    actual = Counter(o.name for o in tape.operations)
 
     assert estimated["Hadamard"] >= actual["Hadamard"]
     assert estimated["CNOT"] >= actual["CNOT"]
@@ -203,7 +201,7 @@ def count_ops(queue, *op_types):
     return sum(isinstance(op, op_types) for op in queue)
 
 
-def count_allocations(op):
+def count_allocations(op, rule):
     """Return the ``(num_allocate, num_deallocate)`` operations in ``op``'s decomposition.
 
     ``TrotterVibronic`` allocates its dynamic wires in a single top-level ``with allocate(...)``
@@ -214,13 +212,12 @@ def count_allocations(op):
     if qp.capture.enabled():
         from pennylane2.allocation import allocate_prim, deallocate_prim
 
-        decomposition = qp.list_decomps(qp.TrotterVibronic)[0]
-        jaxpr = jax.make_jaxpr(lambda: decomposition(**op.arguments))().jaxpr
+        jaxpr = jax.make_jaxpr(lambda: rule(**op.arguments))().jaxpr
         return (
             sum(eqn.primitive == allocate_prim for eqn in jaxpr.eqns),
             sum(eqn.primitive == deallocate_prim for eqn in jaxpr.eqns),
         )
-    queue = decomposition_queue(op)
+    queue = decomposition_queue(op, rule)
     return count_ops(queue, Allocate), count_ops(queue, Deallocate)
 
 
@@ -452,23 +449,25 @@ class TestConstruction:
             ("work", "work qubits"),
         ],
     )
-    def test_rejects_bad_register_sizes(self, register, match):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.TrotterVibronic), ids=lambda r: r.name)
+    def test_rejects_bad_register_sizes(self, register, match, rule):
         """Test that wrongly-sized registers raise an error during decomposition."""
         hamiltonian = build_hamiltonian(fragment_list(n_states=4, n_modes=2))
         wires = make_wires(4, 2)
         wires[register] = wires[register][:-1]
         op = make_op(hamiltonian, wires)
         with pytest.raises(ValueError, match=match):
-            op.compute_decomposition(**op.arguments)
+            rule(**op.arguments)
 
-    def test_rejects_oversized_cache(self):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.TrotterVibronic), ids=lambda r: r.name)
+    def test_rejects_oversized_cache(self, rule):
         """Test that an over-sized ``cache`` register is rejected (resource fn assumes ``2k``)."""
         hamiltonian = build_hamiltonian(fragment_list(n_states=4, n_modes=2))
         wires = make_wires(4, 2)
         wires["cache"] = list(wires["cache"]) + [max(wires["work"]) + 1]  # 2k + 1 wires
         op = make_op(hamiltonian, wires)
         with pytest.raises(ValueError, match="cache qubits"):
-            op.compute_decomposition(**op.arguments)
+            rule(**op.arguments)
 
     def test_accepts_list_hamiltonian(self):
         """Test that nested list/tuple Hamiltonian leaves are coerced to arrays."""
@@ -599,45 +598,53 @@ class TestConstruction:
 class TestDecomposition:
     """Tests for the decomposition of ``TrotterVibronic``."""
 
-    def test_zero_time_skips_arithmetic(self, seed):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.TrotterVibronic), ids=lambda r: r.name)
+    def test_zero_time_skips_arithmetic(self, seed, rule):
         """Test that arithmetic is skipped when the evolution time is zero."""
         hamiltonian = build_hamiltonian(fragment_list(n_modes=3, seed=seed))
         op = make_op(hamiltonian, make_wires(2, 3), evolution_time=0.0)
-        queue = decomposition_queue(op)
+        queue = decomposition_queue(op, rule)
         arithmetic = (SemiAdder, OutMultiplier, SignedOutSquare, SignedOutMultiplier, AQFT)
         assert count_ops(queue, *arithmetic) == 0
         assert all(isinstance(o, (qp.Hadamard, qp.CNOT, QROM)) for o in queue)
 
     @pytest.mark.parametrize("num_steps", [1, 2, 3])
-    def test_num_steps_scales(self, num_steps, seed):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.TrotterVibronic), ids=lambda r: r.name)
+    def test_num_steps_scales(self, num_steps, seed, rule):
         """Test that the number of queued operations scales linearly with the Trotter steps."""
         hamiltonian = build_hamiltonian(fragment_list(seed=seed))
         wires = make_wires(2, 2)
-        one = decomposition_queue(make_op(hamiltonian, wires, num_trotter_steps=1))
-        many = decomposition_queue(make_op(hamiltonian, wires, num_trotter_steps=num_steps))
+        one = decomposition_queue(make_op(hamiltonian, wires, num_trotter_steps=1), rule)
+        many = decomposition_queue(make_op(hamiltonian, wires, num_trotter_steps=num_steps), rule)
+        assert one
         assert len(many) == num_steps * len(one)
 
-    def test_constant_term_queues_semiadder(self, seed):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.TrotterVibronic), ids=lambda r: r.name)
+    def test_constant_term_queues_semiadder(self, seed, rule):
         """Test that a constant position term queues a SemiAdder."""
         fragments = [
             _single_fragment(2, 2, [()], seed),
             _single_fragment(2, 2, [("P", "P")], seed + 1),
         ]
         hamiltonian = build_hamiltonian(fragments)
-        queue = decomposition_queue(make_op(hamiltonian, make_wires(2, 2), evolution_time=0.1))
+        queue = decomposition_queue(
+            make_op(hamiltonian, make_wires(2, 2), evolution_time=0.1), rule
+        )
         assert count_ops(queue, SemiAdder) > 0
 
-    def test_kinetic_queues_aqft_no_basisstate(self, seed):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.TrotterVibronic), ids=lambda r: r.name)
+    def test_kinetic_queues_aqft_no_basisstate(self, seed, rule):
         """Test that the kinetic fragment queues an AQFT only at non-zero evolution time."""
         hamiltonian = build_hamiltonian(fragment_list(seed=seed))
         wires = make_wires(2, 2)
-        zero = decomposition_queue(make_op(hamiltonian, wires, evolution_time=0.0))
+        zero = decomposition_queue(make_op(hamiltonian, wires, evolution_time=0.0), rule)
         assert count_ops(zero, AQFT) == 0
-        nonzero = decomposition_queue(make_op(hamiltonian, wires, evolution_time=0.1))
+        nonzero = decomposition_queue(make_op(hamiltonian, wires, evolution_time=0.1), rule)
         assert count_ops(nonzero, AQFT) > 0
         assert count_ops(nonzero, qp.BasisState) == 0  # momentum coeffs loaded via ``PauliX``
 
-    def test_basis_loading_uses_multix(self):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.TrotterVibronic), ids=lambda r: r.name)
+    def test_basis_loading_uses_multix(self, rule):
         """Test that non-zero momentum coefficients are loaded with ``MultiX``."""
         n_states, n_modes = 2, 1
         position = _zero_fragment(n_states, n_modes)
@@ -645,41 +652,46 @@ class TestDecomposition:
         for i in range(n_states):
             kinetic["kinetic"][i, i] = np.diag([3.0] * n_modes)
         hamiltonian = build_hamiltonian([position, kinetic])
-        queue = decomposition_queue(make_op(hamiltonian, make_wires(n_states, n_modes), 1.0))
+        queue = decomposition_queue(make_op(hamiltonian, make_wires(n_states, n_modes), 1.0), rule)
         assert count_ops(queue, qp.BasisState) == 0
         assert count_ops(queue, qp.MultiX) > 0
 
-    def test_bilinear_queues_signed_out_multiplier(self):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.TrotterVibronic), ids=lambda r: r.name)
+    def test_bilinear_queues_signed_out_multiplier(self, rule):
         """Test that a bilinear fragment queues a SignedOutMultiplier."""
         fragments = [
             _single_fragment(2, 3, [("Q", "Q")], seed=0, skip_quadratic=True),
             _single_fragment(2, 3, [("P", "P")], seed=1),
         ]
         hamiltonian = build_hamiltonian(fragments)
-        queue = decomposition_queue(make_op(hamiltonian, make_wires(2, 3), evolution_time=0.1))
+        queue = decomposition_queue(
+            make_op(hamiltonian, make_wires(2, 3), evolution_time=0.1), rule
+        )
         assert count_ops(queue, SignedOutMultiplier) > 0
 
-    def test_resource_function_is_graph_compatible(self):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.TrotterVibronic), ids=lambda r: r.name)
+    def test_resource_function_is_graph_compatible(self, rule):
         """Test that ``compute_resources`` succeeds with abstractifiable operator keys."""
         hamiltonian = build_hamiltonian(fragment_list(seed=1))
         op = make_op(hamiltonian, make_wires(2, 2))
-        rule = qp.list_decomps(qp.TrotterVibronic)[0]
         resources = rule.compute_resources(**op.arguments)
         assert resources.num_gates > 0
 
     @pytest.mark.parametrize("n_states, n_modes", [(2, 2), (4, 3)])
-    def test_resources_use_branch_probs(self, n_states, n_modes, seed):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.TrotterVibronic), ids=lambda r: r.name)
+    def test_resources_use_branch_probs(self, n_states, n_modes, seed, rule):
         """Test that the resource function weights the terms with ``branch_probs``, reproducing
         the operations of the decomposition except for the diagonalization upper bounds."""
         hamiltonian = build_hamiltonian(sparse_fragment_list(n_states, n_modes, seed))
         op = make_op(hamiltonian, make_wires(n_states, n_modes), num_trotter_steps=2)
-        assert_resources_match_decomposition(op)
+        assert_resources_match_decomposition(op, rule)
 
     @pytest.mark.parametrize(
         "magnitude, evolution_time, expected_prob",
         [(3e-9, 0.52, 0.5), (3e-9, 100.0, 1.0), (1e-7, 0.52, 1.0), (1e-7, 0.001, 0.5)],
     )
-    def test_branch_probs_use_time_step(self, magnitude, evolution_time, expected_prob, seed):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.TrotterVibronic), ids=lambda r: r.name)
+    def test_branch_probs_use_time_step(self, magnitude, evolution_time, expected_prob, seed, rule):
         """Test that ``branch_probs`` take the time step into account, which scales the
         coefficients before they are compared against the skipping tolerance."""
         fragments = sparse_fragment_list(2, 2, seed)
@@ -690,7 +702,7 @@ class TestDecomposition:
         op = make_op(hamiltonian, make_wires(2, 2), evolution_time=evolution_time)
 
         assert dict(op.arguments["branch_probs"])["linear"] == expected_prob
-        assert_resources_match_decomposition(op)
+        assert_resources_match_decomposition(op, rule)
 
     @pytest.mark.parametrize(
         "branch_probs, use_key, num_visits, expected",
@@ -720,7 +732,8 @@ class TestDecomposition:
 
     @pytest.mark.jax
     @pytest.mark.usefixtures("enable_and_disable_capture")
-    def test_optional_work_wires_are_allocated(self):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.TrotterVibronic), ids=lambda r: r.name)
+    def test_optional_work_wires_are_allocated(self, rule):
         """Test that ``cache`` and ``work`` are optional and dynamically allocated when omitted."""
         hamiltonian = build_hamiltonian(fragment_list(n_states=2, n_modes=2, seed=1))
         wires = make_wires(2, 2)
@@ -737,7 +750,7 @@ class TestDecomposition:
         assert len(op.arguments["cache_wires"]) == 0
         assert len(op.arguments["work_wires"]) == 0
 
-        num_allocate, num_deallocate = count_allocations(op)
+        num_allocate, num_deallocate = count_allocations(op, rule)
         assert num_allocate == 1
         assert num_deallocate == 1
 
@@ -747,7 +760,8 @@ class TestDecomposition:
 
     @pytest.mark.jax
     @pytest.mark.usefixtures("enable_and_disable_capture")
-    def test_optional_coefficient_wires_are_allocated(self):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.TrotterVibronic), ids=lambda r: r.name)
+    def test_optional_coefficient_wires_are_allocated(self, rule):
         """Test that ``coefficient_wires`` is optional and dynamically allocated (sized to match
         ``phase_gradient_wires``) when omitted, alongside ``cache_wires``/``work_wires``."""
         hamiltonian = build_hamiltonian(fragment_list(n_states=2, n_modes=2, seed=1))
@@ -765,7 +779,7 @@ class TestDecomposition:
         assert len(op.arguments["cache_wires"]) == 0
         assert len(op.arguments["work_wires"]) == 0
 
-        num_allocate, num_deallocate = count_allocations(op)
+        num_allocate, num_deallocate = count_allocations(op, rule)
         assert num_allocate == 1
         assert num_deallocate == 1
 
@@ -773,11 +787,12 @@ class TestDecomposition:
             op, skip_differentiation=True, skip_decomp_matrix_check=True, skip_wire_mapping=True
         )
 
-    def test_explicit_work_wires_are_not_allocated(self):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.TrotterVibronic), ids=lambda r: r.name)
+    def test_explicit_work_wires_are_not_allocated(self, rule):
         """Test that providing ``cache``/``work`` explicitly skips the dynamic allocation."""
         hamiltonian = build_hamiltonian(fragment_list(n_states=2, n_modes=2, seed=1))
         op = make_op(hamiltonian, make_wires(2, 2))
-        assert count_ops(decomposition_queue(op), Allocate) == 0
+        assert count_ops(decomposition_queue(op, rule), Allocate) == 0
 
     @pytest.mark.capture
     def test_position_fragments_loop_is_traced(self, seed):

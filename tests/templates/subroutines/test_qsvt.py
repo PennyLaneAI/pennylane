@@ -102,17 +102,6 @@ class TestQSVTBasics:
         with pytest.raises(ValueError, match="Input block encoding must be an Operator"):
             qp.QSVT(1.23, [qp.Identity(wires=0)])
 
-    def test_decomposition_queues_its_contents(self):
-        """Test that the decomposition method queues the decomposition in the correct order."""
-        lst_projectors = [qp.PCPhase(0.2, dim=1, wires=0), qp.PCPhase(0.3, dim=1, wires=0)]
-        op = qp.QSVT(qp.PauliX(wires=0), lst_projectors)
-        with qp.queuing.AnnotatedQueue() as q:
-            decomp = op.decomposition()
-
-        ops = qp.tape.QuantumScript.from_queue(q).operations
-        for op1, op2 in zip(ops, decomp):
-            qp.assert_equal(op1, op2)
-
     _decomposition_cases = [
         (
             qp.BlockEncode([[0.1, 0.2], [0.3, 0.4]], wires=[0, 1]),
@@ -367,14 +356,15 @@ class TestQSVTIntegration:
 
         tape = qp.tape.QuantumScript.from_queue(q)
 
+        rule = qp.list_decomps(qp.QSVT)["alternating_block_encodings"]
         with qp.queuing.AnnotatedQueue() as q:
-            qp.QSVT.compute_decomposition(UA=U_A, projectors=lst_projectors)
+            rule(UA=U_A, projectors=lst_projectors)
 
         tape2 = qp.tape.QuantumScript.from_queue(q)
 
         [tape], _ = decompose(tape, gate_set={"Z", "RY", "RZ", "X", "PCPhase"}, max_expansion=1)
 
-        for expected, val1, val2 in zip(results, tape.operations, tape2.operations):
+        for expected, val1, val2 in zip(results, tape.operations, tape2.operations, strict=True):
             qp.assert_equal(expected, val1)
             qp.assert_equal(expected, val2)
 

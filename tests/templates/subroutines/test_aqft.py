@@ -15,6 +15,8 @@
 Unit tests for the aqft template.
 """
 
+from collections import Counter
+
 import hint_helpers
 import numpy as np
 import pytest
@@ -109,14 +111,18 @@ class TestAQFT:
         assert hint_helpers.loop_hints(plxpr.jaxpr, skip_none=True) == [expected_hint]
 
     @pytest.mark.parametrize("order,wires", [(o, w) for w in range(2, 10) for o in range(w)])
-    def test_gates(self, order, wires):
-        """Test if the AQFT operation consists of only 3 type of gates"""
-
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.AQFT), ids=lambda rule: rule.name)
+    def test_gates(self, order, wires, rule):
+        """Each retained interaction distance d contributes wires - d phase shifts."""
         op = qp.AQFT(order=order, wires=range(wires))
-        decomp = op.decomposition()
-
-        for gate in decomp:
-            assert gate.name in ["Hadamard", "ControlledPhaseShift", "SWAP"]
+        gates = qp.testing.decomp_rule_to_tape(op, rule).operations
+        assert Counter(type(gate) for gate in gates) == Counter(
+            {
+                qp.Hadamard: wires,
+                qp.ControlledPhaseShift: sum(wires - d for d in range(1, order + 1)),
+                qp.SWAP: wires // 2,
+            }
+        )
 
     @pytest.mark.jax
     def test_jax_jit(self):

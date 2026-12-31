@@ -301,20 +301,17 @@ class TestQROM:
         assert_decomposable(op)
 
     def test_zero_control_wires(self):
-        """Test that the edge case of zero control wires works"""
-
-        ops = qp.QROM(
-            ((1, 0),),
-            target_wires=[0, 1],
-            work_wires=None,
-            control_wires=[],
-        ).decomposition()
-
-        assert len(ops) == 1
-        assert qp.equal(ops[0], qp.MultiX([1, 0], wires=[0, 1]))
+        """Unary iteration loads a single word directly when there are no address wires."""
+        op = qp.QROM(((1, 0),), target_wires=[0, 1], work_wires=None, control_wires=[])
+        rule = qp.list_decomps(op)["unary_iteration"]
+        [load] = qp.testing.decomp_rule_to_tape(op, rule).operations
+        qp.assert_equal(load, qp.MultiX([1, 0], wires=[0, 1]))
 
     @pytest.mark.jax
-    def test_traced_wires(self):
+    @pytest.mark.parametrize(
+        "rule_name", ["unary_iteration", pytest.param("measurement", marks=pytest.mark.capture)]
+    )
+    def test_traced_wires(self, rule_name):
         """Test that QROM construction and decomposition do not raise TracerBoolConversionError
         when wires are JAX tracers."""
 
@@ -322,7 +319,9 @@ class TestQROM:
 
         def build_and_decompose(bitstrings, control_wires, target_wires, work_wires):
             op = qp.QROM(bitstrings, control_wires, target_wires, work_wires)
-            op.decomposition()
+            rule = qp.list_decomps(op)[rule_name]
+            assert rule.is_applicable(**op.arguments)
+            rule(**op.arguments)
             return True
 
         n, m, w = 2, 2, 1

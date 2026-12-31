@@ -641,29 +641,6 @@ class TestDecompositionExpand:
         assert len(tape) == 1
         assert isinstance(tape[0], qp.Hadamard)
 
-    def test_decomp(self):
-        """Test decomposition when base has decomposition but no custom adjoint."""
-        base = qp.SX(0)
-        base_decomp = base.decomposition()
-        decomp = Adjoint(base).decomposition()
-
-        for adj_op, base_op in zip(decomp, reversed(base_decomp)):
-            assert isinstance(adj_op, Adjoint)
-            assert adj_op.base.__class__ == base_op.__class__
-            assert qp.math.allclose(adj_op.data, base_op.data)
-
-    def test_expand(self):
-        """Test expansion when base has decomposition but no custom adjoint."""
-
-        base = qp.SX(0)
-        base_tape = qp.tape.QuantumScript(base.decomposition())
-        tape = qp.tape.QuantumScript(Adjoint(base).decomposition())
-
-        for base_op, adj_op in zip(reversed(base_tape), tape):
-            assert isinstance(adj_op, Adjoint)
-            assert base_op.__class__ == adj_op.base.__class__
-            assert qp.math.allclose(adj_op.data, base_op.data)
-
     def test_no_base_gate_decomposition(self):
         """Test that when the base gate doesn't have a decomposition, the Adjoint decomposition
         method raises the proper error."""

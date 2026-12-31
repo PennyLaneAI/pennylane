@@ -48,7 +48,7 @@ class TestControlledDecomposition:
     """Tests applying control on the decomposition of the base operator."""
 
     def test_make_controlled_decomp2(self):
-        """Tests the controlled decomp wrapper for ControlledOp2."""
+        """The controlled rule inherits the base condition and flips only zero controls."""
 
         def _condition_fn(phi, wires):  # pylint: disable=unused-argument
             return len(wires) > 2
@@ -70,29 +70,31 @@ class TestControlledDecomposition:
             _loop()
             _loop2()
 
-        ctrl_rule = make_controlled_decomp(_custom_decomp)
-
+        qp.add_decomps(DynOp, _custom_decomp)
         op = qp.ctrl(DynOp(0.5, [0]), control=[1])
+        ctrl_rule = qp.list_decomps(op)["controlled(custom_decomp)"]
         assert not ctrl_rule.is_applicable(**op.arguments)
 
-        op = qp.ctrl(DynOp(0.5, [0, 1, 2]), control=[3])
+        op = qp.ctrl(DynOp(0.5, [0, 1, 2]), control=[3, 4], control_values=[1, 0])
         assert ctrl_rule.is_applicable(**op.arguments)
 
         tape = decomp_rule_to_tape(op, ctrl_rule)
 
         assert tape.operations == [
-            ControlledOp2(OneWireDynOp(0.5, 0), control_wires=[3]),
-            ControlledOp2(OneWireDynOp(0.5, 1), control_wires=[3]),
-            ControlledOp2(OneWireDynOp(0.5, 2), control_wires=[3]),
-            ControlledOp2(qp.X(1), [3, 0]),
-            ControlledOp2(qp.X(2), [3, 1]),
+            qp.X(4),
+            ControlledOp2(OneWireDynOp(0.5, 0), control_wires=[3, 4]),
+            ControlledOp2(OneWireDynOp(0.5, 1), control_wires=[3, 4]),
+            ControlledOp2(OneWireDynOp(0.5, 2), control_wires=[3, 4]),
+            ControlledOp2(qp.X(1), [3, 4, 0]),
+            ControlledOp2(qp.X(2), [3, 4, 1]),
+            qp.X(4),
         ]
 
         assert ctrl_rule.compute_resources(**op.arguments) == to_resources(
             {
-                ControlledOp2(abstractify(OneWireDynOp), control_wires=Wire[1]): 3,
-                qp.ctrl(qp.X(Wire[1]), control=Wire[2], control_values=Bool[2]): 2,
-                qp.X: 1,
+                ControlledOp2(abstractify(OneWireDynOp), control_wires=Wire[2]): 3,
+                qp.ctrl(qp.X(Wire[1]), control=Wire[3], control_values=Bool[3]): 2,
+                qp.X: 2,
             }
         )
 

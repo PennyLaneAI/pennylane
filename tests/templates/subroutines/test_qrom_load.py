@@ -265,14 +265,16 @@ class TestQROMLoad:
         assert qrom_load_to_qrom.is_applicable(**op.arguments)
 
     def test_decomposition(self):
-        """Test that compute_decomposition and decomposition work as expected."""
+        """Check the parallel lookup, swaps and cleanup of the select_swap rule."""
         bitstrings = [[(i // 3) % 2] for i in range(32)]
-        qrom_decomposition = qp.QROMLoad(
+        op = qp.QROMLoad(
             bitstrings,
             control_wires=[0, 1, 2, 3, 4],
             target_wires=[5],
             work_wires=[6, 7, 8, 9, 10],
-        ).decomposition()
+        )
+        rule = qp.list_decomps(op)["select_swap"]
+        qrom_decomposition = qp.testing.decomp_rule_to_tape(op, rule).operations
 
         # Four bitstrings are loaded in parallel, into the target wire and three work wires
         columns = [sum(bitstrings[4 * i : 4 * i + 4], []) for i in range(8)]
@@ -331,7 +333,15 @@ class TestQROMLoad:
         assert_decomposable(op)
 
     @pytest.mark.jax
-    def test_traced_wires(self):
+    @pytest.mark.parametrize(
+        "rule_name",
+        [
+            "to_qrom",
+            "select_swap",
+            pytest.param("select_swap_measure_garbage", marks=pytest.mark.capture),
+        ],
+    )
+    def test_traced_wires(self, rule_name):
         """Test that QROMLoad construction and decomposition do not raise
         TracerBoolConversionError when wires are JAX tracers."""
 
@@ -339,11 +349,18 @@ class TestQROMLoad:
 
         def build_and_decompose(bitstrings, control_wires, target_wires, work_wires):
             op = qp.QROMLoad(bitstrings, control_wires, target_wires, work_wires)
-            op.decomposition()
+            rule = qp.list_decomps(op)[rule_name]
+            assert rule.is_applicable(**op.arguments)
+            rule(**op.arguments)
             return True
 
-        n, m, w = 2, 2, 1
-        bitstrings = qp.math.array([[1, 0], [0, 1], [1, 1], [0, 0]], like="jax")
+        if rule_name == "to_qrom":
+            n, m, w = 2, 2, 1
+            bitstrings = qp.math.array([[1, 0], [0, 1], [1, 1], [0, 0]], like="jax")
+        else:
+            # Parallel loading requires enough work wires for the swap network.
+            n, m, w = 5, 1, 5
+            bitstrings = jax.numpy.arange(2**n).reshape(-1, 1) % 2
         control_wires = qp.math.arange(0, n, like="jax")
         target_wires = qp.math.arange(n, n + m, like="jax")
         work_wires = qp.math.arange(n + m, n + m + w, like="jax")
@@ -457,10 +474,11 @@ def test_too_many_work_wires_case():
     """Test that QROMLoad does not use more work wires than the cost-optimal depth requires."""
     bitstrings = np.array([[1], [0], [1], [1]] * 8)
     control_wires = [0, 1, 2, 3, 4]
-    gates_few_work = qp.QROMLoad(bitstrings, control_wires, [5], list(range(6, 11))).decomposition()
-    gates_many_work = qp.QROMLoad(
-        bitstrings, control_wires, [5], list(range(6, 21))
-    ).decomposition()
+    rule = qp.list_decomps(qp.QROMLoad)["select_swap"]
+    few_work = qp.QROMLoad(bitstrings, control_wires, [5], list(range(6, 11)))
+    many_work = qp.QROMLoad(bitstrings, control_wires, [5], list(range(6, 21)))
+    gates_few_work = qp.testing.decomp_rule_to_tape(few_work, rule).operations
+    gates_many_work = qp.testing.decomp_rule_to_tape(many_work, rule).operations
 
     assert len(gates_few_work) == len(gates_many_work)
     for op1, op2 in zip(gates_few_work, gates_many_work):

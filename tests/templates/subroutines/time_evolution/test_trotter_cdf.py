@@ -34,6 +34,7 @@ from scipy.linalg import block_diag, expm
 
 jax = pytest.importorskip("jax")
 
+
 import pennylane2 as qp
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition.resources import Resources
@@ -440,7 +441,8 @@ class TestResourceRule:
             1.0, 0, ham, wires=wires, double_phase=double_phase, work_wires=work_wires
         )
         controlled = qp.ctrl(op, control=[99])
-        assert controlled.decomposition() == []
+        tape = qp.testing.decomp_rule_to_tape(controlled, controlled_trotter_cdf_standard)
+        assert tape.operations == []
         assert controlled_trotter_cdf_standard.compute_resources(
             **controlled.arguments
         ) == Resources({})
@@ -522,14 +524,18 @@ class TestDecomposition:
 
     @pytest.mark.parametrize(("num_fragments", "num_steps"), [(1, 1), (2, 3)])
     @pytest.mark.parametrize(
-        ("has_control", "double_phase", "control_value", "num_work_wires"),
+        ("rule_name", "double_phase", "control_value", "num_work_wires"),
         [
-            (False, False, 1, 1),
-            (True, False, 1, 2),
-            (True, False, 0, 2),
-            (True, True, 1, 1),
-            (True, True, 0, 1),
-            (True, False, 1, 1),
+            ("double_factorized_steps", False, None, 1),
+            ("controlled_double_factorized_steps", False, 1, 2),
+            ("controlled_double_factorized_steps", False, 0, 2),
+            ("controlled_double_factorized_steps", True, 1, 1),
+            ("controlled_double_factorized_steps", True, 0, 1),
+            ("controlled_double_factorized_steps", False, 1, 1),
+            # The generic wrapper implements ordinary control only.
+            ("controlled(double_factorized_steps)", False, 1, 2),
+            ("controlled(double_factorized_steps)", False, 0, 2),
+            ("controlled(double_factorized_steps)", False, 1, 1),
         ],
     )
     def test_work_wires_preserve_full_trotter_evolution(
@@ -537,7 +543,7 @@ class TestDecomposition:
         seed,
         num_fragments,
         num_steps,
-        has_control,
+        rule_name,
         double_phase,
         control_value,
         num_work_wires,
@@ -557,7 +563,7 @@ class TestDecomposition:
             time, num_steps, ham, wires, double_phase=double_phase, work_wires=work_wires
         )
         control_wires = []
-        if has_control:
+        if control_value is not None:
             control_wires = [99]
             op = qp.ctrl(op, control_wires, control_values=[control_value])
             dim = expected.shape[0]
@@ -569,13 +575,13 @@ class TestDecomposition:
         assert_decomposable(op)
         # TrotterCDF has no matrix implementation, so compare the clean-work-wire
         # columns with an independent reference in addition to assert_decomposable.
-        tape = qp.tape.QuantumScript(op.decomposition())
+        rule = qp.list_decomps(op)[rule_name]
+        assert rule.is_applicable(**op.arguments)
+        tape = qp.testing.decomp_rule_to_tape(op, rule)
         matrix = qp.matrix(tape, wire_order=control_wires + wires + work_wires)
         work_dim = 2 ** len(work_wires)
         expected = qp.math.kron(expected, qp.math.eye(work_dim)[:, :1])
         assert qp.math.allclose(matrix[:, ::work_dim], expected, atol=1e-10, rtol=0)
-        optimized = not has_control or double_phase or num_work_wires >= 2
-        assert any(isinstance(gate, qp.TemporaryAND) for gate in tape.operations) == optimized
 
     @pytest.mark.parametrize("num_fragments", [1, 3])
     def test_endpoint_block_angles_and_counts(self, num_fragments):
@@ -855,13 +861,13 @@ class TestControlledDecomposition:
             work_wire_type="zeroed",
         )
         assert_decomposable(controlled)
-        operations = controlled.decomposition()
+        rule = qp.list_decomps(controlled)["multi_control"]
+        operations = qp.testing.decomp_rule_to_tape(controlled, rule).operations
         [inner] = [op for op in operations if op.name == "C(TrotterCDF)"]
         qp.assert_equal(inner, qp.ctrl(base, control=control_work_wires[-1]))
-        inner_operations = inner.decomposition()
-        specialized = qp.testing.decomp_rule_to_tape(inner, controlled_trotter_cdf_standard)
-        for actual, expected_op in zip(inner_operations, specialized.operations, strict=True):
-            qp.assert_equal(actual, expected_op)
+        rule = qp.list_decomps(inner)["controlled_double_factorized_steps"]
+        assert rule.is_applicable(**inner.arguments)
+        inner_operations = qp.testing.decomp_rule_to_tape(inner, rule).operations
         if num_cdf_work_wires:
             assert any(isinstance(op, qp.TemporaryAND) for op in inner_operations)
             assert any(isinstance(op, qp.CRZ) for op in inner_operations)
@@ -943,17 +949,30 @@ class TestControlledDecomposition:
         """Intermediate control auxiliaries must remain distinct from the CDF work register."""
         ham, num_orbitals = toy_hamiltonian_cdf_concrete
         base = qp.TrotterCDF(0.3, 1, ham, range(2 * num_orbitals), work_wires=[7, 9])
+        controlled = qp.ctrl(base, control=[4, 5, 6], work_wires=[7, 8], work_wire_type="zeroed")
         with pytest.raises(ValueError, match="control_work_wires and work_wires must not overlap"):
-            qp.ctrl(
-                base, control=[4, 5, 6], work_wires=[7, 8], work_wire_type="zeroed"
-            ).decomposition()
+            qp.testing.decomp_rule_to_tape(controlled, trotter_cdf_multi_control)
 
-    def test_control_cannot_overlap_clean_work_wire(self, toy_hamiltonian_cdf_concrete):
+    @pytest.mark.parametrize(
+        "rule_name, match",
+        [
+            ("controlled_double_factorized_steps", "control_wires and work_wires must not overlap"),
+            (
+                "controlled(double_factorized_steps)",
+                "base.wires and control_wires must not overlap",
+            ),
+        ],
+    )
+    def test_control_cannot_overlap_clean_work_wire(
+        self, toy_hamiltonian_cdf_concrete, rule_name, match
+    ):
         """The controlled decomposition must reject a control used as a clean work wire."""
         ham, num_orbitals = toy_hamiltonian_cdf_concrete
         op = qp.TrotterCDF(0.3, 2, ham, range(2 * num_orbitals), work_wires=[99, 100])
-        with pytest.raises(ValueError, match="control_wires and work_wires must not overlap"):
-            qp.ctrl(op, control=99).decomposition()
+        controlled = qp.ctrl(op, control=99)
+        rule = qp.list_decomps(controlled)[rule_name]
+        with pytest.raises(ValueError, match=match):
+            qp.testing.decomp_rule_to_tape(controlled, rule)
 
 
 class TestDoublePhaseControlledDecomposition:
@@ -1030,8 +1049,6 @@ class TestDoublePhaseControlledDecomposition:
         assert np.isclose(measured, ref_expm, atol=1e-9)
 
 
-CONTROLLED_RULE = qp.list_decomps("C(TrotterCDF)")["controlled_double_factorized_steps"]
-
 # The decompositions are lowered to these gates, so that the tests do not rely on the matrices of
 # BasisRotationPair, GivensPair or RZLayer.
 ELEMENTARY_GATES = {
@@ -1049,14 +1066,16 @@ ELEMENTARY_GATES = {
     "Adjoint(TemporaryAND)",
 }
 
-# (has_control, double_phase, control_value, num_work_wires) without and with work wires
+# (rule_name, double_phase, control_value, num_work_wires)
 CASES = [
-    (False, False, None, 0),
-    (False, False, None, 1),
-    (True, True, 0, 0),
-    (True, True, 0, 1),
-    (True, False, 1, 0),
-    (True, False, 1, 2),
+    ("double_factorized_steps", False, None, 0),
+    ("double_factorized_steps", False, None, 1),
+    ("controlled_double_factorized_steps", True, 0, 0),
+    ("controlled_double_factorized_steps", True, 0, 1),
+    ("controlled_double_factorized_steps", False, 1, 0),
+    ("controlled_double_factorized_steps", False, 1, 2),
+    ("controlled(double_factorized_steps)", False, 1, 0),
+    ("controlled(double_factorized_steps)", False, 1, 2),
 ]
 
 
@@ -1117,12 +1136,12 @@ class TestGroupedRotations:
         ("num_orbitals", "num_fragments", "complex_leaves"), [(2, 1, False), (3, 2, True)]
     )
     @pytest.mark.parametrize(
-        ("has_control", "double_phase", "control_value", "num_work_wires"), CASES
+        ("rule_name", "double_phase", "control_value", "num_work_wires"), CASES
     )
     def test_matches_trotter_product(
         self,
         seed,
-        has_control,
+        rule_name,
         double_phase,
         control_value,
         num_work_wires,
@@ -1133,8 +1152,10 @@ class TestGroupedRotations:
         """Test that the rules map a random input state like an independently built Trotter
         product, including the global phase, and return the work wires to zero."""
         ham = _random_cdf_hamiltonian(num_orbitals, num_fragments, seed, complex_leaves)
+        has_control = control_value is not None
         op = _cdf_op(ham, has_control, double_phase, num_work_wires, control_value=control_value)
-        rule = CONTROLLED_RULE if has_control else trotter_cdf_standard
+        rule = qp.list_decomps(op)[rule_name]
+        assert rule.is_applicable(**op.arguments)
         ops = _lower(qp.testing.decomp_rule_to_tape(op, rule))
 
         expected = cdf_second_order_trotter_matrix(ham, -0.7, 2)
@@ -1201,25 +1222,27 @@ class TestGroupedRotations:
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize(
-        ("has_control", "double_phase", "control_value", "num_work_wires"), CASES
+        ("rule_name", "double_phase", "control_value", "num_work_wires"), CASES
     )
     def test_rule_valid(
-        self, toy_hamiltonian_cdf_concrete, has_control, double_phase, control_value, num_work_wires
+        self, toy_hamiltonian_cdf_concrete, rule_name, double_phase, control_value, num_work_wires
     ):
         """Test that the registered rules emit only gates that their resources account for."""
         ham, _ = toy_hamiltonian_cdf_concrete
+        has_control = control_value is not None
         op = _cdf_op(ham, has_control, double_phase, num_work_wires, control_value=control_value)
-        rule = CONTROLLED_RULE if has_control else trotter_cdf_standard
+        rule = qp.list_decomps(op)[rule_name]
+        assert rule.is_applicable(**op.arguments)
         assert_valid_decomp_rule(op, rule, check_matrix=False)
 
     @pytest.mark.parametrize(
         ("has_control", "double_phase", "num_work_wires"),
-        [(False, False, 1), (True, True, 2), (True, False, 2)],
+        [(False, False, 1), (True, True, 1), (True, True, 2), (True, False, 1), (True, False, 2)],
     )
     def test_work_wires_and_blocks(self, seed, has_control, double_phase, num_work_wires):
         """Test that every BasisRotationPair acts on the spin-up wires ``wires[::2]`` and the
         spin-down wires ``wires[1::2]``, that every RZLayer acts on the two wires of one orbital,
-        and that all of them get the CDF work wires."""
+        and that the two-body layer uses TemporaryAND when enough work wires are available."""
         num_orbitals, num_fragments, num_steps = 3, 2, 2
         wires, work_wires = Wires([7, 3, 5, 0, 2, 8]), Wires([1, 6][:num_work_wires])
         ham = _random_cdf_hamiltonian(num_orbitals, num_fragments, seed)
@@ -1228,9 +1251,14 @@ class TestGroupedRotations:
         )
         if has_control:
             op = qp.ctrl(op, control=4)
-        rule = CONTROLLED_RULE if has_control else trotter_cdf_standard
+        name = "controlled_double_factorized_steps" if has_control else "double_factorized_steps"
+        rule = qp.list_decomps(op)[name]
 
         operations = qp.testing.decomp_rule_to_tape(op, rule).operations
+        required_work_wires = 2 if has_control and not double_phase else 1
+        uses_temporary_and = any(isinstance(gate, qp.TemporaryAND) for gate in operations)
+        assert uses_temporary_and == (num_work_wires >= required_work_wires)
+
         basis_rotation_pairs = [gate for gate in operations if gate.name == "BasisRotationPair"]
         rz_layers = [gate for gate in operations if gate.name == "RZLayer"]
         assert len(basis_rotation_pairs) == 2 * num_fragments * num_steps + 2

@@ -20,7 +20,6 @@ from scipy import sparse
 
 import pennylane2 as qp
 from pennylane2.core.operator import Operator2
-from pennylane2.decomposition.decomposition_rule import register_resources
 from pennylane2.ops.op_math.adjoint import Adjoint, AdjointOperation
 from pennylane2.ops.op_math.adjoint2 import Adjoint2
 from pennylane2.typing import Wire
@@ -144,19 +143,6 @@ def test_attributes():
         }
     )
     assert op2.has_adjoint
-
-
-def test_old_decomp_integartion():
-    """Tests that adjoint2 is compatible with the old decomposition convention."""
-
-    @register_resources({qp.RX: 1}, name="sx_to_rx")
-    def _sx_to_rx(wires):
-        qp.RX(np.pi / 2, wires=wires)
-
-    qp.add_decomps(SX2, _sx_to_rx)
-    op = qp.adjoint(SX2(0))
-    assert op.has_decomposition
-    assert op.decomposition() == [qp.adjoint(qp.RX(np.pi / 2, wires=[0]))]
 
 
 def test_parameter_frequencies():

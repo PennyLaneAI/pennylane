@@ -23,7 +23,7 @@ from typing import Literal
 import pennylane2 as qp
 from pennylane2.capture.custom_primitives import QpPrimitive
 from pennylane2.core.operator import Operation, Operator2
-from pennylane2.typing import Wire
+from pennylane2.typing import AbstractWires, Wire
 from pennylane2.wires import WiresLike
 
 barrier_p = QpPrimitive("barrier")
@@ -65,7 +65,8 @@ class Barrier(Operator2):
 
     def _bind_primitive(self):
         """Capture a barrier using the dedicated operator primitive."""
-        barrier_p.bind(*self.wires)
+        if not isinstance(self.wires, AbstractWires):
+            barrier_p.bind(*self.wires)
 
     def __repr__(self):
         return f"Barrier(wires={self.wires.tolist()})"

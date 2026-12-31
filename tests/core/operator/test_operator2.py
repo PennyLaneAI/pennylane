@@ -12,7 +12,7 @@
 # limitations under the License.
 """Basic unit tests for ``Operator2``."""
 
-# pylint: disable=protected-access,too-few-public-methods
+# pylint: disable=protected-access
 
 
 # TODO: [sc-120817] Add interface tests
@@ -41,7 +41,6 @@ from pennylane2.core.operator.operator2 import OperatorRegistry, get_op_class_by
 from pennylane2.core.queuing import AnnotatedQueue
 from pennylane2.exceptions import (
     AdjointUndefinedError,
-    DecompositionUndefinedError,
     DiagGatesUndefinedError,
     EigvalsUndefinedError,
     GeneratorUndefinedError,
@@ -2034,35 +2033,6 @@ class TestHasRepresentations:
 
         assert WithSparse.has_sparse_matrix is True
 
-    def test_has_decomposition_default(self):
-        """Test that ``has_decomposition`` is False by default."""
-        assert DynOp.has_decomposition is False
-
-    def test_has_decomposition_true_when_compute_overridden(self):
-        """Test that ``has_decomposition`` is True when ``compute_decomposition`` is overridden."""
-
-        class WithDecomp(Operator2):
-            @staticmethod
-            def compute_decomposition(*_, **__):
-                return []
-
-            def __init__(self, wires):
-                super().__init__(wires=wires)
-
-        assert WithDecomp.has_decomposition is True
-
-    def test_has_decomposition_true_when_method_overridden(self):
-        """Test that ``has_decomposition`` is True when ``decomposition`` is overridden."""
-
-        class WithDecomp(Operator2):
-            def decomposition(self):
-                return []
-
-            def __init__(self, wires):
-                super().__init__(wires=wires)
-
-        assert WithDecomp.has_decomposition is True
-
     def test_has_diagonalizing_gates_default(self):
         """Test that ``has_diagonalizing_gates`` is False by default."""
         assert DynOp.has_diagonalizing_gates is False
@@ -2109,7 +2079,7 @@ class TestHasRepresentations:
         assert WithGen.has_generator is True
 
 
-class TestRepresentations:  # pylint: disable=too-many-public-methods
+class TestRepresentations:
     """Tests for the various operator representation methods
     (and their corresponding ``compute_**`` static methods)."""
 
@@ -2148,14 +2118,6 @@ class TestRepresentations:  # pylint: disable=too-many-public-methods
             DynOp.compute_sparse_matrix(0.5, wires=0)
         with pytest.raises(SparseMatrixUndefinedError):
             op.sparse_matrix()
-
-    def test_decomposition_undefined_error(self):
-        """Test that the default decomposition raises ``DecompositionUndefinedError``."""
-        op = DynOp(0.5, wires=0)
-        with pytest.raises(DecompositionUndefinedError):
-            DynOp.compute_decomposition(0.5, wires=0)
-        with pytest.raises(DecompositionUndefinedError):
-            op.decomposition()
 
     def test_eigvals_undefined_error(self):
         """Test that the default eigenvalue representation raises ``EigvalsUndefinedError``."""
@@ -2237,24 +2199,6 @@ class TestRepresentations:  # pylint: disable=too-many-public-methods
         mat = op.sparse_matrix()
         assert mat.format == "csr"
         assert np.allclose(mat.toarray(), 0.5 * np.eye(2))
-
-    def test_compute_decomposition_used_by_decomposition(self):
-        """Test that ``decomposition`` dispatches to ``compute_decomposition``."""
-
-        class WithDecomp(Operator2):
-            dynamic_argnames = ("phi",)
-
-            def __init__(self, phi, wires):
-                super().__init__(phi, wires=wires)
-
-            @staticmethod
-            def compute_decomposition(phi, wires):
-                return [DynOp(phi, wires=wires[0])]
-
-        op = WithDecomp(0.7, wires=0)
-        decomp = op.decomposition()
-        assert len(decomp) == 1
-        assert decomp[0] == DynOp(0.7, wires=0)
 
     def test_compute_eigvals_used_by_eigvals(self):
         """Test that ``eigvals`` dispatches to ``compute_eigvals`` when defined."""
@@ -2377,23 +2321,6 @@ class TestRepresentations:  # pylint: disable=too-many-public-methods
         op = WithSparse(wires=0)
         assert np.allclose(op.sparse_matrix().toarray(), np.eye(2))
 
-    def test_decomposition_instance_override_only(self):
-        """Test that overriding only ``decomposition`` (not ``compute_decomposition``) works."""
-
-        class WithDecomp(Operator2):
-            dynamic_argnames = ("phi",)
-
-            def __init__(self, phi, wires):
-                super().__init__(phi, wires=wires)
-
-            def decomposition(self):
-                return [DynOp(self.arguments["phi"], wires=self.wires[0])]
-
-        op = WithDecomp(0.7, wires=0)
-        assert WithDecomp.has_decomposition is True
-        decomp = op.decomposition()
-        assert decomp == [DynOp(0.7, wires=0)]
-
     def test_terms_returns_coefficients_and_operators(self):
         """Test that a subclass may override ``terms`` to return a linear combination."""
 
@@ -2426,168 +2353,6 @@ class TestRepresentations:  # pylint: disable=too-many-public-methods
 
         op = WithGen(wires=0)
         assert op.generator() == DynOp(0.5, wires=0)
-
-
-class TestGraphDecomposition:
-    """Tests for the graph-based decomposition fallback in ``Operator2.decomposition``:
-    when ``compute_decomposition`` is not overridden, ``decomposition`` falls
-    back to registered graph decomposition rules instead of immediately raising."""
-
-    def test_compute_decomposition_takes_precedence(self):
-        """An overridden ``compute_decomposition`` is used over registered graph rules."""
-
-        class Op(Operator2):
-            dynamic_argnames = ("phi",)
-
-            def __init__(self, phi, wires):
-                super().__init__(phi, wires=wires)
-
-            @staticmethod
-            def compute_decomposition(phi, wires):
-                return [qp.RZ(phi, wires=wires[0])]
-
-        @qp.register_resources({qp.RX: 1}, name="use_rx")
-        def use_rx(phi, wires, **__):
-            qp.RX(phi, wires=wires[0])
-
-        qp.add_decomps(Op, use_rx)
-
-        decomp = Op(0.5, wires=0).decomposition()
-        assert len(decomp) == 1
-        assert qp.equal(decomp[0], qp.RZ(0.5, wires=0))
-
-    def test_registered_rule_used_as_fallback(self):
-        """Without an overridden ``compute_decomposition``, a registered rule is used."""
-
-        class Op(Operator2):
-            dynamic_argnames = ("phi",)
-
-            def __init__(self, phi, wires):
-                super().__init__(phi, wires=wires)
-
-        @qp.register_resources({qp.RX: 1}, name="use_rx")
-        def use_rx(phi, wires, **__):
-            qp.RX(phi, wires=wires)
-
-        qp.add_decomps(Op, use_rx)
-
-        decomp = Op(0.5, wires=0).decomposition()
-        assert len(decomp) == 1
-        assert qp.equal(decomp[0], qp.RX(0.5, wires=0))
-
-        decomp2 = Op.compute_decomposition(0.5, wires=0)
-        assert len(decomp2) == 1
-        assert qp.equal(decomp2[0], qp.RX(0.5, wires=0))
-
-    def test_rule_receives_full_argument_model(self):
-        """The rule is invoked with ``**op.arguments`` (dynamic, static, and wires)."""
-        captured = {}
-
-        class Op(Operator2):
-            dynamic_argnames = ("phi",)
-            static_argnames = ("label",)
-
-            def __init__(self, phi, label, wires):
-                super().__init__(phi, label, wires=wires)
-
-        @qp.register_resources({qp.RX: 1, qp.RY: 1}, name="rule")
-        def rule(phi, label, wires, **__):
-            captured["phi"] = phi
-            captured["label"] = label
-            captured["wires"] = wires
-            qp.RX(phi, wires=wires[0])
-            qp.RY(phi, wires=wires[0])
-
-        qp.add_decomps(Op, rule)
-
-        decomp = Op(0.6, "spin", wires=2).decomposition()
-
-        assert captured["phi"] == 0.6
-        assert captured["label"] == "spin"
-        assert captured["wires"] == Wires([2])
-        assert [type(o).__name__ for o in decomp] == ["RX", "RY"]
-        assert qp.equal(decomp[0], qp.RX(0.6, wires=2))
-        assert qp.equal(decomp[1], qp.RY(0.6, wires=2))
-
-    def test_no_rule_raises(self):
-        """Without any registered rule, ``decomposition`` raises ``DecompositionUndefinedError``."""
-
-        class Op(Operator2):
-            dynamic_argnames = ("phi",)
-
-            def __init__(self, phi, wires):
-                super().__init__(phi, wires=wires)
-
-        op = Op(0.5, wires=0)
-        with pytest.raises(DecompositionUndefinedError):
-            op.decomposition()
-
-    def test_decomposition_queued_during_recording(self):
-        """Produced ops are queued when decomposition happens during active recording."""
-
-        class Op(Operator2):
-            dynamic_argnames = ("phi",)
-
-            def __init__(self, phi, wires):
-                super().__init__(phi, wires=wires)
-
-        @qp.register_resources({qp.RX: 1, qp.RY: 1}, name="rule")
-        def rule(phi, wires, **__):
-            qp.RX(phi, wires=wires[0])
-            qp.RY(phi, wires=wires[0])
-
-        qp.add_decomps(Op, rule)
-
-        op = Op(0.5, wires=0)
-        with AnnotatedQueue() as q:
-            decomp = op.decomposition()
-
-        assert q.queue == decomp
-        assert [type(o).__name__ for o in q.queue] == ["RX", "RY"]
-
-    def test_decomposition_not_queued_outside_recording(self):
-        """Outside an active recording context, decomposition returns ops without queuing."""
-
-        class Op(Operator2):
-            dynamic_argnames = ("phi",)
-
-            def __init__(self, phi, wires):
-                super().__init__(phi, wires=wires)
-
-        @qp.register_resources({qp.RX: 1}, name="rule")
-        def rule(phi, wires, **__):
-            qp.RX(phi, wires=wires[0])
-
-        qp.add_decomps(Op, rule)
-
-        op = Op(0.5, wires=0)
-        decomp = op.decomposition()
-
-        assert len(decomp) == 1
-        assert qp.equal(decomp[0], qp.RX(0.5, wires=0))
-
-    def test_has_decomposition_reflects_registered_rules(self):
-        """``has_decomposition`` (a class-level check) reports ``True`` once decomposition rules
-        are registered for the operator type, for both class and instance access."""
-
-        class Op(Operator2):
-            dynamic_argnames = ("phi",)
-
-            def __init__(self, phi, wires):
-                super().__init__(phi, wires=wires)
-
-        # No rules registered globally: both class and instance report False.
-        assert Op.has_decomposition is False
-        assert Op(0.5, wires=0).has_decomposition is False
-
-        @qp.register_resources({qp.RX: 1}, name="rule")
-        def rule(phi, wires, **__):
-            qp.RX(phi, wires=wires[0])
-
-        qp.add_decomps(Op, rule)
-
-        assert Op.has_decomposition is True
-        assert Op(0.5, wires=0).has_decomposition is True
 
 
 class TestStatePrepBase:

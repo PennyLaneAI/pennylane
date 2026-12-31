@@ -292,25 +292,19 @@ class TestSelect:
         ],
     )
     def test_basic_decomposition(self, ops, control):
-        """Test the correctness of the Select template decomposition with partial=False.
-        Tests both the returned and the queued operations."""
+        """Test the correctness of the Select template decomposition with partial=False."""
         control_values = [
             list(map(int, np.binary_repr(i, width=len(control)))) for i in range(len(ops))
         ]
-        expected_gates = [qp.ctrl(op, control, vals) for op, vals in zip(ops, control_values)]
+        expected_gates = [
+            qp.ctrl(op, control, vals) for op, vals in zip(ops, control_values, strict=True)
+        ]
 
         select_op = qp.Select(ops, control, partial=False)
-        with qp.queuing.AnnotatedQueue() as q0:
-            decomp0 = select_op.decomposition()
-        decomp_queue0 = qp.tape.QuantumScript.from_queue(q0).operations
-
-        with qp.queuing.AnnotatedQueue() as q1:
-            decomp1 = qp.Select.compute_decomposition(ops, control, partial=False)
-        decomp_queue1 = qp.tape.QuantumScript.from_queue(q1).operations
-
-        for dec in [decomp0, decomp1, decomp_queue0, decomp_queue1]:
-            for op_dec, op_exp in zip(dec, expected_gates, strict=True):
-                qp.assert_equal(op_dec, op_exp)
+        rule = qp.list_decomps(select_op)["multi_control"]
+        dec = qp.testing.decomp_rule_to_tape(select_op, rule).operations
+        for op_dec, op_exp in zip(dec, expected_gates, strict=True):
+            qp.assert_equal(op_dec, op_exp)
 
     @pytest.mark.parametrize(
         ("ops", "control", "expected_controls"),
@@ -338,25 +332,17 @@ class TestSelect:
         ],
     )
     def test_basic_decomposition_partial(self, ops, control, expected_controls):
-        """Test the correctness of the Select template decomposition with partial=True.
-        Tests both the returned and the queued operations."""
+        """Test the correctness of the Select template decomposition with partial=True."""
         expected_gates = [
             qp.ctrl(op, ctrl, vals) if ctrl else op
-            for op, (ctrl, vals) in zip(ops, expected_controls)
+            for op, (ctrl, vals) in zip(ops, expected_controls, strict=True)
         ]
 
         select_op = qp.Select(ops, control, partial=True)
-        with qp.queuing.AnnotatedQueue() as q0:
-            decomp0 = select_op.decomposition()
-        decomp_queue0 = qp.tape.QuantumScript.from_queue(q0).operations
-
-        with qp.queuing.AnnotatedQueue() as q1:
-            decomp1 = qp.Select.compute_decomposition(ops, control, partial=True)
-        decomp_queue1 = qp.tape.QuantumScript.from_queue(q1).operations
-
-        for dec in [decomp0, decomp1, decomp_queue0, decomp_queue1]:
-            for op_dec, op_exp in zip(dec, expected_gates, strict=True):
-                qp.assert_equal(op_dec, op_exp)
+        rule = qp.list_decomps(select_op)["multi_control"]
+        dec = qp.testing.decomp_rule_to_tape(select_op, rule).operations
+        for op_dec, op_exp in zip(dec, expected_gates, strict=True):
+            qp.assert_equal(op_dec, op_exp)
 
     @pytest.mark.parametrize("partial", [False, True])
     def test_new_decomposition_multi_control(self, partial):

@@ -152,12 +152,6 @@ class TestIdentity:
         expected = np.ones(2 ** len(wires))
         assert np.allclose(res, expected, atol=tol, rtol=0)
 
-    def test_decomposition(self, wires):
-        """Test the decomposition of the identity operation."""
-
-        assert Identity.compute_decomposition(wires=wires) == []
-        assert Identity(wires=wires).decomposition() == []
-
     def test_label_method(self, wires):
         """Test the label method for the Identity Operator"""
         assert Identity(wires=wires).label() == "I"

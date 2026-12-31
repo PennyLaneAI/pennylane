@@ -38,7 +38,9 @@ class RZLayer(Operator2):
 
     **Example**
 
-    >>> qp.RZLayer(0.5, wires=[0, 1, 2]).decomposition()
+    >>> op = qp.RZLayer(0.5, wires=[0, 1, 2])
+    >>> rule = qp.list_decomps(op)["to_rz"]
+    >>> qp.tape.make_qscript(rule)(**op.arguments).operations
     [RZ(0.5, wires=[0]), RZ(0.5, wires=[1]), RZ(0.5, wires=[2])]
 
     The Hamming-weight-phasing decomposition requires :math:`a` clean work wires, with :math:`a`

@@ -131,41 +131,6 @@ class TestSingleExcitation:
         assert np.allclose(res_static, exp)
 
     @pytest.mark.parametrize("phi", [-0.1, 0.2, np.pi / 4])
-    def test_single_excitation_decomp(self, phi):
-        """Tests that the SingleExcitation operation calculates the correct decomposition."""
-        exp = SingleExcitation(phi)
-
-        decomp1 = qp.SingleExcitation(phi, wires=[0, 1]).decomposition()
-        decomp2 = qp.SingleExcitation.compute_decomposition(phi, wires=[0, 1])
-
-        for decomp in [decomp1, decomp2]:
-            with qp.core.queuing.AnnotatedQueue() as tape_queue:
-                for op in decomp:
-                    qp.apply(op)
-
-            tape = qp.core.qscript.QuantumScript.from_queue(tape_queue)
-
-            decomposed_matrix = qp.matrix(tape, wire_order=[0, 1])
-            assert np.allclose(decomposed_matrix, exp)
-
-    def test_single_excitation_ppr_crz_decomp(self):
-        """Tests that the Clifford operations belong to the basis change, leaving only CRZ as target."""
-        rule = qp.list_decomps(qp.SingleExcitation)["to_ppr_crz"]
-        with qp.queuing.AnnotatedQueue() as q:
-            rule(0.2, [0, 1])
-
-        assert len(q.queue) == 1
-        cob = q.queue[0]
-        assert cob.name == "ChangeOpBasis2"
-        assert not isinstance(cob.compute_op, qp.ops.Prod2)
-        assert cob.compute_op.decomposition() == [
-            qp.PPR_4(1, "XX", wires=[0, 1]),
-            qp.CNOT([0, 1]),
-        ]
-        qp.assert_equal(cob.target_op, qp.CRZ(0.2, wires=[1, 0]))
-        qp.assert_equal(cob.uncompute_op, qp.adjoint(cob.compute_op))
-
-    @pytest.mark.parametrize("phi", [-0.1, 0.2, np.pi / 4])
     def test_single_excitation_generator(self, phi):
         """Tests that the SingleExcitation operation calculates the correct generator"""
         op = qp.SingleExcitation(phi, wires=[0, 1])
@@ -329,32 +294,6 @@ class TestSingleExcitationDecompositions:
                 expected = qp.SingleExcitation(phi, wires=wires).matrix()
                 actual = qp.matrix(tape, wire_order=wires)
             assert np.allclose(actual, expected)
-
-    def test_decomp_queuing(self):
-        """Test the operations queued by the Hadamard/CNOT/RY decomposition rule."""
-        phi = 0.5
-        wires = qp.wires.Wires((0, 1))
-        rule = qp.list_decomps(qp.SingleExcitation)[0]
-        op = qp.SingleExcitation(phi, wires=wires)
-
-        tape = qp.testing.decomp_rule_to_tape(op, rule)
-
-        # A single ChangeOpBasis lets a control skip the Hadamard/CNOT basis change.
-        (cob,) = tape.operations
-        for actual, exp in zip(
-            cob.compute_op.decomposition(), [qp.Hadamard(wires[0]), qp.CNOT(wires)], strict=True
-        ):
-            qp.assert_equal(actual, exp)
-        for actual, exp in zip(
-            cob.target_op.decomposition(),
-            [qp.RY(-phi / 2, wires[0]), qp.RY(-phi / 2, wires[1])],
-            strict=True,
-        ):
-            qp.assert_equal(actual, exp)
-        for actual, exp in zip(
-            cob.uncompute_op.decomposition(), [qp.CNOT(wires), qp.Hadamard(wires[0])], strict=True
-        ):
-            qp.assert_equal(actual, exp)
 
     @pytest.mark.capture
     def test_decomp_capture(self):
@@ -624,25 +563,6 @@ class TestDoubleExcitation:
 
         mat_then_pow = fractional_matrix_power(mat, n)
         assert qp.math.allclose(pow_mat, mat_then_pow)
-
-    @pytest.mark.parametrize("phi", [-0.1, 0.2, 0.5])
-    def test_double_excitation_decomp(self, phi):
-        """Tests that the DoubleExcitation operation calculates the correct decomposition.
-
-        The decomposition has already been expressed in terms of single-qubit rotations
-        and CNOTs. For each term in the decomposition we need to construct the appropriate
-        four-qubit tensor product matrix and then multiply them together.
-        """
-        decomp1 = qp.DoubleExcitation(phi, wires=[0, 1, 2, 3]).decomposition()
-        decomp2 = qp.DoubleExcitation.compute_decomposition(phi, wires=[0, 1, 2, 3])
-
-        for decomp in [decomp1, decomp2]:
-            mats = [op.matrix(wire_order=list(range(4))) for op in decomp]
-
-            decomposed_matrix = np.linalg.multi_dot(mats)
-            exp = DoubleExcitation(phi)
-
-            assert np.allclose(decomposed_matrix, exp)
 
     @pytest.mark.parametrize("phi", [-0.1, 0.2, np.pi / 4])
     def test_double_excitation_plus_matrix(self, phi):
@@ -1046,22 +966,6 @@ class TestFermionicSWAP:
         exp = np.stack([FermionicSWAP(_phi) for _phi in phi])
         assert np.allclose(res_dynamic, exp)
         assert np.allclose(res_static, exp)
-
-    @pytest.mark.parametrize("phi", [-0.1, 0.2, np.pi / 4])
-    def test_fermionic_swap_decomp(self, phi):
-        """Tests that the FermionicSWAP operation calculates the correct decomposition"""
-        decomp1 = qp.FermionicSWAP(phi, wires=[0, 1]).decomposition()
-        decomp2 = qp.FermionicSWAP.compute_decomposition(phi, wires=[0, 1])
-
-        for decomp in [decomp1, decomp2]:
-            mats = []
-            for i in reversed(decomp):
-                mats.append(i.matrix(wire_order=[0, 1]))
-
-            decomposed_matrix = np.linalg.multi_dot(mats)
-            exp = FermionicSWAP(phi)
-
-            assert np.allclose(decomposed_matrix, exp)
 
     @pytest.mark.parametrize("phi", [-0.1, 0.2, np.pi / 4])
     def test_fermionic_swap_generator(self, phi):

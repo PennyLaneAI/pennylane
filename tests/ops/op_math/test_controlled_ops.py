@@ -18,7 +18,6 @@ Unit tests for Operators inheriting from ControlledOp.
 import numpy as np
 import pytest
 from gate_data import CY, CZ, ControlledPhaseShift, CRot3, CRotx, CRoty, CRotz
-from scipy import sparse
 from scipy.linalg import fractional_matrix_power
 from scipy.stats import unitary_group
 
@@ -53,16 +52,6 @@ X_broadcasted = np.array([X] * 3)
 
 class TestControlledQubitUnitary:  # pylint: disable=too-many-public-methods
     """Tests specific to the ControlledQubitUnitary operation"""
-
-    def test_has_decomposition_sparse_edge_case(self):
-        """Test that has_decomposition doesn't error out with sparse matrices."""
-        U = np.random.rand(4, 4) + 1.0j * np.random.rand(4, 4)
-        U, _ = np.linalg.qr(U)
-        U = sparse.csr_matrix(U)
-        op = qp.ControlledQubitUnitary(U, wires=(0, 1, 2))
-        assert not op.has_decomposition
-        with pytest.raises(qp.operation.DecompositionUndefinedError):
-            op.decomposition()
 
     @pytest.mark.usefixtures("enable_and_disable_capture")
     @pytest.mark.parametrize(
@@ -852,8 +841,3 @@ def test_ppm_decomposition(op_type, rule_name, seed):
 
     init_state_full = np.kron(init_state, np.array([1, 0], dtype=complex))
     assert np.allclose(init_state_full, circuit())
-
-
-def test_CY_decomposition():
-    """The migrated ``CY`` uses its registered graph decomposition rule."""
-    assert qp.CY([0, 1]).decomposition() == [qp.CRY(np.pi, wires=[0, 1]), qp.S(0)]

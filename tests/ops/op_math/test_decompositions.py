@@ -15,11 +15,9 @@
 Tests for the QubitUnitary decomposition transforms.
 """
 
-from functools import reduce
-
 import numpy as np
 import pytest
-from gate_data import CNOT, SWAP, H, I, S, T, X, Y, Z
+from gate_data import CNOT, SWAP, H, I, Rot3, Rotz, S, T, X, Y, Z
 from scipy import sparse
 
 import pennylane2 as qp
@@ -33,98 +31,94 @@ from pennylane2.decomposition_rules.qubit.matrix_ops import (
 )
 from pennylane2.wires import Wires
 
+# Use a nonzero label to catch decompositions that default to wire 0.
+TEST_WIRE = Wires(9)
+
 
 def check_matrix_equivalence(matrix_expected, matrix_obtained, atol=1e-8):
-    """Takes two matrices and checks if multiplying one by the conjugate
-    transpose of the other gives the identity."""
-
-    mat_product = qp.math.dot(qp.math.conj(qp.math.T(matrix_obtained)), matrix_expected)
-    mat_product = mat_product / mat_product[0, 0]
-
-    return qp.math.allclose(mat_product, qp.math.eye(matrix_expected.shape[0]), atol=atol)
+    """Check unitary matrices up to an independent global phase for each batch entry."""
+    expected = qp.math.toarray(matrix_expected)
+    obtained = qp.math.toarray(matrix_obtained)
+    product = obtained.conj().swapaxes(-1, -2) @ expected
+    return np.allclose(product / product[..., :1, :1], np.eye(expected.shape[-1]), atol=atol)
 
 
-def _run_assertions(U, expected_gates, expected_params, obtained_gates):
-    """Runs assertions for unitary decomposition transforms."""
+def _assert_decomposition(U, expected_gates, gates, *, check_global_phase: bool):
+    """Check the gates and reconstructed matrix, optionally including the global phase."""
 
-    assert len(obtained_gates) == len(expected_gates), "Incorrect number of gates"
-
-    for i, gate in enumerate(obtained_gates):
-        # Check type of gate
-        assert isinstance(gate, expected_gates[i]), "Incorrect type of gate"
-
-        # Check the wire that the gates act on
+    for gate, expected_type in zip(gates, expected_gates, strict=True):
+        assert isinstance(gate, expected_type), "Incorrect type of gate"
         if not isinstance(gate, qp.GlobalPhase):
-            assert gate.wires == Wires(9), "Incorrect wire"
+            assert gate.wires == TEST_WIRE, "Incorrect wire"
 
-        # Check gate parameters
-        assert qp.math.allclose(
-            qp.math.unwrap(gate.parameters),
-            expected_params[i],
-            atol=1e-7,
-        ), f"Incorrect gate parameters\n{qp.math.unwrap(gate.parameters)}\n{expected_params[i]}"
-
-    obtained_mat = reduce(
-        qp.math.matmul, [op.matrix(wire_order=[9]) for op in reversed(obtained_gates)]
-    )
-
-    if len(obtained_mat.shape) == 2:
-        U = [U]
-        obtained_mat = [obtained_mat]
-
-    assert all(
-        check_matrix_equivalence(curr_obtained_mat, curr_U, atol=1e-7)
-        for curr_obtained_mat, curr_U in zip(obtained_mat, qp.math.unwrap(U))
-    )
+    matrix = qp.matrix(gates, wire_order=TEST_WIRE)
+    assert matrix.shape == U.shape
+    if check_global_phase:
+        assert qp.math.allclose(matrix, U, atol=1e-7)
+    else:
+        assert check_matrix_equivalence(U, matrix, atol=1e-7)
 
 
-def _test_decomposition(U, rotation_type, expected_gates, expected_params):
+def _test_decomposition(U, rotation_type, expected_gates):
     """Tests the unitary decomposition transforms"""
 
-    obtained_gates = one_qubit_decomposition(U, Wires(9), rotation_type, return_global_phase=True)
-    _run_assertions(U, expected_gates, expected_params, obtained_gates)
+    obtained_gates = one_qubit_decomposition(U, TEST_WIRE, rotation_type, return_global_phase=True)
+    _assert_decomposition(U, expected_gates, obtained_gates, check_global_phase=True)
 
-    obtained_gates = one_qubit_decomposition(U, Wires(9), rotation_type, return_global_phase=False)
-    _run_assertions(U, expected_gates[:-1], expected_params[:-1], obtained_gates)
+    obtained_gates = one_qubit_decomposition(U, TEST_WIRE, rotation_type, return_global_phase=False)
+    _assert_decomposition(U, expected_gates[:-1], obtained_gates, check_global_phase=False)
 
 
 typeof_gates_zyz = (qp.RZ, qp.RY, qp.RZ, qp.GlobalPhase)
 test_cases_zyz = [
     # Special unitaries
-    (I, [0.0, 0.0, 0.0, 0]),
-    (Z, [np.pi / 2, 0.0, np.pi / 2, -np.pi / 2]),
-    (S, [np.pi / 4, 0.0, np.pi / 4, -np.pi / 4]),
-    (T, [np.pi / 8, 0.0, np.pi / 8, -np.pi / 8]),
-    (H, [np.pi, np.pi / 2, 0.0, -np.pi / 2]),
-    (X, [np.pi / 2, np.pi, 7 * np.pi / 2, -np.pi / 2]),
+    I,
+    Z,
+    S,
+    T,
+    H,
+    X,
     # Single rotations
-    (qp.RZ(0.3, wires=0).matrix(), [0.15, 0.0, 0.15, 0]),
-    (qp.RZ(-0.5, wires=0).matrix(), [4 * np.pi - 0.25, 0.0, 4 * np.pi - 0.25, 0]),
-    (qp.Rot(0.2, 0.5, -0.3, wires=0).matrix(), [0.2, 0.5, 4 * np.pi - 0.3, 0]),
+    Rotz(0.3),
+    Rotz(-0.5),
+    Rot3(0.2, 0.5, -0.3),
     # Other random unitaries
-    (
-        np.array(
-            [
-                [0, -9.831019270939975e-01 + 0.1830590094588862j],
-                [9.831019270939975e-01 + 0.1830590094588862j, 0],
-            ]
-        ),
-        [12.382273469673908, np.pi, 0.18409714468526372, 0],
+    np.array(
+        [
+            [0, -9.831019270939975e-01 + 0.1830590094588862j],
+            [9.831019270939975e-01 + 0.1830590094588862j, 0],
+        ]
     ),
-    (
-        np.exp(1j * 0.02) * qp.Rot(-1.0, 2.0, -3.0, wires=0).matrix(),
-        [4 * np.pi - 1.0, 2.0, 4 * np.pi - 3.0, -0.02],
-    ),
-    # Broadcasted unitaries, one coming from RZ and another from Rot
-    (
-        qp.QubitUnitary(qp.RZ.compute_matrix(np.array([np.pi, np.pi / 2])), wires=0).matrix(),
-        [[np.pi / 2, np.pi / 4], [0.0, 0.0], [np.pi / 2, np.pi / 4], [0, 0]],
-    ),
-    (
-        qp.Rot(np.array([1.2, 2.3]), np.array([1.2, 2.3]), np.array([1.2, 2.3]), wires=0).matrix(),
-        [[1.2, 2.3], [1.2, 2.3], [1.2, 2.3], [0, 0]],
-    ),
+    np.exp(1j * 0.02) * Rot3(-1.0, 2.0, -3.0),
+    # Broadcasted unitaries with and without a global phase
+    np.exp(0.02j) * np.stack([Rot3(1.2, 0.12, 0.98), Rot3(2.3, 0.5, 0.567)]),
+    np.stack([Rotz(np.pi), Rotz(np.pi / 2)]),
+    np.stack([Rot3(1.2, 1.2, 1.2), Rot3(2.3, 2.3, 2.3)]),
 ]
+
+
+@pytest.mark.parametrize("rotations", ["ZYZ", "XYX", "XZX", "ZXZ", "rot"])
+@pytest.mark.parametrize(
+    "interface",
+    [
+        "numpy",
+        pytest.param("jax", marks=pytest.mark.jax),
+        pytest.param("torch", marks=pytest.mark.torch),
+    ],
+)
+def test_identity_decomposition(rotations, interface):
+    """The identity decomposes into zero rotations and a zero global phase."""
+    unitary = qp.math.asarray(I.astype(complex), like=interface)
+    gates = one_qubit_decomposition(unitary, TEST_WIRE, rotations, return_global_phase=True)
+    assert all(angle == 0.0 for gate in gates for angle in gate.data)
+
+
+def test_one_qubit_decomposition_sparse():
+    """The single-qubit decomposition accepts a sparse input and preserves its phase."""
+    unitary = sparse.csr_matrix(np.exp(0.3j) * H)
+    gates = one_qubit_decomposition(unitary, 0, return_global_phase=True)
+    assert len(gates) == 4
+    assert qp.math.allclose(qp.matrix(qp.tape.QuantumScript(gates)), unitary.todense())
 
 
 def test_no_sparse_matrices():
@@ -138,250 +132,195 @@ def test_no_sparse_matrices():
 class TestQubitUnitaryZYZDecomposition:
     """Test that the ZYZ decomposition is correct."""
 
-    @pytest.mark.parametrize("U,expected_params", test_cases_zyz)
-    def test_zyz_decomposition(self, U, expected_params):
+    @pytest.mark.parametrize("U", test_cases_zyz)
+    def test_zyz_decomposition(self, U):
         """Test that a one-qubit matrix in isolation is correctly decomposed."""
 
-        _test_decomposition(U, "ZYZ", typeof_gates_zyz, expected_params)
+        _test_decomposition(U, "ZYZ", typeof_gates_zyz)
 
     @pytest.mark.torch
-    @pytest.mark.parametrize("U,expected_params", test_cases_zyz)
-    def test_zyz_decomposition_torch(self, U, expected_params):
+    @pytest.mark.parametrize("U", test_cases_zyz)
+    def test_zyz_decomposition_torch(self, U):
         """Test that a one-qubit operation in Torch is correctly decomposed."""
 
         import torch
 
         U = torch.tensor(U, dtype=torch.complex128)
-        _test_decomposition(U, "ZYZ", typeof_gates_zyz, expected_params)
+        _test_decomposition(U, "ZYZ", typeof_gates_zyz)
 
     @pytest.mark.jax
-    @pytest.mark.parametrize("U,expected_params", test_cases_zyz)
-    def test_zyz_decomposition_jax(self, U, expected_params):
+    @pytest.mark.parametrize("U", test_cases_zyz)
+    def test_zyz_decomposition_jax(self, U):
         """Test that a one-qubit operation in JAX is correctly decomposed."""
 
         import jax
 
         U = jax.numpy.array(U, dtype=jax.numpy.complex128)
-        _test_decomposition(U, "ZYZ", typeof_gates_zyz, expected_params)
+        _test_decomposition(U, "ZYZ", typeof_gates_zyz)
 
 
 typeof_gates_xyx = (qp.RX, qp.RY, qp.RX, qp.GlobalPhase)
 test_cases_xyx = [
     # Try a random dense unitary
-    (
-        np.array(
-            [
-                [-0.28829348 - 0.78829734j, 0.30364367 + 0.45085995j],
-                [0.53396245 - 0.10177564j, 0.76279558 - 0.35024096j],
-            ]
-        ),
-        [10.845351366405708, 1.3974974118006183, 0.45246583660683803, 1.1759220332464762],
+    np.array(
+        [
+            [-0.28829348 - 0.78829734j, 0.30364367 + 0.45085995j],
+            [0.53396245 - 0.10177564j, 0.76279558 - 0.35024096j],
+        ]
     ),
     # Try a few specific special unitaries
-    (I, [0, 0, 0, 0]),  # This triggers the if-conditional trivially
-    (X, [np.pi / 2, 0.0, np.pi / 2, -np.pi / 2]),
-    (Y, [0.0, np.pi, 0.0, -np.pi / 2]),
-    (Z, [7 * np.pi / 2, np.pi, np.pi / 2, -np.pi / 2]),
+    I,
+    X,
+    Y,
+    Z,
     # Add two instances of broadcasted unitaries, one coming from RZ and another from Rot
-    (
-        qp.QubitUnitary(qp.RZ.compute_matrix(np.array([np.pi, np.pi / 2])), wires=0).matrix(),
-        [[7 * np.pi / 2, 7 * np.pi / 2], [np.pi, np.pi / 2], [np.pi / 2, np.pi / 2], [0, 0]],
-    ),
-    (
-        # This triggers the if-conditional non-trivially
-        qp.Rot(np.array([1.2, 1.5]), np.array([1.2, 1.5]), np.array([1.2, 1.5]), wires=0).matrix(),
-        [
-            [11.62877054, 11.74682533],
-            [2.53416365, 3.03803113],
-            [0.93760008, 0.81954528],
-            [0, 0],
-        ],
-    ),
+    np.stack([Rotz(np.pi), Rotz(np.pi / 2)]),
+    np.stack([Rot3(1.2, 1.2, 1.2), Rot3(1.5, 1.5, 1.5)]),
 ]
 
 
 class TestQubitUnitaryXYXDecomposition:
     """Test that the XYX decomposition is correct."""
 
-    @pytest.mark.parametrize("U,expected_params", test_cases_xyx)
-    def test_xyx_decomposition(self, U, expected_params):
+    @pytest.mark.parametrize("U", test_cases_xyx)
+    def test_xyx_decomposition(self, U):
         """Test that a one-qubit matrix in isolation is correctly decomposed."""
 
-        _test_decomposition(U, "XYX", typeof_gates_xyx, expected_params)
+        _test_decomposition(U, "XYX", typeof_gates_xyx)
 
     @pytest.mark.torch
-    @pytest.mark.parametrize("U,expected_params", test_cases_xyx)
-    def test_xyx_decomposition_torch(self, U, expected_params):
+    @pytest.mark.parametrize("U", test_cases_xyx)
+    def test_xyx_decomposition_torch(self, U):
         """Test that a one-qubit operation in Torch is correctly decomposed."""
 
         import torch
 
         U = torch.tensor(U, dtype=torch.complex128)
-        _test_decomposition(U, "XYX", typeof_gates_xyx, expected_params)
+        _test_decomposition(U, "XYX", typeof_gates_xyx)
 
     @pytest.mark.jax
-    @pytest.mark.parametrize("U,expected_params", test_cases_xyx)
-    def test_xyx_decomposition_jax(self, U, expected_params):
+    @pytest.mark.parametrize("U", test_cases_xyx)
+    def test_xyx_decomposition_jax(self, U):
         """Test that a one-qubit operation in JAX is correctly decomposed."""
 
         import jax
 
         U = jax.numpy.array(U, dtype=jax.numpy.complex128)
-        _test_decomposition(U, "XYX", typeof_gates_xyx, expected_params)
+        _test_decomposition(U, "XYX", typeof_gates_xyx)
 
 
 typeof_gates_xzx = (qp.RX, qp.RZ, qp.RX, qp.GlobalPhase)
 test_cases_xzx = [
-    (
-        np.array(
-            [
-                [-0.28829348 - 0.78829734j, 0.30364367 + 0.45085995j],
-                [0.53396245 - 0.10177564j, 0.76279558 - 0.35024096j],
-            ]
-        ),
-        [12.416147693665032, 1.3974974090935608, 11.448040119199066, 1.1759220332464762],
-    ),
-    (I, [0, 0, 0, 0]),
-    (X, [np.pi / 2, 0, np.pi / 2, -np.pi / 2]),
-    (Y, [np.pi / 2, np.pi, 7 * np.pi / 2, -np.pi / 2]),
-    (Z, [0, np.pi, 0, -np.pi / 2]),
-    (H, [np.pi / 2, np.pi / 2, np.pi / 2, -np.pi / 2]),
-    (
-        qp.QubitUnitary(qp.RZ.compute_matrix(np.array([np.pi, np.pi / 2])), wires=0).matrix(),
-        [[0, 0], [np.pi, np.pi / 2], [0, 0], [0, 0]],
-    ),
-    (
-        qp.Rot(np.array([1.2, 1.5]), np.array([1.2, 1.5]), np.array([1.2, 1.5]), wires=0).matrix(),
+    np.array(
         [
-            [0.63319625, 0.75125105],
-            [2.53416365, 3.03803113],
-            [11.93317436, 11.81511957],
-            [0, 0],
-        ],
+            [-0.28829348 - 0.78829734j, 0.30364367 + 0.45085995j],
+            [0.53396245 - 0.10177564j, 0.76279558 - 0.35024096j],
+        ]
     ),
+    I,
+    X,
+    Y,
+    Z,
+    H,
+    np.stack([Rotz(np.pi), Rotz(np.pi / 2)]),
+    np.stack([Rot3(1.2, 1.2, 1.2), Rot3(1.5, 1.5, 1.5)]),
 ]
 
 
 class TestQubitUnitaryXZXDecomposition:
     """Test that the XZX decomposition is correct."""
 
-    @pytest.mark.parametrize("U,expected_params", test_cases_xzx)
-    def test_xzx_decomposition(self, U, expected_params):
+    @pytest.mark.parametrize("U", test_cases_xzx)
+    def test_xzx_decomposition(self, U):
         """Test that a one-qubit matrix in isolation is correctly decomposed."""
 
-        _test_decomposition(U, "XZX", typeof_gates_xzx, expected_params)
+        _test_decomposition(U, "XZX", typeof_gates_xzx)
 
     @pytest.mark.torch
-    @pytest.mark.parametrize("U,expected_params", test_cases_xzx)
-    def test_xzx_decomposition_torch(self, U, expected_params):
+    @pytest.mark.parametrize("U", test_cases_xzx)
+    def test_xzx_decomposition_torch(self, U):
         """Test that a one-qubit operation in Torch is correctly decomposed."""
 
         import torch
 
         U = torch.tensor(U, dtype=torch.complex128)
-        _test_decomposition(U, "XZX", typeof_gates_xzx, expected_params)
+        _test_decomposition(U, "XZX", typeof_gates_xzx)
 
     @pytest.mark.jax
-    @pytest.mark.parametrize("U,expected_params", test_cases_xzx)
-    def test_xzx_decomposition_jax(self, U, expected_params):
+    @pytest.mark.parametrize("U", test_cases_xzx)
+    def test_xzx_decomposition_jax(self, U):
         """Test that a one-qubit operation in JAX is correctly decomposed."""
 
         import jax
 
         U = jax.numpy.array(U, dtype=jax.numpy.complex128)
-        _test_decomposition(U, "XZX", typeof_gates_xzx, expected_params)
+        _test_decomposition(U, "XZX", typeof_gates_xzx)
 
 
 typeof_gates_zxz = (qp.RZ, qp.RX, qp.RZ, qp.GlobalPhase)
 test_cases_zxz = [
-    (I, [0.0, 0.0, 0.0, 0]),
-    (Z, [np.pi / 2, 0.0, np.pi / 2, -np.pi / 2]),
-    (S, [np.pi / 4, 0.0, np.pi / 4, -np.pi / 4]),
-    (T, [np.pi / 8, 0.0, np.pi / 8, -np.pi / 8]),
-    (H, [np.pi / 2, np.pi / 2, np.pi / 2, -np.log(1j) / 1j]),
-    (X, [0, np.pi, 0, -np.log(1j) / 1j]),
-    (qp.RZ(0.3, wires=0).matrix(), [0.15, 0.0, 0.15, 0]),
-    (qp.RZ(-0.5, wires=0).matrix(), [4 * np.pi - 0.25, 0.0, 4 * np.pi - 0.25, 0]),
-    (qp.Rot(0.2, 0.5, -0.3, wires=0).matrix(), [11.195574287564275, 0.5, 1.2707963267948965, 0]),
-    (
-        np.array(
-            [
-                [0, -9.831019270939975e-01 + 0.1830590094588862j],
-                [9.831019270939975e-01 + 0.1830590094588862j, 0],
-            ]
-        ),
-        [10.811477142879012, np.pi, 1.7548934714801607, 0],
-    ),
-    (
-        np.exp(1j * 0.02) * qp.Rot(-1.0, 2.0, -3.0, wires=0).matrix(),
+    I,
+    Z,
+    S,
+    T,
+    H,
+    X,
+    Rotz(0.3),
+    Rotz(-0.5),
+    Rot3(0.2, 0.5, -0.3),
+    np.array(
         [
-            9.995574287564276,
-            2.0,
-            11.137166941154069,
-            -np.log(0.9998000066665778 + 0.019998666693333122j) / 1j,
-        ],
+            [0, -9.831019270939975e-01 + 0.1830590094588862j],
+            [9.831019270939975e-01 + 0.1830590094588862j, 0],
+        ]
     ),
+    np.exp(1j * 0.02) * Rot3(-1.0, 2.0, -3.0),
     # Add two instances of broadcasted unitaries, one coming from RZ and another from Rot
-    (
-        qp.QubitUnitary(qp.RZ.compute_matrix(np.array([np.pi, np.pi / 2])), wires=0).matrix(),
-        [[np.pi / 2, np.pi / 4], [0.0, 0.0], [np.pi / 2, np.pi / 4], [0, 0]],
-    ),
-    (
-        qp.Rot(np.array([1.2, 2.3]), np.array([1.2, 2.3]), np.array([1.2, 2.3]), wires=0).matrix(),
-        [
-            [12.19557429, 0.72920367],
-            [1.2, 2.3],
-            [2.77079633, 3.87079633],
-            [0, 0],
-        ],
-    ),
+    np.stack([Rotz(np.pi), Rotz(np.pi / 2)]),
+    np.stack([Rot3(1.2, 1.2, 1.2), Rot3(2.3, 2.3, 2.3)]),
 ]
 
 
 class TestQubitUnitaryZXZDecomposition:
     """Test that the ZXZ decomposition is correct."""
 
-    @pytest.mark.parametrize("U,expected_params", test_cases_zxz)
-    def test_zxz_decomposition(self, U, expected_params):
+    @pytest.mark.parametrize("U", test_cases_zxz)
+    def test_zxz_decomposition(self, U):
         """Test that a one-qubit matrix in isolation is correctly decomposed."""
 
-        _test_decomposition(U, "ZXZ", typeof_gates_zxz, expected_params)
+        _test_decomposition(U, "ZXZ", typeof_gates_zxz)
 
     @pytest.mark.torch
-    @pytest.mark.parametrize("U,expected_params", test_cases_zxz)
-    def test_zxz_decomposition_torch(self, U, expected_params):
+    @pytest.mark.parametrize("U", test_cases_zxz)
+    def test_zxz_decomposition_torch(self, U):
         """Test that a one-qubit operation in Torch is correctly decomposed."""
 
         import torch
 
         U = torch.tensor(U, dtype=torch.complex128)
-        _test_decomposition(U, "ZXZ", typeof_gates_zxz, expected_params)
+        _test_decomposition(U, "ZXZ", typeof_gates_zxz)
 
     @pytest.mark.jax
-    @pytest.mark.parametrize("U,expected_params", test_cases_zxz)
-    def test_zxz_decomposition_jax(self, U, expected_params):
+    @pytest.mark.parametrize("U", test_cases_zxz)
+    def test_zxz_decomposition_jax(self, U):
         """Test that a one-qubit operation in JAX is correctly decomposed."""
 
         import jax
 
         U = jax.numpy.array(U, dtype=jax.numpy.complex128)
-        _test_decomposition(U, "ZXZ", typeof_gates_zxz, expected_params)
+        _test_decomposition(U, "ZXZ", typeof_gates_zxz)
 
 
 test_cases_rot = [
     # These will be decomposed to RZ
-    (I, [qp.RZ, qp.GlobalPhase], [0.0, 0.0]),
-    (Z, [qp.RZ, qp.GlobalPhase], [np.pi, -np.pi / 2]),
-    (S, [qp.RZ, qp.GlobalPhase], [np.pi / 2, -np.pi / 4]),
-    (T, [qp.RZ, qp.GlobalPhase], [np.pi / 4, -np.pi / 8]),
-    (qp.RZ(0.3, wires=0).matrix(), [qp.RZ, qp.GlobalPhase], [0.3, 0.0]),
-    (qp.RZ(-0.5, wires=0).matrix(), [qp.RZ, qp.GlobalPhase], [4 * np.pi - 0.5, 0.0]),
+    (I, [qp.RZ, qp.GlobalPhase]),
+    (Z, [qp.RZ, qp.GlobalPhase]),
+    (S, [qp.RZ, qp.GlobalPhase]),
+    (T, [qp.RZ, qp.GlobalPhase]),
+    (Rotz(0.3), [qp.RZ, qp.GlobalPhase]),
+    (Rotz(-0.5), [qp.RZ, qp.GlobalPhase]),
     # This will be decomposed to Rot
-    (
-        qp.Rot(0.2, 0.5, -0.3, wires=0).matrix(),
-        [qp.Rot, qp.GlobalPhase],
-        [[0.2, 0.5, 4 * np.pi - 0.3], 0.0],
-    ),
+    (Rot3(0.2, 0.5, -0.3), [qp.Rot, qp.GlobalPhase]),
 ]
 
 
@@ -391,35 +330,35 @@ class TestOneQubitRotDecomposition:
     def test_one_qubit_decomposition_exception(self):
         """Test that exception for incorrect rotations argument is raised."""
 
-        U = qp.Rot(1.2, 1.2, 1.2, wires=0).matrix()
+        U = Rot3(1.2, 1.2, 1.2)
         with pytest.raises(ValueError):
-            one_qubit_decomposition(U, Wires(9), "nonsense string", return_global_phase=True)
+            one_qubit_decomposition(U, TEST_WIRE, "nonsense string", return_global_phase=True)
 
-    @pytest.mark.parametrize("U,expected_gates,expected_params", test_cases_rot)
-    def test_one_qubit_decomposition_rot(self, U, expected_gates, expected_params):
+    @pytest.mark.parametrize("U,expected_gates", test_cases_rot)
+    def test_one_qubit_decomposition_rot(self, U, expected_gates):
         """Test that a one-qubit matrix in isolation is correctly decomposed to RZ or Rot gate."""
 
-        _test_decomposition(U, "rot", expected_gates, expected_params)
+        _test_decomposition(U, "rot", expected_gates)
 
     @pytest.mark.torch
-    @pytest.mark.parametrize("U,expected_gates,expected_params", test_cases_rot)
-    def test_rot_decomposition_torch(self, U, expected_gates, expected_params):
+    @pytest.mark.parametrize("U,expected_gates", test_cases_rot)
+    def test_rot_decomposition_torch(self, U, expected_gates):
         """Test that a one-qubit operation in Torch is correctly decomposed."""
 
         import torch
 
         U = torch.tensor(U, dtype=torch.complex128)
-        _test_decomposition(U, "rot", expected_gates, expected_params)
+        _test_decomposition(U, "rot", expected_gates)
 
     @pytest.mark.jax
-    @pytest.mark.parametrize("U,expected_gates,expected_params", test_cases_rot)
-    def test_rot_decomposition_jax(self, U, expected_gates, expected_params):
+    @pytest.mark.parametrize("U,expected_gates", test_cases_rot)
+    def test_rot_decomposition_jax(self, U, expected_gates):
         """Test that a one-qubit operation in JAX is correctly decomposed."""
 
         import jax
 
         U = jax.numpy.array(U, dtype=jax.numpy.complex128)
-        _test_decomposition(U, "rot", expected_gates, expected_params)
+        _test_decomposition(U, "rot", expected_gates)
 
 
 # Randomly generated set (scipy.unitary_group) of five U(4) operations.
@@ -913,6 +852,17 @@ samples_su2_su2 = [
 ]
 
 
+def test_two_qubit_decomposition_queuing():
+    """The returned gates match the gates recorded in an active queue."""
+    matrix = qp.QFT.compute_matrix([0, 1])
+    with qp.queuing.AnnotatedQueue() as queue:
+        gates = two_qubit_decomposition(matrix, wires=[0, 1])
+
+    assert len(gates) == len(queue.queue)
+    for queued, returned in zip(queue.queue, gates, strict=True):
+        qp.assert_equal(queued, returned)
+
+
 class TestTwoQubitUnitaryDecomposition:
     """Test that two-qubit unitary operations are correctly decomposed."""
 
@@ -1293,6 +1243,7 @@ class TestTwoQubitDecompositionWarnings:
     "U, n_wires",
     [
         (qp.matrix(qp.CRX(0.123, [0, 2]) @ qp.CRY(0.456, [1, 3])), 4),
+        (qp.matrix(qp.CRX(1, [0, 2]) @ qp.CRY(2, [1, 3])), 4),
         (qp.QFT.compute_matrix(tuple(range(5))), 5),
         (qp.GroverOperator.compute_matrix(6, []), 6),
     ],
@@ -1304,9 +1255,27 @@ def test_multi_qubit_decomposition(U, n_wires):
     tape = qp.tape.QuantumScript(obtained_decomposition)
     obtained_matrix = qp.matrix(tape, wire_order=list(range(n_wires)))
 
-    # We check with a slightly great tolerance threshold here simply because the
-    # test matrices were copied in here with reduced precision.
-    assert check_matrix_equivalence(U, obtained_matrix, atol=1e-7)
+    assert qp.math.allclose(U, obtained_matrix, atol=1e-7)
+
+
+@pytest.mark.jax
+def test_multi_qubit_decomposition_jax_jit():
+    """The eager and JIT-compiled decompositions prepare the first column of the unitary."""
+
+    import jax
+    from jax import numpy as jnp
+
+    matrix = jnp.array(qp.matrix(qp.QFT(wires=[0, 1, 2])))
+
+    dev = qp.device("default.qubit", wires=3)
+
+    @qp.qnode(dev)
+    def circuit(matrix):
+        multi_qubit_decomposition(matrix, wires=[0, 1, 2])
+        return qp.state()
+
+    assert qp.math.allclose(circuit(matrix), matrix[:, 0])
+    assert qp.math.allclose(jax.jit(circuit)(matrix), matrix[:, 0])
 
 
 class TestQubitUnitaryDecompositionGraph:

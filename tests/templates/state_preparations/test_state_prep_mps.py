@@ -22,7 +22,6 @@ import pennylane2 as qp
 from pennylane2.decomposition_rules.templates.state_preparations.state_prep_mps import (
     mps_prep_standard,
 )
-from pennylane2.exceptions import DecompositionUndefinedError
 from pennylane2.templates.state_preparations.state_prep_mps import (
     _validate_mps_shape,
     right_canonicalize_mps,
@@ -504,7 +503,8 @@ class TestMPSPrep:
             ),
         ],
     )
-    def test_correctness(self, mps, state, num_wires, num_work_wires):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.MPSPrep), ids=lambda rule: rule.name)
+    def test_correctness(self, mps, state, num_wires, num_work_wires, rule):
         """Test correctness of the state approximation with MPS
 
         Developer Note:
@@ -517,17 +517,18 @@ class TestMPSPrep:
             state (Array): target state that the mps is approaching
             num_wires(int): number of wires to encode the state
             num_work_wires(int): number of auxiliary wires used in the mps decomposition
+            rule: Decomposition rule used to prepare the state.
         """
 
         wires = qp.registers({"work": num_work_wires, "state": num_wires})
         dev = qp.device("default.qubit")
 
-        qs = qp.tape.QuantumScript(
-            qp.MPSPrep.compute_decomposition(
-                mps, wires=wires["state"], work_wires=wires["work"], right_canonicalize=True
-            ),
-            [qp.state()],
+        op = qp.MPSPrep(
+            mps, wires=wires["state"], work_wires=wires["work"], right_canonicalize=True
         )
+        assert rule.is_applicable(**op.arguments)
+        tape = qp.testing.decomp_rule_to_tape(op, rule)
+        qs = qp.tape.QuantumScript(tape.operations, [qp.state()])
         output = dev.execute(qs)[: 2**num_wires]
 
         assert np.allclose(state, output, rtol=0.01)
@@ -697,8 +698,11 @@ class TestMPSPrep:
             np.array([[1.0, 0.0], [0.0, 1.0]]),
         ]
 
-        ops = qp.MPSPrep.compute_decomposition(mps, wires=range(2, 6), work_wires=[0, 1])
+        prep = qp.MPSPrep(mps, wires=range(2, 6), work_wires=[0, 1])
+        rule = qp.list_decomps(prep)["sequential_unitaries"]
+        ops = qp.testing.decomp_rule_to_tape(prep, rule).operations
 
+        assert len(ops) == len(mps)
         for ind, op in enumerate(ops):
             assert op.wires == qp.wires.Wires([2 + ind] + [0, 1])
             assert op.name == "QubitUnitary"
@@ -727,8 +731,7 @@ class TestMPSPrep:
         ]
 
         op = qp.MPSPrep(mps, wires=range(2, 5), work_wires=work_wires)
-        with pytest.raises(DecompositionUndefinedError, match="No applicable decomposition rule"):
-            op.decomposition()
+        assert not qp.list_decomps(op).applicable_to(op)
 
     def test_right_canonical(self):
         """Checks that the function `right_canonicalize_mps` generates MPS in the correct format"""
@@ -770,7 +773,8 @@ class TestMPSPrep:
             contraction_matrix = np.tensordot(tensor, tensor.conj(), axes=([1, 2], [1, 2]))
             assert qp.math.allclose(contraction_matrix, qp.math.eye(tensor.shape[0]))
 
-    def test_immutable_input(self):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.MPSPrep), ids=lambda rule: rule.name)
+    def test_immutable_input(self, rule):
         """Verifies that the input MPS remains unchanged after processing."""
 
         n_sites = 4
@@ -779,24 +783,18 @@ class TestMPSPrep:
             + [np.ones((4, 2, 4)) for _ in range(1, n_sites - 1)]
             + [np.ones((4, 2))]
         )
-        mps_copy = mps.copy()
+        mps_copy = [tensor.copy() for tensor in mps]
         _ = right_canonicalize_mps(mps)
 
         for tensor1, tensor2 in zip(mps, mps_copy):
             assert qp.math.allclose(tensor1, tensor2)
 
         wires = qp.registers({"work": 2, "state": n_sites})
-        dev = qp.device("default.qubit")
-
-        qs = qp.tape.QuantumScript(
-            qp.MPSPrep.compute_decomposition(
-                mps, wires=wires["state"], work_wires=wires["work"], right_canonicalize=True
-            ),
-            [qp.state()],
+        op = qp.MPSPrep(
+            mps, wires=wires["state"], work_wires=wires["work"], right_canonicalize=True
         )
-        _ = dev.execute(qs)
-
-        for tensor1, tensor2 in zip(mps, mps_copy):
+        qp.testing.assert_valid_decomp_rule(op, rule)
+        for tensor1, tensor2 in zip(mps, mps_copy, strict=True):
             assert qp.math.allclose(tensor1, tensor2)
 
     def test_mps_prep_work_wires_types(self):

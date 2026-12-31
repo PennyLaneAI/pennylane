@@ -26,7 +26,6 @@ from scipy.stats import unitary_group
 import pennylane2 as qp
 from pennylane2.core.operator import abstractify
 from pennylane2.decomposition_rules.qubit.matrix_ops import _compute_udv
-from pennylane2.exceptions import DecompositionUndefinedError
 from pennylane2.ops.qubit.matrix_ops import _walsh_hadamard_transform, fractional_matrix_power
 from pennylane2.testing import assert_decomposable
 from pennylane2.typing import AbstractArray, AbstractWires, Complex, Wire
@@ -176,24 +175,6 @@ class TestQubitUnitaryCSR:
         final_mat = adj_op.sparse_matrix()
         assert final_mat[12345, 12345] == 1.0
 
-    def test_csr_matrix_decomposition(self):
-        """Test that QubitUnitary.decomposition() works with csr_matrix."""
-        # 4x4 Identity as a csr_matrix
-        U = csr_matrix(unitary_group.rvs(4))
-        op = qp.QubitUnitary(U, wires=[0, 1])
-        assert not op.has_decomposition
-        with pytest.raises(DecompositionUndefinedError):
-            op.decomposition()
-
-        # 2x2 Identity as a csr_matrix
-        mat = csr_matrix(unitary_group.rvs(2))
-        op = qp.QubitUnitary(mat, wires=[0])
-        assert op.has_decomposition
-        decomp = op.decomposition()
-        assert len(decomp) == 4
-        mat2 = qp.matrix(op.decomposition, wire_order=[0])()
-        assert qp.math.allclose(mat2, mat.todense())
-
     def test_abstractify_csr_matrix(self):
         """Tests that a QubitUnitary with a csr_matrix can be abstractified."""
 
@@ -221,6 +202,10 @@ class TestQubitUnitaryCSR:
         tape = qp.testing.decomp_rule_to_tape(op, rule)
         actual_mat = qp.matrix(tape)
         assert qp.math.allclose(actual_mat, (U @ U).todense())
+
+
+_two_qubit_unitary = qp.QubitUnitary(Complex[4, 4], Wire[2])
+_two_qubit_unitary_rules = qp.list_decomps(qp.QubitUnitary).applicable_to(_two_qubit_unitary)
 
 
 class TestQubitUnitary:
@@ -427,86 +412,6 @@ class TestQubitUnitary:
         out = jax.jit(mat_fn)(U)
         assert qp.math.allclose(out, qp.QubitUnitary(U, wires=range(num_wires)).matrix())
 
-    @pytest.mark.jax
-    def test_qubit_unitary_jax_jit_decomposition(self):
-        """Tests that QubitUnitary works with jitting when decomposing the operator."""
-
-        import jax
-        from jax import numpy as jnp
-
-        matrix = jnp.array(qp.matrix(qp.QFT(wires=[0, 1, 2])))
-
-        dev = qp.device("default.qubit", wires=3)
-
-        @qp.qnode(dev)
-        def circuit(matrix):
-            qp.QubitUnitary(matrix, wires=[0, 1, 2]).decomposition()
-            return qp.state()
-
-        state_expected = circuit(matrix)
-        state_jit = jax.jit(circuit)(matrix)
-
-        assert qp.math.allclose(state_expected, state_jit)
-
-    @pytest.mark.parametrize(
-        "U, expected_params",
-        [
-            (I, [0.0, 0.0, 0.0, 0.0]),
-            (Z, [np.pi / 2, 0.0, np.pi / 2, -np.pi / 2]),
-            (S, [np.pi / 4, 0.0, np.pi / 4, -np.pi / 4]),
-            (T, [np.pi / 8, 0.0, np.pi / 8, -np.pi / 8]),
-            (qp.matrix(qp.RZ(0.3, wires=0)), [0.15, 0.0, 0.15, 0.0]),
-            (
-                qp.matrix(qp.RZ(-0.5, wires=0)),
-                [4 * np.pi - 0.25, 0.0, 4 * np.pi - 0.25, 0.0],
-            ),
-            (
-                np.array(
-                    [
-                        [0, -9.831019270939975e-01 + 0.1830590094588862j],
-                        [9.831019270939975e-01 + 0.1830590094588862j, 0],
-                    ]
-                ),
-                [12.382273469673908, np.pi, 0.18409714468526372, 0.0],
-            ),
-            (H, [np.pi, np.pi / 2, 0.0, -np.pi / 2]),
-            (X, [np.pi / 2, np.pi, 7 * np.pi / 2, -np.pi / 2]),
-            (
-                qp.matrix(qp.Rot(0.2, 0.5, -0.3, wires=0)),
-                [0.2, 0.5, 4 * np.pi - 0.3, 0.0],
-            ),
-            (
-                np.exp(1j * 0.02) * qp.matrix(qp.Rot(-1.0, 2.0, -3.0, wires=0)),
-                [4 * np.pi - 1.0, 2.0, 4 * np.pi - 3.0, -0.02],
-            ),
-            # An instance of a broadcast unitary
-            (
-                np.exp(1j * 0.02)
-                * qp.Rot(
-                    np.array([1.2, 2.3]), np.array([0.12, 0.5]), np.array([0.98, 0.567]), wires=0
-                ).matrix(),
-                [[1.2, 2.3], [0.12, 0.5], [0.98, 0.567], [-0.02, -0.02]],
-            ),
-        ],
-    )
-    def test_qubit_unitary_decomposition(self, U, expected_params):
-        """Tests that single-qubit QubitUnitary decompositions are performed."""
-
-        expected_gates = (qp.RZ, qp.RY, qp.RZ, qp.GlobalPhase)
-
-        decomp = qp.QubitUnitary.compute_decomposition(U, wires=0)
-        decomp2 = qp.QubitUnitary(U, wires=0).decomposition()
-
-        mat1 = qp.matrix(qp.QubitUnitary.compute_decomposition, wire_order=[0])(U, wires=0)
-        assert qp.math.allclose(mat1, U)
-
-        assert len(decomp) == 4 == len(decomp2)
-        for i in range(4):
-            assert isinstance(decomp[i], expected_gates[i])
-            assert np.allclose(decomp[i].parameters, expected_params[i], atol=1e-7)
-            assert isinstance(decomp2[i], expected_gates[i])
-            assert np.allclose(decomp2[i].parameters, expected_params[i], atol=1e-7)
-
     @pytest.mark.parametrize(
         "U",
         [
@@ -531,58 +436,12 @@ class TestQubitUnitary:
             ),  # 2 cnots
         ],
     )
-    def test_qubit_unitary_correct_global_phase(self, U):
-        """Tests that the input matrix matches with the decomposition matrix even in the global phase"""
-
-        ops_decomposition = qp.QubitUnitary.compute_decomposition(U, wires=[0, 1])
-
-        assert qp.math.allclose(
-            U, qp.matrix(qp.prod(*ops_decomposition[::-1]), wire_order=[0, 1]), atol=1e-7
-        )
-
-    def test_operations_correctly_queued(self):
-        """Tests that the operators in the decomposition are queued correctly"""
-
-        dev = qp.device("default.qubit")
-
-        matrix = qp.matrix(qp.QFT(wires=[0, 1]))
-        ops_decomposition = qp.QubitUnitary.compute_decomposition(matrix, wires=[0, 1])
-
-        @qp.qnode(dev)
-        def circuit():
-            qp.QubitUnitary.compute_decomposition(matrix, wires=[0, 1])
-            return qp.state()
-
-        tape = qp.workflow.construct_tape(circuit)()
-        for op1, op2 in zip(tape.operations, ops_decomposition):
-            qp.assert_equal(op1, op2)
-
-    def test_broadcasted_two_qubit_qubit_unitary_decomposition_raises_error(self):
-        """Tests that broadcasted QubitUnitary decompositions are not supported."""
-        U = qp.IsingYY.compute_matrix(np.array([1.2, 2.3, 3.4]))
-
-        with pytest.raises(DecompositionUndefinedError, match="QubitUnitary does not support"):
-            qp.QubitUnitary.compute_decomposition(U, wires=[0, 1])
-        with pytest.raises(DecompositionUndefinedError, match="QubitUnitary does not support"):
-            qp.QubitUnitary(U, wires=[0, 1]).decomposition()
-
-    @pytest.mark.parametrize(
-        "U, wires",
-        [
-            (qp.matrix(qp.CRX(2, wires=[1, 0])), [0, 1]),
-            (qp.matrix(qp.QFT(wires=[0, 1, 2, 3, 4])), [0, 1, 2, 3, 4]),
-            (qp.matrix(qp.CRX(1, [0, 2]) @ qp.CRY(2, [1, 3])), [0, 1, 2, 3]),
-            (qp.matrix(qp.GroverOperator([0, 1, 2, 3, 4, 5])), [0, 1, 2, 3, 4, 5]),
-        ],
-    )
-    def test_correctness_decomposition(self, U, wires):
-        """Tests that the decomposition is correct"""
-
-        ops_decomposition = qp.QubitUnitary.compute_decomposition(U, wires=wires)
-
-        assert qp.math.allclose(
-            U, qp.matrix(qp.prod(*ops_decomposition[::-1]), wire_order=wires), atol=1e-7
-        )
+    @pytest.mark.parametrize("rule", _two_qubit_unitary_rules, ids=_get_name)
+    def test_qubit_unitary_correct_global_phase(self, U, rule):
+        """Check resources and global phase for decompositions using zero to three CNOTs."""
+        op = qp.QubitUnitary(U, wires=[0, 1])
+        assert rule.is_applicable(**op.arguments)
+        qp.testing.assert_valid_decomp_rule(op, rule)
 
     @pytest.mark.parametrize(
         "a, b, size",
@@ -739,157 +598,62 @@ class TestWalshHadamardTransform:
         assert qp.math.allclose(output, exp)
 
 
-class TestDiagonalQubitUnitary:  # pylint: disable=too-many-public-methods
+def _get_name(rule):
+    return rule.name
+
+
+class TestDiagonalQubitUnitary:
     """Test the DiagonalQubitUnitary operation."""
-
-    def test_decomposition_single_qubit(self):
-        """Test that a single-qubit DiagonalQubitUnitary is decomposed correctly."""
-        D = np.array([1j, -1])
-
-        decomp = qp.DiagonalQubitUnitary.compute_decomposition(D, [0])
-        decomp2 = qp.DiagonalQubitUnitary(D, wires=[0]).decomposition()
-
-        for dec in (decomp, decomp2):
-            assert len(dec) == 2
-            qp.assert_equal(decomp[0], qp.GlobalPhase(-3 * np.pi / 4))
-            qp.assert_equal(decomp[1], qp.RZ(np.pi / 2, 0))
-
-    @pytest.mark.pl2do(reason="PL 2.0: Parameter broadcasting will be re-visited.")
-    def test_decomposition_single_qubit_broadcasted(self):
-        """Test that a broadcasted single-qubit DiagonalQubitUnitary is decomposed correctly."""
-        D = np.exp(1j * np.pi * np.array([[1 / 2, 1], [1 / 8, -1 / 8], [1 / 2, -1 / 2], [1, 1]]))
-
-        decomp = qp.DiagonalQubitUnitary.compute_decomposition(D, [0])
-        decomp2 = qp.DiagonalQubitUnitary(D, wires=[0]).decomposition()
-
-        angles = np.array([1 / 2, -1 / 4, -1, 0]) * np.pi
-        global_angles = np.array([3 / 4, 0, 0, 1]) * np.pi
-        for dec in (decomp, decomp2):
-            assert len(dec) == 2
-            qp.assert_equal(decomp[0], qp.GlobalPhase(-global_angles))
-            qp.assert_equal(decomp[1], qp.RZ(angles, 0))
-
-    def test_decomposition_two_qubits(self):
-        """Test that a two-qubit DiagonalQubitUnitary is decomposed correctly."""
-        D = np.exp(1j * np.array([1, -1, 0.5, 1]))
-
-        decomp = qp.DiagonalQubitUnitary.compute_decomposition(D, [0, 1])
-        decomp2 = qp.DiagonalQubitUnitary(D, wires=[0, 1]).decomposition()
-
-        angles = np.array([-2, 0.5])
-        new_D = np.exp(1j * np.array([0, 3 / 4]))
-
-        for dec in (decomp, decomp2):
-            assert len(dec) == 2
-            qp.assert_equal(decomp[0], qp.DiagonalQubitUnitary(new_D, wires=[0]))
-            qp.assert_equal(decomp[1], qp.SelectPauliRot(angles, [0], target_wire=1))
-
-    @pytest.mark.pl2do(reason="PL 2.0: Parameter broadcasting will be re-visited.")
-    def test_decomposition_two_qubits_broadcasted(self):
-        """Test that a broadcasted two-qubit DiagonalQubitUnitary is decomposed correctly."""
-        D = np.exp(1j * np.array([[1, -1, 0.5, 1], [2.3, 1.9, 0.3, -0.9], [1.1, 0.4, -0.8, 1.2]]))
-
-        decomp = qp.DiagonalQubitUnitary.compute_decomposition(D, [0, 1])
-        decomp2 = qp.DiagonalQubitUnitary(D, wires=[0, 1]).decomposition()
-
-        angles = np.array([[-2, 0.5], [-0.4, -1.2], [-0.7, 2.0]])
-        new_D = np.exp(1j * np.array([[0, 3 / 4], [2.1, -0.3], [0.75, 0.2]]))
-
-        for dec in (decomp, decomp2):
-            assert len(dec) == 2
-            qp.assert_equal(decomp[0], qp.DiagonalQubitUnitary(new_D, wires=[0]))
-            qp.assert_equal(decomp[1], qp.SelectPauliRot(angles, [0], target_wire=1))
-
-    def test_decomposition_three_qubits(self):
-        """Test that a three-qubit DiagonalQubitUnitary is decomposed correctly."""
-        D = np.exp(1j * np.array([1, -1, 0.5, 1, 0.2, 0.1, 0.6, 2.3]))
-
-        decomp = qp.DiagonalQubitUnitary.compute_decomposition(D, [0, 1, 2])
-        decomp2 = qp.DiagonalQubitUnitary(D, wires=[0, 1, 2]).decomposition()
-
-        angles = np.array([-2, 0.5, -0.1, 1.7])
-        new_D = np.exp(1j * np.array([0, 3 / 4, 0.15, 1.45]))
-        for dec in (decomp, decomp2):
-            assert len(dec) == 2
-            qp.assert_equal(decomp[0], qp.DiagonalQubitUnitary(new_D, wires=[0, 1]))
-            qp.assert_equal(decomp[1], qp.SelectPauliRot(angles, [0, 1], target_wire=2))
-
-    @pytest.mark.pl2do(reason="PL 2.0: Parameter broadcasting will be re-visited.")
-    def test_decomposition_three_qubits_broadcasted(self):
-        """Test that a broadcasted three-qubit DiagonalQubitUnitary is decomposed correctly."""
-        D = np.exp(
-            1j
-            * np.array(
-                [[1, -1, 0.5, 1, 0.2, 0.1, 0.6, 2.3], [1, 0.2, 0.1, 0.6, 2.3, 0.5, 0.2, 0.1]]
-            )
-        )
-
-        decomp = qp.DiagonalQubitUnitary.compute_decomposition(D, [0, 1, 2])
-        decomp2 = qp.DiagonalQubitUnitary(D, wires=[0, 1, 2]).decomposition()
-
-        angles = np.array([[-2, 0.5, -0.1, 1.7], [-0.8, 0.5, -1.8, -0.1]])
-        new_D = np.exp(1j * np.array([[0, 3 / 4, 0.15, 1.45], [0.6, 0.35, 1.4, 0.15]]))
-        for dec in (decomp, decomp2):
-            assert len(dec) == 2
-            qp.assert_equal(decomp[0], qp.DiagonalQubitUnitary(new_D, wires=[0, 1]))
-            qp.assert_equal(decomp[1], qp.SelectPauliRot(angles, [0, 1], target_wire=2))
-
-    @pytest.mark.parametrize("n", [1, 2, 3])
-    def test_decomposition_matrix_match(self, n, seed):
-        """Test that the matrix of the decomposition matches the original matrix."""
-        rng = np.random.default_rng(seed)
-        D = np.exp(1j * rng.random(2**n))
-        wires = list(range(n))
-        decomp = qp.DiagonalQubitUnitary.compute_decomposition(D, wires)
-        decomp2 = qp.DiagonalQubitUnitary(D, wires=wires).decomposition()
-
-        orig_mat = qp.DiagonalQubitUnitary(D, wires=wires).matrix()
-        decomp_mat = qp.matrix(qp.tape.QuantumScript(decomp), wire_order=wires)
-        decomp_mat2 = qp.matrix(qp.tape.QuantumScript(decomp2), wire_order=wires)
-        assert qp.math.allclose(orig_mat, decomp_mat)
-        assert qp.math.allclose(orig_mat, decomp_mat2)
 
     @pytest.mark.catalyst
     @pytest.mark.parametrize("n", [1, 2, 3])
-    def test_decomposition_matrix_match_jit(self, n, seed):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.DiagonalQubitUnitary), ids=_get_name)
+    def test_decomposition_matrix_match_jit(self, n, seed, rule):
         """Test that the matrix of the decomposition matches the original matrix with jit."""
         rng = np.random.default_rng(seed)
         D = np.exp(1j * rng.random(2**n))
         wires = tuple(range(n))
-        decomp_mat_fn = qp.matrix(qp.DiagonalQubitUnitary.compute_decomposition, wire_order=wires)
+        num_work = rule.get_work_wire_spec(D=D, wires=wires).total
+        work_wires = list(range(n, n + num_work))
+        resolved = qp.transforms.resolve_dynamic_wires(rule, zeroed=work_wires)
+        decomp_mat_fn = qp.matrix(resolved, wire_order=work_wires + list(wires))
         decomp_mat = qp.qjit(decomp_mat_fn, static_argnums=[1], capture=False)(D, wires)
 
         mat_mat = qp.DiagonalQubitUnitary(D, wires=wires).matrix()
         orig_mat = np.diag(D)
 
-        assert qp.math.allclose(orig_mat, decomp_mat)
+        dim = 2**n
+        assert qp.math.allclose(orig_mat, decomp_mat[:dim, :dim])
+        assert qp.math.allclose(decomp_mat[dim:, :dim], 0.0)
         assert qp.math.allclose(orig_mat, mat_mat)
 
     @pytest.mark.parametrize("n", [1, 2, 3])
     @pytest.mark.pl2do(reason="PL 2.0: Parameter broadcasting will be re-visited.")
-    def test_decomposition_matrix_match_broadcasted(self, n, seed):
+    @pytest.mark.parametrize("rule", qp.list_decomps(qp.DiagonalQubitUnitary), ids=_get_name)
+    def test_decomposition_matrix_match_broadcasted(self, n, seed, rule):
         """Test that the broadcasted matrix of the decomposition matches the original matrix."""
         rng = np.random.default_rng(seed)
         D = np.exp(1j * rng.random((5, 2**n)))
         wires = list(range(n))
-        decomp = qp.DiagonalQubitUnitary.compute_decomposition(D, wires)
-        decomp2 = qp.DiagonalQubitUnitary(D, wires=wires).decomposition()
-
-        orig_mat = qp.DiagonalQubitUnitary(D, wires=wires).matrix()
-        decomp_mat = qp.matrix(qp.tape.QuantumScript(decomp), wire_order=wires)
-        decomp_mat2 = qp.matrix(qp.tape.QuantumScript(decomp2), wire_order=wires)
-        assert qp.math.allclose(orig_mat, decomp_mat)
-        assert qp.math.allclose(orig_mat, decomp_mat2)
+        op = qp.DiagonalQubitUnitary(D, wires=wires)
+        num_work = rule.get_work_wire_spec(**op.arguments).total
+        work_wires = list(range(n, n + num_work))
+        resolved = qp.transforms.resolve_dynamic_wires(rule, zeroed=work_wires)
+        matrix = qp.matrix(resolved, wire_order=work_wires + wires)(D, wires)
+        dim = 2**n
+        assert qp.math.allclose(op.matrix(), matrix[..., :dim, :dim])
+        assert qp.math.allclose(matrix[..., dim:, :dim], 0.0)
 
     @pytest.mark.parametrize(
         "dtype", [np.float64, np.float32, np.int64, np.int32, np.int16, np.complex128, np.complex64]
     )
     def test_decomposition_cast_to_complex128(self, dtype):
-        """Test that the parameters of decomposed operations are of the correct dtype."""
+        """Check the complex diagonal and real rotation dtypes in the recursive rule."""
         D = np.array([1, 1, -1, -1]).astype(dtype)
         wires = [0, 1]
-        decomp1 = qp.DiagonalQubitUnitary(D, wires).decomposition()
-        decomp2 = qp.DiagonalQubitUnitary.compute_decomposition(D, wires)
+        op = qp.DiagonalQubitUnitary(D, wires)
+        rule = qp.list_decomps(op)["recursive"]
+        diagonal, rotation = qp.testing.decomp_rule_to_tape(op, rule).operations
 
         r_dtype = (
             np.float64 if dtype in [np.float64, np.int64, np.int32, np.complex128] else np.float32
@@ -899,10 +663,8 @@ class TestDiagonalQubitUnitary:  # pylint: disable=too-many-public-methods
             if dtype in [np.float64, np.int64, np.int32, np.complex128]
             else np.complex64
         )
-        assert decomp1[0].data[0].dtype == c_dtype
-        assert decomp2[0].data[0].dtype == c_dtype
-        assert decomp1[1].data[0].dtype == r_dtype
-        assert decomp2[1].data[0].dtype == r_dtype
+        assert diagonal.data[0].dtype == c_dtype
+        assert rotation.data[0].dtype == r_dtype
 
     standard_case_ops = [
         qp.DiagonalQubitUnitary(np.array([1j, -1]), wires=[0]),

@@ -29,7 +29,6 @@ from scipy.sparse import csr_matrix
 import pennylane2 as qp
 from pennylane2 import math
 from pennylane2.core.operator import Operator2
-from pennylane2.exceptions import DecompositionUndefinedError
 from pennylane2.typing import AbstractArray, Complex, TensorLike, Wire
 from pennylane2.wires import Wires, WiresLike
 
@@ -331,69 +330,6 @@ class QubitUnitary(Operator2):
             "U is a dense matrix. Use matrix method instead"
         )
 
-    @staticmethod
-    # pylint: disable-next=unused-argument
-    def compute_decomposition(U: TensorLike, wires: WiresLike, unitary_check: bool = False):
-        r"""Representation of the operator as a product of other operators (static method).
-
-        .. math:: O = O_1 O_2 \dots O_n.
-
-        See :func:`~.decomposition_rules.one_qubit_decomposition`, :func:`~.decomposition_rules.two_qubit_decomposition`
-        and :func:`~.decomposition_rules.multi_qubit_decomposition` for more information on how the decompositions are computed.
-
-        .. seealso:: :meth:`~.QubitUnitary.decomposition`.
-
-        Args:
-            U (array[complex]): square unitary matrix
-            wires (Iterable[int] or Wires): the wire(s) the operation acts on
-
-        Returns:
-            list[Operator]: decomposition of the operator
-
-        **Example:**
-
-        >>> U = 1 / np.sqrt(2) * np.array([[1, 1], [1, -1]])
-        >>> decomp = qp.QubitUnitary.compute_decomposition(U, 0)
-        >>> from pprint import pprint
-        >>> pprint(decomp)
-        [RZ(3.141..., wires=[0]),
-         RY(1.570..., wires=[0]),
-         RZ(0.0, wires=[0]),
-         GlobalPhase(-1.570...)]
-
-        """
-        # pylint: disable-next=import-outside-toplevel
-        from pennylane2.decomposition_rules import (
-            multi_qubit_decomposition,
-            one_qubit_decomposition,
-            two_qubit_decomposition,
-        )
-
-        # Decomposes arbitrary single-qubit unitaries as Rot gates (RZ - RY - RZ format),
-        # or a single RZ for diagonal matrices.
-        shape = math.shape(U)
-
-        is_batched = len(shape) == 3
-        shape_without_batch_dim = shape[1:] if is_batched else shape
-
-        if shape_without_batch_dim == (2, 2):
-            return one_qubit_decomposition(U, Wires(wires)[0], return_global_phase=True)
-
-        if shape_without_batch_dim == (4, 4):
-            # TODO[dwierichs]: Implement decomposition of broadcasted unitary
-            if is_batched:
-                raise DecompositionUndefinedError(
-                    "The decomposition of a two-qubit QubitUnitary does not support broadcasting."
-                )
-            if sp.sparse.issparse(U):
-                raise DecompositionUndefinedError(
-                    "The decomposition of a two-qubit sparse QubitUnitary is undefined."
-                )
-
-            return two_qubit_decomposition(U, Wires(wires))
-
-        return multi_qubit_decomposition(U, Wires(wires))
-
     @property
     def has_sparse_matrix(self) -> bool:  # pylint: disable=invalid-overridden-method
         return self._issparse
@@ -401,11 +337,6 @@ class QubitUnitary(Operator2):
     @property
     def has_matrix(self) -> bool:  # pylint: disable=invalid-overridden-method
         return not self._issparse
-
-    @property
-    def has_decomposition(self) -> bool:  # pylint: disable=invalid-overridden-method
-        # Sparse matrices on more than one wire cannot be decomposed.
-        return self.has_matrix or len(self.wires) == 1
 
     def adjoint(self) -> "QubitUnitary":
         if self.has_matrix:

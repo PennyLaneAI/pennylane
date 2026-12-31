@@ -124,12 +124,11 @@ def compare_and_expand_mat(mat1, mat2):
     return smaller_mat, larger_mat
 
 
-class MyOp(qp.RX):  # pylint: disable=too-few-public-methods
+class MyOp(qp.RX):
     """Variant of qp.RX that claims to not have `adjoint` or a matrix defined."""
 
     has_matrix = False
     has_adjoint = False
-    has_decomposition = False
     has_diagonalizing_gates = False
 
 
@@ -275,29 +274,16 @@ class TestInitialization:  # pylint: disable=too-many-public-methods
         assert prod_op.batch_size is None
 
     @pytest.mark.parametrize("ops_lst", ops)
-    def test_decomposition(self, ops_lst):
-        """Test the decomposition of a prod of operators is a list
-        of the provided factors."""
-        prod_op = prod(*ops_lst)
-        decomposition = prod_op.decomposition()
-        true_decomposition = list(ops_lst[::-1])  # reversed list of factors
-
-        assert isinstance(decomposition, list)
-        for op1, op2 in zip(decomposition, true_decomposition):
-            qp.assert_equal(op1, op2)
-
-    @pytest.mark.parametrize("ops_lst", ops)
     def test_decomposition_on_tape(self, ops_lst):
-        """Test the decomposition of a prod of operators is a list
-        of the provided factors on a tape."""
+        """The product rule queues the factors in reverse order."""
         prod_op = prod(*ops_lst)
-        true_decomposition = list(ops_lst[::-1])  # reversed list of factors
+        rule = qp.list_decomps(prod_op)["expand_factors"]
         with qp.queuing.AnnotatedQueue() as q:
-            prod_op.decomposition()
+            rule(**prod_op.arguments)
 
         tape = qp.tape.QuantumScript.from_queue(q)
-        for op1, op2 in zip(tape.operations, true_decomposition):
-            qp.assert_equal(op1, op2)
+        for actual, expected in zip(tape.operations, reversed(ops_lst), strict=True):
+            qp.assert_equal(actual, expected)
 
     def test_eigen_caching(self):
         """Test that the eigendecomposition is stored in cache."""
@@ -362,20 +348,15 @@ class TestInitialization:  # pylint: disable=too-many-public-methods
         "factors",
         (
             [qp.PauliX(wires=0), qp.Hamiltonian([0.5], [qp.PauliX(wires=1)])],
-            [qp.PauliX(wires=0), qp.RZ(0.612, 11)],
             [
                 qp.Hamiltonian([-0.3], [qp.PauliZ(wires=1)]),
                 qp.Hamiltonian([0.5], [qp.PauliX(wires=1)]),
             ],
-            [MyOp(3.1, 0), qp.CNOT([0, 2])],
         ),
     )
     def test_has_decomposition_true_always(self, factors):
-        """Test that a product of operators that have `has_decomposition=True`
-        has `has_decomposition=True` as well."""
-
-        prod_op = prod(*factors)
-        assert prod_op.has_decomposition is True
+        """Legacy Prod has a decomposition even when a factor has none."""
+        assert prod(*factors).has_decomposition is True
 
     @pytest.mark.parametrize(
         "factors",
@@ -875,7 +856,7 @@ class TestMatrix:  # pylint: disable=too-many-public-methods
         """Test that an error is raised when the sparse matrix method
         is undefined for any of the factors."""
 
-        class DummyOp(qp.operation.Operation):  # pylint: disable=too-few-public-methods
+        class DummyOp(qp.operation.Operation):
             num_wires = 1
 
             def sparse_matrix(self, wire_order=None):
@@ -1388,9 +1369,7 @@ class TestIntegration:
 
         results = my_circ()
 
-        assert sum(results.values()) == 20
-        assert 1 in results
-        assert -1 not in results
+        assert results == {1: 20}
 
     @pytest.mark.jax
     def test_differentiable_measurement_process(self):
