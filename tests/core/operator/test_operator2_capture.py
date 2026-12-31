@@ -197,6 +197,17 @@ class TestCaptureBasics:
 
 
 class TestCaptureAbstractInputs:
+    def test_empty_abstract_parameter(self):
+        """Capture an empty parameter with its original shape and dtype."""
+
+        def f():
+            DynOp(Int[0, 2], 0)
+
+        jaxpr = jax.make_jaxpr(f)()
+        (eqn,) = jaxpr.eqns
+        assert eqn.primitive == operator_p
+        assert eqn.invars[0].aval.shape == (0, 2)
+        assert eqn.invars[0].aval.dtype == Int.dtype
 
     def test_abstract_single_wire(self):
         """Test that abstract wires are promoted to integers."""

@@ -132,17 +132,11 @@ unmodified_templates_cases = [
         qp.SimplifiedTwoDesign,
         (jnp.ones(2),),
         {"weights": jnp.zeros((3, 1, 2)), "wires": [0, 2]},
-        marks=pytest.mark.xfail(
-            reason="arrays should never have been in the metadata, [sc-104808]"
-        ),
     ),
     pytest.param(
         qp.SimplifiedTwoDesign,
         (),
         {"initial_layer_weights": jnp.ones(2), "weights": jnp.zeros((3, 1, 2)), "wires": [0, 2]},
-        marks=pytest.mark.xfail(
-            reason="arrays should never have been in the metadata, [sc-104808]"
-        ),
     ),
     (qp.StronglyEntanglingLayers, (jnp.ones((3, 2, 3)), [2, 3]), {"ranges": [1, 1, 1]}),
     (

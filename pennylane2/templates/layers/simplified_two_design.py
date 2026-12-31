@@ -16,11 +16,10 @@ Contains the SimplifiedTwoDesign template.
 """
 
 from pennylane2 import math
-from pennylane2.core.operator import Operation
-from pennylane2.ops import CZ, RY
+from pennylane2.core.operator import Operator2
 
 
-class SimplifiedTwoDesign(Operation):
+class SimplifiedTwoDesign(Operator2):
     r"""
     Layers consisting of a simplified 2-design architecture of Pauli-Y rotations and controlled-Z entanglers
     proposed in `Cerezo et al. (2021) <https://doi.org/10.1038/s41467-021-21728-w>`_.
@@ -92,10 +91,14 @@ class SimplifiedTwoDesign(Operation):
     """
 
     grad_method = None
-
-    resource_keys = {"num_wires", "n_layers"}
+    dynamic_argnames = ("initial_layer_weights", "weights")
 
     def __init__(self, initial_layer_weights, weights, wires):
+        if isinstance(initial_layer_weights, (list, tuple)):
+            initial_layer_weights = math.stack(initial_layer_weights)
+        if isinstance(weights, (list, tuple)):
+            weights = math.asarray(weights)
+
         shape = math.shape(weights)
 
         if len(shape) > 1:
@@ -115,89 +118,7 @@ class SimplifiedTwoDesign(Operation):
                 f"Initial layer weights must be of shape {(len(wires),)}; got {shape2}"
             )
 
-        self.n_layers = shape[0]
-
-        super().__init__(initial_layer_weights, weights, wires=wires)
-
-    @property
-    def num_params(self):
-        return 2
-
-    @property
-    def resource_params(self) -> dict:
-        return {"num_wires": len(self.wires), "n_layers": math.shape(self.parameters[1])[0]}
-
-    @staticmethod
-    # pylint: disable-next=arguments-differ
-    def compute_decomposition(initial_layer_weights, weights, wires):
-        r"""Representation of the operator as a product of other operators.
-
-        .. math:: O = O_1 O_2 \dots O_n.
-
-
-        .. seealso:: :meth:`~.SimplifiedTwoDesign.decomposition`.
-
-        Args:
-            initial_layer_weights (tensor_like): weight tensor for the initial rotation block
-            weights (tensor_like): tensor of rotation angles for the layers
-            wires (int or Iterable[int]): wires that the operator acts on
-
-        Returns:
-            list[.Operator]: decomposition of the operator
-
-        **Example**
-
-        >>> from math import pi
-        >>> init_weights = [pi, pi, pi]
-        >>> weights_layer1 = [[0., pi],
-        ...                   [0., pi]]
-        >>> weights_layer2 = [[pi, 0.],
-        ...                   [pi, 0.]]
-        >>> weights = np.array([weights_layer1, weights_layer2])
-        >>> ops = qp.SimplifiedTwoDesign.compute_decomposition(init_weights, weights, wires=[0, 1, 2])
-        >>> from pprint import pprint
-        >>> pprint(ops)
-        [RY(3.141592653589793, wires=[0]),
-         RY(3.141592653589793, wires=[1]),
-         RY(3.141592653589793, wires=[2]),
-         CZ(wires=[0, 1]),
-         RY(0.0, wires=[0]),
-         RY(3.141592653589793, wires=[1]),
-         CZ(wires=[1, 2]),
-         RY(0.0, wires=[1]),
-         RY(3.141592653589793, wires=[2]),
-         CZ(wires=[0, 1]),
-         RY(3.141592653589793, wires=[0]),
-         RY(0.0, wires=[1]),
-         CZ(wires=[1, 2]),
-         RY(3.141592653589793, wires=[1]),
-         RY(0.0, wires=[2])]
-
-        """
-
-        n_layers = math.shape(weights)[0]
-        op_list = []
-
-        # initial rotations
-        for i in range(len(wires)):  # pylint: disable=consider-using-enumerate
-            op_list.append(RY(initial_layer_weights[i], wires=wires[i]))
-
-        for layer in range(n_layers):
-            # even layer of entanglers
-            even_wires = [wires[i : i + 2] for i in range(0, len(wires) - 1, 2)]
-            for i, wire_pair in enumerate(even_wires):
-                op_list.append(CZ(wires=wire_pair))
-                op_list.append(RY(weights[layer, i, 0], wires=wire_pair[0]))
-                op_list.append(RY(weights[layer, i, 1], wires=wire_pair[1]))
-
-            # odd layer of entanglers
-            odd_wires = [wires[i : i + 2] for i in range(1, len(wires) - 1, 2)]
-            for i, wire_pair in enumerate(odd_wires):
-                op_list.append(CZ(wires=wire_pair))
-                op_list.append(RY(weights[layer, len(wires) // 2 + i, 0], wires=wire_pair[0]))
-                op_list.append(RY(weights[layer, len(wires) // 2 + i, 1], wires=wire_pair[1]))
-
-        return op_list
+        super().__init__(initial_layer_weights, weights, wires)
 
     @staticmethod
     def shape(n_layers, n_wires):

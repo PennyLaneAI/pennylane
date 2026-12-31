@@ -90,7 +90,7 @@ class TestDecomposition:
         initial_layer = np.random.randn(n_wires)
 
         op = qp.SimplifiedTwoDesign(initial_layer, weights, wires=range(n_wires))
-        queue = op.decomposition()
+        queue = qp.testing.decomp_rule_to_tape(op, qp.list_decomps(op)[0]).operations
 
         for i, gate in enumerate(queue):
             assert gate.name == expected_names[i]
@@ -107,7 +107,7 @@ class TestDecomposition:
         weights = np.random.randn(*shape_weights)
 
         op = qp.SimplifiedTwoDesign(initial_layer, weights, wires=range(n_wires))
-        queue = op.decomposition()
+        queue = qp.testing.decomp_rule_to_tape(op, qp.list_decomps(op)[0]).operations
 
         # test the device parameters
         for _ in range(n_layers):
@@ -129,6 +129,7 @@ class TestDecomposition:
 
     DECOMP_PARAMS = [
         ([np.pi], [], range(1)),
+        ([np.pi], [0.1, 0.2], range(1)),
         ([np.pi] * 2, [[[np.pi] * 2]], range(2)),
         ([np.pi] * 3, [[[np.pi] * 2] * 2], range(3)),
         ([np.pi] * 4, [[[np.pi] * 2] * 3], range(4)),
@@ -217,7 +218,6 @@ class TestInterfaces:
     def test_jax(self, tol):
         """Tests the jax interface."""
 
-        import jax
         import jax.numpy as jnp
 
         weights = jnp.array(np.random.random(size=(1, 2, 2)))
@@ -232,10 +232,10 @@ class TestInterfaces:
         res2 = circuit2(initial_weights, weights)
         assert qp.math.allclose(res, res2, atol=tol, rtol=0)
 
-        grad_fn = jax.grad(circuit, argnums=(0, 1))
+        grad_fn = qp.grad(circuit, argnums=(0, 1))
         grads = grad_fn(initial_weights, weights)
 
-        grad_fn2 = jax.grad(circuit2, argnums=(0, 1))
+        grad_fn2 = qp.grad(circuit2, argnums=(0, 1))
         grads2 = grad_fn2(initial_weights, weights)
 
         assert np.allclose(grads[0], grads2[0], atol=tol, rtol=0)
@@ -258,15 +258,25 @@ class TestInterfaces:
 
         res = circuit(initial_weights, weights)
         res2 = circuit2(initial_weights, weights)
+        assert qp.math.allclose(res, circuit2(list(initial_weights), weights), atol=tol, rtol=0)
         assert qp.math.allclose(res, res2, atol=tol, rtol=0)
 
-        grad_fn = jax.grad(circuit)
+        grad_fn = qp.grad(circuit)
         grads = grad_fn(initial_weights, weights)
 
-        grad_fn2 = jax.grad(circuit2)
+        grad_fn2 = qp.grad(circuit2)
         grads2 = grad_fn2(initial_weights, weights)
 
         assert qp.math.allclose(grads, grads2, atol=tol, rtol=0)
+
+    @pytest.mark.catalyst
+    def test_qjit(self):
+        """Compile both weight arrays at single precision and compare with the explicit gates."""
+        initial = np.array([0.1, 0.2, 0.3], dtype=np.float32)
+        weights = np.array([[[0.4, 0.5], [0.6, 0.7]]], dtype=np.float32)
+        compiled = qp.qjit(qp.QNode(circuit_template, qp.device("lightning.qubit", wires=3)))
+        reference = qp.QNode(circuit_decomposed, qp.device("default.qubit", wires=3))
+        assert np.allclose(compiled(initial, weights), reference(initial, weights), atol=1e-6)
 
     @pytest.mark.torch
     def test_torch(self, tol):
