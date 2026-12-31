@@ -21,19 +21,20 @@ from pennylane2.templates.subroutines.arbitrary_unitary import (
     ArbitraryUnitary,
     _all_pauli_words_but_identity,
 )
-from pennylane2.typing import Float, Wire
+from pennylane2.typing import AbstractArray, AbstractWires, Float, TensorLike, Wire
 from pennylane2.wires import WiresLike
 
 
-def _arbitrary_unitary_standard_resources(num_wires: int) -> dict:
+def _arbitrary_unitary_standard_resources(weights: AbstractArray, wires: AbstractWires) -> dict:
+    angle = Float[weights.shape[:-1]]
     resources = {}
-    for pauli_word in _all_pauli_words_but_identity(num_wires):
-        resources[PauliRot(Float, pauli_word=pauli_word, wires=Wire[len(pauli_word)])] = 1
+    for pauli_word in _all_pauli_words_but_identity(len(wires)):
+        resources[PauliRot(angle, pauli_word=pauli_word, wires=Wire[len(pauli_word)])] = 1
     return resources
 
 
 @register_resources(_arbitrary_unitary_standard_resources, name="pauli_rotations")
-def arbitrary_unitary_standard(weights: list, wires: WiresLike, **_):
+def arbitrary_unitary_standard(weights: TensorLike, wires: WiresLike):
     """Decompose ``ArbitraryUnitary`` using the ``pauli_rotations`` strategy."""
     words = list(_all_pauli_words_but_identity(len(wires)))
 

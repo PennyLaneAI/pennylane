@@ -188,14 +188,7 @@ unmodified_templates_cases = [
     ),
     (qp.ArbitraryUnitary, (jnp.ones(15), [2, 3]), {}),
     (qp.ArbitraryUnitary, (jnp.zeros(15),), {"wires": [3, 2]}),
-    pytest.param(
-        qp.ArbitraryUnitary,
-        (),
-        {"weights": jnp.ones(3), "wires": [1]},
-        marks=pytest.mark.xfail(
-            reason="arrays should never have been in the metadata, [sc-104808]"
-        ),
-    ),
+    (qp.ArbitraryUnitary, (), {"weights": jnp.ones(3), "wires": [1]}),
     (qp.FABLE, (jnp.eye(4), [2, 3, 0, 1, 5]), {}),
     (qp.FABLE, (jnp.ones((4, 4)),), {"wires": [0, 3, 2, 1, 9]}),
     pytest.param(
