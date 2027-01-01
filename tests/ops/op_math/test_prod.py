@@ -527,6 +527,23 @@ def test_empty_repr():
 class TestMatrix:  # pylint: disable=too-many-public-methods
     """Test matrix-related methods."""
 
+    def test_empty_prod_matrix(self):
+        """Test that an empty Prod returns the identity matrix and executes on default.qubit."""
+        assert np.allclose(Prod().matrix(), np.array([[1.0]]))
+        assert np.allclose(Prod().matrix(wire_order=[0]), np.eye(2))
+
+        def _noop():
+            pass
+
+        dev = qp.device("default.qubit", wires=1)
+
+        @qp.qnode(dev)
+        def circuit():
+            qp.change_op_basis(qp.Hadamard(0), _noop, qp.Hadamard(0))
+            return qp.probs(wires=[0])
+
+        assert np.allclose(circuit(), [1.0, 0.0])
+
     @pytest.mark.parametrize("op1, mat1", non_param_ops)
     @pytest.mark.parametrize("op2, mat2", non_param_ops)
     def test_non_parametric_ops_two_terms(
