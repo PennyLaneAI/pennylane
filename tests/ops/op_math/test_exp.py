@@ -510,11 +510,19 @@ class TestMiscMethods:
         z = 0.3
 
         op = Exp(base, coeff)
-        pow_op = op.pow(z)
+        pow_ops = op.pow(z)
 
+        assert len(pow_ops) == 1
+        pow_op = pow_ops[0]
         assert isinstance(pow_op, Exp)
         assert pow_op.base is base
         assert pow_op.coeff == coeff * z
+
+    def test_eager_pow(self):
+        """Test that the eager (lazy=False) power returns an Exp."""
+        op = Exp(qp.PauliX(0), 0.3j)
+
+        qp.assert_equal(qp.pow(op, 2, lazy=False), Exp(qp.PauliX(0), 0.6j))
 
     @pytest.mark.parametrize(
         "op,decimals,expected",

@@ -415,7 +415,7 @@ class Exp(ScalarSymbolicOp, Operation):
         return base_label or f"Exp({coeff} {self.base.label(decimals=decimals, cache=cache)})"
 
     def pow(self, z):
-        return Exp(self.base, self.coeff * z)
+        return [Exp(self.base, self.coeff * z)]
 
     def simplify(self):
         new_base = self.base.simplify()
