@@ -30,16 +30,16 @@ def state_transposition(results, mps, new_wire_order, original_wire_order):
         Result: The result object with state dimensions transposed.
 
     """
+    inv_wire_map = dict(zip(new_wire_order, original_wire_order))
+    state_wire_order = qp.wires.Wires([inv_wire_map[w] for w in original_wire_order])
     if len(mps) == 1:
         temp_mp = qp.measurements.StateMP(wires=original_wire_order)
-        return temp_mp.process_state(results[0], wire_order=qp.wires.Wires(new_wire_order))
+        return temp_mp.process_state(results[0], wire_order=state_wire_order)
     new_results = list(results[0])
     for i, mp in enumerate(mps):
         if isinstance(mp, qp.measurements.StateMP):
             temp_mp = qp.measurements.StateMP(wires=original_wire_order)
-            new_res = temp_mp.process_state(
-                new_results[i], wire_order=qp.wires.Wires(new_wire_order)
-            )
+            new_res = temp_mp.process_state(new_results[i], wire_order=state_wire_order)
             new_results[i] = new_res
     return tuple(new_results)
 
