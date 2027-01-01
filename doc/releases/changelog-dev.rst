@@ -3061,7 +3061,7 @@ Bug fixes 🐛
 * Fixed :meth:`~.devices.Device.preprocess_transforms` ignoring ``initial_state_prep=False`` in
   :class:`~.devices.DeviceCapabilities`, so unsupported initial state preparation operations are now
   decomposed instead of skipped.
-  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+  `(#10891) <https://github.com/PennyLaneAI/pennylane/pull/10891>`__
 
 * Fixed ``qp.pow`` returning incomplete eigenvalues or raising a broadcasting error for batched exponents.
   `(#10814) <https://github.com/PennyLaneAI/pennylane/pull/10814>`__
