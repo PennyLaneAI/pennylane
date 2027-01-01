@@ -330,7 +330,9 @@ class Prod(CompositeOp):
 
             mats.append(reduced_mat)
 
-        if self.batch_size is None:
+        if not mats:
+            full_mat = math.eye(1)
+        elif self.batch_size is None:
             full_mat = reduce(math.kron, mats)
         else:
             full_mat = qp.math.stack(
