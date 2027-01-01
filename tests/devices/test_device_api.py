@@ -564,6 +564,96 @@ class TestPreprocessTransforms:
                     # pylint: disable-next=protected-access
                     assert transform_container._kwargs["supported_base_obs"] == {qp.Z, qp.X, qp.Y}
 
+    @pytest.mark.parametrize("initial_state_prep", [False, True])
+    @pytest.mark.parametrize("needs_diagonalization", [False, True])
+    @pytest.mark.parametrize(
+        "prep_op",
+        [
+            qp.StatePrep([0.0, 1.0], wires=0),
+            qp.BasisState([1], wires=0),
+        ],
+    )
+    @pytest.mark.parametrize("shots", [None, 10])
+    def test_initial_state_prep_capability(
+        self, initial_state_prep, needs_diagonalization, prep_op, shots
+    ):
+        """Tests that preprocess_transforms respects the initial_state_prep capability."""
+        supported_ops = ("RY", "RZ", "CNOT", "GlobalPhase")
+        observables = (
+            {}
+            if needs_diagonalization
+            else {obs: OperatorProperties() for obs in ("PauliX", "PauliY", "PauliZ", "Hadamard")}
+        )
+
+        class CustomDevice(Device):
+            capabilities = DeviceCapabilities(
+                operations={op: OperatorProperties() for op in supported_ops},
+                observables=observables,
+                measurement_processes={"ProbabilityMP": []},
+                initial_state_prep=initial_state_prep,
+            )
+
+            def execute(self, circuits, execution_config=None):
+                raise NotImplementedError
+
+        dev = CustomDevice(wires=2)
+        program = dev.preprocess_transforms()
+        assert (qp.transforms.diagonalize_measurements in program) is needs_diagonalization
+
+        rotation = qp.RY(0.1, wires=1)
+
+        initial_tape = QuantumScript([prep_op, rotation], [qp.probs(wires=0)], shots=shots)
+        (initial_out,), _ = program((initial_tape,))
+
+        mid_tape = QuantumScript([rotation, prep_op], [qp.probs(wires=0)], shots=shots)
+        (mid_out,), _ = program((mid_tape,))
+
+        assert all(op.name in supported_ops for op in mid_out.operations)
+        assert mid_out.operations[0] == rotation
+
+        if initial_state_prep:
+            assert initial_out.operations == [prep_op, rotation]
+        else:
+            assert all(op.name in supported_ops for op in initial_out.operations)
+            assert initial_out.operations[-1] == rotation
+            assert initial_out.operations[:-1] == mid_out.operations[1:]
+
+    @pytest.mark.parametrize("needs_diagonalization", [False, True])
+    def test_initial_state_prep_false_preserves_supported_state_prep(self, needs_diagonalization):
+        """Tests that a state prep op explicitly listed in capabilities.operations is preserved
+        even when initial_state_prep is False."""
+        supported_ops = ("StatePrep", "RY", "RZ", "CNOT", "GlobalPhase")
+        observables = (
+            {}
+            if needs_diagonalization
+            else {obs: OperatorProperties() for obs in ("PauliX", "PauliY", "PauliZ", "Hadamard")}
+        )
+
+        class CustomDevice(Device):
+            capabilities = DeviceCapabilities(
+                operations={op: OperatorProperties() for op in supported_ops},
+                observables=observables,
+                measurement_processes={"ProbabilityMP": []},
+                initial_state_prep=False,
+            )
+
+            def execute(self, circuits, execution_config=None):
+                raise NotImplementedError
+
+        dev = CustomDevice(wires=2)
+        program = dev.preprocess_transforms()
+
+        state_prep = qp.StatePrep([0.0, 1.0], wires=0)
+        basis_state = qp.BasisState([1], wires=0)
+        rotation = qp.RY(0.1, wires=1)
+
+        (state_out,), _ = program((QuantumScript([state_prep, rotation], [qp.probs(wires=0)]),))
+        assert state_out.operations == [state_prep, rotation]
+
+        (basis_out,), _ = program((QuantumScript([basis_state, rotation], [qp.probs(wires=0)]),))
+        assert all(op.name in supported_ops for op in basis_out.operations)
+        assert not any(isinstance(op, qp.BasisState) for op in basis_out.operations)
+
 
 class TestApplyTransformToDevice:
     """Tests applying a transform to a device."""
