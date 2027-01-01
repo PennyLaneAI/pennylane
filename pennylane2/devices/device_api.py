@@ -494,6 +494,7 @@ class Device(abc.ABC):
                 target_gates=capabilities_analytic.gate_set() & capabilities_shots.gate_set(),
                 stopping_condition=capabilities_analytic.supports_operation,
                 stopping_condition_shots=capabilities_shots.supports_operation,
+                skip_initial_state_prep=self.capabilities.initial_state_prep,
                 name=self.name,
             )
 
@@ -513,6 +514,7 @@ class Device(abc.ABC):
                 target_gates=capabilities_analytic.gate_set() & capabilities_shots.gate_set(),
                 stopping_condition=lambda o: capabilities_analytic.supports_operation(o.name),
                 stopping_condition_shots=lambda o: capabilities_shots.supports_operation(o.name),
+                skip_initial_state_prep=self.capabilities.initial_state_prep,
                 name=self.name,
             )
 
