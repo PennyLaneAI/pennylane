@@ -225,6 +225,20 @@ class TestDiagonalizeObservable:
         assert tapes[0].operations == []
         assert tapes[0].measurements == [ExpectationMP(MyObs(wires=[2]))]
 
+    def test_hermitian_to_eigvals_preserves_expval(self):
+        """Test that to_eigvals=True does not replace an undiagonalized Hermitian observable
+        with computational-basis eigenvalues (#10850)."""
+        mat = np.array([[0.8, 0.6], [0.6, -0.8]])
+        dev = qp.device("default.qubit", wires=1)
+
+        @qp.qnode(dev)
+        def circuit():
+            return qp.expval(qp.Hermitian(mat, wires=0))
+
+        expected = circuit()
+        transformed = diagonalize_measurements(circuit, to_eigvals=True)
+        assert np.allclose(transformed(), expected)
+
     @pytest.mark.parametrize(
         "obs, input_visited_obs, switch_basis, expected_res",
         [

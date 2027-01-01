@@ -308,7 +308,7 @@ def _diagonalize_all_pauli_obs(tape, to_eigvals=False):
     for m in diagonal_measurements:
         if m.obs is not None:
             gates, new_obs = _change_obs_to_Z(m.obs)
-            if to_eigvals:
+            if to_eigvals and _is_diagonal_in_z_basis(new_obs):
                 new_meas = type(m)(eigvals=m.eigvals(), wires=m.wires)
             else:
                 new_meas = type(m)(new_obs)
@@ -366,7 +366,7 @@ def _diagonalize_subset_of_pauli_obs(tape, supported_base_obs, to_eigvals=False)
                 m.obs, _visited_obs, supported_base_obs
             )
             diagonalizing_gates.extend(gates)
-            if to_eigvals:
+            if to_eigvals and _is_diagonal_in_z_basis(new_obs):
                 new_meas = type(m)(eigvals=m.eigvals(), wires=m.wires)
             else:
                 new_meas = type(m)(new_obs)
@@ -375,6 +375,19 @@ def _diagonalize_subset_of_pauli_obs(tape, supported_base_obs, to_eigvals=False)
             new_measurements.append(m)
 
     return diagonalizing_gates, new_measurements
+
+
+def _is_diagonal_in_z_basis(obs):
+    """Return True if ``obs`` is composed solely of Z and Identity observables."""
+    if isinstance(obs, (qp.Z, qp.Identity)):
+        return True
+    if isinstance(obs, SymbolicOp):
+        return _is_diagonal_in_z_basis(obs.base)
+    if isinstance(obs, LinearCombination):
+        return all(_is_diagonal_in_z_basis(o) for o in obs.ops)
+    if isinstance(obs, (CompositeOp, CompositeOp2)):
+        return all(_is_diagonal_in_z_basis(o) for o in obs.operands)
+    return False
 
 
 @singledispatch
