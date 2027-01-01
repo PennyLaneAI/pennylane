@@ -45,6 +45,13 @@ class TestSingleQubitFusion:
         matrix_obtained = qp.matrix(transformed_qfunc, [0])()
         assert qp.math.allclose(matrix_obtained, matrix_expected)
 
+    def test_identity_is_fused(self):
+        """Test that identities between single-qubit gates are absorbed by the fusion."""
+        tape = qp.tape.QuantumScript([qp.RX(0.1, 0), qp.Identity(0), qp.RX(0.2, 0)])
+        [out], _ = single_qubit_fusion(tape)
+        assert [op.name for op in out.operations] == ["Rot"]
+        assert qp.math.allclose(qp.matrix(out), qp.matrix(qp.RX(0.3, 0)))
+
     def test_single_qubit_full_fusion_qnode(self):
         """Test that a sequence of single-qubit gates all fuse."""
 

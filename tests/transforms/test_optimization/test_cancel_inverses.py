@@ -57,6 +57,20 @@ class TestCancelInverses:
 
         assert len(new_tape.operations) == 0
 
+    @pytest.mark.parametrize(
+        "first, identity, second",
+        [
+            (qp.H(0), qp.Identity(0), qp.H(0)),
+            (qp.S(0), qp.Identity(0), qp.adjoint(qp.S(0))),
+            (qp.CNOT([0, 1]), qp.Identity(1), qp.CNOT([0, 1])),
+            (qp.CNOT([0, 1]), qp.Identity([0, 1]), qp.CNOT([0, 1])),
+        ],
+    )
+    def test_identity_does_not_block_cancellation(self, first, identity, second):
+        """Test that inverses separated by an identity cancel, and that the identity is kept."""
+        [new_tape], _ = cancel_inverses(qp.tape.QuantumScript([first, identity, second]))
+        assert new_tape.operations == [identity]
+
     def test_one_qubit_cancel_preceded_adjoint(self):
         """Test that a single-qubit circuit with adjacent adjoint gate cancels."""
 
