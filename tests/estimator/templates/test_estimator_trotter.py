@@ -123,6 +123,21 @@ class TestResourceTrotterProduct:
 class TestTrotterCDF:
     """Tests for Resource TrotterCDF class"""
 
+    @pytest.mark.parametrize("order", [2, 4, 6])
+    @pytest.mark.parametrize("num_steps", [1, 2])
+    @pytest.mark.parametrize("controlled", [False, True])
+    def test_single_fragment_matches_first_order(self, order, num_steps, controlled):
+        """Higher orders give the same resources for a single fragment."""
+        compact_ham = qre.CDFHamiltonian(num_orbitals=4, num_fragments=1)
+        first_order = qre.TrotterCDF(compact_ham, num_steps=num_steps, order=1)
+        higher_order = qre.TrotterCDF(compact_ham, num_steps=num_steps, order=order)
+
+        if controlled:
+            first_order = qre.Controlled(first_order, num_ctrl_wires=1, num_zero_ctrl=0)
+            higher_order = qre.Controlled(higher_order, num_ctrl_wires=1, num_zero_ctrl=0)
+
+        assert qre.estimate(higher_order) == qre.estimate(first_order)
+
     def test_wire_error(self):
         """Test that an error is raised when wrong number of wires is provided."""
         compact_ham = qre.CDFHamiltonian(num_orbitals=8, num_fragments=4)

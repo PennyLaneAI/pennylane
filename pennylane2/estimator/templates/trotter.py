@@ -512,7 +512,8 @@ class TrotterCDF(ResourceOperator):
 
         basis_rot = resource_rep(BasisRotation, {"dim": num_orb})
 
-        if order == 1:
+        # With one fragment, the Suzuki factors combine into one exponential per step.
+        if order == 1 or num_frags == 1:
             gate_list.append(GateCount(basis_rot, 2 * num_frags * num_steps))
 
             gate_list.append(GateCount(op_onebody, num_steps))
@@ -598,7 +599,8 @@ class TrotterCDF(ResourceOperator):
 
         basis_rot = resource_rep(BasisRotation, {"dim": num_orb})
 
-        if order == 1:
+        # With one fragment, the Suzuki factors combine into one exponential per step.
+        if order == 1 or num_frags == 1:
             gate_list.append(GateCount(basis_rot, 2 * num_frags * num_steps))
 
             gate_list.append(GateCount(op_onebody, num_steps))
