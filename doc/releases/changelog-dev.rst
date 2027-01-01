@@ -923,6 +923,7 @@ performed for ``qjit``-compiled QNodes, with further support for device-specific
   `(#9913) <https://github.com/PennyLaneAI/pennylane/pull/9913>`__
   `(#10145) <https://github.com/PennyLaneAI/pennylane/pull/10145>`__
   `(#10146) <https://github.com/PennyLaneAI/pennylane/pull/10146>`__
+  `(#10885) <https://github.com/PennyLaneAI/pennylane/pull/10885>`__
 
 * Added :class:`~.QubitizationTHC`, the qubitization walk operator of a tensor hypercontracted
   Hamiltonian. It composes the (also newly added) :class:`~.SuperpositionTHC` and
@@ -1060,6 +1061,11 @@ Improvements 🛠
   gates, :class:`~.TemporaryAND` elbows and one addition onto a phase gradient register per layer,
   instead of three full rotations per :class:`~.ControlledPhaseShift`.
   `(#10807) <https://github.com/PennyLaneAI/pennylane/pull/10807>`__
+
+* :class:`~.U2` and :class:`~.U3` have a new ``to_rot`` decomposition rule into a single
+  :class:`~.Rot` and a :class:`~.GlobalPhase`, which is cheaper than ``to_phaseshift_rot`` when
+  the gate is decomposed further into arbitrary rotations.
+  `(#10885) <https://github.com/PennyLaneAI/pennylane/pull/10885>`__
 
 * :func:`~pennylane2.draw` and :func:`~pennylane2.draw_mpl` now show the adjoint of a controlled
   gate with a dot on each control wire and a dagger (†) on the target gate.
