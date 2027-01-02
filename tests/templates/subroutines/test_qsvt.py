@@ -21,6 +21,7 @@ import numpy as np
 import pytest
 from numpy.linalg import matrix_power
 from numpy.polynomial.chebyshev import Chebyshev
+from scipy.special import erf
 
 import pennylane2 as qp
 from pennylane2.core.queuing import AnnotatedQueue
@@ -979,6 +980,30 @@ class TestRootFindingSolver:
 
         with pytest.raises((AssertionError, ValueError), match=msg_match):
             _ = qp.poly_to_angles(poly, routine, angle_solver)
+
+    @pytest.mark.parametrize("routine", ["QSP", "QSVT"])
+    @pytest.mark.parametrize(
+        "poly",
+        [
+            # |sum_k a_k exp(ik theta)| reaches 1.03, this used to return wrong angles
+            Chebyshev.interpolate(
+                lambda x: 0.45 * (erf(6 * (x - 0.5**0.5)) + erf(6 * (x + 0.5**0.5))), 15
+            ),
+            # same with |...| reaching 1.13, this used to raise an "inhomogeneous shape" error
+            Chebyshev.interpolate(
+                lambda x: 0.5 * (erf(6 * (x - 0.5**0.5)) + erf(6 * (x + 0.5**0.5))), 13
+            ),
+        ],
+    )
+    def test_raise_error_out_of_reach_for_root_finding(self, poly, routine):
+        """Test that root-finding raises a clear error if no complementary polynomial exists,
+        even though the target polynomial is bounded by one on [-1, 1]."""
+        coeffs = np.array(poly.coef)
+        coeffs[::2] = 0.0  # remove the numerical noise in the even terms
+        monomial_coeffs = np.polynomial.chebyshev.cheb2poly(coeffs)
+
+        with pytest.raises(ValueError, match="The 'root-finding' solver does not support"):
+            _ = qp.poly_to_angles(monomial_coeffs, routine, angle_solver="root-finding")
 
 
 class TestIterativeSolver:

@@ -609,6 +609,16 @@ def _compute_qsp_angle(poly_coeffs):
         [np.zeros(len(poly_coeffs) // 2), chebyshev.poly2cheb(poly_coeffs)[parity::2]]
     ) * (1 - 1e-12)
 
+    # A complementary polynomial only exists if |P| <= 1 on the whole unit circle, which is stronger
+    # than |F(x)| <= 1 on [-1, 1]. Sampling P at many roots of unity with an FFT estimates the maximum.
+    max_abs = np.max(np.abs(np.fft.fft(P, n=64 * len(P))))
+    if max_abs > 1 + 1e-6:
+        raise ValueError(
+            "The 'root-finding' solver does not support this polynomial. With a_k the Chebyshev "
+            "coefficients of the polynomial, |sum_k a_k exp(ik theta)| must not exceed 1, but it "
+            f"reaches {max_abs:.6f}. Scale the polynomial down or use angle_solver='iterative'."
+        )
+
     complementary = _complementary_poly(P)
 
     polynomial_matrix = np.array([P, complementary])
@@ -1110,7 +1120,9 @@ def poly_to_angles(poly, routine, angle_solver="root-finding", **kwargs):
 
     Raises:
         AssertionError: if ``poly`` is not valid
-        ValueError: if ``angle_solver`` is not supported
+        ValueError: if ``angle_solver`` is not supported, or if the ``"root-finding"`` solver is used
+            for a polynomial with Chebyshev coefficients :math:`a_k` where
+            :math:`|\sum_k a_k e^{ik\theta}|` exceeds 1 for some :math:`\theta`
 
     **Example**
 
