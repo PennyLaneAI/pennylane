@@ -33,8 +33,9 @@ from pennylane2.exceptions import (
     QuantumFunctionError,
     WireError,
 )
-from pennylane2.math import is_tracer, requires_grad
+from pennylane2.math import is_tracer, requires_grad, stack
 from pennylane2.measurements import (
+    CountsMP,
     counts,
     sample,
 )
@@ -724,6 +725,13 @@ def measurements_from_counts(tape):
     diagonalized_tape, measured_wires = _get_diagonalized_tape_and_wires(tape)
     new_tape = diagonalized_tape.copy(measurements=[counts(wires=measured_wires)])
 
+    def process(measurement, counts_res):
+        if tape.batch_size is None:
+            return measurement.process_counts(counts_res, measured_wires)
+        # with parameter broadcasting there is one counts dictionary per batch item
+        res = [measurement.process_counts(c, measured_wires) for c in counts_res]
+        return res if isinstance(measurement, CountsMP) else stack(res)
+
     def postprocessing_fn(results):
         """A processing function to get measurement values from counts."""
         counts_res = results[0]
@@ -731,14 +739,12 @@ def measurements_from_counts(tape):
         if tape.shots.has_partitioned_shots:
             results_processed = []
             for c in counts_res:
-                res = [m.process_counts(c, measured_wires) for m in tape.measurements]
+                res = [process(m, c) for m in tape.measurements]
                 if len(tape.measurements) == 1:
                     res = res[0]
                 results_processed.append(res)
         else:
-            results_processed = [
-                m.process_counts(counts_res, measured_wires) for m in tape.measurements
-            ]
+            results_processed = [process(m, counts_res) for m in tape.measurements]
             if len(tape.measurements) == 1:
                 results_processed = results_processed[0]
 
