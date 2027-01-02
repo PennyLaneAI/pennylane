@@ -43,28 +43,40 @@ def find_next_gate(wires, op_list):
     return next_gate_idx
 
 
+def stack_angles(angles, like=None):
+    """Stack the rotation angles of an operation along the first axis. A broadcasted operation can
+    have both scalar and batched angles; the scalar ones are broadcasted first."""
+    batched = [angle for angle in angles if qp.math.ndim(angle) > 0]
+    if batched:
+        shape = qp.math.shape(batched[0])
+        angles = [a if qp.math.ndim(a) > 0 else qp.math.broadcast_to(a, shape) for a in angles]
+    return qp.math.stack(angles, like=like)
+
+
 def _try_no_fuse(angles_1, angles_2):
     """Try to combine rotation angles without trigonometric identities
     if some angles in the input angles vanish."""
     # This sum is only computed to obtain a dtype-coerced object that respects
     # interface coercion rules between Python/NumPy objects and interface tensors.
     _sum = angles_1 + angles_2
+    # Adding zeros broadcasts both inputs to the same shape, so that their angles can be stacked
+    zeros = qp.math.zeros_like(_sum)
     # moveaxis required for batched inputs
-    phi1, theta1, omega1 = qp.math.moveaxis(qp.math.cast_like(angles_1, _sum), -1, 0)
-    phi2, theta2, omega2 = qp.math.moveaxis(qp.math.cast_like(angles_2, _sum), -1, 0)
+    phi1, theta1, omega1 = qp.math.moveaxis(qp.math.cast_like(angles_1, _sum) + zeros, -1, 0)
+    phi2, theta2, omega2 = qp.math.moveaxis(qp.math.cast_like(angles_2, _sum) + zeros, -1, 0)
 
     if qp.math.allclose(omega1 + phi2, 0.0):
-        return qp.math.stack([phi1, theta1 + theta2, omega2])
+        return qp.math.stack([phi1, theta1 + theta2, omega2], axis=-1)
     if qp.math.allclose(theta1, 0.0):
         # No Y rotation in first Rot
         if qp.math.allclose(theta2, 0.0):
             # Z rotations only
-            zero = qp.math.zeros_like(phi1) + qp.math.zeros_like(phi2)
-            return qp.math.stack([phi1 + omega1 + phi2 + omega2, zero, zero])
-        return qp.math.stack([phi1 + omega1 + phi2, theta2, omega2])
+            zero = qp.math.zeros_like(phi1)
+            return qp.math.stack([phi1 + omega1 + phi2 + omega2, zero, zero], axis=-1)
+        return qp.math.stack([phi1 + omega1 + phi2, theta2, omega2], axis=-1)
     if qp.math.allclose(theta2, 0.0):
         # No Y rotation in second Rot
-        return qp.math.stack([phi1, theta1, omega1 + phi2 + omega2])
+        return qp.math.stack([phi1, theta1, omega1 + phi2 + omega2], axis=-1)
     return None
 
 

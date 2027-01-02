@@ -15,6 +15,7 @@
 Unit tests for the optimization transform ``single_qubit_fusion``.
 """
 
+import numpy as np
 import pytest
 from utils import check_matrix_equivalence, compare_operation_lists
 
@@ -65,6 +66,27 @@ class TestSingleQubitFusion:
         optimized_qnode()
         matrix_obtained = qp.matrix(optimized_qnode)()
         assert qp.math.allclose(matrix_obtained, matrix_expected)
+
+    @pytest.mark.parametrize("x", [[0.1, 0.4], [-0.3, -1.4, 0.8], [0.0, np.pi, 0.0]])
+    @pytest.mark.parametrize(
+        "gates",
+        [
+            lambda x: [qp.RX(x, 0), qp.X(0), qp.X(0)],
+            lambda x: [qp.X(0), qp.RX(x, 0), qp.Hadamard(0)],
+            lambda x: [qp.RZ(x, 0), qp.RZ(0.3, 0), qp.RY(x, 0)],
+            lambda x: [qp.PhaseShift(x, 0), qp.RX(x, 0)],
+        ],
+    )
+    def test_single_qubit_fusion_broadcasting(self, gates, x):
+        """Test that gates with broadcasted parameters are fused correctly."""
+        x = np.array(x)
+        tape = qp.tape.QuantumScript(gates(x))
+        [fused_tape], _ = single_qubit_fusion(tape)
+
+        assert sum(op.name == "Rot" for op in fused_tape.operations) == 1
+        assert qp.math.allclose(
+            qp.matrix(fused_tape, wire_order=[0]), qp.matrix(tape, wire_order=[0])
+        )
 
     def test_single_qubit_fusion_no_gates_after(self):
         """Test that gates with nothing after are applied without modification."""
@@ -244,6 +266,50 @@ expected_wires_list = [
 
 class TestSingleQubitFusionInterfaces:
     """Test that rotation merging works in all interfaces."""
+
+    @pytest.mark.torch
+    def test_single_qubit_fusion_broadcasting_torch(self):
+        """Test the result and gradient of a broadcasted QNode in torch interface."""
+        import torch
+
+        @qp.qnode(dev)
+        def circuit(x):
+            qp.RX(x, wires=0)
+            qp.Hadamard(wires=0)
+            qp.RZ(x, wires=0)
+            qp.RX(0.3, wires=0)
+            return qp.expval(qp.PauliZ(0))
+
+        original_input = torch.tensor([0.1, 0.7, 1.2], requires_grad=True)
+        transformed_input = torch.tensor([0.1, 0.7, 1.2], requires_grad=True)
+
+        original_result = circuit(original_input)
+        transformed_result = single_qubit_fusion(circuit)(transformed_input)
+        assert qp.math.allclose(original_result, transformed_result)
+
+        original_result.sum().backward()
+        transformed_result.sum().backward()
+        assert qp.math.allclose(original_input.grad, transformed_input.grad)
+
+    @pytest.mark.jax
+    @pytest.mark.parametrize("use_jit", [False, True])
+    def test_single_qubit_fusion_broadcasting_jax(self, use_jit):
+        """Test the result of a broadcasted QNode in JAX interface, with and without jit."""
+        import jax
+
+        @qp.qnode(dev)
+        def circuit(x):
+            qp.RX(x, wires=0)
+            qp.Hadamard(wires=0)
+            qp.RZ(x, wires=0)
+            qp.RX(0.3, wires=0)
+            return qp.expval(qp.PauliZ(0))
+
+        x = jax.numpy.array([0.1, 0.7, 1.2])
+        transformed_circuit = single_qubit_fusion(circuit)
+        if use_jit:
+            transformed_circuit = jax.jit(transformed_circuit)
+        assert qp.math.allclose(circuit(x), transformed_circuit(x))
 
     @pytest.mark.torch
     def test_single_qubit_fusion_torch(self):

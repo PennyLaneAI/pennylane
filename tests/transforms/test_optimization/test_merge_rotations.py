@@ -69,6 +69,21 @@ class TestMergeRotations:
         ops = qp.tape.make_qscript(transformed_qfunc)().operations
         assert not ops
 
+    @pytest.mark.parametrize("batch_size", [2, 3])
+    @pytest.mark.parametrize("theta", [0.0, 0.4])
+    def test_rot_gate_broadcasting(self, theta, batch_size):
+        """Test that Rot gates with broadcasted parameters are merged correctly."""
+        x = np.linspace(0.1, 1.2, batch_size)
+
+        def qfunc():
+            qp.Rot(x, x + theta, 2 * x, wires=0)
+            qp.Rot(-x, theta, x, wires=0)
+
+        merged_qfunc = merge_rotations(qfunc)
+
+        assert len(qp.tape.make_qscript(merged_qfunc)().operations) == 1
+        assert qp.math.allclose(qp.matrix(merged_qfunc, [0])(), qp.matrix(qfunc, [0])())
+
     @pytest.mark.parametrize(
         ("theta_1", "theta_2", "expected_ops"),
         [
