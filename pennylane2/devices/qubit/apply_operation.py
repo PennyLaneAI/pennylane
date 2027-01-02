@@ -434,8 +434,8 @@ def apply_mid_measure(
 
     if interface == "numpy":
         norm = math.sum(prob0, axis=-1)
-        eps = 10 * math.finfo(state.dtype).eps
-        if (norm - 1) > eps:
+        tol = max(1e-6, 10 * math.finfo(state.dtype).eps)
+        if (norm - 1) > tol:
             raise ValueError(f"probabilities greater than 1. Got norm {norm}.")
         if norm > 1:
             prob0 = prob0 / norm

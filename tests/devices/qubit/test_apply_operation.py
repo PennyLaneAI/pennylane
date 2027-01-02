@@ -1154,6 +1154,29 @@ class TestConditionalsAndMidMeasure:
 
         # just need to make sure that ran without numpy complaining
 
+    def test_floating_point_mcm_accumulated_drift(self):
+        """Test that accumulated floating-point drift in norm > 1 across many gates
+        does not falsely trigger a ValueError in apply_mid_measure (#10791)."""
+
+        angle_a = 0.13535586875672087
+        angle_b = -0.06767793437836044
+        gates = [(angle_a, wire) for wire in range(13)]
+        for wire in range(6):
+            gates.extend([(angle_b, wire), (angle_b, wire)])
+        gates.extend([(angle_b, 6), (angle_b, 9)])
+        for wire in range(10, 13):
+            gates.extend([(angle_b, wire), (angle_b, wire)])
+
+        state = np.zeros((2,) * 13, dtype=np.complex128)
+        state[(0,) * 13] = 1.0
+        for angle, wire in gates:
+            state = apply_operation(qp.RY(angle, wires=wire), state)
+
+        mid_meas = {}
+        m = qp.ops.MidMeasure(1)
+        apply_operation(m, state, mid_measurements=mid_meas)
+        assert mid_meas[m] == 0
+
     def test_norm_greater_than_one_mcm(self):
         """Test an error is raised about the norm if it is substantially greater than one."""
 
