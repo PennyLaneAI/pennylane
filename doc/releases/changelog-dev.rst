@@ -3486,6 +3486,10 @@ Bug fixes 🐛
   argument, matching ``numpy.delete``.
   `(#10742) <https://github.com/PennyLaneAI/pennylane/pull/10742>`__
 
+* Fixed :func:`~pennylane2.spin.kitaev` raising an error, or building wrong bonds, for open
+  lattices that are one cell wide.
+  `(#10862) <https://github.com/PennyLaneAI/pennylane/pull/10862>`__
+
 Contributors ✍️
 ~~~~~~~~~~~~~~~
 

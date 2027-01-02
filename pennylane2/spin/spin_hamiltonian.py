@@ -687,11 +687,16 @@ def kitaev(n_cells, coupling=None, boundary_condition=False):
 
     vectors = [[1, 0], [0.5, 0.75**0.5]]
     positions = [[0, 0], [0.5, 0.5 / 3**0.5]]
-    custom_edges = [
-        [(0, 1), ("XX", coupling[0])],
-        [(1, 2), ("YY", coupling[1])],
-        [(1, n_cells[1] * 2), ("ZZ", coupling[2])],
-    ]
+    periodic = (
+        [boundary_condition] * 2 if isinstance(boundary_condition, bool) else boundary_condition
+    )
+    custom_edges = [[(0, 1), ("XX", coupling[0])]]
+    # The YY and ZZ bonds link neighbouring cells, so an open direction that is only one cell
+    # wide has none of them.
+    if n_cells[1] > 1 or periodic[1]:
+        custom_edges.append([(1, 2), ("YY", coupling[1])])
+    if n_cells[0] > 1 or periodic[0]:
+        custom_edges.append([(1, n_cells[1] * 2), ("ZZ", coupling[2])])
 
     lattice = Lattice(
         n_cells=n_cells[0:2],

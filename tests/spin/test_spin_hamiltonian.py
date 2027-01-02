@@ -17,6 +17,7 @@ Unit tests for functions needed for computing a spin Hamiltonian.
 
 import re
 
+import numpy as np
 import pytest
 
 import pennylane2 as qp
@@ -1310,6 +1311,45 @@ def test_haldane_hamiltonian_matrix(shape, n_cells, t1, t2, phi, boundary_condit
     )
 
     qp.assert_equal(haldane_ham, expected_ham)
+
+
+@pytest.mark.parametrize(
+    ("n_cells", "boundary_condition", "expected_bonds"),
+    [
+        ([1, 1], False, [("X", 0, 1, 0.5)]),
+        ([1, 2], False, [("X", 0, 1, 0.5), ("Y", 1, 2, 0.6), ("X", 2, 3, 0.5)]),
+        ([2, 1], False, [("X", 0, 1, 0.5), ("Z", 1, 2, 0.7), ("X", 2, 3, 0.5)]),
+        (
+            [3, 1],
+            False,
+            [
+                ("X", 0, 1, 0.5),
+                ("Z", 1, 2, 0.7),
+                ("X", 2, 3, 0.5),
+                ("Z", 3, 4, 0.7),
+                ("X", 4, 5, 0.5),
+            ],
+        ),
+        (
+            [1, 2],
+            [False, True],
+            [("X", 0, 1, 0.5), ("Y", 1, 2, 0.6), ("X", 2, 3, 0.5), ("Y", 3, 0, 0.6)],
+        ),
+    ],
+)
+def test_kitaev_one_cell_wide(n_cells, boundary_condition, expected_bonds):
+    r"""Test lattices that are one cell wide along an open direction."""
+    ops = {"X": qp.X, "Y": qp.Y, "Z": qp.Z}
+    expected_ham = qp.sum(
+        *(qp.s_prod(c, ops[p](i) @ ops[p](j)) for p, i, j, c in expected_bonds)
+    ).simplify()
+
+    kitaev_ham = kitaev(n_cells, coupling=[0.5, 0.6, 0.7], boundary_condition=boundary_condition)
+
+    wire_order = list(range(2 * n_cells[0] * n_cells[1]))
+    assert np.allclose(
+        qp.matrix(kitaev_ham, wire_order=wire_order), qp.matrix(expected_ham, wire_order=wire_order)
+    )
 
 
 def test_coupling_error_kitaev():
