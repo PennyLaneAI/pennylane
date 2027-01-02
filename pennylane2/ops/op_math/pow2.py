@@ -141,7 +141,8 @@ class Pow2(SymbolicOp2):
     @property
     @override
     def has_sparse_matrix(self) -> bool:
-        return self.base.has_sparse_matrix and isinstance(self.z, int)
+        # scipy sparse matrices cannot be raised to a negative power
+        return self.base.has_sparse_matrix and isinstance(self.z, int) and self.z >= 0
 
     @staticmethod
     @override
@@ -154,7 +155,7 @@ class Pow2(SymbolicOp2):
     @staticmethod
     @override
     def compute_sparse_matrix(base=None, z=0, format="csr"):  # pylint: disable=arguments-differ
-        if isinstance(z, int):
+        if isinstance(z, int) and z >= 0:
             base_matrix = base.compute_sparse_matrix(**base.arguments)
             return (base_matrix**z).asformat(format)
         raise SparseMatrixUndefinedError

@@ -808,6 +808,16 @@ class TestSparseMatrix:
         with pytest.raises(qp.operation.SparseMatrixUndefinedError):
             op.sparse_matrix()
 
+    def test_sparse_matrix_negative_exponent(self):
+        """Test that an operator raised to a negative int power does not claim to have a sparse
+        matrix, and that the dense matrix is used instead."""
+        op = Pow(qp.X(0), -1)
+
+        assert not op.has_sparse_matrix
+        with pytest.raises(qp.operation.SparseMatrixUndefinedError):
+            op.sparse_matrix()
+        assert qp.math.allclose(qp.matrix(op), qp.X(0).matrix())
+
     def test_base_no_sparse_matrix(self):
         """Test that if the base doesn't define a sparse matrix, then the power won't either."""
         op: Pow = Pow(TempOperator(0), 2)
